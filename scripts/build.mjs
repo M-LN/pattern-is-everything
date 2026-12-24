@@ -2,7 +2,10 @@
    Run from the repo root:  node scripts/build.mjs
 
    Outputs:
-   1. search-index.json   — global topic index for the Ctrl+K palette
+   1. search-index.json   — every topic: title, collection, keywords (search
+                            and today's topic on the home page)
+   1b. search-words.json  — the words in each topic's text and
+                            the labs' activities (search only)
    2. essays/feed.xml     — RSS feed for Pattern Essays
    3. sitemap.xml         — refreshed <lastmod> dates from git history
    4. connections.json    — which topics link to which (scripts/connections.mjs)
@@ -27,6 +30,14 @@ const COLLECTIONS = [
   { dir: 'markets/psychology',  name: 'Market psychology',    path: '/markets/psychology/' },
   { dir: 'markets/risk',        name: 'Risk and portfolio',     path: '/markets/risk/' },
   { dir: 'essays',              name: 'Essays',       path: '/essays/' },
+];
+
+const LABS = [
+  { dir: 'ml',      name: 'Machine Learning Lab' },
+  { dir: 'stats',   name: 'Stats Lab' },
+  { dir: 'dl',      name: 'Deep Learning Lab' },
+  { dir: 'chaos',   name: 'Chaos Lab' },
+  { dir: 'markets', name: 'Markets Lab' },
 ];
 
 function git(...args) {
@@ -63,44 +74,39 @@ for (const c of COLLECTIONS) {
     });
   }
 }
-/* Searchable names. The palette matches titles and keywords; the worked
-   examples, failure modes and sources name people and methods (Kelly,
-   McNemar, Odean, GARCH) that appear in neither. From each pre-rendered
-   page, keep the capitalised words that never occur in lower case anywhere
-   in the corpus — names and acronyms, not sentence-initial "The" — as a
-   short extra field, matched by the palette as a plain substring. */
+/* ── 1b. search-words.json ── the words in each topic's text, in the order of
+   search-index.json, so a search also finds what no title or keyword says
+   (Kelly, hallucination, random forest). Words in more than 60 topics tell
+   them apart too poorly to be worth the bytes; they are listed once, as
+   `common`, so the search knows them. A separate file: only the search box
+   needs it. */
 {
-  const UI = new Set(['interactive', 'linked', 'essays', 'python', 'copy']);
-  const texts = new Map();
-  for (const e of index) {
+  const texts = index.map(e => {
     const [col, id] = e.path.split('#');
     const f = `.${col}${id}/index.html`;
-    if (!existsSync(f)) continue;
+    if (!existsSync(f)) return '';
     const h = readFileSync(f, 'utf-8');
     const a = h.indexOf('<div class="topic');
     let b = h.indexOf('<section class="topic-connections', a);
     if (b === -1) b = h.indexOf('class="topic-nav"', a);
-    if (a === -1 || b === -1) continue;
-    texts.set(e.path, h.slice(a, b).replace(/<pre[\s\S]*?<\/pre>/g, ' ').replace(/<p[^>]*>Last reviewed[\s\S]*?<\/p>/g, ' ')
-      .replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' '));
-  }
-  const WORD = /[A-Za-z][A-Za-z0-9’'-]*/g;
-  const lower = new Set();
-  for (const t of texts.values())
-    for (const w of t.match(WORD) || []) if (/^[a-z]/.test(w)) lower.add(w.toLowerCase().replace(/[’']s$/, ''));
-  for (const e of index) {
-    const t = texts.get(e.path);
-    if (!t) continue;
-    const have = (e.t + ' ' + e.kw).toLowerCase();
-    const terms = new Set();
-    for (let w of t.match(WORD) || []) {
-      w = w.replace(/[’']s$/, '').replace(/-+$/, '');
-      if (w.length < 3 || !/^[A-Z]/.test(w)) continue;
-      const l = w.toLowerCase();
-      if (!lower.has(l) && !UI.has(l) && !have.includes(l)) terms.add(l);
-    }
-    if (terms.size) e.x = [...terms].join(' ');
-  }
+    if (a === -1 || b === -1) return '';
+    return h.slice(a, b).replace(/<pre[\s\S]*?<\/pre>/g, ' ').replace(/<p[^>]*>Last reviewed[\s\S]*?<\/p>/g, ' ')
+      .replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ').toLowerCase();
+  });
+  const sets = texts.map(t => new Set(t.replace(/[’']/g, '').match(/[a-z][a-z0-9]{2,}/g) || []));
+  const df = new Map();
+  for (const s of sets) for (const w of s) df.set(w, (df.get(w) || 0) + 1);
+  const words = sets.map((s, i) => {
+    const have = new Set((index[i].t + ' ' + index[i].kw).toLowerCase().match(/[a-z0-9]+/g));
+    return [...s].filter(w => df.get(w) <= 60 && !have.has(w)).sort().join(' ');
+  });
+  const common = [...df].filter(([, n]) => n > 60).map(([w]) => w).sort().join(' ');
+  // The labs' activities: found by the search, but not topics.
+  const labs = LABS.flatMap(l => extractTopicData(readFileSync(`sandbox/${l.dir}/activities.js`, 'utf-8'), l.dir)
+    .map(t => ({ t: t.title, cat: l.name, path: `/sandbox/${l.dir}/#${t.id}`, kw: (t.keywords || []).join(' ') })));
+  const out = JSON.stringify({ common, topics: words, labs });
+  writeFileSync('search-words.json', out, 'utf-8');
+  console.log(`search-words.json: ${(out.length / 1024).toFixed(1)} KB`);
 }
 writeFileSync('search-index.json', JSON.stringify(index), 'utf-8');
 console.log(`search-index.json: ${index.length} topics, ${(JSON.stringify(index).length / 1024).toFixed(1)} KB`);
