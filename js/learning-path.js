@@ -1,117 +1,52 @@
+/* ── Learning paths ──
+   The four routes on /start/. A link into a path carries ?lp=<path>&lstep=<n>;
+   the page it opens shows a small bar with the step and the way to the next
+   one, and /start/ ticks off the steps already opened. Progress is kept in
+   localStorage and never leaves the device. */
 (function() {
   const PATHS = {
     'start-ml-foundations': {
-      title: 'ML Foundations',
+      title: 'The basics of machine learning',
       start: '/start/#start-ml-foundations',
       steps: [
-        ['Know Your Data', '/stats/?lp=start-ml-foundations&lstep=1#distribution-shape'],
-        ['How Models Learn', '/ml-math/?lp=start-ml-foundations&lstep=2#gradient'],
-        ['Classification Metrics', '/stats/?lp=start-ml-foundations&lstep=3#confusion-matrix'],
-        ['Honest Evaluation', '/stats/?lp=start-ml-foundations&lstep=4#cross-validation']
+        ['Know your data', '/stats/?lp=start-ml-foundations&lstep=1#distribution-shape'],
+        ['How models learn', '/ml-math/?lp=start-ml-foundations&lstep=2#gradient'],
+        ['Is the model any good?', '/stats/?lp=start-ml-foundations&lstep=3#confusion-matrix'],
+        ['Test it honestly', '/stats/?lp=start-ml-foundations&lstep=4#cross-validation']
       ]
     },
     'start-real-data-workflow': {
-      title: 'First Real-Data Workflow',
+      title: 'A first model on real data',
       start: '/start/#start-real-data-workflow',
       steps: [
-        ['Housing Regression', '/cases/?lp=start-real-data-workflow&lstep=1#housing-regression'],
-        ['Bias vs Variance', '/ml-math/?lp=start-real-data-workflow&lstep=2#bias-variance'],
+        ['House prices in California', '/cases/housing-regression/?lp=start-real-data-workflow&lstep=1'],
+        ['Bias and variance', '/ml-math/?lp=start-real-data-workflow&lstep=2#bias-variance'],
         ['Regularization', '/ml-math/?lp=start-real-data-workflow&lstep=3#regularization'],
-        ['Housing Notebook', '/lite/lab/?path=case-housing-regression.ipynb&lp=start-real-data-workflow&lstep=4']
+        ['Run it yourself', '/lite/lab/?path=case-housing-regression.ipynb&lp=start-real-data-workflow&lstep=4']
       ]
     },
     'start-time-series-drift': {
-      title: 'Time Series and Drift',
+      title: 'Time series and drift',
       start: '/start/#start-time-series-drift',
       steps: [
         ['Stationarity', '/timeseries/?lp=start-time-series-drift&lstep=1#stationarity'],
-        ['Walk-Forward Validation', '/timeseries/?lp=start-time-series-drift&lstep=2#cross-validation-ts'],
-        ['Data Drift', '/stats/?lp=start-time-series-drift&lstep=3#data-drift'],
-        ['Energy Forecast', '/cases/?lp=start-time-series-drift&lstep=4#energy-forecast']
+        ['Walk-forward validation', '/timeseries/?lp=start-time-series-drift&lstep=2#cross-validation-ts'],
+        ['Data drift', '/stats/?lp=start-time-series-drift&lstep=3#data-drift'],
+        ['One household’s electricity', '/cases/energy-forecast/?lp=start-time-series-drift&lstep=4']
       ]
     },
     'start-market-evidence': {
-      title: 'Explainability and Market Evidence',
+      title: 'Weighing market evidence',
       start: '/start/#start-market-evidence',
       steps: [
-        ['SHAP Values', '/stats/?lp=start-market-evidence&lstep=1#shap-values'],
-        ['Market Evidence Legend', '/markets/?lp=start-market-evidence&lstep=2'],
-        ['Validate Indicators', '/markets/indicators/?lp=start-market-evidence&lstep=3#rsi'],
-        ['Market Backtest', '/cases/?lp=start-market-evidence&lstep=4#market-backtest']
-      ]
-    },
-    'home-ml-fundamentals': {
-      title: 'ML Fundamentals',
-      start: '/#home-ml-fundamentals',
-      steps: [
-        ['Distribution Shape', '/stats/?lp=home-ml-fundamentals&lstep=1#distribution-shape'],
-        ['Gradient Descent', '/ml-math/?lp=home-ml-fundamentals&lstep=2#gradient'],
-        ['Confusion Matrix', '/stats/?lp=home-ml-fundamentals&lstep=3#confusion-matrix'],
-        ['ROC & AUC', '/stats/?lp=home-ml-fundamentals&lstep=4#roc-auc'],
-        ['Cross-Validation', '/stats/?lp=home-ml-fundamentals&lstep=5#cross-validation']
-      ]
-    },
-    'home-real-data-model': {
-      title: 'First Real-Data Model',
-      start: '/#home-real-data-model',
-      steps: [
-        ['Housing Regression', '/cases/?lp=home-real-data-model&lstep=1#housing-regression'],
-        ['Regression Metrics', '/stats/?lp=home-real-data-model&lstep=2#regression-metrics'],
-        ['Cross-Validation', '/stats/?lp=home-real-data-model&lstep=3#cross-validation'],
-        ['SHAP Values', '/stats/?lp=home-real-data-model&lstep=4#shap-values'],
-        ['ML Lab', '/sandbox/ml/?lp=home-real-data-model&lstep=5#linear-regression']
-      ]
-    },
-    'home-time-series-mastery': {
-      title: 'Time Series Mastery',
-      start: '/#home-time-series-mastery',
-      steps: [
-        ['Stationarity', '/timeseries/?lp=home-time-series-mastery&lstep=1#stationarity'],
-        ['ARIMA', '/timeseries/?lp=home-time-series-mastery&lstep=2#arima'],
-        ['Prophet', '/timeseries/?lp=home-time-series-mastery&lstep=3#prophet'],
-        ['Walk-Forward Validation', '/stats/?lp=home-time-series-mastery&lstep=4#walk-forward'],
-        ['Anomaly Detection', '/timeseries/?lp=home-time-series-mastery&lstep=5#anomaly-detection']
-      ]
-    },
-    'home-llm-engineering': {
-      title: 'LLM Engineering',
-      start: '/#home-llm-engineering',
-      steps: [
-        ['Tokenization', '/llm/?lp=home-llm-engineering&lstep=1#tokenization'],
-        ['Self-Attention', '/llm/?lp=home-llm-engineering&lstep=2#self-attention'],
-        ['RAG', '/llm/?lp=home-llm-engineering&lstep=3#rag'],
-        ['RLHF', '/llm/?lp=home-llm-engineering&lstep=4#rlhf'],
-        ['Quantization', '/llm/?lp=home-llm-engineering&lstep=5#quantization']
-      ]
-    },
-    'home-stats-foundations': {
-      title: 'Statistics Foundations',
-      start: '/#home-stats-foundations',
-      steps: [
-        ['Distribution Shape', '/stats/?lp=home-stats-foundations&lstep=1#distribution-shape'],
-        ['Hypothesis Testing & p-values', '/stats/?lp=home-stats-foundations&lstep=2#hypothesis-testing'],
-        ['Choosing the Right Test', '/stats/?lp=home-stats-foundations&lstep=3#stat-tests'],
-        ['Central Limit Theorem', '/stats/?lp=home-stats-foundations&lstep=4#clt-sampling'],
-        ["Correlation vs Causation", '/stats/?lp=home-stats-foundations&lstep=5#correlation-causation']
-      ]
-    },
-    'home-market-intuition': {
-      title: 'Market Intuition',
-      start: '/#home-market-intuition',
-      steps: [
-        ['Fear & Greed', '/markets/psychology/?lp=home-market-intuition&lstep=1#fear-and-greed'],
-        ['Value at Risk', '/markets/risk/?lp=home-market-intuition&lstep=2#value-at-risk'],
-        ['Moving Averages', '/markets/indicators/?lp=home-market-intuition&lstep=3#sma'],
-        ['Sharpe Ratio', '/stats/?lp=home-market-intuition&lstep=4#sharpe-ratio'],
-        ['Support & Resistance', '/markets/charts/?lp=home-market-intuition&lstep=5#support-resistance']
+        ['SHAP values', '/stats/?lp=start-market-evidence&lstep=1#shap-values'],
+        ['What kind of evidence', '/markets/?lp=start-market-evidence&lstep=2'],
+        ['Test an indicator', '/markets/indicators/?lp=start-market-evidence&lstep=3#rsi'],
+        ['The 200-day rule', '/cases/market-backtest/?lp=start-market-evidence&lstep=4']
       ]
     }
   };
   const STORAGE_PREFIX = 'patternPortal.learningPathProgress.';
-
-  function toUrl(path) {
-    return new URL(path, window.location.origin).href;
-  }
 
   function html(value) {
     return String(value).replace(/[&<>"']/g, char => ({
@@ -145,18 +80,6 @@
     return progress;
   }
 
-  function renderStepPills(pathId, path, currentStep, progress) {
-    return path.steps.map((step, index) => {
-      const number = index + 1;
-      const isComplete = progress.has(number);
-      const isCurrent = number === currentStep;
-      const classes = ['learning-path-step'];
-      if (isComplete) classes.push('is-complete');
-      if (isCurrent) classes.push('is-current');
-      return `<a class="${classes.join(' ')}" href="${toUrl(step[1])}" title="Step ${number}: ${html(step[0])}" aria-label="Step ${number}: ${html(step[0])}${isComplete ? ', completed' : ''}">${isComplete ? '&#10003;' : number}</a>`;
-    }).join('');
-  }
-
   function progressCount(path, progress) {
     return path.steps.filter((_, stepIndex) => progress.has(stepIndex + 1)).length;
   }
@@ -180,54 +103,21 @@
     if (progress) markStep(progress.pathId, progress.stepNumber);
   }
 
-  function decorateOverviewLinks(container, pathId, progress) {
-    container.querySelectorAll('a[href]').forEach(link => {
-      const linkProgress = progressFromUrl(link.href);
-      if (!linkProgress || linkProgress.pathId !== pathId) return;
-
-      link.classList.add('learning-path-step-link');
-      if (!progress.has(linkProgress.stepNumber)) return;
-
-      link.classList.add('is-complete');
-      if (link.classList.contains('step-card')) {
-        if (!link.querySelector('.learning-path-card-check')) {
-          link.insertAdjacentHTML('beforeend', '<div class="learning-path-card-check">&#10003; Completed</div>');
-        }
-        return;
-      }
-
-      const next = link.nextElementSibling;
-      if (!next || !next.classList.contains('learning-path-inline-check')) {
-        link.insertAdjacentHTML('afterend', ' <span class="learning-path-inline-check">&#10003; Done</span>');
-      }
-    });
-  }
-
+  /* /start/: tick the steps already opened, and say how far along a path is
+     once it has been started. */
   function renderOverviewProgress() {
-    let rendered = false;
     Object.entries(PATHS).forEach(([pathId, path]) => {
       const container = document.getElementById(pathId);
       if (!container) return;
-
-      rendered = true;
       const progress = readProgress(pathId);
-      const completedCount = progressCount(path, progress);
-      const target = container.querySelector('.path-head') || container.querySelector('.lp-desc') || container;
-      const status = container.querySelector('.learning-path-overview-status') || document.createElement('div');
-
-      container.classList.add('learning-path-overview');
-      container.classList.toggle('is-complete', completedCount === path.steps.length && path.steps.length > 0);
-      status.className = 'learning-path-overview-status';
-      status.innerHTML = `
-        <div class="learning-path-overview-count">${completedCount} / ${path.steps.length} done</div>
-        <div class="learning-path-overview-steps">${renderStepPills(pathId, path, null, progress)}</div>
-      `;
-
-      if (!status.parentElement) target.insertAdjacentElement('afterend', status);
-      decorateOverviewLinks(container, pathId, progress);
+      const done = progressCount(path, progress);
+      container.querySelectorAll('a[href]').forEach(link => {
+        const step = progressFromUrl(link.href);
+        if (step && step.pathId === pathId && progress.has(step.stepNumber)) link.classList.add('is-seen');
+      });
+      const meta = container.querySelector('.path-meta');
+      if (done && meta) meta.textContent += ` · ${done} of ${path.steps.length} done`;
     });
-
-    if (rendered) injectStyles();
   }
 
   function injectStyles() {
@@ -240,251 +130,41 @@
         left: 50%;
         bottom: 18px;
         transform: translateX(-50%);
-        width: min(920px, calc(100vw - 28px));
-        z-index: 260;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 14px;
-        align-items: center;
-        padding: 12px 14px;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        background: color-mix(in srgb, var(--surface) 94%, transparent);
-        box-shadow: var(--shadow-lg);
-        backdrop-filter: blur(14px);
-      }
-      .learning-path-meta { min-width: 0; }
-      .learning-path-kicker {
-        font: 700 12px var(--sans);
-        letter-spacing: 0;
-        text-transform: none;
-        color: var(--accent2);
-        margin-bottom: 3px;
-      }
-      .learning-path-title {
-        font: 700 13px var(--sans);
-        color: var(--text);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .learning-path-title span {
-        color: var(--muted);
-        font-family: var(--sans);
-        font-size: 11px;
-        font-weight: 400;
-      }
-      .learning-path-steps {
+        width: min(720px, calc(100vw - 24px));
+        z-index: 224;
         display: flex;
+        gap: 8px 16px;
         align-items: center;
-        gap: 5px;
-        margin-top: 8px;
-      }
-      .learning-path-step {
-        width: 24px;
-        height: 24px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 50%;
-        border: 1px solid var(--border);
-        background: var(--surface2);
-        color: var(--muted);
-        font: 700 10px var(--sans);
-        text-decoration: none;
-      }
-      .learning-path-step.is-complete {
-        border-color: rgba(42,125,95,.36);
-        background: rgba(42,125,95,.12);
-        color: var(--accent2);
-      }
-      .learning-path-step.is-current {
-        border-color: var(--accent3);
-        box-shadow: 0 0 0 3px rgba(138,90,0,.12);
-      }
-      .learning-path-overview-status {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin: 0 0 14px;
-        padding: 10px 12px;
-        border: 1px solid var(--border);
-        border-radius: 8px;
+        padding: 10px 10px 10px 18px;
+        border: 1px solid var(--border2);
+        border-radius: 12px;
         background: var(--surface);
+        box-shadow: var(--shadow-lg);
+        font: 400 14px/1.4 var(--sans);
       }
-      .lp-card .learning-path-overview-status {
-        margin: 14px 0 0;
-        padding: 9px 0 0;
-        border-width: 1px 0 0;
-        border-radius: 0;
-        background: transparent;
-      }
-      .learning-path-overview-count {
-        color: var(--accent2);
-        font: 700 12px var(--sans);
-        letter-spacing: 0;
-        text-transform: none;
-        white-space: nowrap;
-      }
-      .learning-path-overview-steps {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: flex-end;
-        gap: 5px;
-      }
-      .learning-path-step-link.is-complete.step-card {
-        border-color: rgba(42,125,95,.36);
-        background: linear-gradient(180deg, rgba(42,125,95,.09), transparent 58%), var(--surface);
-      }
-      .learning-path-card-check {
-        display: inline-flex;
-        margin-top: 14px;
-        color: var(--accent2);
-        font: 700 12px var(--sans);
-        letter-spacing: 0;
-        text-transform: none;
-      }
-      .learning-path-inline-check {
-        color: var(--accent2);
-        font: 700 12px var(--sans);
-        letter-spacing: 0;
-        text-transform: none;
-        white-space: nowrap;
-      }
-      .learning-path-overview.is-complete .learning-path-overview-status {
-        border-color: rgba(42,125,95,.36);
-        background: rgba(42,125,95,.06);
-      }
-      .learning-path-actions {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-        flex-wrap: wrap;
-        justify-content: flex-end;
-      }
-      .learning-path-actions a {
+      .learning-path-title { flex: 1; min-width: 0; color: var(--text); font-weight: 600; }
+      .learning-path-title span { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+      .learning-path-title i { font-style: normal; }
+      .learning-path-bar a {
         min-height: 44px;
         display: inline-flex;
         align-items: center;
-        justify-content: center;
-        font: 700 10px var(--sans);
-        text-decoration: none;
-        color: var(--accent3);
-        border: 1px solid rgba(138,90,0,.22);
-        background: rgba(138,90,0,.06);
-        border-radius: 5px;
-        padding: 6px 9px;
-        white-space: nowrap;
-      }
-      .learning-path-actions a.learning-path-next {
-        color: #fff;
-        background: var(--accent3);
-        border-color: var(--accent3);
-      }
-      .learning-path-actions a.is-disabled {
-        color: var(--border2);
-        border-color: var(--border);
-        background: transparent;
-        pointer-events: none;
-      }
-      .learning-path-complete-toast {
-        position: fixed;
-        top: 76px;
-        left: 50%;
-        transform: translateX(-50%) translateY(-8px);
-        z-index: 400;
-        max-width: min(480px, calc(100vw - 32px));
-        padding: 12px 18px;
-        border: 1px solid rgba(42,125,95,.36);
+        padding: 0 14px;
         border-radius: 8px;
-        background: var(--surface);
-        box-shadow: var(--shadow-lg);
-        color: var(--text);
-        font: 400 13px var(--sans);
-        opacity: 0;
-        transition: opacity .3s var(--ease), transform .3s var(--ease);
+        color: var(--muted);
+        text-decoration: none;
       }
-      .learning-path-complete-toast strong {
-        color: var(--accent2);
-        font-weight: 700;
-        margin-right: 6px;
-      }
-      .learning-path-complete-toast.is-visible {
-        opacity: 1;
-        transform: translateX(-50%) translateY(0);
-      }
+      .learning-path-bar a:hover { color: var(--accent); }
+      .learning-path-bar a.learning-path-next { background: var(--accent-strong, #2a44b8); color: #fff; font-weight: 600; }
+      .learning-path-bar a.learning-path-next:hover { color: #fff; filter: brightness(1.08); }
       @media (max-width: 720px) {
-        .learning-path-bar { grid-template-columns: 1fr; bottom: 10px; }
-        .learning-path-actions { justify-content: flex-start; }
-        .learning-path-actions a { flex: 1 1 auto; text-align: center; }
-        .learning-path-overview-status { align-items: flex-start; flex-direction: column; }
-        .learning-path-overview-steps { justify-content: flex-start; }
-        .learning-path-step { width: 40px; height: 40px; }
+        .learning-path-bar { bottom: 10px; padding-left: 14px; }
+        .learning-path-bar :is(.learning-path-all, .learning-path-title i) { display: none; }
+        body.has-reader-bar:not(.hub-home) .learning-path-bar { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+        body.has-reader-bar:not(.hub-home):has(.learning-path-bar) { padding-bottom: 150px; }
       }
     `;
     document.head.appendChild(style);
-  }
-
-  /* ── Completion celebration ── */
-  function showCompleteToast(title) {
-    const el = document.createElement('div');
-    el.className = 'learning-path-complete-toast';
-    el.setAttribute('role', 'status');
-    el.innerHTML = `<strong>&#127881; Path complete!</strong> ${html(title)}: nicely done.`;
-    document.body.appendChild(el);
-    requestAnimationFrame(() => el.classList.add('is-visible'));
-    setTimeout(() => {
-      el.classList.remove('is-visible');
-      setTimeout(() => el.remove(), 400);
-    }, 6000);
-  }
-
-  function celebrate(title) {
-    showCompleteToast(title);
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const canvas = document.createElement('canvas');
-    canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999';
-    canvas.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(canvas);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(innerWidth * dpr);
-    canvas.height = Math.round(innerHeight * dpr);
-    const ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
-    const colors = ['#2a44b8', '#2a7d5f', '#8a5a00', '#8b4fa8', '#e0a63c'];
-    const parts = [];
-    for (let i = 0; i < 140; i++) {
-      parts.push({
-        x: innerWidth / 2 + (Math.random() - .5) * 140,
-        y: innerHeight * .35,
-        vx: (Math.random() - .5) * 11,
-        vy: -(4 + Math.random() * 9),
-        w: 5 + Math.random() * 5,
-        h: 8 + Math.random() * 6,
-        rot: Math.random() * Math.PI * 2,
-        vr: (Math.random() - .5) * .3,
-        color: colors[i % colors.length]
-      });
-    }
-    const t0 = performance.now();
-    const DURATION = 2800;
-    (function frame(t) {
-      const elapsed = t - t0;
-      ctx.clearRect(0, 0, innerWidth, innerHeight);
-      for (const p of parts) {
-        p.vy += .18; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.vx *= .992;
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.globalAlpha = Math.max(0, 1 - elapsed / DURATION);
-        ctx.fillStyle = p.color;
-        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-        ctx.restore();
-      }
-      if (elapsed < DURATION) requestAnimationFrame(frame);
-      else canvas.remove();
-    })(t0);
   }
 
   function renderBar() {
@@ -494,34 +174,17 @@
 
     const path = PATHS[pathId];
     const stepNumber = Math.max(1, Math.min(path.steps.length, Number(params.get('lstep')) || 1));
-    const index = stepNumber - 1;
-    const current = path.steps[index];
-    const previous = path.steps[index - 1];
-    const next = path.steps[index + 1];
-    const wasComplete = progressCount(path, readProgress(pathId)) === path.steps.length;
-    const progress = markStep(pathId, stepNumber);
-    const completedCount = progressCount(path, progress);
-    if (!wasComplete && completedCount === path.steps.length) {
-      setTimeout(() => celebrate(path.title), 600);
-    }
+    const next = path.steps[stepNumber];
+    markStep(pathId, stepNumber);
 
     injectStyles();
     const bar = document.createElement('aside');
     bar.className = 'learning-path-bar';
-    bar.setAttribute('aria-label', 'Learning path progress');
+    bar.setAttribute('aria-label', 'Learning path');
     bar.innerHTML = `
-      <div class="learning-path-meta">
-        <div class="learning-path-kicker">Learning Path · ${completedCount} / ${path.steps.length} done</div>
-        <div class="learning-path-title">${html(path.title)} <span>· ${html(current[0])}</span></div>
-        <div class="learning-path-steps" aria-label="Completed learning path steps">
-          ${renderStepPills(pathId, path, stepNumber, progress)}
-        </div>
-      </div>
-      <div class="learning-path-actions">
-        <a href="${toUrl(path.start)}">Path Overview</a>
-        <a class="${previous ? '' : 'is-disabled'}" href="${previous ? toUrl(previous[1]) : '#'}">Previous</a>
-        <a class="learning-path-next ${next ? '' : 'is-disabled'}" href="${next ? toUrl(next[1]) : '#'}">${next ? `Next: ${html(next[0])}` : 'Path Complete'}</a>
-      </div>
+      <div class="learning-path-title"><span>Step ${stepNumber} of ${path.steps.length}<i> · ${html(path.title)}</i></span>${html(path.steps[stepNumber - 1][0])}</div>
+      <a class="learning-path-all" href="${html(path.start)}">All steps</a>
+      <a class="learning-path-next" href="${html(next ? next[1] : path.start)}">${next ? 'Next step' : 'Finish'}</a>
     `;
     document.body.appendChild(bar);
   }

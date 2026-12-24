@@ -1,6 +1,6 @@
 /* ── Share cards for the guides and case studies ──
    Renders a 1200×630 og:image for every guide (scripts/guides-data.mjs) and
-   case study (the CASES list in cases/cases.js, written by build-cases.py)
+   case study (cases/cases.json, written by build-cases.py)
    with scripts/og-card.html — the template the topic and trail cards use —
    in its text-only layout: kicker, title, and the guide's blurb or the
    case's finding. Before these, the pages shared the site's generic card.
@@ -20,8 +20,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'assets', 'og', 'pages');
 const strip = s => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
 
-const cases = JSON.parse(readFileSync(join(ROOT, 'cases', 'cases.js'), 'utf8')
-  .match(/const CASES = (\[[\s\S]*?\]);\s*\/\* cases:end/)[1]);
+const cases = JSON.parse(readFileSync(join(ROOT, 'cases', 'cases.json'), 'utf8'));
 const cards = [
   ...GUIDES.map(g => ({ file: `guides-${g.id}.jpg`, accent: '#d0573a',
     kicker: g.kind === 'tree' ? 'Decision guide' : 'Checklist', title: g.title, text: g.blurb })),

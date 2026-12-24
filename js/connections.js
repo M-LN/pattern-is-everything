@@ -159,14 +159,12 @@
         return '<li><a href="' + esc(k) + '">' +
           '<span class="tc-col">' + esc(t.c) + '</span>' +
           '<span class="tc-title">' + esc(t.t) + '</span>' +
-          (t.p ? '<span class="tc-pattern">' + esc(t.p) + '</span>' : '') +
           '</a></li>';
       }).join('');
       var box = document.createElement('section');
       box.className = 'topic-connections';
       box.setAttribute('aria-label', 'Topics that link here');
-      box.innerHTML = '<div class="tc-head"><span aria-hidden="true">↔</span> Linked from ' +
-        '<span class="tc-count">' + from.length + '</span></div><ul>' + items + '</ul>';
+      box.innerHTML = '<div class="tc-head">Linked from</div><ul>' + items + '</ul>';
       // Above the reader's prev/next buttons, which sit inside the topic.
       var nav = topic.querySelector('.topic-nav');
       if (nav) nav.parentNode.insertBefore(box, nav); else topic.appendChild(box);

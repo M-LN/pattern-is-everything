@@ -2,15 +2,13 @@
  * - Scroll progress bar under the header
  * - Keyboard shortcut overlay (press `?`)
  * - Command palette (press Ctrl/Cmd+K or `/`)
- * - Back-to-top button + first-visit feature discovery toast
+ * - Back-to-top button
  * - Auto heading anchors with click-to-copy deep links
  * - Floating on-page outline with active-section highlighting
  * - Automatic copy buttons on code blocks
- * - Reading-time badges injected into topic headers
- * - Share-link button on topic headers (copies canonical deep link)
  * - Flash highlight on heading navigated to via deep link
  * - External-link decoration (↗ icon + rel="noopener noreferrer")
- * - Command palette also indexes on-page headings for deep-link jumps
+ * - The header's search button (data-search) opens the palette
  * - Theme-color meta tags kept in sync with manual dark/light toggle
  * - Theme-toggle fallback: defines window.toggleTheme + auto-wires .theme-toggle
  *   buttons on pages that don't ship their own implementation
@@ -176,53 +174,57 @@
   /* ── Command palette ── */
   // Compute a base prefix so absolute /paths work whether served from root or a subdir.
   // We use absolute paths (leading /) which work on Vercel and python http.server.
+  // `browse` puts a page in the list shown before anything is typed.
   var PAGES = [
-    // Topics
-    { t: 'Statistics',                cat: 'Topic',   path: '/stats/',              kw: 'probability bayes distribution inference hypothesis' },
-    { t: 'ML Math',                   cat: 'Topic',   path: '/ml-math/',            kw: 'linear algebra calculus gradient matrix vector' },
-    { t: 'Machine Learning',          cat: 'Topic',   path: '/ml/',                 kw: 'regression classification clustering supervised' },
-    { t: 'LLMs',                      cat: 'Topic',   path: '/llm/',                kw: 'language model transformer attention prompt' },
-    { t: 'MLOps',                     cat: 'Topic',   path: '/mlops/',              kw: 'deployment pipeline ci cd monitoring drift' },
-    { t: 'Time Series',               cat: 'Topic',   path: '/timeseries/',         kw: 'forecasting arima trend seasonality' },
-    { t: 'Markets',                   cat: 'Topic',   path: '/markets/',            kw: 'finance trading stocks indicators' },
-    { t: 'Cases',                     cat: 'Topic',   path: '/cases/',              kw: 'real world projects case studies data housing credit energy market' },
-    { t: 'California housing (case)', cat: 'Case',    path: '/cases/housing-regression/', kw: 'real data regression spatial cross-validation leakage top-coded census' },
-    { t: 'Credit card default (case)', cat: 'Case',   path: '/cases/credit-default/', kw: 'real data classification imbalance threshold calibration cost' },
-    { t: 'Household electricity (case)', cat: 'Case', path: '/cases/energy-forecast/', kw: 'real data forecast baseline naive moving average missing data' },
-    { t: 'The 200-day rule (case)',   cat: 'Case',    path: '/cases/market-backtest/', kw: 'real data backtest moving average trend look-ahead bias fama french' },
-    { t: 'Essays',                    cat: 'Topic',   path: '/essays/',             kw: 'reading writing ideas' },
-    // Markets sub-pages
-    { t: 'Markets · Charts',          cat: 'Markets', path: '/markets/charts/',     kw: 'candlestick ohlcv plotting' },
-    { t: 'Markets · Indicators',      cat: 'Markets', path: '/markets/indicators/', kw: 'rsi macd sma ema bollinger' },
-    { t: 'Markets · Psychology',      cat: 'Markets', path: '/markets/psychology/', kw: 'sentiment bias behavioral fear greed' },
-    { t: 'Markets · Risk',            cat: 'Markets', path: '/markets/risk/',       kw: 'var drawdown position sizing volatility' },
-    // Sandbox
-    { t: 'Sandbox',                   cat: 'Sandbox', path: '/sandbox/',            kw: 'playground interactive build experiment' },
-    { t: 'Sandbox · ML',              cat: 'Sandbox', path: '/sandbox/ml/',         kw: 'machine learning interactive' },
-    { t: 'Sandbox · Stats',           cat: 'Sandbox', path: '/sandbox/stats/',      kw: 'statistics interactive' },
-    { t: 'Sandbox · Deep Learning',   cat: 'Sandbox', path: '/sandbox/dl/',         kw: 'neural network deep learning' },
-    { t: 'Sandbox · Chaos',           cat: 'Sandbox', path: '/sandbox/chaos/',      kw: 'chaos fractal lorenz' },
-    { t: 'Sandbox · Markets',         cat: 'Sandbox', path: '/sandbox/markets/',    kw: 'trading interactive' },
-    // Guides (task-first entry points, scripts/build-guides.mjs)
-    { t: 'Guides',                    cat: 'Guides',  path: '/guides/',             kw: 'decision guide checklist which how choose' },
-    { t: 'Which statistical test?',   cat: 'Guide',   path: '/guides/which-test/',  kw: 'choose test t-test mann whitney chi-square anova wilcoxon fisher correlation' },
-    { t: 'Which metric?',             cat: 'Guide',   path: '/guides/which-metric/', kw: 'choose metric accuracy precision recall f1 auc rmse mae mase log loss' },
-    { t: 'Which forecasting model?',  cat: 'Guide',   path: '/guides/which-forecast/', kw: 'choose forecast model arima ets prophet seasonal naive boosting n-beats' },
+    { t: 'Start with the basics',     cat: 'Path',       path: '/start/',              kw: 'getting started onboarding beginner learn path start here', browse: 1 },
+    { t: 'Machine learning',          cat: '118 topics', path: '/ml/',                 kw: 'ml regression classification clustering supervised', browse: 1 },
+    { t: 'Statistics',                cat: '39 topics',  path: '/stats/',              kw: 'toolkit probability bayes distribution inference hypothesis', browse: 1 },
+    { t: 'Markets',                   cat: '100 topics', path: '/markets/',            kw: 'finance trading stocks indicators', browse: 1 },
+    { t: 'Essays',                    cat: '17 essays',  path: '/essays/',             kw: 'reading writing ideas', browse: 1 },
+    { t: 'Practice',                  cat: 'Page',       path: '/practice/',           kw: 'guides cases labs experiments try hands-on', browse: 1 },
+    // Collections
+    { t: 'ML math',                   cat: 'Collection', path: '/ml-math/',            kw: 'linear algebra calculus gradient matrix vector' },
+    { t: 'Language models',           cat: 'Collection', path: '/llm/',                kw: 'llms language model transformer attention prompt' },
+    { t: 'Models in production',     cat: 'Collection', path: '/mlops/',              kw: 'deployment pipeline ci cd monitoring drift' },
+    { t: 'Time series',    cat: 'Collection', path: '/timeseries/',         kw: 'time series forecasting arima trend seasonality' },
+    { t: 'Chart patterns',            cat: 'Collection', path: '/markets/charts/',     kw: 'candlestick ohlcv plotting' },
+    { t: 'Technical indicators',      cat: 'Collection', path: '/markets/indicators/', kw: 'rsi macd sma ema bollinger' },
+    { t: 'Market psychology',         cat: 'Collection', path: '/markets/psychology/', kw: 'sentiment bias behavioral fear greed' },
+    { t: 'Risk and portfolio',          cat: 'Collection', path: '/markets/risk/',       kw: 'var drawdown position sizing volatility' },
+    { t: 'Pattern trails',            cat: 'Page',       path: '/trails/',             kw: 'trail follow one pattern across fields route' },
+    // Guides (scripts/build-guides.mjs)
+    { t: 'Guides',                    cat: 'Page',       path: '/guides/',             kw: 'decision guide checklist which how choose' },
+    { t: 'Which statistical test?',   cat: 'Guide',      path: '/guides/which-test/',  kw: 'choose test t-test mann whitney chi-square anova wilcoxon fisher correlation' },
+    { t: 'Which metric?',             cat: 'Guide',      path: '/guides/which-metric/', kw: 'choose metric accuracy precision recall f1 auc rmse mae mase log loss' },
+    { t: 'Which forecasting model?',  cat: 'Guide',      path: '/guides/which-forecast/', kw: 'choose forecast model arima ets prophet seasonal naive boosting n-beats' },
     { t: 'Why is my model not generalising?', cat: 'Guide', path: '/guides/not-generalising/', kw: 'overfitting underfitting leakage drift diagnose validation' },
-    { t: 'Is my backtest honest?',    cat: 'Checklist', path: '/guides/honest-backtest/', kw: 'backtest checklist look-ahead survivorship costs overfitting trading' },
+    { t: 'Is my backtest honest?',    cat: 'Checklist',  path: '/guides/honest-backtest/', kw: 'backtest checklist look-ahead survivorship costs overfitting trading' },
     { t: 'Is my model ready for production?', cat: 'Checklist', path: '/guides/production-ready/', kw: 'production checklist deploy monitoring rollback mlops' },
-    { t: 'About',                     cat: 'Meta',    path: '/about/',              kw: 'about support donate method sources evidence labels fact check review about' },
-    // Tools / Labs
-    { t: 'Jupyter Lite',              cat: 'Tools',   path: '/lite/',               kw: 'browser jupyter python pyodide notebook lab' },
-    { t: 'ML Math Reference',         cat: 'Tools',   path: '/ml-math-reference-v1.html', kw: 'reference cheatsheet formulas' },
-    { t: 'Game',                      cat: 'Tools',   path: '/game/',               kw: 'play interactive' },
-    { t: 'Universe',                  cat: 'Tools',   path: '/universe/',           kw: 'visualization stars cosmos' },
-    // Meta
-    { t: 'Home',                      cat: 'Meta',    path: '/',                    kw: 'index landing start' },
-    { t: 'Start',                     cat: 'Meta',    path: '/start/',              kw: 'getting started onboarding' },
+    // Cases
+    { t: 'Case studies',              cat: 'Page',       path: '/cases/',              kw: 'cases real world projects data housing credit energy market' },
+    { t: 'California housing',        cat: 'Case',       path: '/cases/housing-regression/', kw: 'case real data regression spatial cross-validation leakage top-coded census' },
+    { t: 'Credit card default',       cat: 'Case',       path: '/cases/credit-default/', kw: 'case real data classification imbalance threshold calibration cost' },
+    { t: 'Household electricity',     cat: 'Case',       path: '/cases/energy-forecast/', kw: 'case real data forecast baseline naive moving average missing data' },
+    { t: 'The 200-day rule',          cat: 'Case',       path: '/cases/market-backtest/', kw: 'case real data backtest moving average trend look-ahead bias fama french' },
+    // Labs and experiments
+    { t: 'Sandbox',                   cat: 'Page',       path: '/sandbox/',            kw: 'playground interactive build experiment labs' },
+    { t: 'Machine Learning Lab',      cat: 'Lab',        path: '/sandbox/ml/',         kw: 'sandbox machine learning interactive' },
+    { t: 'Stats Lab',                 cat: 'Lab',        path: '/sandbox/stats/',      kw: 'sandbox statistics interactive' },
+    { t: 'Deep Learning Lab',         cat: 'Lab',        path: '/sandbox/dl/',         kw: 'sandbox neural network deep learning' },
+    { t: 'Chaos Lab',                 cat: 'Lab',        path: '/sandbox/chaos/',      kw: 'sandbox chaos fractal lorenz' },
+    { t: 'Markets Lab',               cat: 'Lab',        path: '/sandbox/markets/',    kw: 'sandbox trading interactive' },
+    { t: 'The Model Lab',             cat: 'Experiment', path: '/lab/',                kw: 'language models tested prompt injection refusal measurement' },
+    { t: 'The Wind Race',             cat: 'Experiment', path: '/wind-race/',          kw: 'forecasting models danish wind power race' },
+    { t: 'The Learning Duck',         cat: 'Experiment', path: '/learning-duck/',      kw: 'reinforcement evolution imitation learning game' },
+    { t: 'Pattern Cosmos',            cat: 'Explore',    path: '/universe/',           kw: 'universe visualization stars map' },
+    { t: 'Pattern Weaver',            cat: 'Game',       path: '/game/',               kw: 'game play interactive' },
+    { t: 'JupyterLite',               cat: 'Tool',       path: '/lite/lab/',           kw: 'browser jupyter python pyodide notebook lab' },
+    { t: 'ML Math Reference',         cat: 'Tool',       path: '/ml-math-reference-v1.html', kw: 'reference cheatsheet formulas' },
+    { t: 'About',                     cat: 'Page',       path: '/about/',              kw: 'about support donate method sources evidence labels fact check review' },
+    { t: 'Home',                      cat: 'Page',       path: '/',                    kw: 'index landing' },
   ];
 
-  /* Global topic index (all 249+ topics across collections), fetched lazily
+  /* Global topic index (every topic and essay), fetched lazily
      the first time the palette opens. Generated by scripts/build.mjs. */
   var TOPIC_INDEX = [];
   var topicIndexState = 'idle'; // idle | loading | ready | failed
@@ -302,22 +304,17 @@
     p.className = 'cmdk-palette';
     p.setAttribute('role', 'dialog');
     p.setAttribute('aria-modal', 'true');
-    p.setAttribute('aria-label', 'Command palette');
+    p.setAttribute('aria-label', 'Search');
     p.hidden = true;
     p.innerHTML =
       '<div class="cmdk-backdrop" data-close></div>' +
       '<div class="cmdk-panel">' +
         '<div class="cmdk-inputwrap">' +
-          '<span class="cmdk-icon" aria-hidden="true">⌕</span>' +
-          '<input id="cmdkInput" type="text" autocomplete="off" spellcheck="false" placeholder="Jump to a topic, page, or tool…" aria-label="Search" aria-controls="cmdkList" aria-autocomplete="list" />' +
-          '<kbd class="cmdk-esc">Esc</kbd>' +
+          '<svg class="cmdk-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>' +
+          '<input id="cmdkInput" type="text" autocomplete="off" spellcheck="false" placeholder="Search 257 topics, guides and cases" aria-label="Search" aria-controls="cmdkList" aria-autocomplete="list" />' +
+          '<button type="button" class="cmdk-esc" data-close>Close</button>' +
         '</div>' +
         '<ul id="cmdkList" class="cmdk-list" role="listbox"></ul>' +
-        '<div class="cmdk-foot">' +
-          '<span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>' +
-          '<span><kbd>↵</kbd> open</span>' +
-          '<span><kbd>Esc</kbd> close</span>' +
-        '</div>' +
       '</div>';
     document.body.appendChild(p);
 
@@ -338,6 +335,7 @@
       if (!item) return;
       var href = item.getAttribute('data-href');
       if (!href) return;
+      if (href === '#random') { closePalette(); goRandomTopic(); return; }
       // Same-page anchor: smooth-scroll without reload
       if (href.charAt(0) === '#') {
         var target = document.getElementById(href.slice(1));
@@ -393,32 +391,17 @@
     var q = (query || '').trim();
     var headings = getPageHeadings();
 
-    // Empty query: show On-this-page + Recents + all pages
+    // Nothing typed yet: where the visitor has been, and the way in.
     if (!q) {
       var recents = getRecents();
-      var groups = '';
-      var firstAssigned = false;
-      if (headings.length) {
-        groups += '<li class="cmdk-group">On this page</li>' + headings.map(function (h, idx) {
-          var isActive = !firstAssigned && idx === 0;
-          if (isActive) firstAssigned = true;
-          return renderItem(h, isActive);
-        }).join('');
-      }
-      if (recents.length) {
-        groups += '<li class="cmdk-group">Recent</li>' + recents.map(function (rp, idx) {
-          var isActive = !firstAssigned && idx === 0;
-          if (isActive) firstAssigned = true;
-          return renderItem(rp, isActive);
-        }).join('');
-        groups += '<li class="cmdk-group">All</li>';
-      }
-      groups += PAGES.map(function (p, i) {
-        var isActive = !firstAssigned && i === 0;
-        if (isActive) firstAssigned = true;
-        return renderItem(p, isActive);
-      }).join('');
-      list.innerHTML = groups;
+      var browse = PAGES.filter(function (p) { return p.browse; });
+      browse.push({ t: 'A random topic', cat: 'Surprise me', path: '#random' });
+      var n = 0;
+      var group = function (title, items) {
+        return items.length ? '<li class="cmdk-group" role="presentation">' + title + '</li>' +
+          items.map(function (p) { return renderItem(p, n++ === 0); }).join('') : '';
+      };
+      list.innerHTML = group('Recent', recents) + group('Browse', browse);
       return;
     }
 
@@ -501,9 +484,8 @@
 
   function renderItem(p, active) {
     return '<li class="cmdk-item' + (active ? ' is-active' : '') + '" role="option" data-href="' + p.path + '">' +
-      '<span class="cmdk-cat">' + escapeHtml(p.cat) + '</span>' +
       '<span class="cmdk-title">' + escapeHtml(p.t) + '</span>' +
-      '<span class="cmdk-path">' + escapeHtml(p.path) + '</span>' +
+      '<span class="cmdk-cat">' + escapeHtml(p.cat) + '</span>' +
     '</li>';
   }
 
@@ -517,9 +499,12 @@
       if (!Array.isArray(paths)) return [];
       var byPath = {};
       for (var i = 0; i < PAGES.length; i++) byPath[PAGES[i].path] = PAGES[i];
+      for (var k = 0; k < TOPIC_INDEX.length; k++) byPath[TOPIC_INDEX[k].path] = TOPIC_INDEX[k];
+      // The page being read is not somewhere to go.
+      var here = window.location.pathname.replace(/index\.html$/, '') + window.location.hash;
       var out = [];
-      for (var j = 0; j < paths.length && out.length < 5; j++) {
-        if (byPath[paths[j]]) out.push(byPath[paths[j]]);
+      for (var j = 0; j < paths.length && out.length < 4; j++) {
+        if (paths[j] !== here && byPath[paths[j]]) out.push(byPath[paths[j]]);
       }
       return out;
     } catch (e) { return []; }
@@ -535,16 +520,17 @@
       localStorage.setItem(RECENTS_KEY, JSON.stringify(arr));
     } catch (e) {}
   }
-  // Record current page on load if it matches a known PAGES path
+  // Remember a topic once it is opened: in a reader ("/ml-math/#gradient",
+  // announced by collection-reader.js) or on its own page (/ml-math/gradient/).
   function recordCurrentPage() {
-    var here = window.location.pathname;
-    // Normalize trailing index.html → directory
-    var normalized = here.replace(/index\.html$/, '');
+    window.addEventListener('pp:topic', function (e) {
+      if (e.detail && e.detail.id !== 'home') pushRecent(e.detail.path + '#' + e.detail.id);
+    });
+    var here = window.location.pathname.replace(/index\.html$/, '');
+    var topic = document.querySelector('.topic-page .topic[id]');
+    if (topic) { pushRecent(here.replace(/[^/]+\/$/, '') + '#' + topic.id); return; }
     for (var i = 0; i < PAGES.length; i++) {
-      if (PAGES[i].path === normalized || PAGES[i].path === here) {
-        pushRecent(PAGES[i].path);
-        return;
-      }
+      if (PAGES[i].path === here && here !== '/') { pushRecent(here); return; }
     }
   }
 
@@ -703,16 +689,7 @@
     }
   }
 
-  /* Mark the current section in the portal top nav */
-  function initPortalNavCurrent() {
-    var here = window.location.pathname;
-    document.querySelectorAll('.portal-nav a').forEach(function (a) {
-      var p = a.getAttribute('href');
-      if (p && p !== '/' && here.indexOf(p) === 0) a.classList.add('is-current');
-    });
-  }
-
-  /* "Surprise me" — jump to a random topic from the global index */
+  /* Jump to a random topic from the global index (search, and the 404 page) */
   function goRandomTopic() {
     var go = function () {
       if (!TOPIC_INDEX.length) return;
@@ -729,46 +706,20 @@
     }, 100);
   }
 
-  function initRandomButton() {
-    var slot = document.querySelector('.portal-header .theme-toggle');
-    if (!slot || document.querySelector('.portal-header .random-toggle')) return;
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'theme-toggle random-toggle';
-    btn.title = 'Surprise me — random topic';
-    btn.setAttribute('aria-label', 'Go to a random topic');
-    btn.textContent = '⚄';
-    btn.dataset._tt = '1'; // opt out of the theme-toggle auto-wiring fallback
-    btn.addEventListener('click', goRandomTopic);
-    slot.parentNode.insertBefore(btn, slot);
-  }
-
-  /* Visible search button on hub pages — topic pages ship their own */
-  function initSearchButton() {
-    var slot = document.querySelector('.portal-header .theme-toggle');
-    if (!slot || document.querySelector('.portal-header .search-toggle')) return;
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'theme-toggle search-toggle';
-    btn.title = 'Search all topics (Ctrl+K)';
-    btn.setAttribute('aria-label', 'Search all topics');
-    btn.textContent = '⌕';
-    btn.dataset._tt = '1'; // opt out of the theme-toggle auto-wiring fallback
-    btn.addEventListener('click', openPalette);
-    slot.parentNode.insertBefore(btn, slot);
+  /* The header's search field, and any other button marked data-search */
+  function initSearchButtons() {
+    document.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('[data-search]')) openPalette();
+    });
   }
 
   function init() {
     initScrollProgress();
     initBackToTop();
-    initPortalNavCurrent();
-    initRandomButton();
-    initSearchButton();
+    initSearchButtons();
     initHeadingAnchors();
     initOutline();
     initCodeCopy();
-    initReadingTime();
-    initShareTopic();
     initFlashTarget();
     initExternalLinks();
     initThemeColorSync();
@@ -779,11 +730,9 @@
       initHeadingAnchors();
       initOutline();
       initCodeCopy();
-      initReadingTime();
-      initShareTopic();
       initFlashTarget();
       initExternalLinks();
-      setTimeout(function () { initHeadingAnchors(); initOutline(); initCodeCopy(); initReadingTime(); initShareTopic(); initFlashTarget(); initExternalLinks(); }, 400);
+      setTimeout(function () { initHeadingAnchors(); initOutline(); initCodeCopy(); initFlashTarget(); initExternalLinks(); }, 400);
     });
     window.addEventListener('hashchange', initFlashTarget);
     recordCurrentPage();
@@ -793,7 +742,6 @@
     window.__closePalette = closePalette;
     window.__randomTopic = goRandomTopic;
     window.__refreshOutline = initOutline;
-    initWhatsNew();
   }
 
   /* ── Heading anchors with click-to-copy ── */
@@ -841,13 +789,13 @@
     });
   }
   function initHeadingAnchors() {
-    var scope = document.querySelector('main') || document.body;
+    var scope = document.querySelector('main, [role="main"]') || document.body;
     if (!scope) return;
     var used = {};
     var headings = scope.querySelectorAll('h2, h3');
     headings.forEach(function (h) {
-      // Skip headings inside the palette/overlay/toasts
-      if (h.closest('.cmdk-palette, .shortcut-overlay, .whats-new-toast, .sw-update-banner, [data-no-anchor]')) return;
+      // Skip headings inside the palette/overlay/toasts, and the titles of lists and cards.
+      if (h.closest('.cmdk-palette, .shortcut-overlay, .sw-update-banner, .home-page, .hub-page, .home, [data-no-anchor]')) return;
       // Assign an id if missing
       var id = h.id;
       if (!id) {
@@ -895,11 +843,14 @@
   /* ── Floating on-page outline ── */
   var outlineObserver = null;
   function initOutline() {
-    var scope = document.querySelector('main') || document.body;
+    // Only where one page is a long read. A reader has its sidebar, and a hub
+    // or a short page has nothing to find your way around in.
+    if (!/^\/(about|lab|wind-race|cases\/[^/]+|guides\/[^/]+)\//.test(location.pathname)) return;
+    var scope = document.querySelector('main, [role="main"]') || document.body;
     if (!scope) return;
     function notExcluded(h) {
       return h.id &&
-        !h.closest('.cmdk-palette, .shortcut-overlay, .whats-new-toast, .sw-update-banner, [data-no-anchor]');
+        !h.closest('.cmdk-palette, .shortcut-overlay, .sw-update-banner, [data-no-anchor]');
     }
     // All candidate sections on the page (regardless of current filter/visibility).
     // The outline always lists every section so the full set of topics stays visible.
@@ -1022,7 +973,7 @@
     blocks.forEach(function (code) {
       var pre = code.parentElement;
       if (!pre || pre.dataset._copyAdded) return;
-      // Skip if the page already provides its own copy button (e.g. cases.js)
+      // Skip if the page already provides its own copy button
       if (pre.querySelector('.copy-btn, .code-copy-btn')) {
         pre.dataset._copyAdded = '1';
         return;
@@ -1056,80 +1007,6 @@
         });
       });
       pre.appendChild(btn);
-    });
-  }
-
-  /* ── Reading-time badges on topic headers ── */
-  function initReadingTime() {
-    var topics = document.querySelectorAll('.topic');
-    if (!topics.length) return;
-    topics.forEach(function (topic) {
-      if (topic.dataset._rtAdded) return;
-      var header = topic.querySelector('.topic-header');
-      if (!header) return;
-      // Count words from prose, list items, blockquotes, and table cells
-      var nodes = topic.querySelectorAll('.prose, li, blockquote, td, th');
-      var words = 0;
-      nodes.forEach(function (n) {
-        // The practical-template block is added after load, so counting it
-        // made the estimate depend on which ran first — and the pre-rendered
-        // pages flip between renders. Count only the topic's own text.
-        if (n.closest('.practical-template')) return;
-        var t = (n.innerText || n.textContent || '').trim();
-        if (!t) return;
-        words += t.split(/\s+/).length;
-      });
-      // Skip very short topics (intro snippets, navigation stubs)
-      if (words < 120) { topic.dataset._rtAdded = '1'; return; }
-      var mins = Math.max(1, Math.round(words / 220));
-      var badge = document.createElement('span');
-      badge.className = 'reading-time-badge';
-      badge.setAttribute('aria-label', mins + ' minute read, approximately ' + words + ' words');
-      badge.title = '~' + words + ' words';
-      badge.innerHTML =
-        '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>' +
-        '<span>' + mins + ' min read</span>';
-      header.appendChild(badge);
-      topic.dataset._rtAdded = '1';
-    });
-  }
-
-  /* ── Share-link buttons on topic headers ── */
-  function initShareTopic() {
-    var topics = document.querySelectorAll('.topic[id]');
-    if (!topics.length) return;
-    topics.forEach(function (topic) {
-      if (topic.dataset._shareAdded) return;
-      var header = topic.querySelector('.topic-header');
-      if (!header) return;
-      topic.dataset._shareAdded = '1';
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'share-topic-btn';
-      btn.title = 'Copy link to this topic';
-      // The accessible name starts with the visible label, so voice control
-      // ("click Share") and screen readers agree with what's on screen.
-      btn.setAttribute('aria-label', 'Share: copy link to this topic');
-      btn.innerHTML =
-        '<svg class="sh-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>' +
-        '<svg class="sh-check" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 12 10 17 19 7"/></svg>' +
-        '<span class="sh-label">Share</span>';
-      btn.addEventListener('click', function () {
-        var url = window.location.origin + window.location.pathname + '#' + topic.id;
-        copyToClipboard(url).then(function () {
-          btn.classList.add('is-copied');
-          btn.querySelector('.sh-label').textContent = 'Link copied';
-          clearTimeout(btn._t);
-          btn._t = setTimeout(function () {
-            btn.classList.remove('is-copied');
-            btn.querySelector('.sh-label').textContent = 'Share';
-          }, 1600);
-        }).catch(function () {
-          btn.querySelector('.sh-label').textContent = 'Err';
-          setTimeout(function () { btn.querySelector('.sh-label').textContent = 'Share'; }, 1500);
-        });
-      });
-      header.appendChild(btn);
     });
   }
 
@@ -1192,86 +1069,6 @@
       }
       a.dataset._extProcessed = '1';
     }
-  }
-
-  /* ── First-visit "What's new" toast ── */
-  // Bump version when there are notable new features to re-show the toast.
-  // 1: keyboard shortcuts. 2: guides, case studies, Run, Check yourself.
-  var WHATSNEW_VERSION = 2;
-  var WHATSNEW_KEY = 'pp_whatsnew_seen';
-  function initWhatsNew() {
-    var visits = 0;
-    try {
-      var seen = parseInt(localStorage.getItem(WHATSNEW_KEY) || '0', 10);
-      if (seen >= WHATSNEW_VERSION) return;
-      // Count one visit per browser session; keep the very first session
-      // calm — feature-discovery toasts are for returning visitors.
-      var VISITS_KEY = 'pp_visit_sessions';
-      if (!sessionStorage.getItem('pp_session_counted')) {
-        sessionStorage.setItem('pp_session_counted', '1');
-        localStorage.setItem(VISITS_KEY, String((parseInt(localStorage.getItem(VISITS_KEY), 10) || 0) + 1));
-      }
-      visits = parseInt(localStorage.getItem(VISITS_KEY), 10) || 0;
-    } catch (e) {
-      // Storage blocked (private mode etc.) — fail closed: a dismissal
-      // couldn't persist either, so the toast would nag on every load.
-      return;
-    }
-    if (visits < 2) return;
-    // Wait for the reader's first scroll, tap or key press, then a moment
-    // more: the page has settled, and a toast painted after input never
-    // becomes the page's largest contentful paint.
-    var shown = false;
-    var once = function () {
-      if (shown) return;
-      shown = true;
-      ['scroll', 'pointerdown', 'keydown'].forEach(function (ev) { window.removeEventListener(ev, once); });
-      setTimeout(buildWhatsNewToast, 1500);
-    };
-    ['scroll', 'pointerdown', 'keydown'].forEach(function (ev) { window.addEventListener(ev, once, { passive: true }); });
-  }
-  function dismissWhatsNew() {
-    var t = document.getElementById('whatsNewToast');
-    if (t) {
-      t.classList.remove('is-visible');
-      setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 250);
-    }
-    try { localStorage.setItem(WHATSNEW_KEY, String(WHATSNEW_VERSION)); } catch (e) {}
-  }
-  function buildWhatsNewToast() {
-    if (document.getElementById('whatsNewToast')) return;
-    var t = document.createElement('div');
-    t.id = 'whatsNewToast';
-    t.className = 'whats-new-toast';
-    t.setAttribute('role', 'status');
-    t.setAttribute('aria-live', 'polite');
-    t.innerHTML =
-      '<div class="wn-icon" aria-hidden="true">✨</div>' +
-      '<div class="wn-body">' +
-        '<div class="wn-title">New: guides, case studies, runnable code</div>' +
-        '<div class="wn-text">Decision guides, four case studies on real data, a Run button under every topic’s code, and questions to check yourself.</div>' +
-      '</div>' +
-      '<div class="wn-actions">' +
-        '<button type="button" class="wn-btn wn-try">Show me</button>' +
-        '<button type="button" class="wn-btn wn-dismiss" aria-label="Dismiss">×</button>' +
-      '</div>';
-    document.body.appendChild(t);
-    // If the SW update banner is on screen, stack above it
-    var swBanner = document.querySelector('.sw-update-banner.is-visible');
-    if (swBanner) {
-      var h = swBanner.getBoundingClientRect().height;
-      t.style.bottom = (20 + h + 12) + 'px';
-    }
-    requestAnimationFrame(function () { t.classList.add('is-visible'); });
-    t.querySelector('.wn-try').addEventListener('click', function () {
-      dismissWhatsNew();
-      location.href = '/#put-it-to-work';   // the home page's section on the new tools
-    });
-    t.querySelector('.wn-dismiss').addEventListener('click', dismissWhatsNew);
-    // Auto-dismiss after 20 seconds of no interaction
-    setTimeout(function () {
-      if (document.getElementById('whatsNewToast')) dismissWhatsNew();
-    }, 20000);
   }
 
   if (document.readyState === 'loading') {

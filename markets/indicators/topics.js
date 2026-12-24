@@ -85,11 +85,11 @@ function buildNav() {
       </div><div class="nav-items">`;
     sec.topics.forEach(t => {
       if (t === 'home') {
-        html += `<div class="ni" data-topic="home" onclick="show('home')"><span class="ni-num">◉</span>Overview</div>`;
+        html += `<a class="ni" data-topic="home" href="./"><span class="ni-num">◉</span>Overview</a>`;
       } else {
         num++;
         const n = String(num).padStart(2,'0');
-        html += `<div class="ni" data-topic="${t}" onclick="show('${t}',true)"><span class="ni-num">${n}</span>${TOPIC_NAMES[t]}</div>`;
+        html += `<a class="ni" data-topic="${t}" href="#${t}"><span class="ni-num">${n}</span>${TOPIC_NAMES[t]}</a>`;
       }
     });
     html += '</div></div>';
@@ -732,34 +732,8 @@ function buildContent() {
 function buildHome() {
   return `<div class="home active" id="home">
   <div class="home-hero">
-    <h2>Technical <em>Indicators</em></h2>
-    <p style="margin-top:14px">25 indicators across moving averages, oscillators, trend/momentum, volatility, and volume: the quantitative toolkit for reading price action.</p>
-    <p style="margin-top:10px;font-size:11px;color:var(--muted)">
-      <span class="kbd">←</span> <span class="kbd">→</span> navigate &nbsp;·&nbsp;
-      <span class="kbd">Ctrl+K</span> search
-    </p>
-  </div>
-  <div class="cat-grid">
-    <div class="cat-card" onclick="showSection('sec-moving-avg','sma')">
-      <div class="cat-card-name">Moving Averages</div>
-      <div class="cat-card-count">5 topics · SMA, EMA, WMA, DEMA, VWAP</div>
-    </div>
-    <div class="cat-card" onclick="showSection('sec-oscillators','rsi')">
-      <div class="cat-card-name">Oscillators</div>
-      <div class="cat-card-count">5 topics · RSI, Stochastic, CCI, Williams, ROC</div>
-    </div>
-    <div class="cat-card" onclick="showSection('sec-trend','macd')">
-      <div class="cat-card-name">Trend & Momentum</div>
-      <div class="cat-card-count">5 topics · MACD, ADX, SAR, Ichimoku, Aroon</div>
-    </div>
-    <div class="cat-card" onclick="showSection('sec-volatility','bollinger-bands')">
-      <div class="cat-card-name">Volatility</div>
-      <div class="cat-card-count">5 topics · Bollinger, ATR, Keltner, Donchian, StdDev</div>
-    </div>
-    <div class="cat-card" onclick="showSection('sec-volume','obv')">
-      <div class="cat-card-name">Volume Indicators</div>
-      <div class="cat-card-count">5 topics · OBV, A/D, MFI, Chaikin, VWAP Bands</div>
-    </div>
+    <h2>Technical indicators</h2>
+    <p>25 indicators across moving averages, oscillators, trend/momentum, volatility, and volume: the quantitative toolkit for reading price action.</p>
   </div>
 </div>`;
 }

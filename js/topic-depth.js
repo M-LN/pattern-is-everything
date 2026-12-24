@@ -76,4 +76,30 @@
       run.closest('.depth-block').appendChild(det);
     }
   };
+
+  /* One reading order for every topic: the idea, the picture, when to use it,
+     then the depth sections. Some of the oldest topics also carry up to four
+     blocks of working notes (steps, performance, data, a notebook snippet)
+     that pushed the worked example a screen or two down. foldPractice puts
+     those in one folded "In practice" section ahead of the sources, and
+     "When to use this" ahead of the worked example. */
+  window.foldPractice = function (root) {
+    var topics = (root || document).querySelectorAll('.topic');
+    for (var i = 0; i < topics.length; i++) {
+      var topic = topics[i], depth = topic.querySelector('.depth');
+      if (!depth) continue;
+      var why = topic.querySelector('.why-matters');
+      if (why) topic.insertBefore(why, depth);
+      var notes = topic.querySelectorAll('.howto, .perf-insight, .dataset-card, .dev-export');
+      if (!notes.length) continue;
+      var det = document.createElement('details');
+      det.className = 'depth-block in-practice';
+      var has = { 'howto': 'steps', 'perf-insight': 'performance', 'dataset-card': 'data', 'dev-export': 'starter code' };
+      var names = [];
+      for (var k = 0; k < notes.length; k++) names.push(has[notes[k].classList[0]]);
+      det.innerHTML = '<summary>In practice: ' + names.join(', ') + '</summary>';
+      for (var n = 0; n < notes.length; n++) det.appendChild(notes[n]);
+      depth.insertBefore(det, depth.querySelector('.depth-sources'));
+    }
+  };
 })();

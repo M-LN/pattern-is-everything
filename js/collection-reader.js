@@ -112,12 +112,11 @@ function restoreProgress() {
 }
 
 /* ── Phone reading bar ──
-   On a phone the prev/next buttons sit at the very end of a long topic, and
-   the floating back-to-top and outline buttons covered the text beneath
-   them. Below 720px a fixed bar carries all of it: previous, position and
-   title (tap to go back to the top), the outline, next. css/main.css hides
-   the floating buttons while the bar is showing. Swiping sideways on the
-   text steps between topics too. */
+   On a phone the prev/next buttons sit at the very end of a long topic and
+   the sidebar has no room. Below 720px a fixed bar carries both: previous,
+   position and title (tap to go back to the top), the topic list, next.
+   css/main.css hides the back-to-top button while the bar is showing.
+   Swiping sideways on the text steps between topics too. */
 let readerBar = null;
 function neighbour(dir) {
   const t = TOPICS[TOPICS.indexOf(currentTopic) + dir];
@@ -133,18 +132,29 @@ function buildReaderBar() {
     '<button type="button" class="rb-btn rb-prev" aria-label="Previous topic">←</button>' +
     '<button type="button" class="rb-mid" aria-label="Back to the top of this topic">' +
       '<span class="rb-pos"></span><span class="rb-title"></span></button>' +
-    '<button type="button" class="rb-btn rb-outline" aria-label="On this page">☰</button>' +
+    '<button type="button" class="rb-btn rb-list" aria-label="All topics" aria-expanded="false" aria-controls="mainNav">☰</button>' +
     '<button type="button" class="rb-btn rb-next" aria-label="Next topic">→</button>';
   readerBar.querySelector('.rb-prev').onclick = () => { const t = neighbour(-1); if (t) show(t, true); };
   readerBar.querySelector('.rb-next').onclick = () => { const t = neighbour(1); if (t) show(t, true); };
   readerBar.querySelector('.rb-mid').onclick = () => window.scrollTo({ top: 0 });
-  // The outline toggle belongs to ui-enhance.js and may not exist yet.
-  readerBar.querySelector('.rb-outline').onclick = () => {
-    const t = document.querySelector('.outline-toggle');
-    if (t) t.click();
-  };
+  readerBar.querySelector('.rb-list').onclick = () => toggleTopicList();
   document.body.appendChild(readerBar);
   document.body.classList.add('has-reader-bar');
+  // Anywhere else, or Escape, puts the list away again.
+  document.addEventListener('click', e => {
+    if (document.body.classList.contains('nav-open') && !e.target.closest('#mainNav, .rb-list')) toggleTopicList(false);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.body.classList.contains('nav-open')) toggleTopicList(false);
+  });
+}
+/* On a phone the sidebar is a sheet above the bar, opened by its ☰. */
+function toggleTopicList(open) {
+  const on = document.body.classList.toggle('nav-open', open);
+  if (!readerBar) return;
+  readerBar.querySelector('.rb-list').setAttribute('aria-expanded', String(on));
+  const here = document.querySelector('.ni.active');
+  if (on && here) here.scrollIntoView({ block: 'center' });
 }
 function updateReaderBar(id) {
   if (!readerBar) return;
@@ -199,15 +209,18 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 // topic, and show() decides where the page sits.
 window.readerOwnsHash = true;
 
-/* A hash is either a topic id or — after a heading's copy-link or the outline
-   — the id of an element inside a topic. Resolve both to the topic to show,
-   plus the element to scroll to for the second kind. Null when the hash
-   matches nothing on this page. */
+/* A hash is a topic id, a section id, or — after a heading's copy-link — the
+   id of an element inside a topic. Resolve each to the topic to show, plus
+   the element to scroll to where it isn't the topic itself. Null when the
+   hash matches nothing on this page. */
 function resolveHash(hash) {
   let id = hash.replace(/^#/, '');
   try { id = decodeURIComponent(id); } catch (e) { /* keep the raw id */ }
   if (!id) return { topic: 'home' };
   if (TOPICS.includes(id)) return { topic: id };
+  // A section (#sec-decisions): its group in the overview's topic list.
+  const group = document.querySelector(`.ti-group[data-sec="${CSS.escape(id)}"]`);
+  if (group) return { topic: 'home', anchor: group };
   const el = document.getElementById(id);
   const owner = el && el.closest('.topic');
   if (owner && TOPICS.includes(owner.id)) return { topic: owner.id, anchor: el };
@@ -335,6 +348,8 @@ function show(id, scrollNav, nav = {}) {
   updateProgress();
   buildNavButtons(id);
   updateReaderBar(id);
+  document.body.classList.remove('nav-open');
+  if (id === 'home') updateOverview();
   // Update URL hash — the overview has no anchor, so leave the hash empty;
   // otherwise a "#home" hash makes the deep-link scroll land under the header.
   const mode = nav.history || 'push';
@@ -396,6 +411,42 @@ function show(id, scrollNav, nav = {}) {
   }
 }
 
+/* ── Overview ──
+   The hub under a collection's name: one button that starts it, or picks it
+   up again, over the page's own list of topics (.topic-index, written by
+   scripts/prerender.mjs). The list links to the topics' standalone pages;
+   a plain click opens the topic here instead, beside the sidebar. */
+function updateOverview() {
+  const hero = document.querySelector('.home-hero');
+  if (!hero) return;
+  let a = hero.querySelector('.home-start');
+  if (!a) {
+    a = document.createElement('a');
+    a.className = 'home-start hero-btn hero-btn-primary';
+    hero.appendChild(a);
+  }
+  const list = TOPICS.filter(t => t !== 'home');
+  const last = window.PatternProgress && PatternProgress.last();
+  const lastId = last && last.key && last.key.startsWith(READER_PATH + '#') ? last.key.split('#')[1] : null;
+  // The first topic not opened yet, counting on from the last one read.
+  const from = Math.max(0, list.indexOf(lastId));
+  const next = [...list.slice(from), ...list.slice(0, from)].find(t => !viewed.has(t));
+  const id = next || list[0];
+  a.href = '#' + id;
+  a.textContent = (viewed.size && next ? 'Continue with ' : 'Start with ') + topicTitle(id);
+  document.querySelectorAll('.topic-index a').forEach(link =>
+    link.classList.toggle('is-seen', viewed.has(link.getAttribute('href').replace(/\/$/, ''))));
+}
+document.addEventListener('click', e => {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !e.target.closest) return;
+  const a = e.target.closest('.ni[data-topic], .topic-index a, .home-start');
+  if (!a) return;
+  const id = a.dataset.topic || a.getAttribute('href').replace(/^#|\/$/g, '');
+  if (!TOPICS.includes(id)) return;
+  e.preventDefault();
+  show(id, true);
+});
+
 function showSection(secId, topicId) {
   const sec = document.getElementById(secId);
   if (sec && !sec.classList.contains('open')) sec.classList.add('open');
@@ -413,7 +464,7 @@ function updateProgress() {
   const bar = document.getElementById('progressBar');
   const txt = document.getElementById('progressText');
   if (bar) bar.style.width = pct + '%';
-  if (txt) txt.textContent = `${n} / ${total} viewed`;
+  if (txt) txt.textContent = n ? `${n} of ${total} viewed` : `${total} topics`;
 }
 
 function buildNavButtons(id) {
@@ -456,9 +507,17 @@ function navLink(id, className, dir) {
 function initReader() {
   buildNav();
   buildContent();
-  if (window.foldLibraryCode) foldLibraryCode(document);   // one code section per topic (topic-depth.js)
+  // One code section per topic, and working notes folded (topic-depth.js).
+  if (window.foldLibraryCode) foldLibraryCode(document);
+  if (window.foldPractice) foldPractice(document);
+  // The way back to the overview sits first in the sidebar, under the
+  // collection's own name, rather than as an item in its first section.
   const homeNI = document.querySelector('.ni[data-topic="home"]');
-  if (homeNI) homeNI.classList.add('active');
+  if (homeNI) {
+    homeNI.classList.add('active', 'nav-title');
+    homeNI.textContent = READER_NAME;
+    homeNI.closest('nav').prepend(homeNI);
+  }
   restoreProgress();
   buildReaderBar();
   initSwipe();

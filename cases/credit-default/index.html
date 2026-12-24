@@ -23,32 +23,27 @@
   <meta property="og:site_name" content="Pattern is Everything">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/css/fonts.css?v=3">
-  <link rel="stylesheet" href="/css/main.css?v=48">
+  <link rel="stylesheet" href="/css/main.css?v=49">
   <script>(function(){var s=null;try{s=localStorage.getItem('theme')}catch(e){}if(s)document.documentElement.setAttribute('data-theme',s);else if(window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.setAttribute('data-theme','dark');})()</script>
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <style>
-    body { padding-top: var(--hdr-h); }
-    .portal-header { position: fixed; top: 0; left: 0; right: 0; height: var(--hdr-h); background: var(--bg); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 28px; gap: 16px; z-index: 200; backdrop-filter: blur(12px); }
-    .back-link { font-family: var(--sans); font-size: 11px; color: var(--muted); text-decoration: none; }
-    .back-link:hover { color: var(--accent); }
     .case-page { width: min(840px, calc(100% - 32px)); max-width: none; margin: 0 auto 80px; padding: 0; }
     .case-hero { padding: 48px 0 6px; }
-    .crumb { font: 500 12px var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
+    .crumb { font: 500 14px var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
     .crumb a { color: var(--accent); text-underline-offset: 2px; }
-    .case-hero h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 5.5vw, 46px); line-height: 1.1; letter-spacing: -.02em; margin: 10px 0 14px; }
-    .case-hero h2 em { color: var(--accent); }
+    .case-hero h2 { font-family: var(--sans); font-weight: 600; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; letter-spacing: -.02em; margin: 10px 0 14px; }
     .case-q { font-size: 18px; line-height: 1.7; margin: 0; }
     .case a { color: var(--accent); text-underline-offset: 2px; }
     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .case a { color: #e2ac4e; } }
     [data-theme="dark"] .case a { color: #e2ac4e; }
     .case-data { margin: 26px 0 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 14px 18px; display: grid; gap: 6px; font-size: 14px; line-height: 1.65; }
-    .case-data b { font: 500 12px var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); margin-right: 6px; }
+    .case-data b { font: 500 13px var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); margin-right: 6px; }
     .case h3 { font-family: var(--serif); font-weight: 700; font-size: 24px; margin: 44px 0 10px; }
     .case h3 .n { font: 500 13px var(--sans); color: var(--accent); margin-right: 8px; vertical-align: 3px; }
     .case p { line-height: 1.8; margin: 0 0 14px; }
     .case .code-block { margin: 12px 0 10px; }
-    .run-static { margin: 0 0 14px; padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); font-family: var(--sans); font-size: 12px; line-height: 1.65; white-space: pre-wrap; overflow-x: auto; }
-    .run-static::before { content: 'Output'; display: block; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--muted); margin-bottom: 4px; }
+    .run-static { margin: 0 0 14px; padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); font-family: var(--mono); font-size: 13px; line-height: 1.65; white-space: pre-wrap; overflow-x: auto; }
+    .run-static::before { content: 'Output'; display: block; font: 500 13px var(--sans); color: var(--muted); margin-bottom: 4px; }
     .case-fig { margin: 18px 0 20px; }
     .case-chart { width: 100%; height: auto; display: block; color: var(--text); font-family: var(--sans); }
     .case-chart .cl { font-size: 12px; fill: currentColor; }
@@ -60,35 +55,33 @@
     .case-chart .cp1 { stroke: var(--accent); } .case-chart .cp2 { stroke: var(--accent3); } .case-chart .cp3 { stroke: var(--accent2); } .case-chart .cp4 { stroke: var(--accent4); }
     .case-fig figcaption { font-size: 12.5px; color: var(--muted); line-height: 1.6; margin-top: 6px; }
     .case-box { margin: 36px 0 0; border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; background: var(--surface); }
-    .case-box h4 { font: 500 12px var(--sans); letter-spacing: 0; text-transform: none; color: var(--accent); margin: 0 0 10px; }
+    .case-box h4 { font: 600 18px/1.35 var(--sans); color: var(--text); margin: 0 0 10px; }
     .case-box ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.7; }
-    .case-box.src ul { font-size: 13px; color: var(--muted); }
+    .case-box.src ul { font-size: 14px; color: var(--muted); }
     .case-box .t { color: var(--muted); }
-    .reviewed { font-family: var(--sans); font-size: 12px; color: var(--muted); margin-top: 32px; }
-    .case-cards { display: grid; gap: 12px; margin: 22px 0; }
-    @media (max-width: 600px) { .portal-header { padding: 0 16px; } .case-q { font-size: 16px; } }
+    .reviewed { font-family: var(--sans); font-size: 13px; color: var(--muted); margin-top: 32px; }
+    @media (max-width: 600px) { .case-q { font-size: 16px; } }
   </style>
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
-<header class="portal-header">
-  <a class="logo-ring" href="/" title="Back to Pattern is Everything"></a>
-  <h1 style="font-family:var(--serif);font-size:20px;font-weight:700;letter-spacing:-.01em;">Case <em style="font-style:italic;color:var(--accent)">studies</em></h1>
+<!-- site-header:start (scripts/header.mjs) -->
+<header class="portal-header site-header">
+  <a class="site-brand" href="/"><span class="logo-ring" aria-hidden="true"></span><span class="portal-brand">Pattern is <em>Everything</em></span></a>
   <nav class="portal-nav" aria-label="Primary">
-    <a href="/ml/">ML</a>
-    <a href="/stats/">Stats</a>
+    <a href="/ml/"><span class="nav-long">Machine learning</span><span class="nav-short">ML</span></a>
+    <a href="/stats/"><span class="nav-long">Statistics</span><span class="nav-short">Stats</span></a>
     <a href="/markets/">Markets</a>
     <a href="/essays/">Essays</a>
-    <a href="/guides/">Guides</a>
-    <a href="/cases/" class="is-current" aria-current="page">Cases</a>
-
-
-    <a href="/start/">Start here</a>
+    <a href="/practice/" class="is-current" aria-current="true">Practice</a>
   </nav>
-  <div style="margin-left:auto;display:flex;gap:12px;align-items:center;">
-    <a class="back-link" href="/cases/">All cases</a>
+  <div class="header-tools">
+    <button class="header-search" type="button" data-search aria-label="Search all topics" title="Search all topics"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="hs-label">Search topics</span><kbd>/</kbd></button>
+    <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   </div>
 </header>
+<!-- site-header:end -->
+<h1 class="sr-only">Case studies</h1>
 <main class="case case-page" id="mainContent">
 <section class="case-hero">
 <div class="crumb"><a href="/cases/">Cases</a> · Classification · 30,000 clients · Taiwan, 2005</div>
@@ -187,12 +180,13 @@ threshold 0.100: flags 0.725  recall 0.914  cost 5564</pre>
 <figure class="case-fig"><svg class="case-chart" viewBox="0 0 680 168" role="img" aria-label="Total cost by threshold"><text x="180" y="24" class="cl" text-anchor="end">threshold 0.5</text><rect class="cs1" x="190.0" y="13" width="420.0" height="13" rx="2"/><text x="615.0" y="24" class="cv">6,665</text><text x="180" y="54" class="cl" text-anchor="end">threshold 0.3</text><rect class="cs1" x="190.0" y="43" width="348.6" height="13" rx="2"/><text x="543.6" y="54" class="cv">5,532</text><text x="180" y="84" class="cl" text-anchor="end">threshold 0.2</text><rect class="cs1" x="190.0" y="73" width="325.8" height="13" rx="2"/><text x="520.8" y="84" class="cv">5,170</text><text x="180" y="114" class="cl" text-anchor="end">threshold 1/6</text><rect class="cs1" x="190.0" y="103" width="327.2" height="13" rx="2"/><text x="522.2" y="114" class="cv">5,193</text><text x="180" y="144" class="cl" text-anchor="end">threshold 0.1</text><rect class="cs1" x="190.0" y="133" width="350.6" height="13" rx="2"/><text x="545.6" y="144" class="cv">5,564</text></svg><figcaption>Total cost on the 9,000 test clients: 5 per missed default plus 1 per false alarm.</figcaption></figure>
 <div class="case-box"><h4>What this case shows</h4><ul><li>Report accuracy next to the accuracy of the majority class. On imbalanced data, recall and precision at the threshold you will use say more than accuracy or AUC.</li><li>0.5 is a convention, not a decision. With calibrated probabilities, the threshold that minimises cost is cost of a false alarm ÷ (cost of a false alarm + cost of a miss).</li><li>Compare the model with the simplest rule a domain expert would write. If one column does most of the work, say so, and check what that column really encodes.</li><li>Read the data, not only the documentation: count the values that occur and look for codes no one explained.</li></ul></div>
 <div class="case-box"><h4>The patterns behind it</h4><ul><li><a href="/stats/class-imbalance/">Sampling &amp; Class Imbalance</a> <span class="t">— why the majority class sets the bar</span></li><li><a href="/stats/confusion-matrix/">Confusion Matrix &amp; Classification Metrics</a> <span class="t">— recall, precision and the threshold</span></li><li><a href="/stats/roc-auc/">ROC &amp; AUC Curves</a> <span class="t">— ranking quality, independent of the threshold</span></li><li><a href="/essays/essay-threshold/">The Threshold</a> <span class="t">— a threshold is a decision about costs</span></li><li><a href="/stats/missing-data/">Missing Data Strategies</a> <span class="t">— codes that stand in for “unknown”</span></li></ul></div>
-<div class="case-box"><h4>Run it yourself</h4><ul><li>Each step above has a <b>Run</b> button: Python runs in this page, on the data file above.</li><li><a href="/notebooks/case-credit-default.ipynb" download>Download the notebook</a>: the same steps, for Jupyter on your own machine</li><li><a href="/lite/lab/?path=case-credit-default.ipynb" target="_blank" rel="noopener">Open it in JupyterLite</a>: Jupyter in the browser, nothing to install</li></ul></div>
+<div class="case-box"><h4>Run it yourself</h4><ul><li>Each step above has a <b>Run</b> button: Python runs in this page, on the data file above.</li><li><a href="/notebooks/case-credit-default.ipynb" download>Download the notebook</a>: the same steps, for Jupyter on your own machine</li><li><a href="/lite/lab/?path=case-credit-default.ipynb" target="_blank" rel="noopener">Open it in JupyterLite</a>: Jupyter in the browser, nothing to install</li><li><a href="/sandbox/ml/#classification-boundary">Classification Boundary Lab</a>: the same idea, by hand</li></ul></div>
 <div class="case-box src"><h4>Sources</h4><ul><li>I-C. Yeh &amp; C-H. Lien, “The comparisons of data mining techniques for the predictive accuracy of probability of default of credit card clients”, <em>Expert Systems with Applications</em> 36(2), 2009: the data set</li><li>C. Elkan, “The Foundations of Cost-Sensitive Learning”, <em>Proceedings of IJCAI</em>, 2001: the cost-based threshold</li><li>A. Niculescu-Mizil &amp; R. Caruana, “Predicting Good Probabilities with Supervised Learning”, <em>ICML</em>, 2005: calibration</li></ul></div>
 <p class="reviewed">Last reviewed: 2 October 2026 · <a href="/about/#checked">How this site checks its content</a> · <a href="https://github.com/M-LN/pattern-is-everything/issues/new?template=correction.yml&amp;title=Correction%3A%20Credit%20card%20default%20%E2%80%94%20case%20study&amp;page=https%3A%2F%2Fpatterniseverything.com%2Fcases%2Fcredit-default%2F" target="_blank" rel="noopener">Report a mistake</a></p>
 </main>
 <script src="/js/track.js?v=1" defer></script>
 <script src="/js/code-run.js?v=2" defer></script>
-<script src="/js/ui-enhance.js?v=36" defer></script>
+<script src="/js/learning-path.js?v=6" defer></script>
+<script src="/js/ui-enhance.js?v=37" defer></script>
 </body>
 </html>

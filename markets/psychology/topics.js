@@ -85,11 +85,11 @@ function buildNav() {
       </div><div class="nav-items">`;
     sec.topics.forEach(t => {
       if (t === 'home') {
-        html += `<div class="ni" data-topic="home" onclick="show('home')"><span class="ni-num">◉</span>Overview</div>`;
+        html += `<a class="ni" data-topic="home" href="./"><span class="ni-num">◉</span>Overview</a>`;
       } else {
         num++;
         const n = String(num).padStart(2,'0');
-        html += `<div class="ni" data-topic="${t}" onclick="show('${t}',true)"><span class="ni-num">${n}</span>${TOPIC_NAMES[t]}</div>`;
+        html += `<a class="ni" data-topic="${t}" href="#${t}"><span class="ni-num">${n}</span>${TOPIC_NAMES[t]}</a>`;
       }
     });
     html += '</div></div>';
@@ -742,34 +742,8 @@ function buildContent() {
 function buildHome() {
   return `<div class="home active" id="home">
   <div class="home-hero">
-    <h2>Market <em>Psychology</em></h2>
-    <p style="margin-top:14px">25 behavioral patterns across cognitive biases, emotional drivers, herd dynamics, decision traps, and market cycles: the human side of price action.</p>
-    <p style="margin-top:10px;font-size:11px;color:var(--muted)">
-      <span class="kbd">←</span> <span class="kbd">→</span> navigate &nbsp;·&nbsp;
-      <span class="kbd">Ctrl+K</span> search
-    </p>
-  </div>
-  <div class="cat-grid">
-    <div class="cat-card" onclick="showSection('sec-biases','confirmation-bias')">
-      <div class="cat-card-name">Cognitive Biases</div>
-      <div class="cat-card-count">5 topics · Confirmation, Anchoring, Recency</div>
-    </div>
-    <div class="cat-card" onclick="showSection('sec-emotional','fear-and-greed')">
-      <div class="cat-card-name">Emotional Drivers</div>
-      <div class="cat-card-count">5 topics · Fear & Greed, Loss Aversion</div>
-    </div>
-    <div class="cat-card" onclick="showSection('sec-herd','herd-behavior')">
-      <div class="cat-card-name">Herd & Social</div>
-      <div class="cat-card-count">5 topics · Herding, FOMO, Social Proof</div>
-    </div>
-    <div class="cat-card" onclick="showSection('sec-decision','sunk-cost-fallacy')">
-      <div class="cat-card-name">Decision Traps</div>
-      <div class="cat-card-count">5 topics · Sunk Cost, Gambler's, Framing</div>
-    </div>
-    <div class="cat-card" onclick="showSection('sec-cycles','market-sentiment-cycle')">
-      <div class="cat-card-name">Market Cycles</div>
-      <div class="cat-card-count">5 topics · Sentiment, Euphoria & Panic</div>
-    </div>
+    <h2>Market psychology</h2>
+    <p>25 behavioral patterns across cognitive biases, emotional drivers, herd dynamics, decision traps, and market cycles: the human side of price action.</p>
   </div>
 </div>`;
 }

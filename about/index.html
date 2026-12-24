@@ -26,19 +26,10 @@
   <meta property="og:site_name" content="Pattern is Everything">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="../css/fonts.css?v=3">
-  <link rel="stylesheet" href="../css/main.css?v=48">
+  <link rel="stylesheet" href="../css/main.css?v=49">
   <script>(function(){var s=null;try{s=localStorage.getItem('theme')}catch(e){}if(s)document.documentElement.setAttribute('data-theme',s);else if(window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.setAttribute('data-theme','dark');})()</script>
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <style>
-    body { padding-top: var(--hdr-h); }
-    .portal-header {
-      position: fixed; top: 0; left: 0; right: 0; height: var(--hdr-h);
-      background: var(--bg); border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; padding: 0 28px; gap: 16px; z-index: 200;
-      backdrop-filter: blur(12px);
-    }
-    .back-link { font-family: var(--sans); font-size: 11px; color: var(--muted); text-decoration: none; }
-    .back-link:hover { color: var(--accent); }
     .method { width: min(760px, calc(100% - 32px)); margin: 0 auto 80px; }
     .method-hero { padding: 56px 0 18px; }
     .method-hero .eyebrow { font: 500 12px var(--sans); letter-spacing: 0; text-transform: none; color: var(--accent); }
@@ -65,24 +56,23 @@
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
-<header class="portal-header">
-  <a class="logo-ring" href="../index.html" title="Back to Pattern is Everything"></a>
-  <h1 style="font-family:var(--serif);font-size:20px;font-weight:700;letter-spacing:-.01em;"><em style="font-style:italic;color:var(--accent)">About</em></h1>
+<!-- site-header:start (scripts/header.mjs) -->
+<header class="portal-header site-header">
+  <a class="site-brand" href="/"><span class="logo-ring" aria-hidden="true"></span><span class="portal-brand">Pattern is <em>Everything</em></span></a>
   <nav class="portal-nav" aria-label="Primary">
-    <a href="/ml/">ML</a>
-    <a href="/stats/">Stats</a>
+    <a href="/ml/"><span class="nav-long">Machine learning</span><span class="nav-short">ML</span></a>
+    <a href="/stats/"><span class="nav-long">Statistics</span><span class="nav-short">Stats</span></a>
     <a href="/markets/">Markets</a>
     <a href="/essays/">Essays</a>
-    <a href="/guides/">Guides</a>
-    <a href="/cases/">Cases</a>
-
-
-    <a href="/start/">Start here</a>
+    <a href="/practice/">Practice</a>
   </nav>
-  <div style="margin-left:auto;display:flex;gap:12px;align-items:center;">
-    <a class="back-link" href="../index.html">Home</a>
+  <div class="header-tools">
+    <button class="header-search" type="button" data-search aria-label="Search all topics" title="Search all topics"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="hs-label">Search topics</span><kbd>/</kbd></button>
+    <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   </div>
 </header>
+<!-- site-header:end -->
+<h1 class="sr-only">About</h1>
 
 <main class="method" id="mainContent">
   <section class="method-hero">
@@ -102,7 +92,7 @@
   </div>
   <p>The essays are shorter and have no code; each has its own references. The <a href="../guides/">guides</a> work the other way round: they start from a task (choosing a test, a metric or a forecasting model), and lead to the topics.</p>
 
-  <h3>Evidence labels</h3>
+  <h3 id="labels">Evidence labels</h3>
   <p>Every topic carries a label saying how firm the ground under it is.</p>
   <table class="labels">
     <tr><td><span class="evidence-badge proven">Mathematical</span></td><td>A definition or a theorem. The formula is exact; whether it is useful still depends on your data and assumptions.</td></tr>
@@ -111,15 +101,15 @@
     <tr><td><span class="evidence-badge heuristic">Heuristic</span></td><td>A rule of thumb or a pattern people look for. Useful for thinking and exploring; not proof of a predictive edge.</td></tr>
     <tr><td><span class="evidence-badge debated">Debated</span></td><td>The evidence is mixed or contested. Test it on your own data before relying on it.</td></tr>
   </table>
-  <p>The label belongs to the topic, not to its collection: in LLM Engineering, attention is Mathematical, scaling laws are Statistical, RAG is Practice and prompt engineering is Heuristic. Chart patterns are Heuristic. In Market Psychology, biases measured in experiments and in investors’ own trades (anchoring, loss aversion, the disposition effect) are Statistical, while market narratives such as the sentiment cycle and Wyckoff’s phases are Heuristic. Technical indicators used as trading signals, stop-losses, herding and transformer forecasters are Debated. The site presents them as hypotheses, together with the research on whether they work.</p>
+  <p>The label belongs to the topic, not to its collection: in Language models, attention is Mathematical, scaling laws are Statistical, RAG is Practice and prompt engineering is Heuristic. Chart patterns are Heuristic. In Market psychology, biases measured in experiments and in investors’ own trades (anchoring, loss aversion, the disposition effect) are Statistical, while market narratives such as the sentiment cycle and Wyckoff’s phases are Heuristic. Technical indicators used as trading signals, stop-losses, herding and transformer forecasters are Debated. The site presents them as hypotheses, together with the research on whether they work.</p>
 
   <h3 id="checked">How the content is checked</h3>
   <p>In October 2026 the whole site went through a fact-check: every figure and empirical claim in the original text was traced to a source, recomputed, or removed. That made 87 corrections across the ten collections. 23 of them fixed factual errors, and 29 replaced or removed figures that had no source. All 274 topics now list their sources and a review date.</p>
   <p>Examples of what was fixed: a capital rule attributed to Basel III that was in fact the 1996 amendment; a comparison between two language models stated backwards; the square-root law of random walks inverted; trading-indicator “win rates” with no source behind them. Phrases like “the most reliable pattern” are gone, and where a number depends on an assumption (usually normality), the text now says so.</p>
-  <p>Each topic shows when it was last reviewed, and the date is the topic’s own: reviewing one topic does not re-date the rest. A topic falls due for another review six months after its last one in LLM Engineering and MLOps, and eighteen months after it everywhere else: sooner if something it relies on changes. A weekly job lists the topics that are due.</p>
+  <p>Each topic shows when it was last reviewed, and the date is the topic’s own: reviewing one topic does not re-date the rest. A topic falls due for another review six months after its last one in Language models and Models in production, and eighteen months after it everywhere else: sooner if something it relies on changes. A weekly job lists the topics that are due.</p>
 
   <h3>What changes fast</h3>
-  <p>LLM Engineering and MLOps mention specific models, tools and hardware. Those details age within months, so the text dates them (“by 2024…”) rather than calling anything the latest, and these two collections are reviewed more often than the rest. The mathematics underneath changes slowly.</p>
+  <p>Language models and Models in production mention specific models, tools and hardware. Those details age within months, so the text dates them (“by 2024…”) rather than calling anything the latest, and these two collections are reviewed more often than the rest. The mathematics underneath changes slowly.</p>
 
   <h3>Not financial advice</h3>
   <p>The market collections teach how traders and researchers think about prices, risk and behaviour. Nothing here is a recommendation to buy or sell anything. Patterns that look convincing in hindsight are exactly what the site warns about: test any rule out of sample, after costs, before trusting it.</p>
@@ -138,6 +128,6 @@
   <p class="reviewed">Last reviewed: 2 October 2026</p>
 </main>
 
-<script src="../js/ui-enhance.js?v=36" defer></script>
+<script src="../js/ui-enhance.js?v=37" defer></script>
 </body>
 </html>

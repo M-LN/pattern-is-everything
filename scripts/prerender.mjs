@@ -20,6 +20,7 @@ import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
+import { siteHeader } from './header.mjs';
 
 /* Playwright is the only thing here that isn't a Node built-in, and the repo
    otherwise has no dependencies — so resolve it at run time (this honours
@@ -42,18 +43,17 @@ const SITE = 'https://patterniseverything.com';
    relative asset paths. */
 const COLLECTIONS = {
   // `depth` is how many directories the collection sits below the site root,
-  // which sets the generated page's relative asset paths. `nav` is the primary
-  // nav entry to mark current; leaf collections mark their parent world.
-  'stats':              { depth: 1, label: 'The Toolkit',            theme: '#2a44b8', og: 'og-stats.png',        nav: '/stats/' },
-  'essays':             { depth: 1, label: 'Pattern Essays',         theme: '#8b4fa8', og: 'og-essays.png',       nav: '/essays/' },
-  'ml-math':            { depth: 1, label: 'ML Math',                theme: '#2a44b8', og: 'social-preview.png',  nav: '/ml/' },
-  'llm':                { depth: 1, label: 'LLM Engineering',        theme: '#2a44b8', og: 'social-preview.png',  nav: '/ml/' },
-  'mlops':              { depth: 1, label: 'MLOps & Production ML',  theme: '#2a44b8', og: 'social-preview.png',  nav: '/ml/' },
-  'timeseries':         { depth: 1, label: 'Timeseries Engineering', theme: '#2a44b8', og: 'social-preview.png',  nav: '/ml/' },
-  'markets/charts':     { depth: 2, label: 'Chart Patterns',         theme: '#2a7d5f', og: 'social-preview.png',  nav: '/markets/' },
-  'markets/indicators': { depth: 2, label: 'Technical Indicators',   theme: '#2a7d5f', og: 'social-preview.png',  nav: '/markets/' },
-  'markets/psychology': { depth: 2, label: 'Market Psychology',      theme: '#2a7d5f', og: 'social-preview.png',  nav: '/markets/' },
-  'markets/risk':       { depth: 2, label: 'Risk & Portfolio',       theme: '#2a7d5f', og: 'social-preview.png',  nav: '/markets/' },
+  // which sets the generated page's relative asset paths.
+  'stats':              { depth: 1, label: 'Statistics',            theme: '#2a44b8', og: 'og-stats.png' },
+  'essays':             { depth: 1, label: 'Essays',         theme: '#8b4fa8', og: 'og-essays.png' },
+  'ml-math':            { depth: 1, label: 'ML math',                theme: '#2a44b8', og: 'social-preview.png' },
+  'llm':                { depth: 1, label: 'Language models',        theme: '#2a44b8', og: 'social-preview.png' },
+  'mlops':              { depth: 1, label: 'Models in production',  theme: '#2a44b8', og: 'social-preview.png' },
+  'timeseries':         { depth: 1, label: 'Time series', theme: '#2a44b8', og: 'social-preview.png' },
+  'markets/charts':     { depth: 2, label: 'Chart patterns',         theme: '#2a7d5f', og: 'social-preview.png' },
+  'markets/indicators': { depth: 2, label: 'Technical indicators',   theme: '#2a7d5f', og: 'social-preview.png' },
+  'markets/psychology': { depth: 2, label: 'Market psychology',      theme: '#2a7d5f', og: 'social-preview.png' },
+  'markets/risk':       { depth: 2, label: 'Risk and portfolio',       theme: '#2a7d5f', og: 'social-preview.png' },
 };
 /* The key is the directory; `dir` is filled in so the rest of the script can
    keep using col.dir. */
@@ -133,10 +133,10 @@ function linkedFromHtml(col, topic, up, connections) {
     const href = up + k.slice(1).replace('/#', '/') + '/';
     return `    <li><a href="${href}"><span class="tc-col">${esc(t.c)}</span>` +
       `<span class="tc-title">${esc(t.t)}</span>` +
-      (t.p ? `<span class="tc-pattern">${esc(t.p)}</span>` : '') + `</a></li>`;
+      `</a></li>`;
   }).join('\n');
   return `  <section class="topic-connections" aria-label="Topics that link here">
-    <div class="tc-head"><span aria-hidden="true">↔</span> Linked from <span class="tc-count">${from.length}</span></div>
+    <div class="tc-head">Linked from</div>
     <ul>
 ${items}
     </ul>
@@ -217,16 +217,15 @@ function page({ topic, html, prev, next, col, key, fingerprint, vizSrc, connecti
   <link rel="preconnect" href="https://patterniseverything.goatcounter.com">
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <link rel="stylesheet" href="${up}css/fonts.css?v=3">
-  <link rel="stylesheet" href="${up}css/main.css?v=48">
+  <link rel="stylesheet" href="${up}css/main.css?v=49">
   <style>
-    .crumbs { font-family: var(--sans); font-size: 11px; color: var(--muted);
-      letter-spacing: .06em; margin-bottom: 22px; }
-    .crumbs a { color: var(--muted); text-decoration: none; }
+    .crumbs { font-family: var(--sans); font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+    .crumbs a { color: var(--muted); text-underline-offset: 2px; text-decoration-color: var(--border2); }
     .crumbs a:hover { color: var(--accent); }
     .topic-page { max-width: 860px; margin: 0 auto; padding: 32px 24px 72px; }
     .topic-page .topic { display: block; }
     .reader-link { display: inline-block; margin-top: 8px; font-family: var(--sans);
-      font-size: 12px; color: var(--accent); text-decoration: none; }
+      font-size: 14px; color: var(--accent); text-decoration: none; }
     .reader-link:hover { text-decoration: underline; }
     .tnav-btn { text-decoration: none; color: inherit; }
   </style>
@@ -235,23 +234,7 @@ function page({ topic, html, prev, next, col, key, fingerprint, vizSrc, connecti
 <a class="skip-link" href="#mainContent">Skip to main content</a>
 <script>(function(){var s=localStorage.getItem('theme');if(s)document.documentElement.setAttribute('data-theme',s);else if(window.matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.setAttribute('data-theme','dark');})()</script>
 
-<div class="portal-header" role="banner">
-  <a class="logo-ring" href="${up}index.html" title="Back to Pattern is Everything"></a>
-  <h1 style="font-family:var(--serif);font-size:20px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">
-    ${esc(col.label)}
-  </h1>
-  <nav class="portal-nav" aria-label="Primary">
-${['/ml/','/stats/','/markets/','/essays/','/guides/','/cases/','/start/'].map(href => {
-      const name = { '/ml/':'ML', '/stats/':'Stats', '/markets/':'Markets', '/essays/':'Essays', '/guides/':'Guides',
-                     '/cases/':'Cases', '/sandbox/':'Sandbox', '/lab/':'Lab', '/start/':'Start here' }[href];
-      return `    <a href="${href}"${href === col.nav ? ' class="is-current"' : ''}>${name}</a>`;
-    }).join('\n')}
-  </nav>
-  <div style="margin-left:auto;display:flex;gap:8px;align-items:center;">
-    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode">◐</button>
-    <a class="back-link" href="${coll}">← ${esc(col.label)}</a>
-  </div>
-</div>
+${siteHeader(`/${col.dir}/${topic.id}/`)}
 
 <div role="main" class="topic-page" id="mainContent">
   <div class="crumbs" role="navigation" aria-label="Breadcrumb">
@@ -287,8 +270,9 @@ window.addEventListener('load', function () {
 </script>
 <script src="${up}js/progress.js?v=1" defer></script>
 <script src="${up}js/return-trail.js?v=2" defer></script>
-<script src="${up}js/connections.js?v=3" defer></script>
+<script src="${up}js/connections.js?v=4" defer></script>
 <script src="${up}js/track.js?v=1" defer></script>
+<script src="${up}js/ui-enhance.js?v=37" defer></script>
 ${html.includes('class="selfcheck"') ? `<script src="${up}js/self-check.js?v=2" defer></script>
 ` : ''}${html.includes('data-run="') ? `<script src="${up}js/code-run.js?v=2" defer></script>
 ` : ''}</body>
@@ -310,7 +294,7 @@ async function extract(key) {
 
   const sections = await pg.evaluate(() =>
     (typeof SECTIONS !== 'undefined' ? SECTIONS : []).map(sec => ({
-      title: sec.title, topics: sec.topics.filter(t => t !== 'home') })));
+      id: sec.id, title: sec.title, topics: sec.topics.filter(t => t !== 'home') })));
 
   const data = await pg.evaluate(() => {
     const order = TOPICS.filter(t => t !== 'home');
@@ -331,6 +315,18 @@ async function extract(key) {
         if (ws && ws.nodeType === Node.TEXT_NODE && !ws.textContent.trim()) ws.remove();
         n.remove();
       });
+      // ui-enhance.js runs on the generated page too and adds these itself,
+      // with their handlers; a serialised copy would be a dead button.
+      clone.querySelectorAll('.heading-anchor, .code-copy-btn').forEach(n => n.remove());
+      clone.querySelectorAll('[data-_copy-added]').forEach(n => n.removeAttribute('data-_copy-added'));
+      // The page is about this one topic, so its title is the page's <h1>.
+      const h = clone.querySelector('.topic-meta h2');
+      if (h) {
+        const h1 = document.createElement('h1');
+        for (const a of h.attributes) h1.setAttribute(a.name, a.value);
+        h1.append(...h.childNodes);
+        h.replaceWith(h1);
+      }
       clone.classList.remove('active');
       return { id, title: meta.title || id, category: meta.category || '',
                reviewed: meta.reviewed, content: meta.content || '', html: clone.outerHTML };
@@ -345,25 +341,28 @@ async function extract(key) {
 const I_START = '<!-- topic-index:start -->';
 const I_END = '<!-- topic-index:end -->';
 
-/* Link block written into the collection page's served HTML. Without it
-   nothing on the site links to the pre-rendered pages — the hub's cards are
-   built by topics.js and so never appear in the markup a crawler reads. */
-async function syncTopicIndex(col, data, sections, check, markStale) {
+/* The collection's list of topics, written into its page's served HTML: what a
+   visitor picks from on the overview, and the only links on the site that
+   lead a crawler to the pre-rendered pages. A collection in one section (the
+   essays) needs no section title; there each entry gets its one-line idea. */
+async function syncTopicIndex(col, data, sections, connections, check, markStale) {
   const file = join(ROOT, col.dir, 'index.html');
   const raw = await readFile(file, 'utf8');
   const eol = eolOf(raw), html = lf(raw);
   const byId = new Map(data.map(t => [t.id, t]));
-  const groups = (sections.length ? sections : [{ title: 'Topics', topics: data.map(t => t.id) }])
+  const single = sections.length === 1;
+  const line = id => single && connections ? (connections.topics[`/${col.dir}/#${id}`] || {}).p : '';
+  const groups = sections
     .map(sec => {
       const items = sec.topics.filter(id => byId.has(id)).map(id =>
-        `        <li><a href="${id}/">${esc(byId.get(id).title)}</a></li>`).join('\n');
+        `        <li><a href="${id}/">${line(id) ? `<span class="ti-name">${esc(byId.get(id).title)}</span><span class="ti-line">${esc(line(id))}</span>`
+          : esc(byId.get(id).title)}</a></li>`).join('\n');
       if (!items) return '';
-      return `      <div class="ti-group">\n        <div class="ti-group-title">${esc(sec.title)}</div>\n        <ul>\n${items}\n        </ul>\n      </div>`;
+      return `      <div class="ti-group" data-sec="${esc(sec.id)}">\n${single ? '' : `        <h2 class="ti-group-title">${esc(sec.title)}</h2>\n`}        <ul>\n${items}\n        </ul>\n      </div>`;
     }).filter(Boolean).join('\n');
 
   const block = [I_START,
-    '<div class="topic-index" role="navigation" aria-label="All topics">',
-    `  <div class="topic-index-head">All ${data.length} topics</div>`,
+    `<div class="topic-index${single ? ' is-list' : ''}" role="navigation" aria-label="All ${data.length} topics">`,
     groups,
     '</div>',
     I_END].join('\n');
@@ -465,7 +464,7 @@ async function run() {
       await writeFile(out, body);
       written++;
     }
-    await syncTopicIndex(col, data, sections, check, () => stale++);
+    await syncTopicIndex(col, data, sections, connections, check, () => stale++);
     console.log(`${col.dir}: ${data.length} topics${check ? `, ${stale} stale` : `, ${written} written`}`);
   }
   await syncSitemap(urls, targets.map(k => COLLECTIONS[k].dir), check, () => stale++);

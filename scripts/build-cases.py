@@ -28,6 +28,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import time
 import urllib.parse
@@ -100,28 +101,23 @@ def fill(text, values):
 
 
 CSS = """
-    body { padding-top: var(--hdr-h); }
-    .portal-header { position: fixed; top: 0; left: 0; right: 0; height: var(--hdr-h); background: var(--bg); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 28px; gap: 16px; z-index: 200; backdrop-filter: blur(12px); }
-    .back-link { font-family: var(--sans); font-size: 11px; color: var(--muted); text-decoration: none; }
-    .back-link:hover { color: var(--accent); }
     .case-page { width: min(840px, calc(100% - 32px)); max-width: none; margin: 0 auto 80px; padding: 0; }
     .case-hero { padding: 48px 0 6px; }
-    .crumb { font: 500 12px var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
+    .crumb { font: 500 14px var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
     .crumb a { color: var(--accent); text-underline-offset: 2px; }
-    .case-hero h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 5.5vw, 46px); line-height: 1.1; letter-spacing: -.02em; margin: 10px 0 14px; }
-    .case-hero h2 em { color: var(--accent); }
+    .case-hero h2 { font-family: var(--sans); font-weight: 600; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; letter-spacing: -.02em; margin: 10px 0 14px; }
     .case-q { font-size: 18px; line-height: 1.7; margin: 0; }
     .case a { color: var(--accent); text-underline-offset: 2px; }
     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .case a { color: #e2ac4e; } }
     [data-theme="dark"] .case a { color: #e2ac4e; }
     .case-data { margin: 26px 0 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 14px 18px; display: grid; gap: 6px; font-size: 14px; line-height: 1.65; }
-    .case-data b { font: 500 12px var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); margin-right: 6px; }
+    .case-data b { font: 500 13px var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); margin-right: 6px; }
     .case h3 { font-family: var(--serif); font-weight: 700; font-size: 24px; margin: 44px 0 10px; }
     .case h3 .n { font: 500 13px var(--sans); color: var(--accent); margin-right: 8px; vertical-align: 3px; }
     .case p { line-height: 1.8; margin: 0 0 14px; }
     .case .code-block { margin: 12px 0 10px; }
-    .run-static { margin: 0 0 14px; padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); font-family: var(--sans); font-size: 12px; line-height: 1.65; white-space: pre-wrap; overflow-x: auto; }
-    .run-static::before { content: 'Output'; display: block; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--muted); margin-bottom: 4px; }
+    .run-static { margin: 0 0 14px; padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); font-family: var(--mono); font-size: 13px; line-height: 1.65; white-space: pre-wrap; overflow-x: auto; }
+    .run-static::before { content: 'Output'; display: block; font: 500 13px var(--sans); color: var(--muted); margin-bottom: 4px; }
     .case-fig { margin: 18px 0 20px; }
     .case-chart { width: 100%; height: auto; display: block; color: var(--text); font-family: var(--sans); }
     .case-chart .cl { font-size: 12px; fill: currentColor; }
@@ -133,13 +129,12 @@ CSS = """
     .case-chart .cp1 { stroke: var(--accent); } .case-chart .cp2 { stroke: var(--accent3); } .case-chart .cp3 { stroke: var(--accent2); } .case-chart .cp4 { stroke: var(--accent4); }
     .case-fig figcaption { font-size: 12.5px; color: var(--muted); line-height: 1.6; margin-top: 6px; }
     .case-box { margin: 36px 0 0; border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; background: var(--surface); }
-    .case-box h4 { font: 500 12px var(--sans); letter-spacing: 0; text-transform: none; color: var(--accent); margin: 0 0 10px; }
+    .case-box h4 { font: 600 18px/1.35 var(--sans); color: var(--text); margin: 0 0 10px; }
     .case-box ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.7; }
-    .case-box.src ul { font-size: 13px; color: var(--muted); }
+    .case-box.src ul { font-size: 14px; color: var(--muted); }
     .case-box .t { color: var(--muted); }
-    .reviewed { font-family: var(--sans); font-size: 12px; color: var(--muted); margin-top: 32px; }
-    .case-cards { display: grid; gap: 12px; margin: 22px 0; }
-    @media (max-width: 600px) { .portal-header { padding: 0 16px; } .case-q { font-size: 16px; } }"""
+    .reviewed { font-family: var(--sans); font-size: 13px; color: var(--muted); margin-top: 32px; }
+    @media (max-width: 600px) { .case-q { font-size: 16px; } }"""
 
 
 def page(title, desc, path, body, og):
@@ -168,7 +163,7 @@ def page(title, desc, path, body, og):
   <meta property="og:site_name" content="Pattern is Everything">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/css/fonts.css?v=3">
-  <link rel="stylesheet" href="/css/main.css?v=48">
+  <link rel="stylesheet" href="/css/main.css?v=49">
   <script>(function(){var s=null;try{s=localStorage.getItem('theme')}catch(e){}if(s)document.documentElement.setAttribute('data-theme',s);else if(window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.setAttribute('data-theme','dark');})()</script>
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <style>%(css)s
@@ -176,34 +171,27 @@ def page(title, desc, path, body, og):
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
-<header class="portal-header">
-  <a class="logo-ring" href="/" title="Back to Pattern is Everything"></a>
-  <h1 style="font-family:var(--serif);font-size:20px;font-weight:700;letter-spacing:-.01em;">Case <em style="font-style:italic;color:var(--accent)">studies</em></h1>
-  <nav class="portal-nav" aria-label="Primary">
-    <a href="/ml/">ML</a>
-    <a href="/stats/">Stats</a>
-    <a href="/markets/">Markets</a>
-    <a href="/essays/">Essays</a>
-    <a href="/guides/">Guides</a>
-    <a href="/cases/" class="is-current" aria-current="page">Cases</a>
-    <a href="/start/">Start here</a>
-  </nav>
-  <div style="margin-left:auto;display:flex;gap:12px;align-items:center;">
-    <a class="back-link" href="/cases/">All cases</a>
-  </div>
-</header>
+%(header)s
+<h1 class="sr-only">Case studies</h1>
 <main class="case case-page" id="mainContent">
 %(body)s
 <p class="reviewed">Last reviewed: %(reviewed)s · <a href="/about/#checked">How this site checks its content</a> · %(report)s</p>
 </main>
 <script src="/js/track.js?v=1" defer></script>
 <script src="/js/code-run.js?v=2" defer></script>
-<script src="/js/ui-enhance.js?v=36" defer></script>
+<script src="/js/learning-path.js?v=6" defer></script>
+<script src="/js/ui-enhance.js?v=37" defer></script>
 </body>
 </html>
 ''' % {'title': esc(re.sub('<[^>]+>', '', title)), 'desc': html.escape(desc), 'site': SITE, 'path': path,
        'jtitle': json.dumps(re.sub('<[^>]+>', '', title)), 'jdesc': json.dumps(desc), 'css': CSS,
-       'body': body, 'reviewed': REVIEWED, 'og': og, 'report': report_link(re.sub('<[^>]+>', '', title), path)}
+       'header': site_header(path), 'body': body, 'reviewed': REVIEWED, 'og': og, 'report': report_link(re.sub('<[^>]+>', '', title), path)}
+
+
+def site_header(path):
+    """The shared site header for one page (scripts/header.mjs owns the markup)."""
+    return subprocess.run(['node', os.path.join(ROOT, 'scripts', 'header.mjs'), '--print', path],
+                          capture_output=True, encoding='utf-8', check=True).stdout
 
 
 def report_link(title, path):
@@ -265,36 +253,34 @@ def build_case(name):
     nb = mod.NOTEBOOK
     parts.append('<div class="case-box"><h4>Run it yourself</h4><ul>%s'
                  '<li><a href="/notebooks/%s" download>Download the notebook</a>: the same steps, for Jupyter on your own machine%s</li>'
-                 '<li><a href="/lite/lab/?path=%s" target="_blank" rel="noopener">Open it in JupyterLite</a>: Jupyter in the browser, nothing to install</li></ul></div>'
+                 '<li><a href="/lite/lab/?path=%s" target="_blank" rel="noopener">Open it in JupyterLite</a>: Jupyter in the browser, nothing to install</li>'
+                 '<li><a href="%s">%s</a>: the same idea, by hand</li></ul></div>'
                  % ('<li>Each step above has a <b>Run</b> button: Python runs in this page, on the data file above.</li>' if runnable else '',
-                    nb, '; it downloads the data itself' if not runnable else '', nb))
+                    nb, '; it downloads the data itself' if not runnable else '', nb,
+                    mod.LAB[1], esc(mod.LAB[0])))
     parts.append('<div class="case-box src"><h4>Sources</h4><ul>%s</ul></div>'
                  % ''.join('<li>%s</li>' % s for s in mod.SOURCES))
     html_out = page(mod.SHORT + ' — case study', mod.DESCRIPTION, '/cases/%s/' % mod.ID, '\n'.join(parts),
                     share_card(mod.ID))
     hub = {
-        'id': mod.ID, 'level': mod.LEVEL, 'badge': mod.BADGE,
-        'evidenceClass': mod.EVIDENCE[0], 'evidenceLabel': mod.EVIDENCE[1],
-        'title': mod.TITLE, 'kicker': mod.KICKER, 'summary': fill(mod.QUESTION, values),
-        'finding': fill(mod.FINDING, values), 'page': '/cases/%s/' % mod.ID,
-        'datasetName': re.sub('<[^>]+>', '', d['name']),
-        'datasetUrl': re.search(r'href="([^"]+)"', d['source']).group(1),
-        'notebookPath': mod.NOTEBOOK, 'runnable': runnable,
-        'steps': [st['title'] for st in mod.STEPS],
-        'topics': [[topic(ref)[0], topic(ref)[1]] for ref, _ in mod.PATTERNS],
-        'lab': list(mod.LAB),
+        'id': mod.ID, 'level': mod.LEVEL, 'title': mod.TITLE, 'kicker': mod.KICKER,
+        'summary': fill(mod.QUESTION, values), 'finding': fill(mod.FINDING, values), 'page': '/cases/%s/' % mod.ID,
     }
     return mod, html_out, run, secs, notebook(mod, values), hub
 
 
-def hub_js(entries):
-    """The CASES array in cases/cases.js, between its markers."""
-    path = os.path.join(ROOT, 'cases', 'cases.js')
+def hub_cards(entries):
+    """cases/index.html with one card per case between its case-cards markers."""
+    path = os.path.join(ROOT, 'cases', 'index.html')
     src = open(path, encoding='utf-8').read().replace('\r\n', '\n')
-    a, b = src.index('/* cases:start'), src.index('/* cases:end */')
-    block = ('/* cases:start — written by scripts/build-cases.py from scripts/cases/*.py; edit those. */\n'
-             'const CASES = ' + json.dumps(entries, ensure_ascii=False, indent=2) + ';\n')
-    return src[:a] + block + src[b:]
+    start, end = '<!-- case-cards:start (scripts/build-cases.py) -->\n', '<!-- case-cards:end -->'
+    a, b = src.index(start) + len(start), src.index(end)
+    cards = ''.join(
+        '    <a class="hub-card" id="%s" href="%s"><h2>%s</h2><p>%s</p><p class="hub-finding"><strong>Finding:</strong> %s</p>'
+        '<span class="hub-count">%s · %s</span></a>\n' % (
+            h['id'], h['page'], re.sub('<[^>]+>', '', h['title']), esc(h['summary']), esc(h['finding']),
+            esc(h['level']), esc(h['kicker'])) for h in entries)
+    return src[:a] + cards + src[b:]
 
 
 def served_size(path):
@@ -397,7 +383,9 @@ def main():
                   check, stale)
         print('  %-20s %s' % (mod.ID, ' '.join('%.1fs' % s for s in secs)))
     if len(hubs) == len(CASES):             # the hub and indexes need every case
-        write('cases/cases.js', hub_js(hubs), check, stale)
+        # cases.json is the same list for scripts/build-page-cards.mjs
+        write('cases/cases.json', json.dumps(hubs, ensure_ascii=False, indent=2) + '\n', check, stale)
+        write('cases/index.html', hub_cards(hubs), check, stale)
         if not check:
             write('lite/api/contents/all.json', lite_index(), check, stale)
         sm = open(os.path.join(ROOT, 'sitemap.xml'), encoding='utf-8').read().replace('\r\n', '\n')

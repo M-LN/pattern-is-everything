@@ -21,20 +21,20 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="../css/fonts.css?v=3">
-  <link rel="stylesheet" href="../css/main.css?v=48">
+  <link rel="stylesheet" href="../css/main.css?v=49">
   <style>
     .crumbs { font-family: var(--sans); font-size: 11px; color: var(--muted);
       letter-spacing: .06em; margin-bottom: 22px; }
     .crumbs a { color: var(--muted); text-decoration: none; }
     .crumbs a:hover { color: var(--accent); }
-    /* main.css clears max-width and padding on .portal-header + #mainContent (an id rule),
+    /* main.css clears max-width and padding on .portal-header ~ #mainContent (an id rule),
        which beats a plain .topic-page; matching the id keeps this page in a reading column. */
-    .portal-header + #mainContent.topic-page { max-width: 860px; margin: 0 auto; padding: 32px 24px 72px; }
+    .portal-header ~ #mainContent.topic-page { max-width: 860px; margin: 0 auto; padding: 32px 24px 72px; }
     .topic-page .topic { display: block; }
     @media (max-width: 720px) {
       .topic-header { flex-wrap: wrap; gap: 8px; }
       .topic-badge { white-space: normal; text-align: left; }
-      .portal-header + #mainContent.topic-page { padding-left: 16px; padding-right: 16px; }
+      .portal-header ~ #mainContent.topic-page { padding-left: 16px; padding-right: 16px; }
     }
     .wr-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 22px 0 12px; }
     .wr-seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius);
@@ -135,25 +135,23 @@
 <a class="skip-link" href="#mainContent">Skip to main content</a>
 <script>(function(){var s=localStorage.getItem('theme');if(s)document.documentElement.setAttribute('data-theme',s);else if(window.matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.setAttribute('data-theme','dark');})()</script>
 
-<div class="portal-header" role="banner">
-  <a class="logo-ring" href="../index.html" title="Back to Pattern is Everything"></a>
-  <h1 style="font-family:var(--serif);font-size:20px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">
-    The Wind Race
-  </h1>
+<!-- site-header:start (scripts/header.mjs) -->
+<header class="portal-header site-header">
+  <a class="site-brand" href="/"><span class="logo-ring" aria-hidden="true"></span><span class="portal-brand">Pattern is <em>Everything</em></span></a>
   <nav class="portal-nav" aria-label="Primary">
-    <a href="/ml/">ML</a>
-    <a href="/stats/">Stats</a>
+    <a href="/ml/"><span class="nav-long">Machine learning</span><span class="nav-short">ML</span></a>
+    <a href="/stats/"><span class="nav-long">Statistics</span><span class="nav-short">Stats</span></a>
     <a href="/markets/">Markets</a>
     <a href="/essays/">Essays</a>
-    <a href="/guides/">Guides</a>
-    <a href="/cases/">Cases</a>
-    <a href="/start/">Start here</a>
+    <a href="/practice/" class="is-current" aria-current="true">Practice</a>
   </nav>
-  <div style="margin-left:auto;display:flex;gap:8px;align-items:center;">
-    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode">◐</button>
-    <a class="back-link" href="../index.html">← Home</a>
+  <div class="header-tools">
+    <button class="header-search" type="button" data-search aria-label="Search all topics" title="Search all topics"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="hs-label">Search topics</span><kbd>/</kbd></button>
+    <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   </div>
-</div>
+</header>
+<!-- site-header:end -->
+<h1 class="sr-only">The Wind Race</h1>
 
 <div role="main" class="topic-page" id="mainContent">
   <div class="crumbs" role="navigation" aria-label="Breadcrumb">
@@ -1285,6 +1283,6 @@ function toggleTheme() {
   if (window.redrawWindRace) window.redrawWindRace();
 }
 </script>
-<script defer src="../js/ui-enhance.js?v=36"></script>
+<script defer src="../js/ui-enhance.js?v=37"></script>
 </body>
 </html>

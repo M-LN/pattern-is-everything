@@ -23,25 +23,25 @@ The project also includes essays, real-data mini-cases, notebook companions, san
 
 | Collection | Topics | Covers |
 |---|---:|---|
-| ML Math | 38 | Linear algebra, gradients, backprop, attention, transformers, diffusion, LoRA, RLHF |
-| LLM Engineering | 30 | Tokenization, transformer internals, RLHF, DPO, RAG, inference optimization |
-| MLOps & Production ML | 25 | Serving, drift, feature stores, pipelines, monitoring, governance |
-| Timeseries Engineering | 25 | Stationarity, ARIMA, Prophet, LSTM, transformers, anomaly detection, forecasting workflows |
+| ML math | 38 | Linear algebra, gradients, backprop, attention, transformers, diffusion, LoRA, RLHF |
+| Language models | 30 | Tokenization, transformer internals, RLHF, DPO, RAG, inference optimization |
+| Models in production | 25 | Serving, drift, feature stores, pipelines, monitoring, governance |
+| Time series | 25 | Stationarity, ARIMA, Prophet, LSTM, transformers, anomaly detection, forecasting workflows |
 
 ### Statistics & Data Analytics - 39 topics
 
 | Collection | Topics | Covers |
 |---|---:|---|
-| The Toolkit | 39 | Evaluation, feature importance, statistical foundations, data analytics, backtesting, decision support |
+| Statistics | 39 | Evaluation, feature importance, statistical foundations, data analytics, backtesting, decision support |
 
 ### Markets - 100 topics
 
 | Collection | Topics | Covers |
 |---|---:|---|
-| Chart Patterns | 25 | Head and shoulders, double tops, flags, wedges, cup and handle |
-| Technical Indicators | 25 | Moving averages, RSI, MACD, Bollinger Bands, Fibonacci, volatility tools |
-| Market Psychology | 25 | Biases, fear and greed, herding, sentiment cycles, behavioral traps |
-| Risk & Portfolio | 25 | VaR, expected shortfall, position sizing, hedging, performance attribution |
+| Chart patterns | 25 | Head and shoulders, double tops, flags, wedges, cup and handle |
+| Technical indicators | 25 | Moving averages, RSI, MACD, Bollinger Bands, Fibonacci, volatility tools |
+| Market psychology | 25 | Biases, fear and greed, herding, sentiment cycles, behavioral traps |
+| Risk and portfolio | 25 | VaR, expected shortfall, position sizing, hedging, performance attribution |
 
 ### Pattern Essays
 
@@ -65,18 +65,20 @@ Pattern Portal/
 ├── index.html                 # Homepage
 ├── css/main.css               # Shared design system
 ├── js/                        # Shared homepage and learning-path behavior
-├── start/                     # Guided beginner path
-├── stats/                     # Statistics & Data Analytics universe (The Toolkit)
-├── ml-math/                   # ML Math collection
-├── llm/                       # LLM Engineering collection
-├── mlops/                     # MLOps & Production ML collection
-├── timeseries/                # Timeseries Engineering collection
+├── start/                     # Four short learning paths
+├── practice/                  # Guides, cases, labs and experiments in one list
+├── stats/                     # Statistics collection
+├── ml/                        # Machine learning hub
+├── ml-math/                   # ML math collection
+├── llm/                       # Language models collection
+├── mlops/                     # Models in production (MLOps) collection
+├── timeseries/                # Time series collection
 ├── markets/                   # Market hub and market collections
 │   ├── charts/
 │   ├── indicators/
 │   ├── psychology/
 │   └── risk/
-├── essays/                    # Pattern Essays universe
+├── essays/                    # Essays
 ├── cases/                     # Real-data mini-cases and local CSV samples
 ├── notebooks/                 # Notebook companions
 ├── sandbox/                   # Interactive sandbox surfaces
@@ -84,6 +86,9 @@ Pattern Portal/
 ├── impact/                    # Public donation log
 └── vercel.json                # Headers, cache rules, and master-only deploys
 ```
+
+The site header is written once, in `scripts/header.mjs`. Change it there and run
+`node scripts/header.mjs`; the page generators use the same file.
 
 ## Run Locally
 
@@ -116,7 +121,7 @@ Every topic's entry in its collection's `TOPIC_DATA` carries two fields the chec
   It appears on the page and as its `dateModified`.
 
 `node scripts/reviews.mjs` lists the topics due for another review: six months after the last
-one in LLM Engineering and MLOps, eighteen elsewhere. A weekly GitHub Action fails when any
+one in Language models and Models in production, eighteen elsewhere. A weekly GitHub Action fails when any
 are due. After reviewing a topic, update its `reviewed` date and run
 `node scripts/prerender.mjs <collection>`.
 

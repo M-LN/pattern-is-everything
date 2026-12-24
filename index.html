@@ -43,41 +43,39 @@
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/ibm-plex-sans-var.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/ibm-plex-mono-400.woff2" crossorigin>
   <link rel="stylesheet" href="css/fonts.css?v=3">
-  <link rel="stylesheet" href="css/main.css?v=48">
+  <link rel="stylesheet" href="css/main.css?v=49">
   </head>
 <body>
 
 <a class="skip-link" href="#mainContent">Skip to main content</a>
 
-<div class="portal-header" role="banner">
-  <a class="logo-ring" href="index.html" aria-label="Pattern is Everything home"></a>
-  <div class="portal-brand">
-    Pattern is <em style="font-style:italic;color:var(--accent)">Everything</em>
-  </div>
+<!-- site-header:start (scripts/header.mjs) -->
+<header class="portal-header site-header">
+  <a class="site-brand" href="/"><span class="logo-ring" aria-hidden="true"></span><span class="portal-brand">Pattern is <em>Everything</em></span></a>
   <nav class="portal-nav" aria-label="Primary">
-    <a href="/ml/">ML</a>
-    <a href="/stats/">Stats</a>
+    <a href="/ml/"><span class="nav-long">Machine learning</span><span class="nav-short">ML</span></a>
+    <a href="/stats/"><span class="nav-long">Statistics</span><span class="nav-short">Stats</span></a>
     <a href="/markets/">Markets</a>
     <a href="/essays/">Essays</a>
-    <a href="/guides/">Guides</a>
-    <a href="/cases/">Cases</a>
-
-
-    <a href="/start/">Start here</a>
+    <a href="/practice/">Practice</a>
   </nav>
-  <div style="margin-left:auto;display:flex;gap:8px;align-items:center;">
-    <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>
+  <div class="header-tools">
+    <button class="header-search" type="button" data-search aria-label="Search all topics" title="Search all topics"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="hs-label">Search topics</span><kbd>/</kbd></button>
+    <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   </div>
-</div>
+</header>
+<!-- site-header:end -->
 
-<main id="mainContent">
-<div class="portal-hero">
+<main id="mainContent" class="home-page">
+
+<section class="home-top">
   <canvas id="heroPattern" class="hero-pattern" aria-hidden="true"></canvas>
-  <h1>Pattern is<br><em>Everything</em></h1>
-  <p>The same shapes keep turning up in data and in price charts: the bell curve in market returns, gradient descent rolling downhill, a head-and-shoulders top at a reversal. This site maps them in 257 interactive references across machine learning, statistics and markets.</p>
-  <div class="hero-ctas">
-    <a class="hero-btn hero-btn-primary" href="start/index.html">Start learning</a>
-    <a class="hero-btn hero-btn-ghost" href="#universes">Browse all <span id="totalTopics">257</span> topics</a>
+  <h1>Pattern is <em>Everything</em></h1>
+  <p>The same few patterns turn up in data, in machine learning and in markets. Learn each one from a picture you can play with, a worked example and the code behind it.</p>
+  <button class="home-search" type="button" data-search><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Search <span id="totalTopics">257</span> topics</span><kbd>/</kbd></button>
+  <div class="home-ways">
+    <a class="hero-btn hero-btn-primary" href="/start/">Start with the basics</a>
+    <a class="hero-btn hero-btn-ghost" href="#universes">Browse the topics</a>
   </div>
   <!-- Filled by js/progress.js from what this visitor has already opened. -->
   <div class="continue-reading" id="continueReading" hidden>
@@ -88,182 +86,78 @@
     </a>
     <div class="cr-foot"><span class="cr-all"></span> · <button type="button" class="cr-forget">Forget progress</button></div>
   </div>
-</div>
+</section>
 
-<div class="pattern-of-day" id="patternOfDay">
-  <span class="pod-kicker">Today’s topic</span>
-  <a id="podLink" href="#"><span id="podTitle"></span></a>
-  <span class="pod-cat" id="podCat"></span>
-</div>
-
-<div class="start-exploring" id="put-it-to-work">
-  <div class="section-head">
-    <div class="section-kicker">Start here</div>
-    <h2>Where to <em>begin</em></h2>
+<!-- Counts are checked against the topics by scripts/check.mjs. -->
+<section class="home-block" id="universes">
+  <h2>Browse the topics</h2>
+  <div class="field-grid">
+    <div class="field-card">
+      <canvas class="cc-viz" data-viz="ml" aria-hidden="true"></canvas>
+      <h3><a href="/ml/">Machine learning</a> <span data-count="ml">118 topics</span></h3>
+      <ul>
+        <li><a href="/ml-math/">ML math</a> <span data-count="ml-math">38</span></li>
+        <li><a href="/llm/">Language models</a> <span data-count="llm">30</span></li>
+        <li><a href="/mlops/">Models in production</a> <span data-count="mlops">25</span></li>
+        <li><a href="/timeseries/">Time series</a> <span data-count="timeseries">25</span></li>
+      </ul>
+    </div>
+    <div class="field-card">
+      <canvas class="cc-viz" data-viz="stats" aria-hidden="true"></canvas>
+      <h3><a href="/stats/">Statistics</a> <span data-count="stats">39 topics</span></h3>
+      <ul>
+        <li><a href="/stats/#sec-foundations">Foundations</a></li>
+        <li><a href="/stats/#sec-evaluate">Evaluating a model</a></li>
+        <li><a href="/stats/#sec-data">Checking your data</a></li>
+        <li><a href="/stats/#sec-decisions">Making decisions</a></li>
+      </ul>
+    </div>
+    <div class="field-card">
+      <canvas class="cc-viz" data-viz="markets" aria-hidden="true"></canvas>
+      <h3><a href="/markets/">Markets</a> <span data-count="markets">100 topics</span></h3>
+      <ul>
+        <li><a href="/markets/charts/">Chart patterns</a> <span data-count="charts">25</span></li>
+        <li><a href="/markets/indicators/">Technical indicators</a> <span data-count="indicators">25</span></li>
+        <li><a href="/markets/psychology/">Market psychology</a> <span data-count="psychology">25</span></li>
+        <li><a href="/markets/risk/">Risk and portfolio</a> <span data-count="risk">25</span></li>
+      </ul>
+    </div>
   </div>
-  <div class="start-grid" style="grid-template-columns:repeat(auto-fit,minmax(185px,1fr));">
-    <a class="start-card" href="/start/">
-      <div class="start-card-text">
-        <div class="start-card-name">Start Here Path</div>
-        <div class="start-card-universe">Beginner → Build → Advanced</div>
-      </div>
-    </a>
-    <a class="start-card" href="/guides/">
-      <div class="start-card-text">
-        <div class="start-card-name">Which test? Which metric?</div>
-        <div class="start-card-universe">Decision guides &amp; checklists</div>
-      </div>
-    </a>
-    <a class="start-card" href="/cases/">
-      <div class="start-card-text">
-        <div class="start-card-name">Case studies</div>
-        <div class="start-card-universe">Four, on real public data</div>
-      </div>
-    </a>
-    <a class="start-card" href="/markets/indicators/rsi/">
-      <div class="start-card-text">
-        <div class="start-card-name">Run it, check yourself</div>
-        <div class="start-card-universe">Python in your browser and questions under the topics</div>
-      </div>
-    </a>
-  </div>
-</div>
+  <p class="home-aside" id="patternOfDay">Today’s topic: <a id="podLink" href="#"></a></p>
+</section>
 
 <!-- trails:start -->
 <!-- Generated by scripts/build-trails.mjs from trails/trails.json. -->
-<div class="trails-home">
-  <div class="section-head">
-    <div class="section-kicker">Pattern trails</div>
-    <h2>Follow one pattern <em>across fields</em></h2>
-  </div>
-  <div class="trail-grid">
-    <a class="trail-card" href="/trails/bell-curve/" data-trail="bell-curve">
+<section class="home-block">
+  <h2>Follow one pattern across fields</h2>
+  <p class="block-intro">A trail takes one idea and shows it at work in statistics, in models and in markets, one stop at a time.</p>
+  <div class="trail-strip-row">
+    <a class="trail-mini" href="/trails/bell-curve/" data-trail="bell-curve">
       <div class="trail-card-strip" aria-hidden="true"><img src="/assets/thumbs/essays/essay-bell.webp?v=13e7e1bb" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/stats/clt-sampling.webp?v=ee0a94a7" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/stats/distribution-shape.webp?v=adf40caf" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/markets/indicators/bollinger-bands.webp?v=b422d8a6" alt="" loading="lazy" decoding="async"></div>
-      <div class="trail-card-body">
-        <div class="trail-card-kicker">7 stops · Pattern Essays · The Toolkit · Technical Indicators · Risk &amp; Portfolio</div>
-        <div class="trail-card-title">The bell curve, everywhere</div>
-        <p class="trail-card-intro">Add up enough small, independent nudges and the same curve appears: in sample averages, in price bands, in risk models. Follow it across four fields, then see where it stops being true.</p>
-        <div class="trail-card-foot"><span class="trail-card-progress" data-trail-progress="bell-curve"></span><span class="trail-card-go">Follow the trail</span></div>
-      </div>
+      <span><span class="lr-name">The bell curve, everywhere</span><span class="lr-line">7 stops <span data-trail-progress="bell-curve"></span></span></span>
     </a>
-    <a class="trail-card" href="/trails/regression-to-the-mean/" data-trail="regression-to-the-mean">
+    <a class="trail-mini" href="/trails/regression-to-the-mean/" data-trail="regression-to-the-mean">
       <div class="trail-card-strip" aria-hidden="true"><img src="/assets/thumbs/essays/essay-mean.webp?v=37752bea" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/markets/psychology/mean-reversion-psychology.webp?v=5e4e9208" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/markets/indicators/rsi.webp?v=c8b8c696" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/markets/risk/rebalancing.webp?v=c296393e" alt="" loading="lazy" decoding="async"></div>
-      <div class="trail-card-body">
-        <div class="trail-card-kicker">6 stops · Pattern Essays · Market Psychology · Technical Indicators · Risk &amp; Portfolio · Timeseries Engineering · ML Math</div>
-        <div class="trail-card-title">Regression to the mean</div>
-        <p class="trail-card-intro">Extreme results tend to be followed by less extreme ones. It looks like a force pulling things back, but it follows from how averages work. Watch the same idea turn into trading signals, portfolio rules and model penalties.</p>
-        <div class="trail-card-foot"><span class="trail-card-progress" data-trail-progress="regression-to-the-mean"></span><span class="trail-card-go">Follow the trail</span></div>
-      </div>
+      <span><span class="lr-name">Regression to the mean</span><span class="lr-line">6 stops <span data-trail-progress="regression-to-the-mean"></span></span></span>
     </a>
-    <a class="trail-card" href="/trails/signal-and-noise/" data-trail="signal-and-noise">
+    <a class="trail-mini" href="/trails/signal-and-noise/" data-trail="signal-and-noise">
       <div class="trail-card-strip" aria-hidden="true"><img src="/assets/thumbs/essays/essay-signal.webp?v=0882b001" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/timeseries/decomposition.webp?v=6fe9ce0b" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/markets/indicators/sma.webp?v=7794bcbf" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/timeseries/exponential-smoothing.webp?v=5216e6ee" alt="" loading="lazy" decoding="async"></div>
-      <div class="trail-card-body">
-        <div class="trail-card-kicker">7 stops · Pattern Essays · Timeseries Engineering · Technical Indicators · ML Math · The Toolkit</div>
-        <div class="trail-card-title">Signal in the noise</div>
-        <p class="trail-card-intro">Every field has the same problem: real structure mixed with randomness. These stops are the tools for pulling them apart, and for checking you have not invented a pattern that was never there.</p>
-        <div class="trail-card-foot"><span class="trail-card-progress" data-trail-progress="signal-and-noise"></span><span class="trail-card-go">Follow the trail</span></div>
-      </div>
+      <span><span class="lr-name">Signal in the noise</span><span class="lr-line">7 stops <span data-trail-progress="signal-and-noise"></span></span></span>
     </a>
   </div>
-  <a class="trails-all" href="/trails/">All 7 trails</a>
-</div>
+  <a class="block-more" href="/trails/">All 7 trails</a>
+</section>
 <!-- trails:end -->
 
-<div class="portal-content" id="universes">
-  <div class="section-head">
-    <div class="section-kicker">Universes</div>
-    <h2>Collections</h2>
-  </div>
-
-  <div class="portal-grid">
-    <a class="collection-card" href="ml/index.html">
-      <canvas class="cc-viz" data-viz="ml" aria-hidden="true"></canvas>
-      <div class="cc-title">Machine <em>Learning</em></div>
-      <div class="cc-desc">118 topics across four collections: ML Math, LLM Engineering, MLOps, and Timeseries Engineering. From linear algebra to production deployment, with interactive visualizations and code.</div>
-      <div class="cc-meta">ML Math · LLM Engineering · MLOps · Timeseries</div>
-    </a>
-
-    <a class="collection-card" href="stats/index.html">
-      <canvas class="cc-viz" data-viz="stats" aria-hidden="true"></canvas>
-      <div class="cc-title">Statistics &amp; <em>Data Analytics</em></div>
-      <div class="cc-desc">39 topics in The Toolkit: hypothesis testing, statistical foundations, EDA, cohorts, funnels, model evaluation, backtesting, and decision-making. Every topic with interactive visuals, formulas, and Python you can use today.</div>
-      <div class="cc-meta">Evaluate · Statistics · Analytics · Backtest · Decide · Python</div>
-    </a>
-
-    <a class="collection-card" href="markets/index.html">
-      <canvas class="cc-viz" data-viz="markets" aria-hidden="true"></canvas>
-      <div class="cc-title">Market <em>Patterns</em></div>
-      <div class="cc-desc">100 topics across four collections: Chart Patterns, Technical Indicators, Market Psychology, and Risk & Portfolio. Visual guides to the patterns that move markets.</div>
-      <div class="cc-meta">Chart Patterns · Indicators · Psychology · Risk & Portfolio</div>
-    </a>
-
-    <a class="collection-card" href="essays/index.html">
-      <canvas class="cc-viz" data-viz="essays" aria-hidden="true"></canvas>
-      <div class="cc-title">Pattern <em>Essays</em></div>
-      <div class="cc-desc">17 short reflections on patterns that appear across the world: the bell curve, the long tail, feedback loops, survivorship bias, fractals, Simpson's paradox, and the Kalman filter. Each with an interactive visualization.</div>
-      <div class="cc-meta">The Bell · The Tail · The Feedback Loop · The Fractal · The Kalman Filter</div>
-    </a>
-
-    <a class="collection-card" href="cases/index.html">
-      <canvas class="cc-viz" data-viz="cases" aria-hidden="true"></canvas>
-      <div class="cc-title">Real-Data <em>Cases</em></div>
-      <div class="cc-desc">4 practical mini-cases that connect the visual references to datasets, pipelines, metrics, failure modes, and notebook-ready starting points.</div>
-      <div class="cc-meta">Fraud · Regression · Forecasting · Backtesting</div>
-    </a>
-
-    <a class="collection-card" href="lab/index.html">
-      <canvas class="cc-viz" data-viz="lab" aria-hidden="true"></canvas>
-      <div class="cc-title">The Model <em>Lab</em></div>
-      <div class="cc-desc">Nine language models put through the same fixed prompts and scored by deterministic checks: no model judging another. What they can do, what they will not hold on to, and five ways the measurement itself turned out to be lying.</div>
-      <div class="cc-meta">Prompt injection · Refusal ladders · Measurement traps</div>
-    </a>
-  </div>
-</div>
-
-<div class="start-exploring">
-  <div class="section-head">
-    <div class="section-kicker">Beyond the library</div>
-    <h2>More to try</h2>
-  </div>
-  <div class="start-grid" style="grid-template-columns:repeat(auto-fit,minmax(185px,1fr));">
-    <a class="start-card start-card-plain" href="/universe/">
-      <div class="start-card-text">
-        <div class="start-card-name">Pattern Cosmos</div>
-        <div class="start-card-universe">Every topic as a star map: pan, zoom, explore</div>
-      </div>
-    </a>
-    <a class="start-card start-card-plain" href="/game/">
-      <div class="start-card-text">
-        <div class="start-card-name">Pattern Weaver</div>
-        <div class="start-card-universe">A game: find the thread between two topics</div>
-      </div>
-    </a>
-    <a class="start-card start-card-plain" href="/sandbox/">
-      <div class="start-card-text">
-        <div class="start-card-name">Sandbox</div>
-        <div class="start-card-universe">Hands-on labs: fit, cluster, trade, tip into chaos</div>
-      </div>
-    </a>
-    <a class="start-card start-card-plain" href="/lab/">
-      <div class="start-card-text">
-        <div class="start-card-name">The Model Lab</div>
-        <div class="start-card-universe">Local and hosted language models, tested side by side</div>
-      </div>
-    </a>
-    <a class="start-card start-card-plain" href="/wind-race/">
-      <div class="start-card-text">
-        <div class="start-card-name">The Wind Race</div>
-        <div class="start-card-universe">Six forecasting models race on real Danish wind power</div>
-      </div>
-    </a>
-    <a class="start-card start-card-plain" href="/learning-duck/">
-      <div class="start-card-text">
-        <div class="start-card-name">The Learning Duck</div>
-        <div class="start-card-universe">Three ways a machine learns, live in your browser</div>
-      </div>
-    </a>
-  </div>
-</div>
+<section class="home-block">
+  <h2>Read, decide, try</h2>
+  <ul class="link-rows">
+    <li><a href="/essays/"><span class="lr-name">Essays</span><span class="lr-line"><span data-count="essays">17</span> short pieces on patterns in everyday life, without formulas or code.</span></a></li>
+    <li><a href="/guides/"><span class="lr-name">Guides</span><span class="lr-line">Which test, which metric, which model: answer a few questions and get a method.</span></a></li>
+    <li><a href="/cases/"><span class="lr-name">Case studies</span><span class="lr-line">Four problems worked through on real data, with code that runs in your browser.</span></a></li>
+    <li><a href="/practice/"><span class="lr-name">Labs and experiments</span><span class="lr-line">Fit a line, tip a system into chaos, race forecasting models on wind power.</span></a></li>
+  </ul>
+</section>
 
 </main>
 
@@ -291,10 +185,9 @@ if (saved) document.documentElement.setAttribute('data-theme', saved);
 else if (window.matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.setAttribute('data-theme', 'dark');
 
-// Animated counters
 const PREFERS_REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Pattern of the day — deterministic pick from the global topic index,
+// Today's topic — deterministic pick from the global topic index,
 // seeded by the date so every visitor sees the same topic.
 fetch('search-index.json')
   .then(r => r.ok ? r.json() : null)
@@ -303,14 +196,13 @@ fetch('search-index.json')
     const day = Math.floor(Date.now() / 86400000);
     const t = list[day % list.length];
     document.getElementById('podLink').href = t.path;
-    document.getElementById('podTitle').textContent = t.t;
-    document.getElementById('podCat').textContent = t.cat;
+    document.getElementById('podLink').textContent = t.t;
     document.getElementById('patternOfDay').classList.add('is-ready');
   })
   .catch(() => {});
 
-// Universe card mini-visualizations — small deterministic previews of what
-// lives inside each universe, drawn in the theme's accent colors.
+// Field card mini-visualizations — small deterministic previews of what
+// lives inside each field, drawn in the theme's accent colors.
 (function () {
   const canvases = document.querySelectorAll('.cc-viz');
   if (!canvases.length) return;
@@ -401,44 +293,6 @@ fetch('search-index.json')
       ctx.stroke();
       ctx.setLineDash([]);
     },
-    // Bell curve with a calm random walk drifting through it
-    essays(ctx, w, h, c) {
-      ctx.beginPath();
-      for (let px = 0; px <= w; px += 2) {
-        const x = px / w;
-        const y = h * .88 - h * .62 * Math.exp(-((x - .5) ** 2) / .028);
-        px === 0 ? ctx.moveTo(px, y) : ctx.lineTo(px, y);
-      }
-      ctx.lineTo(w, h * .88); ctx.lineTo(0, h * .88);
-      ctx.closePath();
-      ctx.fillStyle = c.purple;
-      ctx.globalAlpha = .12;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = c.purple;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      for (let px = 0; px <= w; px += 2) {
-        const x = px / w;
-        const y = h * .88 - h * .62 * Math.exp(-((x - .5) ** 2) / .028);
-        px === 0 ? ctx.moveTo(px, y) : ctx.lineTo(px, y);
-      }
-      ctx.stroke();
-      const rnd = mulberry32(21);
-      let wy = h * .5;
-      ctx.strokeStyle = c.accent;
-      ctx.lineWidth = 1.2;
-      ctx.globalAlpha = .85;
-      ctx.beginPath();
-      ctx.moveTo(0, wy);
-      for (let px = 4; px <= w; px += 4) {
-        wy += (rnd() - .5) * h * .09;
-        wy = Math.max(h * .12, Math.min(h * .8, wy));
-        ctx.lineTo(px, wy);
-      }
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    },
     // Retention-triangle heatmap with a rising trend line — the analytics dashboard
     stats(ctx, w, h, c) {
       const rows = 5, cols = 8;
@@ -474,50 +328,6 @@ fetch('search-index.json')
     },
     // Scatter + fitted regression line
     // The Model Lab: what each model can do, against what it will hold on to.
-    // The right-hand dots line up; the left-hand ones do not.
-    lab(ctx, w, h, c) {
-      const rows = [[.78, .42], [.92, .42], [.70, .22], [.86, .42], [.80, .25]];
-      const x = v => w * (.18 + .68 * v);
-      rows.forEach((pair, i) => {
-        const y = h * (.22 + .14 * i);
-        ctx.strokeStyle = c.border;
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(x(pair[1]), y); ctx.lineTo(x(pair[0]), y); ctx.stroke();
-        ctx.fillStyle = c.accent;
-        ctx.beginPath(); ctx.arc(x(pair[1]), y, 3.2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = c.green;
-        ctx.beginPath(); ctx.arc(x(pair[0]), y, 3.2, 0, Math.PI * 2); ctx.fill();
-      });
-      ctx.strokeStyle = c.border;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(w * .12, h * .12); ctx.lineTo(w * .12, h * .9); ctx.stroke();
-    },
-    cases(ctx, w, h, c) {
-      const rnd = mulberry32(11);
-      const x0 = w * .1, y0 = h * .82, x1 = w * .92, y1 = h * .2;
-      for (let i = 0; i < 26; i++) {
-        const t = rnd();
-        const px = x0 + (x1 - x0) * t;
-        const py = y0 + (y1 - y0) * t + (rnd() - .5) * h * .28;
-        ctx.beginPath();
-        ctx.arc(px, Math.max(h * .08, Math.min(h * .92, py)), 2.4, 0, Math.PI * 2);
-        ctx.fillStyle = c.blue;
-        ctx.globalAlpha = .75;
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = c.accent;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
-      ctx.stroke();
-      ctx.strokeStyle = c.border;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(w * .06, h * .08); ctx.lineTo(w * .06, h * .92); ctx.lineTo(w * .96, h * .92);
-      ctx.stroke();
-    },
   };
 
   function drawAll() {
@@ -644,147 +454,9 @@ if ('serviceWorker' in navigator) {
   }).catch(() => {});
 }
 
-/* ── Hero Canvas: Animated normal distribution ── */
-(function() {
-  const canvas = document.getElementById('heroCanvas');
-  if (!canvas) return;
-  const DPR = window.devicePixelRatio || 1;
-  let raf;
-
-  function getCSS(v) {
-    return getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-  }
-
-  function normPDF(x, mu, sig) {
-    const z = (x - mu) / sig;
-    return Math.exp(-0.5 * z * z) / (sig * Math.sqrt(2 * Math.PI));
-  }
-
-  function draw() {
-    const rect = canvas.getBoundingClientRect();
-    const w = rect.width, h = rect.height;
-    canvas.width = w * DPR;
-    canvas.height = h * DPR;
-    const ctx = canvas.getContext('2d');
-    ctx.scale(DPR, DPR);
-
-    const bg = getCSS('--surface') || '#fff';
-    const accent = getCSS('--accent') || '#2a44b8';
-    const accent2 = getCSS('--accent2') || '#2a7d5f';
-    const accent3 = getCSS('--accent3') || '#8a5a00';
-    const muted = getCSS('--muted') || '#7a6e62';
-    const borderC = getCSS('--border') || '#dde1e7';
-
-    ctx.clearRect(0, 0, w, h);
-
-    // Animate: breathe the sigma
-    const t = Date.now() / 3000;
-    const mu = 0;
-    const sig1 = 0.8 + 0.2 * Math.sin(t);
-    const sig2 = 1.4 + 0.3 * Math.sin(t + 1.5);
-    const sig3 = 2.2 + 0.2 * Math.sin(t + 3);
-
-    const padX = 40, padY = 30;
-    const plotW = w - padX * 2;
-    const plotH = h - padY * 2;
-    const xMin = -5, xMax = 5;
-
-    // Grid lines
-    ctx.strokeStyle = borderC;
-    ctx.lineWidth = 0.5;
-    for (let gx = -4; gx <= 4; gx += 2) {
-      const px = padX + ((gx - xMin) / (xMax - xMin)) * plotW;
-      ctx.beginPath();
-      ctx.moveTo(px, padY);
-      ctx.lineTo(px, h - padY);
-      ctx.stroke();
-    }
-
-    // Axis
-    ctx.strokeStyle = muted;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(padX, h - padY);
-    ctx.lineTo(w - padX, h - padY);
-    ctx.stroke();
-
-    // X labels
-    ctx.fillStyle = muted;
-    ctx.font = `10px ${getCSS('--mono') || 'monospace'}`;
-    ctx.textAlign = 'center';
-    for (let gx = -4; gx <= 4; gx += 2) {
-      const px = padX + ((gx - xMin) / (xMax - xMin)) * plotW;
-      ctx.fillText(gx + 'σ', px, h - padY + 16);
-    }
-
-    // Draw distributions
-    const maxY = 0.55;
-    const curves = [
-      { sig: sig3, color: accent3, alpha: 0.08, label: 'σ = ' + sig3.toFixed(1) },
-      { sig: sig2, color: accent2, alpha: 0.10, label: 'σ = ' + sig2.toFixed(1) },
-      { sig: sig1, color: accent,  alpha: 0.12, label: 'σ = ' + sig1.toFixed(1) },
-    ];
-
-    curves.forEach(function(curve) {
-      const steps = 200;
-      ctx.beginPath();
-      ctx.moveTo(padX, h - padY);
-      for (let i = 0; i <= steps; i++) {
-        const x = xMin + (xMax - xMin) * (i / steps);
-        const y = normPDF(x, mu, curve.sig);
-        const px = padX + (i / steps) * plotW;
-        const py = (h - padY) - (y / maxY) * plotH;
-        if (i === 0) ctx.lineTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.lineTo(w - padX, h - padY);
-      ctx.closePath();
-
-      ctx.fillStyle = curve.color + '18';
-      ctx.fill();
-
-      ctx.strokeStyle = curve.color;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      for (let i = 0; i <= steps; i++) {
-        const x = xMin + (xMax - xMin) * (i / steps);
-        const y = normPDF(x, mu, curve.sig);
-        const px = padX + (i / steps) * plotW;
-        const py = (h - padY) - (y / maxY) * plotH;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-    });
-
-    // Labels
-    ctx.font = `bold 11px ${getCSS('--mono') || 'monospace'}`;
-    curves.forEach(function(curve, i) {
-      const peakY = normPDF(0, mu, curve.sig);
-      const labelY = (h - padY) - (peakY / maxY) * plotH - 8;
-      ctx.fillStyle = curve.color;
-      ctx.textAlign = i === 0 ? 'right' : (i === 2 ? 'left' : 'center');
-      const labelX = i === 0 ? w - padX - 8 : (i === 2 ? padX + plotW * 0.5 + 30 : w / 2);
-      ctx.fillText(curve.label, labelX, Math.max(padY + 12, labelY));
-    });
-
-    raf = requestAnimationFrame(draw);
-  }
-
-  // Only animate when visible
-  const obs = new IntersectionObserver(function(entries) {
-    if (entries[0].isIntersecting) {
-      draw();
-    } else {
-      cancelAnimationFrame(raf);
-    }
-  }, { threshold: 0.1 });
-  obs.observe(canvas);
-})();
 </script>
 <script src="js/progress.js?v=1" defer></script>
 <script src="js/trails.js?v=1" defer></script>
-<script src="js/learning-path.js?v=5" defer></script>
-<script src="js/ui-enhance.js?v=36" defer></script>
+<script src="js/ui-enhance.js?v=37" defer></script>
 </body>
 </html>

@@ -23,6 +23,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { siteHeader } from './header.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://patterniseverything.com';
@@ -62,13 +63,14 @@ const ogImageOf = trail => existsSync(cardPath(trail))
   : `${SITE}/assets/og/og-start.png`;
 
 /* A trail as a card: the homepage block and the /trails/ index share it. */
+/* The first four stops' pictures, side by side. */
+const stripOf = trail => trail.stops.slice(0, 4).map(s => thumbOf(s.key)).filter(Boolean)
+  .map(src => `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">`).join('');
 function trailCard(trail) {
-  const strip = trail.stops.slice(0, 4).map(s => thumbOf(s.key)).filter(Boolean)
-    .map(src => `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">`).join('');
   return `<a class="trail-card" href="/trails/${trail.id}/" data-trail="${trail.id}">
-      <div class="trail-card-strip" aria-hidden="true">${strip}</div>
+      <div class="trail-card-strip" aria-hidden="true">${stripOf(trail)}</div>
       <div class="trail-card-body">
-        <div class="trail-card-kicker">${trail.stops.length} stops · ${esc(collectionsOf(trail).join(' · '))}</div>
+        <div class="trail-card-kicker">${trail.stops.length} stops</div>
         <div class="trail-card-title">${esc(trail.title)}</div>
         <p class="trail-card-intro">${esc(trail.intro)}</p>
         <div class="trail-card-foot"><span class="trail-card-progress" data-trail-progress="${trail.id}"></span><span class="trail-card-go">Follow the trail</span></div>
@@ -104,7 +106,7 @@ function shell({ title, desc, canonical, ogImage, h1, body, extraHead = '' }) {
   <meta name="twitter:description" content="${esc(desc)}">
   <meta name="twitter:image" content="${ogImage}">
 ${extraHead}  <link rel="stylesheet" href="/css/fonts.css?v=3">
-  <link rel="stylesheet" href="/css/main.css?v=48">
+  <link rel="stylesheet" href="/css/main.css?v=49">
   <link rel="preconnect" href="https://patterniseverything.goatcounter.com">
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -112,25 +114,8 @@ ${extraHead}  <link rel="stylesheet" href="/css/fonts.css?v=3">
 <a class="skip-link" href="#mainContent">Skip to main content</a>
 <script>(function(){var s=localStorage.getItem('theme');if(s)document.documentElement.setAttribute('data-theme',s);else if(window.matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.setAttribute('data-theme','dark');})()</script>
 
-<div class="portal-header" role="banner">
-  <a class="logo-ring" href="/" title="Back to Pattern is Everything"></a>
-  <h1 style="font-family:var(--serif);font-size:20px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">
-    ${h1}
-  </h1>
-  <nav class="portal-nav" aria-label="Primary">
-    <a href="/ml/">ML</a>
-    <a href="/stats/">Stats</a>
-    <a href="/markets/">Markets</a>
-    <a href="/essays/">Essays</a>
-    <a href="/guides/">Guides</a>
-    <a href="/cases/">Cases</a>
-    <a href="/start/">Start here</a>
-  </nav>
-  <div style="margin-left:auto;display:flex;gap:8px;align-items:center;">
-    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode">◐</button>
-    <a class="back-link" href="/trails/">← All trails</a>
-  </div>
-</div>
+${siteHeader(new URL(canonical).pathname)}
+<h1 class="sr-only">${h1}</h1>
 
 <main class="trail-page" id="mainContent">
 ${body}
@@ -145,9 +130,9 @@ function toggleTheme() {
 </script>
 <script src="/js/track.js?v=1" defer></script>
 <script src="/js/progress.js?v=1" defer></script>
-<script src="/js/connections.js?v=3" defer></script>
+<script src="/js/connections.js?v=4" defer></script>
 <script src="/js/trails.js?v=1" defer></script>
-<script src="/js/ui-enhance.js?v=36" defer></script>
+<script src="/js/ui-enhance.js?v=37" defer></script>
 </body>
 </html>
 `;
@@ -179,7 +164,7 @@ function trailPage(trail) {
       url: `${SITE}/${s.key.slice(1).replace('/#', '/')}/` })),
   }, null, 2).replace(/\n/g, '\n  ');
   const body = `<div class="trail-hero">
-  <div class="trail-kicker">Pattern trail · ${trail.stops.length} stops · ${esc(collectionsOf(trail).join(' · '))}</div>
+  <div class="trail-kicker"><a href="/trails/">Trails</a> · ${trail.stops.length} stops</div>
   <h2>${esc(trail.title)}</h2>
   <p class="trail-intro">${esc(trail.intro)}</p>
   <div class="trail-actions">
@@ -205,14 +190,13 @@ ${stops}
 </section>`;
   return shell({
     title: `${trail.title} — Pattern trail`, desc: trail.intro, canonical, ogImage: ogImageOf(trail),
-    h1: 'Pattern <em style="font-style:italic;color:var(--accent)">trails</em>', body,
+    h1: 'Pattern trails', body,
     extraHead: `  <script type="application/ld+json">\n  ${ld}\n  </script>\n`,
   });
 }
 
 function indexPage() {
   const body = `<div class="trail-hero">
-  <div class="trail-kicker">Pattern trails</div>
   <h2>Follow one pattern <em>across fields</em></h2>
   <p class="trail-intro">Each trail takes one idea (the bell curve, regression to the mean, feedback) through statistics, machine learning and markets, a few stops at a time, with a note at each on why it belongs.</p>
 </div>
@@ -224,24 +208,26 @@ function indexPage() {
     title: 'Pattern trails — Pattern is Everything',
     desc: 'Guided routes that follow one pattern across statistics, machine learning and markets.',
     canonical: `${SITE}/trails/`, ogImage: `${SITE}/assets/og/og-start.png`,
-    h1: 'Pattern <em style="font-style:italic;color:var(--accent)">trails</em>', body,
+    h1: 'Pattern trails', body,
   });
 }
 
 const H_START = '<!-- trails:start -->', H_END = '<!-- trails:end -->';
 function homeBlock() {
+  const mini = t => `<a class="trail-mini" href="/trails/${t.id}/" data-trail="${t.id}">
+      <div class="trail-card-strip" aria-hidden="true">${stripOf(t)}</div>
+      <span><span class="lr-name">${esc(t.title)}</span><span class="lr-line">${t.stops.length} stops <span data-trail-progress="${t.id}"></span></span></span>
+    </a>`;
   return `${H_START}
 <!-- Generated by scripts/build-trails.mjs from trails/trails.json. -->
-<div class="trails-home">
-  <div class="section-head">
-    <div class="section-kicker">Pattern trails</div>
-    <h2>Follow one pattern <em>across fields</em></h2>
+<section class="home-block">
+  <h2>Follow one pattern across fields</h2>
+  <p class="block-intro">A trail takes one idea and shows it at work in statistics, in models and in markets, one stop at a time.</p>
+  <div class="trail-strip-row">
+    ${trails.slice(0, 3).map(mini).join('\n    ')}
   </div>
-  <div class="trail-grid">
-    ${trails.slice(0, 3).map(trailCard).join('\n    ')}
-  </div>
-  <a class="trails-all" href="/trails/">All ${trails.length} trails</a>
-</div>
+  <a class="block-more" href="/trails/">All ${trails.length} trails</a>
+</section>
 ${H_END}`;
 }
 

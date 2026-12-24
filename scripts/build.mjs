@@ -17,16 +17,16 @@ import { mkdirSync } from 'node:fs';
 const SITE = 'https://patterniseverything.com';
 
 const COLLECTIONS = [
-  { dir: 'stats',               name: 'The Toolkit',          path: '/stats/' },
-  { dir: 'ml-math',             name: 'ML Math',              path: '/ml-math/' },
-  { dir: 'llm',                 name: 'LLM Engineering',      path: '/llm/' },
-  { dir: 'mlops',               name: 'MLOps',                path: '/mlops/' },
-  { dir: 'timeseries',          name: 'Timeseries',           path: '/timeseries/' },
-  { dir: 'markets/charts',      name: 'Chart Patterns',       path: '/markets/charts/' },
-  { dir: 'markets/indicators',  name: 'Technical Indicators', path: '/markets/indicators/' },
-  { dir: 'markets/psychology',  name: 'Market Psychology',    path: '/markets/psychology/' },
-  { dir: 'markets/risk',        name: 'Risk & Portfolio',     path: '/markets/risk/' },
-  { dir: 'essays',              name: 'Pattern Essays',       path: '/essays/' },
+  { dir: 'stats',               name: 'Statistics',          path: '/stats/' },
+  { dir: 'ml-math',             name: 'ML math',              path: '/ml-math/' },
+  { dir: 'llm',                 name: 'Language models',      path: '/llm/' },
+  { dir: 'mlops',               name: 'Models in production',                path: '/mlops/' },
+  { dir: 'timeseries',          name: 'Time series',           path: '/timeseries/' },
+  { dir: 'markets/charts',      name: 'Chart patterns',       path: '/markets/charts/' },
+  { dir: 'markets/indicators',  name: 'Technical indicators', path: '/markets/indicators/' },
+  { dir: 'markets/psychology',  name: 'Market psychology',    path: '/markets/psychology/' },
+  { dir: 'markets/risk',        name: 'Risk and portfolio',     path: '/markets/risk/' },
+  { dir: 'essays',              name: 'Essays',       path: '/essays/' },
 ];
 
 function git(...args) {

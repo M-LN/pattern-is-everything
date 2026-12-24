@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pattern-v123';
+const CACHE_NAME = 'pattern-v124';
 const OFFLINE_URL = '/404.html';
 const SHELL = [
   '/index.html',
@@ -15,7 +15,6 @@ const SHELL = [
   '/assets/fonts/ibm-plex-sans-var-italic.woff2',
   '/js/evidence-taxonomy.js',
   '/js/practical-template.js',
-  '/js/market-evidence-warning.js',
   '/js/sandbox-build-mode.js',
   '/js/learning-path.js',
   '/js/ui-enhance.js',
@@ -24,6 +23,7 @@ const SHELL = [
   '/js/pattern-thread.js',
   '/js/pattern-loader.js',
   '/start/index.html',
+  '/practice/index.html',
   '/stats/index.html',
   '/ml-math/index.html',
   '/ml/index.html',
@@ -36,7 +36,6 @@ const SHELL = [
   '/essays/topics.js',
   '/essays/visualizations.js',
   '/cases/index.html',
-  '/cases/cases.js',
   '/notebooks/README.md',
   '/notebooks/case-credit-default.ipynb',
   '/notebooks/case-housing-regression.ipynb',
