@@ -270,7 +270,7 @@ x.beginPath();x.moveTo(toX(0),toY(1));x.lineTo(toX(tp.vol*1.5),toY(1+(tp.ret-1)/
 x.strokeStyle=GREEN;x.lineWidth=1.5;x.setLineDash([4,3]);x.stroke();x.setLineDash([]);
 // labels
 x.font='bold 11px sans-serif';x.fillStyle=ACCENT();x.textAlign='left';
-x.fillText('Efficient Frontier',toX(pts[80].vol)+5,toY(pts[80].ret)-5);
+x.textAlign='right';x.fillText('Efficient frontier',Math.min(w-6,toX(pts[80].vol)+80),toY(pts[80].ret)+22);x.textAlign='left';
 x.fillStyle=GREEN;x.fillText('CML',toX(tp.vol*0.5)+5,toY(1+(tp.ret-1)/tp.vol*tp.vol*0.5)-8);
 x.fillStyle=MUTED();x.font='10px sans-serif';
 x.fillText('Risk (σ) →',pad.l+pw/2-30,h-2);
@@ -325,7 +325,7 @@ x.fillText('(σ: '+assets.map(a=>a.vol+'%').join(', ')+')',pad.l,h-2);
    ═══════════════════════════════════════ */
 DRAWS['factor-models']=function(){
 const s=setupCanvas('cvs-factor-models');if(!s)return;const{x,w,h}=s;
-const pad={l:60,r:20,t:20,b:50};
+const pad={l:72,r:20,t:20,b:50};
 const pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
 const factors=[{name:'Market β',exp:0.8,color:BLUE},{name:'Size',exp:0.2,color:GREEN},{name:'Value',exp:0.15,color:ORANGE},{name:'Momentum',exp:0.25,color:PURPLE},{name:'Alpha',exp:0.05,color:ACCENT()}];
 const maxExp=1;
@@ -421,7 +421,7 @@ for(let v=0;v<=sigma;v+=5){x.fillText(v+'%',pad.l-6,toY(v)+3);}
 x.textAlign='left';x.font='11px sans-serif';
 x.fillStyle=BLUE;x.fillText('Uncorrelated (ρ=0)',pad.l+pw-180,pad.t+15);
 x.fillStyle=RED;x.fillText('Correlated (ρ=0.3)',pad.l+pw-180,pad.t+30);
-x.fillStyle=ACCENT();x.fillText(`N=${N}: σ=${volN.toFixed(1)}%`,toX(N)+10,toY(volN)-5);
+x.fillStyle=ACCENT();const nText=`N=${N}: σ=${volN.toFixed(1)}%`;x.fillText(nText,Math.min(toX(N)+10,w-6-x.measureText(nText).width),toY(volN)-9);
 x.fillStyle=MUTED();x.font='10px sans-serif';x.textAlign='center';
 x.fillText('Number of assets',pad.l+pw/2,h-2);
 if(ctrl)ctrl.oninput=()=>DRAWS['diversification']();
@@ -434,7 +434,7 @@ DRAWS['kelly-criterion']=function(){
 const s=setupCanvas('cvs-kelly-criterion');if(!s)return;const{x,w,h}=s;
 const ctrl=document.querySelector('[data-ctrl="kellyWin"]');
 const winRate=(ctrl?+ctrl.value:55)/100;
-const pad={l:60,r:20,t:20,b:50};
+const pad={l:60,r:20,t:56,b:50};
 const pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
 const b=1; // 1:1 payoff
 const kelly=winRate-(1-winRate)/b;
@@ -465,7 +465,7 @@ if(kelly>0&&kelly<1){
 }
 x.font='11px sans-serif';x.fillStyle=MUTED();x.textAlign='center';
 x.fillText('Bet fraction (f)',pad.l+pw/2,h-8);
-x.textAlign='left';x.fillText(`Win rate: ${Math.round(winRate*100)}%`,pad.l+5,pad.t+15);
+x.textAlign='left';x.fillText(`Win rate: ${Math.round(winRate*100)}%`,pad.l+5,20);
 if(ctrl)ctrl.oninput=()=>DRAWS['kelly-criterion']();
 };
 
@@ -529,8 +529,8 @@ assets.forEach((a,i)=>{
   x.fillText(a.name,cx,h-20);
   x.fillText(`$risk≈$${a.dollarRisk}`,cx,h-8);
 });
-x.font='11px sans-serif';x.fillStyle=ACCENT();x.textAlign='left';
-x.fillText(`Target risk: $${targetRisk} (2×ATR)`,pad.l+5,pad.t+12);
+x.font='11px sans-serif';x.fillStyle=ACCENT();x.textAlign='right';
+x.fillText(`Target risk: $${targetRisk} (2×ATR)`,w-pad.r,18);x.textAlign='left';
 };
 
 /* ═══════════════════════════════════════
@@ -560,7 +560,8 @@ entries.forEach((p,i)=>{
   const px=toX(i+1),py=toY(p);
   x.beginPath();x.arc(px,py,6,0,Math.PI*2);x.fillStyle=GREEN;x.fill();
   x.font='bold 11px sans-serif';x.fillStyle=GREEN;x.textAlign='left';
-  x.fillText(`Tier ${i+1}: ${tierSizes[i]} units @ $${p}`,px+10,py+4);
+  const tier=`Tier ${i+1}: ${tierSizes[i]} units @ $${p}`,tw=x.measureText(tier).width;
+  if(px+16+tw>w){x.textAlign='right';x.fillText(tier,px-10,py-4);x.textAlign='left';}else x.fillText(tier,px+10,py+4);
 });
 // stop line
 const stop=basePrice-5;
@@ -610,7 +611,7 @@ slices.forEach(sl=>{
   ly+=16;
 });
 x.fillStyle=RED;x.font='bold 11px sans-serif';
-x.fillText('Max single-name limit',cx+radius+10,cy-10);
+x.fillText('Max single-name limit',cx+radius+10,cy-10,w-cx-radius-16);
 };
 
 /* ═══════════════════════════════════════

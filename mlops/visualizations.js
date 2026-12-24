@@ -62,7 +62,7 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function drawBox(ctx, x, y, w, h, fill, label, textColor) {
+function drawBox(ctx, x, y, w, h, fill, label, textColor, type = 11) {
   roundRect(ctx, x, y, w, h, 4);
   ctx.fillStyle = fill;
   ctx.fill();
@@ -71,11 +71,56 @@ function drawBox(ctx, x, y, w, h, fill, label, textColor) {
   ctx.stroke();
   if (label) {
     ctx.fillStyle = textColor || MONO();
-    ctx.font = '11px monospace';
+    ctx.font = type + 'px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    for (let size = type - 1; size > 7 && ctx.measureText(label).width > w - 6; size--) ctx.font = size + 'px monospace';
     ctx.fillText(label, x + w / 2, y + h / 2);
   }
+}
+
+/* A pipeline or a graph of boxes. `at` is a node's place along the flow and
+   `lane` its place across it; without a lane it sits in the middle, and without
+   edges each node leads to the next. The flow runs from left to right, and from
+   top to bottom on a narrow canvas, so that the boxes always have room.
+   An edge is [from, to] or [from, to, { label, color, back }]. */
+function flow({ ctx, w, h }, { nodes, edges, lanes = 1, note, down = w < 620 }) {
+  ctx.clearRect(0, 0, w, h);
+  const top = 8, height = h - top - (note ? 26 : 8);
+  const steps = 1 + Math.max(...nodes.map((n, i) => n.at ?? i));
+  const along = (down ? height : w) / steps, across = (down ? w : height) / lanes;
+  const big = w >= 620, type = big ? 14 : 11; // a full column has room for larger type
+  const bh = Math.min(big ? 50 : 36, (down ? along : across) - 16);
+  const box = nodes.map((n, i) => {
+    const a = ((n.at ?? i) + .5) * along, l = ((n.lane ?? (lanes - 1) / 2) + .5) * across;
+    const cx = down ? l : a, cy = top + (down ? a : l);
+    const bw = Math.min(big ? 150 : 120, down ? across * (n.span || 1) - 10 : along - 26);
+    return { ...n, cx, cy, bw, x: cx - bw / 2, y: cy - bh / 2 };
+  });
+  const text = (t, x, y, align, color) => {
+    ctx.font = type - 1 + 'px monospace'; ctx.textAlign = align; ctx.textBaseline = 'middle';
+    ctx.fillStyle = color || MUTED(); ctx.fillText(t, x, y);
+  };
+  for (const b of box) {
+    drawBox(ctx, b.x, b.y, b.bw, bh, b.color + '2e', b.label, b.color, type);
+    if (b.sub) down ? text(b.sub, b.x + b.bw + 10, b.cy, 'left') : text(b.sub, b.cx, b.y + bh + 16, 'center');
+    if (b.fail) down ? text(b.fail, b.x - 10, b.cy, 'right', RED) : text(b.fail, b.cx, b.y + bh + 36, 'center', RED);
+  }
+  for (const [i, j, o = {}] of edges || box.slice(1).map((_, i) => [i, i + 1])) {
+    const a = box[i], b = box[j], color = o.color || a.color;
+    if (o.back) { // around the side of the boxes, dashed
+      ctx.setLineDash([3, 3]); ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.beginPath();
+      if (down) { ctx.moveTo(a.x, a.cy); ctx.quadraticCurveTo(a.x - 40, (a.cy + b.cy) / 2, b.x, b.cy); }
+      else { ctx.moveTo(a.cx, a.y); ctx.quadraticCurveTo((a.cx + b.cx) / 2, a.y - 44, b.cx, b.y); }
+      ctx.stroke(); ctx.setLineDash([]);
+      down ? text(o.label, a.x - 28, (a.cy + b.cy) / 2, 'right', color) : text(o.label, (a.cx + b.cx) / 2, a.y - 34, 'center', color);
+      continue;
+    }
+    const [x1, y1, x2, y2] = down ? [a.cx, a.y + bh + 2, b.cx, b.y - 2] : [a.x + a.bw + 2, a.cy, b.x - 2, b.cy];
+    drawArrow(ctx, x1, y1, x2, y2, color);
+    if (o.label) text(o.label, (x1 + x2) / 2 + (x2 < x1 ? -8 : 8), (y1 + y2) / 2, x2 < x1 ? 'right' : 'left');
+  }
+  if (note) text(note[0], w / 2, h - 12, 'center', note[1]);
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -83,42 +128,13 @@ function drawBox(ctx, x, y, w, h, fill, label, textColor) {
    ───────────────────────────────────────────────────────────── */
 DRAWS['model-packaging'] = function () {
   const s = setupCanvas('packCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-
-  function draw() {
-    ctx.clearRect(0, 0, w, h);
-    const stages = ['Train', 'Export', 'Package', 'Test', 'Push'];
-    const colors = [BLUE, GREEN, ACCENT(), PURPLE, RED];
-    const bw = 80, bh = 36, gap = (w - stages.length * bw) / (stages.length + 1);
-
-    const y = h / 2 - bh / 2;
-    stages.forEach((st, i) => {
-      const x = gap + i * (bw + gap);
-      drawBox(ctx, x, y, bw, bh, colors[i] + '33', st, colors[i]);
-      if (i < stages.length - 1) {
-        drawArrow(ctx, x + bw + 4, y + bh / 2, x + bw + gap - 4, y + bh / 2, MUTED());
-      }
-    });
-
-    // Labels below
-    const labels = ['model.py', 'model.onnx', 'Dockerfile', 'smoke test', 'registry'];
-    ctx.font = '9px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = MUTED();
-    stages.forEach((_, i) => {
-      const x = gap + i * (bw + gap) + bw / 2;
-      ctx.fillText(labels[i], x, y + bh + 16);
-    });
-
-    // Title
-    ctx.font = '10px monospace';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = MUTED();
-    ctx.fillText('packaging pipeline', 12, 18);
-  }
-
-  draw();
-  window.addEventListener('resize', () => { const r = s.c.getBoundingClientRect(); s.c.width = r.width * DPR; s.c.height = r.height * DPR; ctx.scale(DPR, DPR); draw(); });
+  flow(s, { nodes: [
+    { label: 'Train', color: BLUE, sub: 'model.py' },
+    { label: 'Export', color: GREEN, sub: 'model.onnx' },
+    { label: 'Package', color: ACCENT(), sub: 'Dockerfile' },
+    { label: 'Test', color: PURPLE, sub: 'smoke test' },
+    { label: 'Push', color: RED, sub: 'registry' },
+  ] });
 };
 
 /* ─────────────────────────────────────────────────────────────
@@ -215,7 +231,7 @@ DRAWS['ab-rollout'] = function () {
     // Rollback indicator
     if (pct > 0) {
       ctx.fillStyle = MUTED(); ctx.font = '9px monospace';
-      ctx.fillText('→ auto-rollback if error > 1%', mx + 160, by + bh + 24);
+      w < 480 ? ctx.fillText('→ auto-rollback if error > 1%', mx, by + bh + 42) : ctx.fillText('→ auto-rollback if error > 1%', mx + 160, by + bh + 24);
     }
   }
 
@@ -319,14 +335,14 @@ DRAWS['gpu-inference'] = function () {
     const gpuThroughput = Math.max(5, 5000 / (1 + modelSize / 200));
     const maxT = Math.max(cpuThroughput, gpuThroughput) * 1.2;
 
-    const mx = 90, my = 40, gw = w - mx - 30, bh = 40;
+    const mx = w < 480 ? 64 : 90, my = 40, gw = w - mx - 92, bh = 40;
     const labels = ['CPU', 'GPU', 'GPU+TRT'];
     const values = [cpuThroughput, gpuThroughput, gpuThroughput * 1.8];
     const colors = [MUTED(), BLUE, GREEN];
 
     labels.forEach((label, i) => {
       const y = my + i * (bh + 16);
-      const barW = (values[i] / Math.max(...values) / 1.2) * gw;
+      const barW = (values[i] / Math.max(...values)) * gw;
 
       ctx.fillStyle = colors[i] + '33';
       roundRect(ctx, mx, y, barW, bh, 3);
@@ -553,36 +569,15 @@ DRAWS['alerting-slos'] = function () {
    ───────────────────────────────────────────────────────────── */
 DRAWS['shadow-scoring'] = function () {
   const s = setupCanvas('shadowCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-
-  function draw() {
-    ctx.clearRect(0, 0, w, h);
-    const mx = 40, my = 30;
-
-    // Flow: Request → Router → [Champion, Challenger] → Compare
-    const boxes = [
-      { x: 20, y: h / 2 - 18, w: 70, h: 36, label: 'Request', color: MUTED() },
-      { x: 120, y: h / 2 - 18, w: 60, h: 36, label: 'Router', color: BLUE },
-      { x: 220, y: 30, w: 90, h: 36, label: 'Champion', color: GREEN },
-      { x: 220, y: h - 66, w: 90, h: 36, label: 'Challenger', color: ACCENT() },
-      { x: 350, y: 30, w: 80, h: 36, label: 'Serve ✓', color: GREEN },
-      { x: 350, y: h - 66, w: 80, h: 36, label: 'Log only', color: MUTED() },
-      { x: w - 110, y: h / 2 - 18, w: 90, h: 36, label: 'Compare', color: PURPLE },
-    ];
-
-    boxes.forEach(b => drawBox(ctx, b.x, b.y, b.w, b.h, b.color + '22', b.label, b.color));
-
-    // Arrows
-    drawArrow(ctx, 90, h / 2, 120, h / 2, MUTED());
-    drawArrow(ctx, 180, h / 2 - 6, 220, 48, BLUE);
-    drawArrow(ctx, 180, h / 2 + 6, 220, h - 48, BLUE);
-    drawArrow(ctx, 310, 48, 350, 48, GREEN);
-    drawArrow(ctx, 310, h - 48, 350, h - 48, MUTED());
-    drawArrow(ctx, 430, 48, w - 110, h / 2 - 6, PURPLE);
-    drawArrow(ctx, 430, h - 48, w - 110, h / 2 + 6, PURPLE);
-  }
-
-  draw();
+  flow(s, { lanes: 2, nodes: [
+    { at: 0, label: 'Request', color: MUTED() },
+    { at: 1, label: 'Router', color: BLUE },
+    { at: 2, lane: 0, label: 'Champion', color: GREEN },
+    { at: 2, lane: 1, label: 'Challenger', color: ACCENT() },
+    { at: 3, lane: 0, label: 'Serve ✓', color: GREEN },
+    { at: 3, lane: 1, label: 'Log only', color: MUTED() },
+    { at: 4, label: 'Compare', color: PURPLE },
+  ], edges: [[0, 1], [1, 2], [1, 3], [2, 4], [3, 5], [4, 6], [5, 6]] });
 };
 
 /* ─────────────────────────────────────────────────────────────
@@ -590,37 +585,12 @@ DRAWS['shadow-scoring'] = function () {
    ───────────────────────────────────────────────────────────── */
 DRAWS['data-quality'] = function () {
   const s = setupCanvas('dqCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-
-  function draw() {
-    ctx.clearRect(0, 0, w, h);
-    const stages = ['Ingest', 'Schema ✓', 'Range ✓', 'Fresh ✓', 'Complete ✓', 'Feature Eng.'];
-    const colors = [MUTED(), GREEN, GREEN, GREEN, GREEN, BLUE];
-    const bw = 80, bh = 34;
-    const gap = (w - stages.length * bw) / (stages.length + 1);
-    const y = h / 2 - bh / 2;
-
-    stages.forEach((st, i) => {
-      const x = gap + i * (bw + gap);
-      const isGate = i > 0 && i < 5;
-      drawBox(ctx, x, y, bw, bh, colors[i] + (isGate ? '33' : '22'), st, colors[i]);
-      if (i < stages.length - 1) {
-        drawArrow(ctx, x + bw + 4, y + bh / 2, x + bw + gap - 4, y + bh / 2, isGate ? GREEN : MUTED());
-      }
-
-      // Gate icon
-      if (isGate) {
-        ctx.font = '14px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = GREEN;
-        ctx.fillText('⬡', x + bw / 2, y - 10);
-      }
-    });
-
-    // Fail path
-    ctx.font = '9px monospace'; ctx.fillStyle = RED; ctx.textAlign = 'center';
-    ctx.fillText('✕ fail → block pipeline', w / 2, h - 16);
-  }
-
-  draw();
+  const gate = label => ({ label, color: GREEN, sub: 'gate' });
+  flow(s, { nodes: [
+    { label: 'Ingest', color: MUTED() },
+    gate('Schema ✓'), gate('Range ✓'), gate('Fresh ✓'), gate('Complete ✓'),
+    { label: 'Feature Eng.', color: BLUE },
+  ], note: ['✕ a failed gate blocks the pipeline', RED] });
 };
 
 /* ─────────────────────────────────────────────────────────────
@@ -628,32 +598,14 @@ DRAWS['data-quality'] = function () {
    ───────────────────────────────────────────────────────────── */
 DRAWS['ml-pipelines'] = function () {
   const s = setupCanvas('pipeCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-
-  function draw() {
-    ctx.clearRect(0, 0, w, h);
-    const nodes = [
-      { x: 30, y: h / 2 - 18, label: 'Data', color: MUTED() },
-      { x: 140, y: 30, label: 'Validate', color: GREEN },
-      { x: 140, y: h - 60, label: 'Features', color: BLUE },
-      { x: 270, y: h / 2 - 18, label: 'Train', color: ACCENT() },
-      { x: 380, y: h / 2 - 18, label: 'Evaluate', color: PURPLE },
-      { x: 490, y: h / 2 - 18, label: 'Deploy', color: RED },
-    ];
-    const bw = 80, bh = 34;
-
-    nodes.forEach(n => drawBox(ctx, n.x, n.y, bw, bh, n.color + '22', n.label, n.color));
-
-    // Edges
-    drawArrow(ctx, 110, h / 2, 140, 48, MUTED());
-    drawArrow(ctx, 110, h / 2, 140, h - 42, MUTED());
-    drawArrow(ctx, 220, 48, 270, h / 2 - 4, GREEN);
-    drawArrow(ctx, 220, h - 42, 270, h / 2 + 4, BLUE);
-    drawArrow(ctx, 350, h / 2, 380, h / 2, ACCENT());
-    drawArrow(ctx, 460, h / 2, 490, h / 2, PURPLE);
-  }
-
-  draw();
+  flow(s, { lanes: 2, nodes: [
+    { at: 0, label: 'Data', color: MUTED() },
+    { at: 1, lane: 0, label: 'Validate', color: GREEN },
+    { at: 1, lane: 1, label: 'Features', color: BLUE },
+    { at: 2, label: 'Train', color: ACCENT() },
+    { at: 3, label: 'Evaluate', color: PURPLE },
+    { at: 4, label: 'Deploy', color: RED },
+  ], edges: [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [4, 5]] });
 };
 
 /* ─────────────────────────────────────────────────────────────
@@ -661,40 +613,15 @@ DRAWS['ml-pipelines'] = function () {
    ───────────────────────────────────────────────────────────── */
 DRAWS['feature-stores'] = function () {
   const s = setupCanvas('featCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-
-  function draw() {
-    ctx.clearRect(0, 0, w, h);
-    const cx = w / 2, bw = 120, bh = 36;
-
-    // Central store
-    drawBox(ctx, cx - 60, h / 2 - 18, bw, bh, ACCENT() + '33', 'Feature Store', ACCENT());
-
-    // Offline store
-    drawBox(ctx, 30, 20, 100, 30, BLUE + '22', 'Offline Store', BLUE);
-    drawArrow(ctx, 130, 35, cx - 60, h / 2 - 4, BLUE);
-
-    // Online store
-    drawBox(ctx, w - 130, 20, 100, 30, GREEN + '22', 'Online Store', GREEN);
-    drawArrow(ctx, cx + 60, h / 2 - 4, w - 130, 35, GREEN);
-
-    // Training
-    drawBox(ctx, 30, h - 50, 80, 30, BLUE + '22', 'Training', BLUE);
-    drawArrow(ctx, 80, 50, 80, h - 50, BLUE);
-
-    // Serving
-    drawBox(ctx, w - 110, h - 50, 80, 30, GREEN + '22', 'Serving', GREEN);
-    drawArrow(ctx, w - 80, 50, w - 80, h - 50, GREEN);
-
-    // Sources
-    drawBox(ctx, cx - 50, h - 50, 100, 30, MUTED() + '22', 'Data Sources', MUTED());
-    drawArrow(ctx, cx, h - 50, cx, h / 2 + 18, MUTED());
-
-    ctx.font = '9px monospace'; ctx.fillStyle = MUTED(); ctx.textAlign = 'center';
-    ctx.fillText('same features, two stores', cx, h / 2 + 32);
-  }
-
-  draw();
+  flow(s, { lanes: 2, nodes: [
+    { at: 0, label: 'Data Sources', color: MUTED() },
+    { at: 1, label: 'Feature Store', color: ACCENT() },
+    { at: 2, lane: 0, label: 'Offline Store', color: BLUE },
+    { at: 2, lane: 1, label: 'Online Store', color: GREEN },
+    { at: 3, lane: 0, label: 'Training', color: BLUE },
+    { at: 3, lane: 1, label: 'Serving', color: GREEN },
+  ], edges: [[0, 1], [1, 2, { color: BLUE }], [1, 3, { color: GREEN }], [2, 4], [3, 5]],
+    note: ['same features, two stores'] });
 };
 
 /* ─────────────────────────────────────────────────────────────
@@ -752,40 +679,13 @@ DRAWS['experiment-tracking'] = function () {
    ───────────────────────────────────────────────────────────── */
 DRAWS['ci-cd-ml'] = function () {
   const s = setupCanvas('cicdCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-
-  function draw() {
-    ctx.clearRect(0, 0, w, h);
-    const stages = [
-      { label: 'Push', color: MUTED(), sub: 'git push' },
-      { label: 'Data Test', color: GREEN, sub: 'schema ✓' },
-      { label: 'Train', color: BLUE, sub: 'retrain' },
-      { label: 'Eval Gate', color: ACCENT(), sub: 'AUC ≥ 0.93' },
-      { label: 'Deploy', color: PURPLE, sub: 'canary 5%' },
-    ];
-    const bw = 80, bh = 34, gap = (w - stages.length * bw) / (stages.length + 1);
-    const y = h / 2 - bh / 2 - 10;
-
-    stages.forEach((st, i) => {
-      const x = gap + i * (bw + gap);
-      drawBox(ctx, x, y, bw, bh, st.color + '22', st.label, st.color);
-      ctx.font = '8px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = MUTED();
-      ctx.fillText(st.sub, x + bw / 2, y + bh + 14);
-      if (i < stages.length - 1) {
-        drawArrow(ctx, x + bw + 4, y + bh / 2, x + bw + gap - 4, y + bh / 2, st.color);
-      }
-    });
-
-    // Fail path from Eval Gate
-    const gateX = gap + 3 * (bw + gap) + bw / 2;
-    ctx.setLineDash([3, 3]); ctx.strokeStyle = RED;
-    ctx.beginPath(); ctx.moveTo(gateX, y + bh); ctx.lineTo(gateX, h - 20); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = RED; ctx.font = '9px monospace'; ctx.textAlign = 'center';
-    ctx.fillText('✕ fail → notify', gateX, h - 8);
-  }
-
-  draw();
+  flow(s, { nodes: [
+    { label: 'Push', color: MUTED(), sub: 'git push' },
+    { label: 'Data Test', color: GREEN, sub: 'schema ✓' },
+    { label: 'Train', color: BLUE, sub: 'retrain' },
+    { label: 'Eval Gate', color: ACCENT(), sub: 'AUC ≥ 0.93', fail: '✕ fail → notify' },
+    { label: 'Deploy', color: PURPLE, sub: 'canary 5%' },
+  ] });
 };
 
 /* ─────────────────────────────────────────────────────────────
@@ -793,37 +693,15 @@ DRAWS['ci-cd-ml'] = function () {
    ───────────────────────────────────────────────────────────── */
 DRAWS['orchestration'] = function () {
   const s = setupCanvas('orchCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-
-  function draw() {
-    ctx.clearRect(0, 0, w, h);
-    const nodes = [
-      { x: 30, y: h / 2 - 18, label: 'Schedule', color: MUTED() },
-      { x: 140, y: 20, label: 'Ingest A', color: BLUE },
-      { x: 140, y: h / 2 - 18, label: 'Ingest B', color: BLUE },
-      { x: 140, y: h - 54, label: 'Ingest C', color: BLUE },
-      { x: 280, y: h / 2 - 18, label: 'Transform', color: GREEN },
-      { x: 400, y: 30, label: 'Train', color: ACCENT() },
-      { x: 400, y: h - 64, label: 'Report', color: PURPLE },
-    ];
-    const bw = 80, bh = 34;
-
-    nodes.forEach(n => drawBox(ctx, n.x, n.y, bw, bh, n.color + '22', n.label, n.color));
-
-    drawArrow(ctx, 110, h / 2, 140, 38, MUTED());
-    drawArrow(ctx, 110, h / 2, 140, h / 2, MUTED());
-    drawArrow(ctx, 110, h / 2, 140, h - 36, MUTED());
-    drawArrow(ctx, 220, 38, 280, h / 2 - 4, BLUE);
-    drawArrow(ctx, 220, h / 2, 280, h / 2, BLUE);
-    drawArrow(ctx, 220, h - 36, 280, h / 2 + 4, BLUE);
-    drawArrow(ctx, 360, h / 2 - 4, 400, 48, GREEN);
-    drawArrow(ctx, 360, h / 2 + 4, 400, h - 46, GREEN);
-
-    ctx.font = '9px monospace'; ctx.fillStyle = MUTED(); ctx.textAlign = 'left';
-    ctx.fillText('0 2 * * * (daily 02:00)', 32, h - 6);
-  }
-
-  draw();
+  flow(s, { lanes: 3, nodes: [
+    { at: 0, label: 'Schedule', color: MUTED(), sub: 'daily 02:00' },
+    { at: 1, lane: 0, label: 'Ingest A', color: BLUE },
+    { at: 1, lane: 1, label: 'Ingest B', color: BLUE },
+    { at: 1, lane: 2, label: 'Ingest C', color: BLUE },
+    { at: 2, label: 'Transform', color: GREEN },
+    { at: 3, lane: .4, label: 'Train', color: ACCENT() },
+    { at: 3, lane: 1.6, label: 'Report', color: PURPLE },
+  ], edges: [[0, 1], [0, 2], [0, 3], [1, 4], [2, 4], [3, 4], [4, 5], [4, 6]] });
 };
 
 /* ─────────────────────────────────────────────────────────────
@@ -898,11 +776,11 @@ DRAWS['quantization'] = function () {
       { label: 'INT8 QAT', speed: 3, acc: 0.995, mem: 0.25, color: ACCENT() },
     ];
 
-    const mx = 90, my = 30, gw = w - mx - 40, bh = 28;
+    const mx = w < 480 ? 72 : 90, my = 30, gw = w - mx - 136, bh = 28;
 
     data.forEach((d, i) => {
       const y = my + i * (bh + 16);
-      const barW = (d.speed / 3.5) * gw;
+      const barW = (d.speed / 3) * gw;
 
       roundRect(ctx, mx, y, barW, bh, 3);
       ctx.fillStyle = d.color + '44'; ctx.fill();
@@ -1081,49 +959,12 @@ DRAWS['cost-governance'] = function () {
    ───────────────────────────────────────────────────────────── */
 DRAWS['model-registry'] = function () {
   const s = setupCanvas('regCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-
-  function draw() {
-    ctx.clearRect(0, 0, w, h);
-    const states = [
-      { label: 'Development', color: MUTED() },
-      { label: 'Staging', color: BLUE },
-      { label: 'Production', color: GREEN },
-      { label: 'Archived', color: PURPLE },
-    ];
-    const bw = 100, bh = 40;
-    const gap = (w - states.length * bw) / (states.length + 1);
-    const y = h / 2 - bh / 2;
-
-    states.forEach((st, i) => {
-      const x = gap + i * (bw + gap);
-      drawBox(ctx, x, y, bw, bh, st.color + '22', st.label, st.color);
-      if (i < states.length - 1) {
-        drawArrow(ctx, x + bw + 4, y + bh / 2, x + bw + gap - 4, y + bh / 2, st.color);
-      }
-    });
-
-    // Rollback arrow
-    const prodX = gap + 2 * (bw + gap);
-    const stagX = gap + 1 * (bw + gap);
-    ctx.setLineDash([3, 3]); ctx.strokeStyle = RED;
-    ctx.beginPath();
-    ctx.moveTo(prodX + bw / 2, y + bh);
-    ctx.quadraticCurveTo(prodX, y + bh + 30, stagX + bw / 2, y + bh);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = RED; ctx.font = '9px monospace'; ctx.textAlign = 'center';
-    ctx.fillText('rollback', (prodX + stagX + bw) / 2, y + bh + 34);
-
-    // Version labels
-    ctx.font = '9px monospace'; ctx.fillStyle = MUTED(); ctx.textAlign = 'center';
-    states.forEach((st, i) => {
-      const x = gap + i * (bw + gap) + bw / 2;
-      ctx.fillText('v' + (4 - i) + '.0', x, y - 8);
-    });
-  }
-
-  draw();
+  flow(s, { nodes: [
+    { label: 'Development', color: MUTED(), sub: 'v4.0' },
+    { label: 'Staging', color: BLUE, sub: 'v3.0' },
+    { label: 'Production', color: GREEN, sub: 'v2.0' },
+    { label: 'Archived', color: PURPLE, sub: 'v1.0' },
+  ], edges: [[0, 1], [1, 2], [2, 3], [2, 1, { label: 'rollback', color: RED, back: true }]] });
 };
 
 /* ─────────────────────────────────────────────────────────────
@@ -1131,35 +972,16 @@ DRAWS['model-registry'] = function () {
    ───────────────────────────────────────────────────────────── */
 DRAWS['lineage-tracking'] = function () {
   const s = setupCanvas('lineageCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-
-  function draw() {
-    ctx.clearRect(0, 0, w, h);
-    const nodes = [
-      { x: 20, y: 20, label: 'Raw Data', color: MUTED() },
-      { x: 20, y: h / 2 - 18, label: 'Code v3.2', color: MUTED() },
-      { x: 20, y: h - 54, label: 'Config', color: MUTED() },
-      { x: 180, y: 30, label: 'Features', color: BLUE },
-      { x: 180, y: h - 64, label: 'Params', color: BLUE },
-      { x: 340, y: h / 2 - 18, label: 'Model v7', color: GREEN },
-      { x: w - 120, y: h / 2 - 18, label: 'Prediction', color: ACCENT() },
-    ];
-    const bw = 80, bh = 34;
-
-    nodes.forEach(n => drawBox(ctx, n.x, n.y, bw, bh, n.color + '22', n.label, n.color));
-
-    drawArrow(ctx, 100, 38, 180, 48, MUTED());
-    drawArrow(ctx, 100, h / 2, 180, 48, MUTED());
-    drawArrow(ctx, 100, h - 36, 180, h - 46, MUTED());
-    drawArrow(ctx, 260, 48, 340, h / 2 - 4, BLUE);
-    drawArrow(ctx, 260, h - 46, 340, h / 2 + 4, BLUE);
-    drawArrow(ctx, 420, h / 2, w - 120, h / 2, GREEN);
-
-    ctx.font = '9px monospace'; ctx.fillStyle = MUTED(); ctx.textAlign = 'center';
-    ctx.fillText('full provenance chain → audit trail', w / 2, h - 6);
-  }
-
-  draw();
+  flow(s, { lanes: 3, nodes: [
+    { at: 0, lane: 0, label: 'Raw Data', color: MUTED() },
+    { at: 0, lane: 1, label: 'Code v3.2', color: MUTED() },
+    { at: 0, lane: 2, label: 'Config', color: MUTED() },
+    { at: 1, lane: .5, label: 'Features', color: BLUE },
+    { at: 1, lane: 2, label: 'Params', color: BLUE },
+    { at: 2, label: 'Model v7', color: GREEN },
+    { at: 3, label: 'Prediction', color: ACCENT() },
+  ], edges: [[0, 3], [1, 3], [2, 4], [3, 5], [4, 5], [5, 6]],
+    note: ['full provenance chain → audit trail'] });
 };
 
 /* ─────────────────────────────────────────────────────────────
@@ -1277,43 +1099,16 @@ DRAWS['reproducibility'] = function () {
    ───────────────────────────────────────────────────────────── */
 DRAWS['incident-response'] = function () {
   const s = setupCanvas('incidentCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-
-  function draw() {
-    ctx.clearRect(0, 0, w, h);
-    const nodes = [
-      { x: w / 2 - 50, y: 10, w: 100, h: 30, label: 'Alert Fires', color: RED },
-      { x: w / 4 - 50, y: 70, w: 100, h: 30, label: 'Serving Error?', color: ACCENT() },
-      { x: 3 * w / 4 - 50, y: 70, w: 100, h: 30, label: 'Accuracy Drop?', color: ACCENT() },
-      { x: 30, y: 140, w: 90, h: 30, label: 'Rollback!', color: RED },
-      { x: w / 4 - 10, y: 140, w: 90, h: 30, label: 'Fix + Hotfix', color: BLUE },
-      { x: w / 2 + 20, y: 140, w: 90, h: 30, label: 'Retrain', color: GREEN },
-      { x: w - 130, y: 140, w: 90, h: 30, label: 'Monitor', color: MUTED() },
-    ];
-
-    nodes.forEach(n => drawBox(ctx, n.x, n.y, n.w, n.h, n.color + '22', n.label, n.color));
-
-    // Edges
-    drawArrow(ctx, w / 2, 40, w / 4, 70, RED);
-    drawArrow(ctx, w / 2, 40, 3 * w / 4, 70, RED);
-    ctx.font = '8px monospace'; ctx.textAlign = 'center';
-    ctx.fillStyle = RED; ctx.fillText('YES', w / 4 - 30, 58);
-    ctx.fillStyle = MUTED(); ctx.fillText('NO', 3 * w / 4 + 30, 58);
-
-    drawArrow(ctx, w / 4 - 20, 100, 75, 140, ACCENT());
-    drawArrow(ctx, w / 4 + 20, 100, w / 4 + 35, 140, ACCENT());
-    drawArrow(ctx, 3 * w / 4 - 20, 100, w / 2 + 65, 140, ACCENT());
-    drawArrow(ctx, 3 * w / 4 + 20, 100, w - 85, 140, ACCENT());
-
-    ctx.fillStyle = RED; ctx.fillText('critical', w / 4 - 40, 125);
-    ctx.fillStyle = BLUE; ctx.fillText('fixable', w / 4 + 40, 125);
-    ctx.fillStyle = GREEN; ctx.fillText('drift', w / 2 + 50, 125);
-    ctx.fillStyle = MUTED(); ctx.fillText('minor', w - 70, 125);
-
-    // Postmortem
-    ctx.font = '9px monospace'; ctx.fillStyle = MUTED(); ctx.textAlign = 'center';
-    ctx.fillText('→ blameless postmortem after every P0/P1', w / 2, h - 10);
-  }
-
-  draw();
+  flow(s, { down: true, lanes: 4, nodes: [
+    { at: 0, span: 2, label: 'Alert Fires', color: RED },
+    { at: 1, lane: .5, span: 2, label: 'Serving Error?', color: ACCENT() },
+    { at: 1, lane: 2.5, span: 2, label: 'Accuracy Drop?', color: ACCENT() },
+    { at: 2, lane: 0, label: 'Rollback!', color: RED },
+    { at: 2, lane: 1, label: 'Fix + Hotfix', color: BLUE },
+    { at: 2, lane: 2, label: 'Retrain', color: GREEN },
+    { at: 2, lane: 3, label: 'Monitor', color: MUTED() },
+  ], edges: [[0, 1], [0, 2],
+    [1, 3, { label: 'critical', color: RED }], [1, 4, { label: 'fixable', color: BLUE }],
+    [2, 5, { label: 'drift', color: GREEN }], [2, 6, { label: 'minor', color: MUTED() }]],
+    note: ['→ blameless postmortem after every P0/P1'] });
 };

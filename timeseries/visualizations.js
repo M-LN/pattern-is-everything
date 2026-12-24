@@ -824,7 +824,7 @@ const DRAWS = {
         }
       }
       ctx.fillStyle = col.mt; ctx.font = '9px monospace'; ctx.textAlign = 'right';
-      if(l === 0) ctx.fillText('input', pad - 6, y + 4);
+      if(l === 0) ctx.fillText('input', Math.max(pad - 6, ctx.measureText('input').width + 2), y + 4);
       else ctx.fillText(`d=${dilation}`, pad - 6, y + 4);
     }
     ctx.textAlign = 'left';

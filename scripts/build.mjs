@@ -7,6 +7,7 @@
    1b. search-words.json  — the words in each topic's text and
                             the labs' activities (search only)
    2. essays/feed.xml     — RSS feed for Pattern Essays
+   2b. every page          — ?v= on the section's share card (scripts/section-card.mjs)
    3. sitemap.xml         — refreshed <lastmod> dates from git history
    4. connections.json    — which topics link to which (scripts/connections.mjs)
    5. content/index.html  — the content report (scripts/content-report.mjs)
@@ -16,6 +17,7 @@ import { execFileSync } from 'node:child_process';
 import { buildConnections } from './connections.mjs';
 import { contentInventory, reportHtml } from './content-report.mjs';
 import { mkdirSync } from 'node:fs';
+import { stampSectionCards } from './section-card.mjs';
 
 const SITE = 'https://patterniseverything.com';
 
@@ -142,6 +144,16 @@ ${items.map(e => `  <item>
 `;
 writeFileSync('essays/feed.xml', feed, 'utf-8');
 console.log(`essays/feed.xml: ${items.length} items`);
+
+/* ── 2b. section cards ──
+   Every page names its section's share card with the file's hash, so a redrawn
+   card is fetched anew (scripts/section-card.mjs). */
+let stamped = 0;
+for (const f of git('ls-files', '*.html').split('\n').filter(f => f && existsSync(f))) {
+  const html = readFileSync(f, 'utf-8'), next = stampSectionCards(html);
+  if (next !== html) { writeFileSync(f, next, 'utf-8'); stamped++; }
+}
+console.log(`section cards: ${stamped} pages updated`);
 
 /* ── 3. sitemap.xml lastmod ── */
 const dirty = new Set(

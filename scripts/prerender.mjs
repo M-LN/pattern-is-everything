@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import { siteHeader } from './header.mjs';
+import { sectionCard } from './section-card.mjs';
 
 /* Playwright is the only thing here that isn't a Node built-in, and the repo
    otherwise has no dependencies — so resolve it at run time (this honours
@@ -116,7 +117,7 @@ function ogImageFor(col, topic) {
     const v = createHash('sha256').update(readFileSync(card)).digest('hex').slice(0, 8);
     return `${SITE}/assets/og/topics/${col.dir}/${topic.id}.jpg?v=${v}`;
   }
-  return `${SITE}/assets/${col.og.startsWith('og-') ? 'og/' : ''}${col.og}`;
+  return `${SITE}/${sectionCard(`assets/${col.og.startsWith('og-') ? 'og/' : ''}${col.og}`)}`;
 }
 
 /* "Linked from": the topics whose pattern bridges point here, from

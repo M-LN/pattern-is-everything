@@ -12,6 +12,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { GUIDES } from './guides-data.mjs';
 import { siteHeader } from './header.mjs';
+import { sectionCard } from './section-card.mjs';
 
 const SITE = 'https://patterniseverything.com';
 const REVIEWED = '2 October 2026';
@@ -109,7 +110,7 @@ const CSS = `
 /* A guide's share card (scripts/build-page-cards.mjs), versioned by its hash; the hub keeps the site card. */
 function card(id) {
   const f = `assets/og/pages/guides-${id}.jpg`;
-  if (!existsSync(f)) return `${SITE}/assets/og/og-start.png`;
+  if (!existsSync(f)) return `${SITE}/${sectionCard('assets/og/og-start.png')}`;
   return `${SITE}/${f}?v=${createHash('md5').update(readFileSync(f)).digest('hex').slice(0, 8)}`;
 }
 /* "Report a mistake" — the same issue form, page filled in, as js/topic-depth.js builds for topics. */
@@ -136,7 +137,7 @@ function page({ title, desc, path, crumb, body, script, og }) {
   <meta property="og:title" content="${attr(title)}">
   <meta property="og:description" content="${attr(desc)}">
   <meta property="og:type" content="article">
-  <meta property="og:image" content="${og || `${SITE}/assets/og/og-start.png`}">
+  <meta property="og:image" content="${og || `${SITE}/${sectionCard('assets/og/og-start.png')}`}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:site_name" content="Pattern is Everything">

@@ -22,9 +22,9 @@ const strip = s => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
 
 const cases = JSON.parse(readFileSync(join(ROOT, 'cases', 'cases.json'), 'utf8'));
 const cards = [
-  ...GUIDES.map(g => ({ file: `guides-${g.id}.jpg`, accent: '#d0573a',
+  ...GUIDES.map(g => ({ file: `guides-${g.id}.jpg`,
     kicker: g.kind === 'tree' ? 'Decision guide' : 'Checklist', title: g.title, text: g.blurb })),
-  ...cases.map(c => ({ file: `cases-${c.id}.jpg`, accent: '#3fa37e',
+  ...cases.map(c => ({ file: `cases-${c.id}.jpg`,
     kicker: 'Case study · real data', title: strip(c.title).replace(/:.*/, ''), text: strip(c.finding) })),
 ];
 
@@ -40,7 +40,6 @@ try {
   for (const c of cards) {
     await page.evaluate(`(async () => {
       const c = ${JSON.stringify(c)};
-      document.documentElement.style.setProperty('--accent', c.accent);
       document.querySelector('.col').textContent = 'Pattern is Everything · ' + c.kicker;
       document.querySelector('.title').textContent = c.title;
       document.querySelector('.pattern').textContent = c.text;
