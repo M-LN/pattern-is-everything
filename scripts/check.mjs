@@ -510,7 +510,8 @@ console.log('10f. Search');
 }
 /* ── 10g. Labs ──
    The markup is text inside activities.js, so a button whose function was
-   renamed only shows when somebody presses it. */
+   renamed only shows when somebody presses it. Ids are written out, or given
+   to a helper in MARKUP (js/lab-kit.js) that writes them. */
 console.log('10g. Lab controls');
 {
   let calls = 0;
@@ -520,7 +521,9 @@ console.log('10g. Lab controls');
     const all = (text, re) => new Set([...text.matchAll(re)].map(m => m[1]));
     const defined = all(code, /ENGINE\.(\w+)\s*=[^=]/g), ids = all(code, /id="([\w-]+)"/g);
     const called = all(code, /ENGINE\.(\w+)\(/g);
-    const lookedUp = all(code, /(?:getElementById|setupCanvas)\('([\w-]+)'\)/g);
+    all(markup, /\b(?:slider|choice|note)\('([\w-]+)'/g).forEach(id => ids.add(id));
+    for (const [, list] of markup.matchAll(/\bmetrics\(\[(.*?)\]\]\)/g)) all(list, /\['([\w-]+)', /g).forEach(id => ids.add(id));
+    const lookedUp = all(code, /\b(?:getElementById|setupCanvas|control|setControl|setText|onControl|onTap)\('([\w-]+)'[,)]/g);
     calls += called.size;
     for (const name of called) if (!defined.has(name)) fail(`sandbox/${lab}: ENGINE.${name}() does not exist`);
     for (const id of lookedUp) if (!ids.has(id)) fail(`sandbox/${lab}: no element with id "${id}"`);

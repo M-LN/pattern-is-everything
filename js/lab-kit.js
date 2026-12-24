@@ -85,6 +85,16 @@ function once(key, fn) {
   try { fn(); } finally { settingUp = before; }
 }
 
+/* Something that moves by itself: step() until it says false, or until the
+   reader goes to another activity. */
+let running = null;
+function run(id, step) {
+  cancelAnimationFrame(running);
+  const next = () => { if (currentTopic === id && step() !== false) running = requestAnimationFrame(next); };
+  running = requestAnimationFrame(next);
+}
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 /* Colour a box by what colorAt says at each spot; u and v run 0–1 from its top
    left corner. Worked out in the screen's own pixels and with neighbours of one
    colour joined, so a see-through colour shows no seams. */
@@ -239,6 +249,33 @@ function T(symbol, def) {
   const safe = def.replace(/"/g, '&quot;');
   return `<button type="button" class="fd-term" data-def="${safe}" data-sym="${symbol}">${symbol}</button>`;
 }
+
+/* ── Markup ── the parts most activities are made of, for a lab's BUILDERS. */
+const MARKUP = (() => {
+  const intro = text => `<p class="lab-intro">${text}</p>`;
+  const chart = html => `<div class="sandbox-canvas-wrap">${html}</div>`;
+  const slider = (id, name, min, max, step, value) => `
+    <div class="ctrl-row">
+      <label class="ctrl-label" for="${id}">${name}</label>
+      <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}">
+      <span class="ctrl-val">${value.toFixed((String(step).split('.')[1] || '').length)}</span>
+    </div>`;
+  const choice = (id, name, options, chosen) => `
+    <div class="ctrl-row">
+      <label class="ctrl-label" for="${id}">${name}</label>
+      <select id="${id}" class="sb-select">${options.map(([value, text]) => `<option value="${value}"${value === chosen ? ' selected' : ''}>${text}</option>`).join('')}</select>
+    </div>`;
+  const button = (text, act, kind = '') => `<button type="button" class="sb-btn ${kind}" onclick="${act}">${text}</button>`;
+  const teach = act => button('Teach me', act, 'quiet teach-btn');
+  const controls = (rows, buttons) => `<div class="sandbox-controls">${rows}<div class="ctrl-buttons">${buttons}</div></div>`;
+  const metrics = list => `<div class="sandbox-metrics">${list.map(([id, name]) =>
+    `<div class="metric"><span class="metric-label">${name}</span><span class="metric-val" id="${id}">—</span></div>`).join('')}</div>`;
+  const note = id => `<p class="lab-note" id="${id}" role="status"></p>`;
+  const part = (title, text) => `<div class="lab-part"><h3>${title}</h3><p>${text}</p></div>`;
+  const how = html => `<details class="sandbox-explainer"><summary>How it works</summary>${html}</details>`;
+  const look = items => `<h3>What to look for</h3><ul>${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
+  return { intro, chart, slider, choice, button, teach, controls, metrics, note, part, how, look };
+})();
 
 /* ── "Teach me" ── the steps in NARRATIONS, read beside the running chart. */
 const narrationStep = {};

@@ -120,29 +120,7 @@ const NARRATIONS = {
   ],
 };
 
-/* ── Markup ── */
-const intro = text => `<p class="lab-intro">${text}</p>`;
-const chart = html => `<div class="sandbox-canvas-wrap">${html}</div>`;
-const slider = (id, name, min, max, step, value) => `
-  <div class="ctrl-row">
-    <label class="ctrl-label" for="${id}">${name}</label>
-    <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}">
-    <span class="ctrl-val">${value.toFixed((String(step).split('.')[1] || '').length)}</span>
-  </div>`;
-const choice = (id, name, options) => `
-  <div class="ctrl-row">
-    <label class="ctrl-label" for="${id}">${name}</label>
-    <select id="${id}" class="sb-select">${options.map(([value, text]) => `<option value="${value}">${text}</option>`).join('')}</select>
-  </div>`;
-const button = (text, act, kind = '') => `<button type="button" class="sb-btn ${kind}" onclick="${act}">${text}</button>`;
-const teach = act => button('Teach me', act, 'quiet teach-btn');
-const controls = (rows, buttons) => `<div class="sandbox-controls">${rows}<div class="ctrl-buttons">${buttons}</div></div>`;
-const metrics = list => `<div class="sandbox-metrics">${list.map(([id, name]) =>
-  `<div class="metric"><span class="metric-label">${name}</span><span class="metric-val" id="${id}">—</span></div>`).join('')}</div>`;
-const note = id => `<p class="lab-note" id="${id}" role="status"></p>`;
-const part = (title, text) => `<div class="lab-part"><h3>${title}</h3><p>${text}</p></div>`;
-const how = html => `<details class="sandbox-explainer"><summary>How it works</summary>${html}</details>`;
-const look = items => `<h3>What to look for</h3><ul>${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
+const { intro, chart, slider, choice, button, teach, controls, metrics, note, part, how, look } = MARKUP;
 
 const BUILDERS = {
   'cnn-filter': () => intro('Draw on the left. A filter of nine weights slides over the picture, and the map shows how strongly it answers in each place. Click the map to see where an answer comes from.') + `

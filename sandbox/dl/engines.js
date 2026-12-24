@@ -69,17 +69,6 @@ function paintable(id, cells, brush, changed) {
   ['pointerup', 'pointercancel'].forEach(name => c.addEventListener(name, () => { last = null; }));
 }
 
-/* Something that moves by itself: step() until it says false, or until the
-   reader goes to another activity. */
-let running = null;
-function run(id, step) {
-  cancelAnimationFrame(running);
-  const next = () => { if (currentTopic === id && step() !== false) running = requestAnimationFrame(next); };
-  running = requestAnimationFrame(next);
-}
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-
 /* ═══ CNN filter ═══ */
 
 const CNN = { cells: new Float32Array(256), mark: [6, 1] };
