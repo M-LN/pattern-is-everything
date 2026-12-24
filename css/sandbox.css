@@ -3,6 +3,8 @@
    type, sidebar, phone bar and previous/next all come from css/main.css; this
    file holds only what a lab adds: a chart, its controls and its numbers. */
 
+[hidden] { display: none !important; }
+
 /* ── Text ── */
 .lab-intro { max-width: 680px; margin: 12px 0 24px; font-size: 17px; line-height: 1.6; color: var(--muted); }
 .topic > .topic-nav { margin-top: 40px; }
@@ -102,10 +104,13 @@
 .lab-table th, .lab-table td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--border); text-align: left; font-variant-numeric: tabular-nums; }
 .lab-table th { font-weight: 500; color: var(--muted); }
 .lab-table .is-best td { font-weight: 600; color: var(--c-green); }
+.lab-table .is-chosen td { background: var(--hi); }
 
 /* ── Tip and challenges ── */
 .lab-tip { max-width: 680px; margin-bottom: 20px; font-size: 16px; line-height: 1.6; }
 .lab-tip:empty { display: none; }
+.lab-note { max-width: 680px; font-size: 16px; line-height: 1.6; }
+.lab-note:empty { display: none; }
 .challenge-list { margin: 0 0 24px; padding: 0; list-style: none; border-top: 1px solid var(--border); }
 .challenge-list li { padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 15px; line-height: 1.5; color: var(--muted); }
 .challenge-list strong { font-weight: 600; color: var(--text); }
@@ -172,6 +177,7 @@
   .lab-split { grid-template-columns: 1fr; }
   .lab-split.three { grid-template-columns: 1fr auto 1fr; gap: 10px; }
   .ctrl-label { min-width: 0; flex: 1 0 100%; }
+  .ctrl-row:has(.sb-input, .sb-select) .ctrl-label { flex: 1 1 auto; } /* beside a box, above a slider */
   .ctrl-group .ctrl-label { flex: 1; }
   .ctrl-buttons .ctrl-label { flex: 1 0 100%; }
   .sandbox-metrics { display: grid; grid-template-columns: 1fr 1fr; }

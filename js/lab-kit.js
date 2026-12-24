@@ -84,6 +84,86 @@ function once(key, fn) {
   try { fn(); } finally { settingUp = false; }
 }
 
+/* Colour a box by what colorAt says at each spot; u and v run 0–1 from its top
+   left corner. Worked out in the screen's own pixels and with neighbours of one
+   colour joined, so a see-through colour shows no seams. */
+function paintField(ctx, x, y, w, h, colorAt, cell = 4) {
+  const cols = Math.max(1, Math.round(w / cell)), rows = Math.max(1, Math.round(h / cell));
+  const px = i => Math.round((x + i * w / cols) * DPR), py = i => Math.round((y + i * h / rows) * DPR);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (let row = 0; row < rows; row++) {
+    let from = 0, color = colorAt(0.5 / cols, (row + 0.5) / rows);
+    for (let col = 1; col <= cols; col++) {
+      const next = col < cols ? colorAt((col + 0.5) / cols, (row + 0.5) / rows) : null;
+      if (next === color) continue;
+      if (color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(px(from), py(row), px(col) - px(from), py(row + 1) - py(row));
+      }
+      from = col;
+      color = next;
+    }
+  }
+  ctx.restore();
+}
+
+/* ── Controls ──
+   A slider shows its value beside it, with as many decimals as its step, and
+   acts as it moves. onControl may be called at every draw: it binds once. */
+function showSliderValue(el) {
+  const out = el.parentElement.querySelector('.ctrl-val');
+  if (out) out.textContent = Number(el.value).toFixed((el.step.split('.')[1] || '').length);
+}
+function onControl(id, act) {
+  const el = document.getElementById(id);
+  if (!el || el.bound) return;
+  el.bound = true;
+  el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+    if (el.type === 'range') showSliderValue(el);
+    act(el);
+  });
+}
+/* Move a control without acting on it; "Teach me" does this. */
+function setControl(id, value) {
+  const el = document.getElementById(id);
+  el.value = value;
+  if (el.type === 'range') showSliderValue(el);
+}
+const control = id => { const el = document.getElementById(id); return el.type === 'range' ? Number(el.value) : el.value; };
+/* A click or tap on a chart, as a place in the chart's own coordinates. */
+function onTap(id, act) {
+  const c = document.getElementById(id);
+  if (!c || c.bound) return;
+  c.bound = true;
+  c.addEventListener('click', e => {
+    const box = c.getBoundingClientRect();
+    act(e.clientX - box.left, e.clientY - box.top, e);
+  });
+}
+const setText = (id, text) => { document.getElementById(id).textContent = text; };
+
+/* ── Axes ── round numbers between lo and hi, about n of them. */
+function ticks(lo, hi, n = 5) {
+  const rough = (hi - lo) / n, power = 10 ** Math.floor(Math.log10(rough));
+  const step = power * [1, 2, 2.5, 5, 10].find(m => m * power >= rough * 0.999);
+  const out = [];
+  for (let i = Math.ceil(lo / step - 1e-9); i * step <= hi + step * 1e-9; i++) out.push(i * step);
+  return Object.assign(out, { decimals: Math.max(0, -Math.floor(Math.log10(step) + 1e-9) + (step / power === 2.5 ? 1 : 0)) });
+}
+/* What each line in a chart is: a short stroke of its colour and its name. */
+function drawLegend(ctx, x, y, items) {
+  ctx.font = `12px ${SANS()}`;
+  ctx.textAlign = 'left';
+  items.forEach(([label, color]) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y - 5, 14, 3);
+    ctx.fillStyle = MUTED();
+    ctx.fillText(label, x + 19, y);
+    x += 19 + ctx.measureText(label).width + 16;
+  });
+}
+
 /* ── Formula terms ── a symbol that explains itself when chosen. */
 function T(symbol, def) {
   const safe = def.replace(/"/g, '&quot;');
@@ -111,15 +191,32 @@ function showNarration(id, step, byHand) {
   bar.querySelector('.narrator-next').textContent = step < steps.length - 1 ? 'Next' : 'Done';
   if (opened) bar.scrollIntoView({ block: 'nearest' });
 }
+/* Run a demonstration: for each step an act that changes the chart (or null),
+   then the step's text. It goes on by itself until the reader takes over. */
+const tours = {};
+let tourTimer = null;
+function tour(id, acts, gap = 3500) {
+  tours[id] = acts;
+  const run = step => {
+    if (acts[step]) acts[step]();
+    showNarration(id, step);
+    if (step + 1 < acts.length) tourTimer = setTimeout(run, gap, step + 1);
+  };
+  clearTimeout(tourTimer);
+  run(0);
+}
 function hideNarration(id) {
+  clearTimeout(tourTimer);
   const bar = document.getElementById('narrator-' + id);
   if (bar) bar.classList.remove('active');
   steppedByHand.add(id);
 }
 function stepNarration(id, dir) {
   const to = (narrationStep[id] || 0) + dir;
-  if (to >= NARRATIONS[id].length) hideNarration(id);
-  else if (to >= 0) showNarration(id, to, true);
+  clearTimeout(tourTimer);
+  if (to >= NARRATIONS[id].length) { hideNarration(id); return; }
+  if (tours[id] && tours[id][to]) tours[id][to]();
+  showNarration(id, to, true);
 }
 function buildNarratorBar(id) {
   return `<div class="narrator-bar" id="narrator-${id}" role="status">
@@ -220,6 +317,7 @@ function draw() {
    this; Back and Forward do the same. */
 function openActivity(id) {
   if (id === currentTopic) return;
+  clearTimeout(tourTimer);
   currentTopic = id;
   document.querySelectorAll('.topic').forEach(t => t.classList.toggle('active', t.id === id));
   document.querySelectorAll('#mainNav .ni').forEach(n => {

@@ -1,1085 +1,603 @@
-/* ═══════════════════════════════════════════════════════════════
-   ML Lab — Interactive Engines
-   Canvas-based ML sandbox activities
-   ═══════════════════════════════════════════════════════════════ */
+/* ── Machine learning lab ── what each activity computes and draws.
+   ENGINE holds what the page calls, DRAWS draws an activity when it opens.
+   Every activity opens with a result, and every control acts as it moves. */
 
 const ENGINE = {};
+const mean = list => list.reduce((a, b) => a + b, 0) / list.length;
+const percent = share => Math.round(share * 100) + '%';
 
-/* ═══════════════════════════════════════════════════════════════
-   LINEAR REGRESSION
-   ═══════════════════════════════════════════════════════════════ */
+/* ── The plane ──
+   Six activities put points on the same plane, 0–10 both ways. Where distance
+   or a right angle matters, the plane is drawn to the same scale both ways, so
+   that near looks near: it then reaches past 0 and 10 on a wide screen. */
+const planes = {}; // by canvas: from a place on the chart to a point
 
-const LR = {
-  points: [],
-  m: 0, b: 0,
-  fitted: false,
-  animating: false,
-  iteration: 0,
-  mse: 0,
-  // Canvas coordinate system: data space mapped to pixel space
-  // Data range: x ∈ [0, 10], y ∈ [0, 10]
-  xMin: 0, xMax: 10, yMin: 0, yMax: 10,
-};
-window.LR = LR;
-
-function lrToPixel(s, dx, dy) {
-  const padX = 50, padY = 40;
-  const plotW = s.w - padX * 2;
-  const plotH = s.h - padY * 2;
-  return {
-    px: padX + ((dx - LR.xMin) / (LR.xMax - LR.xMin)) * plotW,
-    py: padY + (1 - (dy - LR.yMin) / (LR.yMax - LR.yMin)) * plotH,
-  };
-}
-
-function lrFromPixel(s, px, py) {
-  const padX = 50, padY = 40;
-  const plotW = s.w - padX * 2;
-  const plotH = s.h - padY * 2;
-  return {
-    dx: LR.xMin + ((px - padX) / plotW) * (LR.xMax - LR.xMin),
-    dy: LR.yMax - ((py - padY) / plotH) * (LR.yMax - LR.yMin),
-  };
-}
-
-function drawLR() {
-  const s = setupCanvas('lrCanvas');
-  if (!s) return;
+function openPlane(id, colorAt, toScale) {
+  const s = setupCanvas(id);
+  if (!s) return null;
   const { ctx, w, h } = s;
-  const padX = 50, padY = 40;
-  const plotW = w - padX * 2;
-  const plotH = h - padY * 2;
-
+  const [left, top] = toScale ? [0, 0] : [34, 16];
+  const width = toScale ? w : w - left - 16, height = toScale ? h : h - top - 32;
+  const unit = Math.min(width, height) / 10;
+  const [ux, uy] = toScale ? [unit, unit] : [width / 10, height / 10];
+  const X = v => left + width / 2 + (v - 5) * ux, Y = v => top + height / 2 - (v - 5) * uy;
+  planes[id] = (px, py) => ({ x: 5 + (px - left - width / 2) / ux, y: 5 - (py - top - height / 2) / uy, inside: px > left && px < left + width && py > top && py < top + height });
   ctx.clearRect(0, 0, w, h);
+  if (colorAt) paintField(ctx, left, top, width, height, (u, v) => colorAt(5 + (u - 0.5) * width / ux, 5 - (v - 0.5) * height / uy));
 
-  // Background grid
-  ctx.strokeStyle = BORDER();
   ctx.lineWidth = 0.5;
+  ctx.strokeStyle = BORDER();
+  ctx.fillStyle = MUTED();
+  ctx.font = `12px ${SANS()}`;
   ctx.setLineDash([4, 4]);
-  for (let i = 0; i <= 10; i += 2) {
-    const p = lrToPixel(s, i, 0);
-    ctx.beginPath(); ctx.moveTo(p.px, padY); ctx.lineTo(p.px, padY + plotH); ctx.stroke();
-    const q = lrToPixel(s, 0, i);
-    ctx.beginPath(); ctx.moveTo(padX, q.py); ctx.lineTo(padX + plotW, q.py); ctx.stroke();
+  const past = toScale ? 2 * Math.ceil(Math.max(width, height) / unit / 4) : 0;
+  for (let at = -past; at <= 10 + past; at += 2) {
+    ctx.beginPath(); ctx.moveTo(X(at), top); ctx.lineTo(X(at), top + height); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(left, Y(at)); ctx.lineTo(left + width, Y(at)); ctx.stroke();
+    if (toScale) continue;
+    ctx.textAlign = 'center'; ctx.fillText(at, X(at), top + height + 18);
+    ctx.textAlign = 'right'; ctx.fillText(at, left - 8, Y(at) + 4);
   }
   ctx.setLineDash([]);
-
-  // Axes
+  if (toScale) return { ctx, w, h, X, Y, left, top, width, height };
   ctx.strokeStyle = MUTED();
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(padX, padY);
-  ctx.lineTo(padX, padY + plotH);
-  ctx.lineTo(padX + plotW, padY + plotH);
+  ctx.moveTo(left, top); ctx.lineTo(left, top + height); ctx.lineTo(left + width, top + height);
   ctx.stroke();
+  return { ctx, w, h, X, Y, left, top, width, height };
+}
 
-  // Axis labels
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  for (let i = 0; i <= 10; i += 2) {
-    const p = lrToPixel(s, i, 0);
-    ctx.fillText(i, p.px, padY + plotH + 16);
-  }
-  ctx.textAlign = 'right';
-  for (let i = 0; i <= 10; i += 2) {
-    const p = lrToPixel(s, 0, i);
-    ctx.fillText(i, padX - 8, p.py + 4);
-  }
+/* Points are circles; the second of two classes is squares, so that the
+   classes differ in more than colour. */
+function drawPoint(p, pt, color, square) {
+  const { ctx } = p, x = p.X(pt.x), y = p.Y(pt.y);
+  ctx.beginPath();
+  if (square) ctx.rect(x - 5, y - 5, 10, 10); else ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = SURFACE();
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
 
-  // Draw regression line (if fitted)
-  if (LR.fitted || LR.animating) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(padX, padY, plotW, plotH);
-    ctx.clip();
-    const p1 = lrToPixel(s, LR.xMin, LR.m * LR.xMin + LR.b);
-    const p2 = lrToPixel(s, LR.xMax, LR.m * LR.xMax + LR.b);
+function planeNote(p, text) {
+  p.ctx.fillStyle = MUTED();
+  p.ctx.font = `15px ${SANS()}`;
+  p.ctx.textAlign = 'center';
+  p.ctx.fillText(text, p.left + p.width / 2, p.top + p.height / 2);
+}
+
+function insidePlane(p, draw) {
+  p.ctx.save();
+  p.ctx.beginPath();
+  p.ctx.rect(p.left, p.top, p.width, p.height);
+  p.ctx.clip();
+  draw();
+  p.ctx.restore();
+}
+
+/* A click or tap on the plane, as a point on it. */
+function onPlaneTap(id, add) {
+  onTap(id, (px, py, e) => {
+    const { x, y, inside } = planes[id](px, py);
+    if (inside) add({ x, y }, e);
+  });
+}
+const inPlane = v => clamp(v, 0.3, 9.7);
+
+/* How often a model is right about points it was not trained on: hide a tenth
+   of the points, train on the rest, ask about the hidden ones; ten times over.
+   train(points) gives back a function from a point to a class. */
+function leftOutAccuracy(points, train, labelOf) {
+  const folds = Math.min(10, points.length);
+  let right = 0;
+  for (let f = 0; f < folds; f++) {
+    const model = train(points.filter((_, i) => i % folds !== f));
+    points.forEach((pt, i) => { if (i % folds === f && model(pt.x, pt.y) === labelOf(pt)) right++; });
+  }
+  return right / points.length;
+}
+
+
+/* ── Linear regression ── */
+
+const LR = { points: [], m: 0, b: 0, mse: 0, iteration: 0, fitted: false, animating: false };
+window.LR = LR; // js/sandbox-build-mode.js saves the points with a run
+
+function drawLR() {
+  const p = openPlane('lrCanvas');
+  if (!p) return;
+  const { ctx, X, Y } = p;
+  if (LR.fitted || LR.animating) insidePlane(p, () => {
+    ctx.strokeStyle = tint(RED, 0.45);
+    ctx.lineWidth = 1.5;
+    LR.points.forEach(pt => {
+      ctx.beginPath(); ctx.moveTo(X(pt.x), Y(pt.y)); ctx.lineTo(X(pt.x), Y(LR.m * pt.x + LR.b)); ctx.stroke();
+    });
     ctx.strokeStyle = RED;
     ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(p1.px, p1.py);
-    ctx.lineTo(p2.px, p2.py);
-    ctx.stroke();
-
-    // Residual lines
-    ctx.strokeStyle = tint(RED, 0.3);
-    ctx.lineWidth = 1;
-    ctx.setLineDash([3, 3]);
-    LR.points.forEach(pt => {
-      const predicted = LR.m * pt.x + LR.b;
-      const pData = lrToPixel(s, pt.x, pt.y);
-      const pLine = lrToPixel(s, pt.x, predicted);
-      ctx.beginPath();
-      ctx.moveTo(pData.px, pData.py);
-      ctx.lineTo(pLine.px, pLine.py);
-      ctx.stroke();
-    });
-    ctx.setLineDash([]);
-    ctx.restore();
-  }
-
-  // Draw data points
-  LR.points.forEach(pt => {
-    const p = lrToPixel(s, pt.x, pt.y);
-    ctx.beginPath();
-    ctx.arc(p.px, p.py, 6, 0, Math.PI * 2);
-    ctx.fillStyle = BLUE;
-    ctx.fill();
-    ctx.strokeStyle = BG();
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X(0), Y(LR.b)); ctx.lineTo(X(10), Y(LR.m * 10 + LR.b)); ctx.stroke();
   });
-
-  // Empty state message
-  if (LR.points.length === 0) {
-    ctx.fillStyle = MUTED();
-    ctx.font = `14px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('Click anywhere to place data points', w / 2, h / 2);
-  }
+  LR.points.forEach(pt => drawPoint(p, pt, BLUE));
+  if (LR.points.length < 2) planeNote(p, 'Click to place at least two points');
 }
 
-// Click handler for placing points
-function onLRClick(e) {
-  if (LR.animating) return;
-  const canvas = document.getElementById('lrCanvas');
-  if (!canvas) return;
-  const rect = canvas.getBoundingClientRect();
-  const px = e.clientX - rect.left;
-  const py = e.clientY - rect.top;
-  const s = { w: rect.width, h: rect.height };
-  const d = lrFromPixel(s, px, py);
-  if (d.dx >= LR.xMin && d.dx <= LR.xMax && d.dy >= LR.yMin && d.dy <= LR.yMax) {
-    LR.points.push({ x: d.dx, y: d.dy });
-    LR.fitted = false;
-    drawLR();
-    checkHints('linear-regression', { pointCount: LR.points.length });
-  }
-}
-
-/* Gradient descent on the points, one drawn step at a time. The line is moved
-   as "height above the points' middle" and slope: with the middle taken out, a
-   step in one does not undo a step in the other, so the default rate settles
-   within the default number of steps. Stops when the error is within 1% of the
-   smallest any line can reach, or when the steps make it grow without end. */
-function lrDescend(rate, maxSteps, delay, onStep, onDone) {
+/* Gradient descent on the points; the function it gives back takes one step.
+   The line is moved as "height above the points' middle" and slope: with the
+   middle taken out, a step in one does not undo a step in the other, so the
+   default rate settles within the default number of steps. Settled is an error
+   within 1% of the smallest any line can reach. */
+function lrStepper(rate) {
   const n = LR.points.length;
-  const mean = key => LR.points.reduce((sum, p) => sum + p[key], 0) / n;
-  const midX = mean('x'), midY = mean('y');
+  const midX = mean(LR.points.map(p => p.x)), midY = mean(LR.points.map(p => p.y));
   const varX = LR.points.reduce((sum, p) => sum + (p.x - midX) ** 2, 0) / n;
   const covXY = LR.points.reduce((sum, p) => sum + (p.x - midX) * (p.y - midY), 0) / n;
-  const errorOf = (m, height) =>
-    LR.points.reduce((sum, p) => sum + (p.y - height - m * (p.x - midX)) ** 2, 0) / n;
+  const errorOf = (m, height) => LR.points.reduce((sum, p) => sum + (p.y - height - m * (p.x - midX)) ** 2, 0) / n;
   const best = errorOf(varX ? covXY / varX : 0, midY);
-
-  Object.assign(LR, { m: 0, b: 0, iteration: 0, animating: true, fitted: false });
-  const run = LR.run = {}; // Reset puts an end to it
+  Object.assign(LR, { m: 0, b: 0, iteration: 0, fitted: false });
   let height = 0;
-  const step = () => {
-    if (LR.run !== run) return;
+  return () => {
     LR.m -= rate * 2 * (LR.m * varX - covXY);
     height -= rate * 2 * (height - midY);
     LR.b = height - LR.m * midX;
     LR.mse = errorOf(LR.m, height);
     LR.iteration++;
-
-    const converged = LR.mse <= best * 1.01 + 0.001, diverged = LR.mse > 1e4;
-    document.getElementById('lrMSE').textContent = diverged ? 'too large' : LR.mse.toFixed(3);
-    document.getElementById('lrSlope').textContent = LR.m.toFixed(2);
-    document.getElementById('lrIntercept').textContent = LR.b.toFixed(2);
-    document.getElementById('lrIterC').textContent = LR.iteration;
-    drawLR();
-    if (onStep) onStep(LR.iteration);
-
-    if (!converged && !diverged && LR.iteration < maxSteps) {
-      setTimeout(step, delay);
-      return;
-    }
-    LR.animating = false;
-    LR.fitted = true;
-    onDone({ converged, diverged });
+    return { converged: LR.mse <= best * 1.01 + 0.001, diverged: LR.mse > 1e4 };
   };
-  step();
 }
 
-ENGINE.fitLine = function() {
-  if (LR.points.length < 2 || LR.animating) return;
-  const rate = parseFloat(document.getElementById('lrRate').value);
-  const maxSteps = parseInt(document.getElementById('lrIter').value, 10);
-  lrDescend(rate, maxSteps, 30, null, ({ converged, diverged }) => {
-    checkHints('linear-regression', {
-      pointCount: LR.points.length, mse: LR.mse, learningRate: rate, fitted: true, converged, diverged,
-    });
-    checkChallenges('linear-regression', { mse: LR.mse, fitted: true, iterations: LR.iteration, converged });
-  });
-};
-
-ENGINE.addNoise = function() {
-  if (LR.animating) return;
-  if (LR.points.length === 0) {
-    // Generate a default line with noise
-    for (let i = 0; i < 15; i++) {
-      const x = 1 + Math.random() * 8;
-      const y = 0.7 * x + 2 + gauss() * 1.2;
-      LR.points.push({ x: clamp(x, 0.2, 9.8), y: clamp(y, 0.2, 9.8) });
-    }
-  } else {
-    // Add noise to existing points
-    LR.points.forEach(pt => {
-      pt.y = clamp(pt.y + gauss() * 0.8, 0.2, 9.8);
-    });
-  }
-  LR.fitted = false;
+function lrShow({ converged, diverged }) {
+  setText('lrMSE', diverged ? 'too large' : LR.mse.toFixed(3));
+  setText('lrSlope', diverged ? '—' : LR.m.toFixed(2));
+  setText('lrIntercept', diverged ? '—' : LR.b.toFixed(2));
+  setText('lrIterC', converged ? LR.iteration : diverged ? 'never settles' : LR.animating ? LR.iteration : `more than ${LR.iteration}`);
   drawLR();
-  checkHints('linear-regression', { pointCount: LR.points.length });
-};
+}
 
-ENGINE.resetLR = function() {
-  LR.run = null;
-  LR.points = [];
-  LR.m = 0;
-  LR.b = 0;
-  LR.fitted = false;
+function lrDone(end) {
   LR.animating = false;
-  LR.iteration = 0;
-  LR.mse = 0;
-  document.getElementById('lrMSE').textContent = '—';
-  document.getElementById('lrSlope').textContent = '—';
-  document.getElementById('lrIntercept').textContent = '—';
-  document.getElementById('lrIterC').textContent = '—';
+  LR.fitted = true;
+  lrShow(end);
+  const rate = control('lrRate');
+  checkHints('linear-regression', { pointCount: LR.points.length, mse: LR.mse, learningRate: rate, fitted: true, diverged: end.diverged });
+  checkChallenges('linear-regression', { mse: LR.mse, fitted: true, iterations: LR.iteration, converged: end.converged });
+}
+
+/* The whole descent at once: what the controls and a new point ask for. */
+function lrSolve() {
+  LR.run = null;
+  if (LR.points.length < 2) { ENGINE.showNoLine(); return; }
+  const step = lrStepper(control('lrRate')), most = control('lrIter');
+  let end;
+  do end = step(); while (!end.converged && !end.diverged && LR.iteration < most);
+  lrDone(end);
+}
+
+/* The same descent, one drawn step at a time. */
+function lrDescend(rate, most, delay, onStep, onDone) {
+  const step = lrStepper(rate), run = LR.run = {}; // anything else that happens puts an end to it
+  LR.animating = true;
+  const next = () => {
+    if (LR.run !== run) return;
+    const end = step();
+    if (onStep) onStep(LR.iteration);
+    if (end.converged || end.diverged || LR.iteration >= most) { lrDone(end); if (onDone) onDone(); return; }
+    lrShow(end);
+    setTimeout(next, delay);
+  };
+  next();
+}
+
+ENGINE.showNoLine = function() {
+  LR.run = null;
+  Object.assign(LR, { fitted: false, animating: false });
+  ['lrMSE', 'lrSlope', 'lrIntercept', 'lrIterC'].forEach(id => setText(id, '—'));
   drawLR();
 };
-
-
-/* ═══════════════════════════════════════════════════════════════
-   K-MEANS CLUSTERING
-   ═══════════════════════════════════════════════════════════════ */
-
-const KM = {
-  points: [],       // {x, y, cluster: -1}
-  centroids: [],    // {x, y}
-  k: 3,
-  stepCount: 0,
-  converged: false,
-  runCount: 0,
-  animating: false,
-  inertia: 0,
+ENGINE.fitLine = function() {
+  if (LR.points.length > 1) lrDescend(control('lrRate'), control('lrIter'), 60);
+};
+ENGINE.newLR = function() {
+  const slope = 0.4 + Math.random() * 0.6;
+  LR.points = Array.from({ length: 15 }, () => {
+    const x = 0.6 + Math.random() * 8.8;
+    return { x, y: inPlane(5 + slope * (x - 5) + gauss() * 0.8) };
+  });
+  lrSolve();
+};
+ENGINE.addNoise = function() {
+  LR.points.forEach(pt => { pt.y = inPlane(pt.y + gauss() * 0.8); });
+  lrSolve();
+};
+ENGINE.resetLR = function() {
+  LR.points = [];
+  ENGINE.showNoLine();
 };
 
-function kmToPixel(s, dx, dy) {
-  const padX = 50, padY = 40;
-  const plotW = s.w - padX * 2;
-  const plotH = s.h - padY * 2;
-  return {
-    px: padX + (dx / 10) * plotW,
-    py: padY + (1 - dy / 10) * plotH,
-  };
-}
 
-function kmFromPixel(s, px, py) {
-  const padX = 50, padY = 40;
-  const plotW = s.w - padX * 2;
-  const plotH = s.h - padY * 2;
-  return {
-    dx: ((px - padX) / plotW) * 10,
-    dy: (1 - (py - padY) / plotH) * 10,
-  };
-}
+/* ── K-means ── */
+
+const KM = { points: [], centroids: [], groups: 3, step: 0, converged: false, runs: 0, triedK: new Set() };
 
 function drawKM() {
-  const s = setupCanvas('kmCanvas');
-  if (!s) return;
-  const { ctx, w, h } = s;
-  const padX = 50, padY = 40;
-  const plotW = w - padX * 2;
-  const plotH = h - padY * 2;
-
-  ctx.clearRect(0, 0, w, h);
-
-  // Draw Voronoi-like regions if we have centroids
-  if (KM.centroids.length > 0 && KM.stepCount > 0) {
-    const imgData = ctx.createImageData(w, h);
-    for (let px = padX; px < padX + plotW; px += 3) {
-      for (let py = padY; py < padY + plotH; py += 3) {
-        const d = kmFromPixel(s, px, py);
-        let minDist = Infinity, closest = 0;
-        KM.centroids.forEach((c, i) => {
-          const dist = (d.dx - c.x) ** 2 + (d.dy - c.y) ** 2;
-          if (dist < minDist) { minDist = dist; closest = i; }
-        });
-        const color = COLORS[closest % COLORS.length];
-        const r = parseInt(color.slice(1, 3), 16);
-        const g = parseInt(color.slice(3, 5), 16);
-        const b = parseInt(color.slice(5, 7), 16);
-        // Fill 3x3 block
-        for (let dx = 0; dx < 3 && px + dx < w; dx++) {
-          for (let dy = 0; dy < 3 && py + dy < h; dy++) {
-            const idx = ((py + dy) * w + (px + dx)) * 4;
-            imgData.data[idx] = r;
-            imgData.data[idx + 1] = g;
-            imgData.data[idx + 2] = b;
-            imgData.data[idx + 3] = 20; // very transparent
-          }
-        }
-      }
-    }
-    ctx.putImageData(imgData, 0, 0);
-  }
-
-  // Grid
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 0.5;
-  ctx.setLineDash([4, 4]);
-  for (let i = 0; i <= 10; i += 2) {
-    const p = kmToPixel(s, i, 0);
-    ctx.beginPath(); ctx.moveTo(p.px, padY); ctx.lineTo(p.px, padY + plotH); ctx.stroke();
-    const q = kmToPixel(s, 0, i);
-    ctx.beginPath(); ctx.moveTo(padX, q.py); ctx.lineTo(padX + plotW, q.py); ctx.stroke();
-  }
-  ctx.setLineDash([]);
-
-  // Axes
-  ctx.strokeStyle = MUTED();
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(padX, padY);
-  ctx.lineTo(padX, padY + plotH);
-  ctx.lineTo(padX + plotW, padY + plotH);
-  ctx.stroke();
-
-  // Draw points
-  KM.points.forEach(pt => {
-    const p = kmToPixel(s, pt.x, pt.y);
-    ctx.beginPath();
-    ctx.arc(p.px, p.py, 5, 0, Math.PI * 2);
-    ctx.fillStyle = pt.cluster >= 0 ? COLORS[pt.cluster % COLORS.length] : MUTED();
-    ctx.fill();
-    ctx.strokeStyle = BG();
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+  const { centroids } = KM;
+  const fills = COLORS.map(c => tint(c, 0.12));
+  const p = openPlane('kmCanvas', KM.step ? (x, y) => fills[kmNearest({ x, y }, centroids)] : null, true);
+  if (!p) return;
+  const { ctx, X, Y } = p;
+  KM.points.forEach(pt => drawPoint(p, pt, pt.cluster >= 0 ? COLORS[pt.cluster] : MUTED()));
+  centroids.forEach((c, i) => {
+    ctx.beginPath(); ctx.arc(X(c.x), Y(c.y), 13, 0, Math.PI * 2);
+    ctx.fillStyle = SURFACE(); ctx.fill();
+    ctx.strokeStyle = COLORS[i]; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = COLORS[i];
+    ctx.font = `bold 13px ${SANS()}`; ctx.textAlign = 'center';
+    ctx.fillText(i + 1, X(c.x), Y(c.y) + 4.5);
   });
-
-  // Draw centroids
-  KM.centroids.forEach((c, i) => {
-    const p = kmToPixel(s, c.x, c.y);
-    // Outer ring
-    ctx.beginPath();
-    ctx.arc(p.px, p.py, 12, 0, Math.PI * 2);
-    ctx.strokeStyle = COLORS[i % COLORS.length];
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-    // Inner dot
-    ctx.beginPath();
-    ctx.arc(p.px, p.py, 5, 0, Math.PI * 2);
-    ctx.fillStyle = COLORS[i % COLORS.length];
-    ctx.fill();
-    // Label
-    ctx.fillStyle = COLORS[i % COLORS.length];
-    ctx.font = `bold 12px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(`C${i + 1}`, p.px, p.py - 16);
-  });
-
-  // Empty state
-  if (KM.points.length === 0) {
-    ctx.fillStyle = MUTED();
-    ctx.font = `14px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('Click anywhere to place data points', w / 2, h / 2);
-  }
+  if (!KM.points.length) planeNote(p, 'Click to place points');
 }
 
-// Click handler for placing points
-function onKMClick(e) {
-  if (KM.animating) return;
-  const canvas = document.getElementById('kmCanvas');
-  if (!canvas) return;
-  const rect = canvas.getBoundingClientRect();
-  const px = e.clientX - rect.left;
-  const py = e.clientY - rect.top;
-  const s = { w: rect.width, h: rect.height };
-  const d = kmFromPixel(s, px, py);
-  if (d.dx >= 0.2 && d.dx <= 9.8 && d.dy >= 0.2 && d.dy <= 9.8) {
-    KM.points.push({ x: d.dx, y: d.dy, cluster: -1 });
-    drawKM();
-    checkHints('k-means', { pointCount: KM.points.length });
-  }
+const distance2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+function kmNearest(pt, centroids) {
+  let at = 0;
+  centroids.forEach((c, i) => { if (distance2(pt, c) < distance2(pt, centroids[at])) at = i; });
+  return at;
+}
+/* The starting centres are k of the points themselves, picked at random. */
+function kmStart(k) {
+  const pool = KM.points.slice();
+  const centroids = Array.from({ length: k }, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  return { centroids: centroids.map(({ x, y }) => ({ x, y })), of: KM.points.map(() => -1), step: 0, converged: false };
+}
+/* One round: points join the nearest centre, centres move to their points' middle. */
+function kmRound(state) {
+  const of = KM.points.map(pt => kmNearest(pt, state.centroids));
+  state.converged = of.every((c, i) => c === state.of[i]);
+  state.of = of;
+  state.centroids = state.centroids.map((c, i) => {
+    const own = KM.points.filter((_, j) => of[j] === i);
+    return own.length ? { x: mean(own.map(q => q.x)), y: mean(own.map(q => q.y)) } : c;
+  });
+  state.step++;
+  state.inertia = KM.points.reduce((sum, pt, i) => sum + distance2(pt, state.centroids[of[i]]), 0);
 }
 
-function initCentroids() {
-  KM.k = parseInt(document.getElementById('kmK').value);
-  KM.centroids = [];
-  KM.stepCount = 0;
-  KM.converged = false;
-  // Random initialization from data range
-  for (let i = 0; i < KM.k; i++) {
-    KM.centroids.push({
-      x: 1 + Math.random() * 8,
-      y: 1 + Math.random() * 8,
-    });
-  }
-  KM.points.forEach(p => p.cluster = -1);
+function kmShow(state) {
+  KM.state = state;
+  Object.assign(KM, { centroids: state.centroids, step: state.step, converged: state.converged });
+  KM.points.forEach((pt, i) => { pt.cluster = state.of[i]; });
+  setText('kmStep', state.step);
+  setText('kmStatus', state.converged ? 'Settled' : state.step ? 'Still moving' : 'Starting centres');
+  setText('kmInertia', state.step ? state.inertia.toFixed(1) : '—');
+  drawKM();
+  if (!state.step) return;
+  const k = state.centroids.length;
+  checkHints('k-means', { converged: state.converged, stepCount: state.step, runCount: KM.runs, tooManyK: k > KM.groups });
+  if (state.converged) checkChallenges('k-means', {
+    converged: true, stepCount: state.step, k, foundGroups: KM.groups > 0 && k === KM.groups && KM.triedK.size >= 3,
+  });
 }
 
-function kmStep() {
-  if (KM.points.length < KM.k) return false;
-
-  // Assignment step
-  let changed = false;
-  KM.points.forEach(pt => {
-    let minDist = Infinity, closest = 0;
-    KM.centroids.forEach((c, i) => {
-      const dist = (pt.x - c.x) ** 2 + (pt.y - c.y) ** 2;
-      if (dist < minDist) { minDist = dist; closest = i; }
-    });
-    if (pt.cluster !== closest) { pt.cluster = closest; changed = true; }
-  });
-
-  // Update step — move centroids to cluster means
-  KM.centroids.forEach((c, i) => {
-    const members = KM.points.filter(p => p.cluster === i);
-    if (members.length > 0) {
-      c.x = members.reduce((s, p) => s + p.x, 0) / members.length;
-      c.y = members.reduce((s, p) => s + p.y, 0) / members.length;
-    }
-  });
-
-  // Compute inertia
-  KM.inertia = 0;
-  KM.points.forEach(pt => {
-    if (pt.cluster >= 0) {
-      const c = KM.centroids[pt.cluster];
-      KM.inertia += (pt.x - c.x) ** 2 + (pt.y - c.y) ** 2;
-    }
-  });
-
-  KM.stepCount++;
-  return changed;
+/* What the slider and a new point show: the best of ten random starts. */
+function kmSolve() {
+  KM.run = null;
+  const k = control('kmK');
+  if (KM.points.length < k) { kmShow({ centroids: [], of: KM.points.map(() => -1), step: 0 }); setText('kmStatus', 'Place points'); return; }
+  let best = null;
+  for (let i = 0; i < 10; i++) {
+    const s = kmStart(k);
+    while (!s.converged && s.step < 100) kmRound(s);
+    if (!best || s.inertia < best.inertia) best = s;
+  }
+  KM.triedK.add(k);
+  kmShow(best);
 }
 
 ENGINE.stepKM = function() {
-  if (KM.points.length < 2) return;
-  if (KM.centroids.length === 0 || KM.converged) {
-    initCentroids();
-    KM.runCount++;
-  }
-  const changed = kmStep();
-  if (!changed && KM.stepCount > 1) {
-    KM.converged = true;
-    document.getElementById('kmStatus').textContent = 'Converged';
-  } else {
-    document.getElementById('kmStatus').textContent = 'Iterating…';
-  }
-  document.getElementById('kmStep').textContent = KM.stepCount;
-  document.getElementById('kmInertia').textContent = KM.inertia.toFixed(2);
-  drawKM();
-  checkHints('k-means', {
-    pointCount: KM.points.length,
-    k: KM.k,
-    converged: KM.converged,
-    stepCount: KM.stepCount,
-    runCount: KM.runCount,
-    pointGroups: estimateGroups(),
-  });
-  if (KM.converged) {
-    checkChallenges('k-means', {
-      converged: true,
-      stepCount: KM.stepCount,
-      k: KM.k,
-    });
-  }
+  KM.run = null;
+  if (KM.points.length < control('kmK')) return;
+  if (!KM.state || KM.state.converged || !KM.state.centroids.length) { KM.runs++; kmShow(kmStart(control('kmK'))); return; }
+  kmRound(KM.state);
+  kmShow(KM.state);
 };
-
 ENGINE.runKM = function() {
-  if (KM.points.length < 2 || KM.animating) return;
-  if (KM.centroids.length === 0 || KM.converged) {
-    initCentroids();
-    KM.runCount++;
-  }
-  KM.animating = true;
-  function animate() {
-    const changed = kmStep();
-    document.getElementById('kmStep').textContent = KM.stepCount;
-    document.getElementById('kmInertia').textContent = KM.inertia.toFixed(2);
-    drawKM();
-    if (changed && KM.stepCount < 100) {
-      document.getElementById('kmStatus').textContent = 'Iterating…';
-      setTimeout(animate, 200);
-    } else {
-      KM.converged = true;
-      KM.animating = false;
-      document.getElementById('kmStatus').textContent = 'Converged';
-      checkHints('k-means', {
-        pointCount: KM.points.length,
-        k: KM.k,
-        converged: true,
-        stepCount: KM.stepCount,
-        runCount: KM.runCount,
-        pointGroups: estimateGroups(),
-      });
-      checkChallenges('k-means', {
-        converged: true,
-        stepCount: KM.stepCount,
-        k: KM.k,
-      });
-    }
-  }
-  animate();
+  if (KM.points.length < control('kmK')) return;
+  const run = KM.run = {};
+  KM.runs++;
+  kmShow(kmStart(control('kmK')));
+  const next = () => {
+    if (KM.run !== run) return;
+    kmRound(KM.state);
+    kmShow(KM.state);
+    if (!KM.converged) setTimeout(next, 500);
+  };
+  setTimeout(next, 700);
 };
-
+/* Groups well apart, so that there is a right number of them to find. */
+function kmScatter(groups) {
+  const centres = [];
+  while (centres.length < groups) {
+    const c = { x: 1.6 + Math.random() * 6.8, y: 1.6 + Math.random() * 6.8 };
+    if (centres.every(o => distance2(o, c) > 11)) centres.push(c);
+    else if (Math.random() < 0.01) centres.length = 0;
+  }
+  KM.groups = groups;
+  KM.triedK.clear();
+  KM.points = centres.flatMap(c => Array.from({ length: 12 }, () =>
+    ({ x: inPlane(c.x + gauss() * 0.65), y: inPlane(c.y + gauss() * 0.65), cluster: -1 })));
+}
 ENGINE.randomData = function() {
-  KM.points = [];
-  KM.centroids = [];
-  KM.stepCount = 0;
-  KM.converged = false;
-  // Generate 3 natural clusters
-  const centers = [
-    { x: 2.5, y: 7 }, { x: 7, y: 7.5 }, { x: 5, y: 2.5 },
-  ];
-  centers.forEach(ctr => {
-    const count = 8 + Math.floor(Math.random() * 8);
-    for (let i = 0; i < count; i++) {
-      KM.points.push({
-        x: clamp(ctr.x + gauss() * 1, 0.3, 9.7),
-        y: clamp(ctr.y + gauss() * 1, 0.3, 9.7),
-        cluster: -1,
-      });
-    }
-  });
-  document.getElementById('kmStep').textContent = '0';
-  document.getElementById('kmStatus').textContent = 'Ready';
-  document.getElementById('kmInertia').textContent = '—';
-  drawKM();
-  checkHints('k-means', { pointCount: KM.points.length });
+  kmScatter(2 + Math.floor(Math.random() * 4));
+  kmSolve();
 };
-
 ENGINE.resetKM = function() {
   KM.points = [];
-  KM.centroids = [];
-  KM.stepCount = 0;
-  KM.converged = false;
-  KM.animating = false;
-  KM.inertia = 0;
-  document.getElementById('kmStep').textContent = '0';
-  document.getElementById('kmStatus').textContent = 'Place points';
-  document.getElementById('kmInertia').textContent = '—';
-  drawKM();
+  KM.groups = 0;
+  kmSolve();
 };
 
-function estimateGroups() {
-  // Rough estimate of natural groups using simple gap detection
-  if (KM.points.length < 5) return KM.points.length;
-  return 3; // default heuristic
-}
 
+/* ── Where a classifier draws the line ── */
 
-/* ═══════════════════════════════════════════════════════════════
-   CLASSIFICATION BOUNDARY
-   ═══════════════════════════════════════════════════════════════ */
-
-const CB = {
-  points: [],   // {x, y, label: 0|1}
-  algo: 'knn',
-  trained: false,
-  boundary: null,  // predicted class per grid cell, row by row
-  currentClass: 0, // the class a click places
-  accuracy: 0,
-};
-
-function cbToPixel(s, dx, dy) {
-  const p = 50, pw = s.w - 100, ph = s.h - 80;
-  return { px: p + (dx / 10) * pw, py: p + (1 - dy / 10) * ph };
-}
-function cbFromPixel(s, px, py) {
-  const p = 50, pw = s.w - 100, ph = s.h - 80;
-  return { dx: ((px - p) / pw) * 10, dy: (1 - (py - p) / ph) * 10 };
-}
+const CB = { points: [], currentClass: 0, model: null };
 
 function drawCB() {
-  const s = setupCanvas('cbCanvas');
-  if (!s) return;
-  const { ctx, w, h } = s;
-  const padX = 50, padY = 40;
-  const plotW = w - padX * 2, plotH = h - padY * 2;
-  ctx.clearRect(0, 0, w, h);
-
-  // Draw boundary if trained
-  if (CB.trained && CB.boundary) {
-    const cells = Math.sqrt(CB.boundary.length), cw = plotW / cells, ch = plotH / cells;
-    const fills = [tint(BLUE, 0.14), tint(RED, 0.14)];
-    CB.boundary.forEach((label, i) => {
-      ctx.fillStyle = fills[label];
-      const col = i % cells, row = Math.floor(i / cells), left = Math.round(col * cw), top = Math.round(plotH - (row + 1) * ch);
-      ctx.fillRect(padX + left, padY + top, Math.round((col + 1) * cw) - left, Math.round(plotH - row * ch) - top);
-    });
-  }
-
-  // Grid
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 0.5;
-  ctx.setLineDash([4, 4]);
-  for (let i = 0; i <= 10; i += 2) {
-    const p = cbToPixel(s, i, 0);
-    ctx.beginPath(); ctx.moveTo(p.px, padY); ctx.lineTo(p.px, padY + plotH); ctx.stroke();
-    const q = cbToPixel(s, 0, i);
-    ctx.beginPath(); ctx.moveTo(padX, q.py); ctx.lineTo(padX + plotW, q.py); ctx.stroke();
-  }
-  ctx.setLineDash([]);
-
-  // Data points
-  CB.points.forEach(pt => {
-    const p = cbToPixel(s, pt.x, pt.y);
-    ctx.beginPath();
-    ctx.arc(p.px, p.py, 6, 0, Math.PI * 2);
-    ctx.fillStyle = pt.label === 0 ? BLUE : RED;
-    ctx.fill();
-    ctx.strokeStyle = BG();
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  });
-
-  if (CB.points.length === 0) {
-    ctx.fillStyle = MUTED();
-    ctx.font = `14px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('Click to add points', w / 2, h / 2);
-  }
+  const fills = [tint(BLUE, 0.16), tint(RED, 0.16)];
+  const p = openPlane('cbCanvas', CB.model ? (x, y) => fills[CB.model(x, y)] : null, true);
+  if (!p) return;
+  CB.points.forEach(pt => drawPoint(p, pt, pt.label ? RED : BLUE, pt.label));
+  if (!CB.points.length) planeNote(p, 'Click to place points of both classes');
 }
 
-function onCBClick(e) {
-  const canvas = document.getElementById('cbCanvas');
-  if (!canvas) return;
-  const rect = canvas.getBoundingClientRect();
-  const px = e.clientX - rect.left, py = e.clientY - rect.top;
-  const s = { w: rect.width, h: rect.height };
-  const d = cbFromPixel(s, px, py);
-  if (d.dx >= 0.2 && d.dx <= 9.8 && d.dy >= 0.2 && d.dy <= 9.8) {
-    CB.points.push({ x: d.dx, y: d.dy, label: e.shiftKey ? 1 - CB.currentClass : CB.currentClass });
-    CB.trained = false;
-    CB.boundary = null;
-    updateCBMetrics();
-    drawCB();
-    const countA = CB.points.filter(p => p.label === 0).length;
-    const countB = CB.points.filter(p => p.label === 1).length;
-    checkHints('classification-boundary', {
-      pointCount: CB.points.length,
-      imbalanced: countA > 0 && countB > 0 && (countA > countB * 3 || countB > countA * 3),
-    });
-  }
-}
-
-function knnClassify(x, y, k) {
-  const dists = CB.points.map(p => ({
-    dist: (p.x - x) ** 2 + (p.y - y) ** 2,
-    label: p.label,
-  })).sort((a, b) => a.dist - b.dist);
-  const topK = dists.slice(0, k);
-  const votes = [0, 0];
-  topK.forEach(d => votes[d.label]++);
-  return votes[0] >= votes[1] ? 0 : 1;
-}
-
-function logisticClassify(x, y, weights) {
-  const z = weights[0] + weights[1] * x + weights[2] * y;
-  return 1 / (1 + Math.exp(-z)) >= 0.5 ? 0 : 1;
-}
-
-function trainLogistic() {
-  const lr = 0.1;
+const knn = k => points => (x, y) => {
+  const near = points.map(p => ({ far: distance2(p, { x, y }), label: p.label })).sort((a, b) => a.far - b.far).slice(0, k);
+  return near.filter(q => q.label).length * 2 > near.length ? 1 : 0;
+};
+/* Logistic regression, on coordinates moved to the middle of the plane. */
+function logistic(points) {
   const w = [0, 0, 0];
-  for (let epoch = 0; epoch < 200; epoch++) {
-    CB.points.forEach(pt => {
-      const z = w[0] + w[1] * pt.x + w[2] * pt.y;
-      const pred = 1 / (1 + Math.exp(-z));
-      const target = pt.label === 0 ? 1 : 0;
-      const err = target - pred;
-      w[0] += lr * err;
-      w[1] += lr * err * pt.x;
-      w[2] += lr * err * pt.y;
+  for (let step = 0; step < 400; step++) {
+    const g = [0, 0, 0];
+    points.forEach(p => {
+      const a = (p.x - 5) / 3, b = (p.y - 5) / 3;
+      const miss = 1 / (1 + Math.exp(-(w[0] + w[1] * a + w[2] * b))) - p.label;
+      g[0] += miss; g[1] += miss * a; g[2] += miss * b;
     });
+    for (let i = 0; i < 3; i++) w[i] -= g[i] / points.length;
   }
-  return w;
+  return (x, y) => (w[0] + w[1] * (x - 5) / 3 + w[2] * (y - 5) / 3 > 0 ? 1 : 0);
 }
 
-ENGINE.setCBAlgo = function(val) { CB.algo = val; };
+/* Has the best setting been found? Yes, when at least four were tried on the
+   same points and none did better on the left-out ones than this. */
+function bestOfTried(lab, setting, score) {
+  if (lab.triedOn !== lab.points || lab.triedCount !== lab.points.length) {
+    lab.tried = {};
+    lab.triedOn = lab.points;
+    lab.triedCount = lab.points.length;
+  }
+  lab.tried[setting] = score;
+  const scores = Object.values(lab.tried);
+  return scores.length >= 4 && score === Math.max(...scores) && score > Math.min(...scores);
+}
 
 ENGINE.trainCB = function() {
-  if (CB.points.length < 2) return;
-  const countA = CB.points.filter(p => p.label === 0).length;
-  const countB = CB.points.filter(p => p.label === 1).length;
-  if (countA === 0 || countB === 0) return;
-
-  const k = parseInt(document.getElementById('cbK').value);
-  const weights = CB.algo === 'logistic' ? trainLogistic() : null;
-
-  // The predicted class on a grid over the whole plane (data runs 0-10).
-  const cells = 120;
-  CB.boundary = [];
-  for (let row = 0; row < cells; row++)
-    for (let col = 0; col < cells; col++) {
-      const x = (col + 0.5) * 10 / cells, y = (row + 0.5) * 10 / cells;
-      CB.boundary.push(CB.algo === 'knn' ? knnClassify(x, y, k) : logisticClassify(x, y, weights));
-    }
-  CB.trained = true;
-
-  // Compute accuracy
-  let correct = 0;
-  CB.points.forEach(pt => {
-    const pred = CB.algo === 'knn' ? knnClassify(pt.x, pt.y, k) : logisticClassify(pt.x, pt.y, weights);
-    if (pred === pt.label) correct++;
-  });
-  CB.accuracy = Math.round((correct / CB.points.length) * 100);
-  updateCBMetrics();
+  const a = CB.points.filter(p => !p.label).length, b = CB.points.length - a;
+  const byNeighbours = control('cbAlgo') === 'knn', k = control('cbK');
+  document.getElementById('cbKRow').hidden = !byNeighbours;
+  setText('cbCount', `${a} + ${b}`);
+  if (!a || !b) {
+    CB.model = null;
+    setText('cbAccuracy', '—');
+    setText('cbLeftOut', '—');
+    drawCB();
+    return;
+  }
+  const train = byNeighbours ? knn(k) : logistic;
+  CB.model = train(CB.points);
+  const own = CB.points.filter(p => CB.model(p.x, p.y) === p.label).length / CB.points.length;
+  const unseen = leftOutAccuracy(CB.points, train, p => p.label);
+  setText('cbAccuracy', percent(own));
+  setText('cbLeftOut', percent(unseen));
+  const best = byNeighbours && bestOfTried(CB, k, unseen);
   drawCB();
-
   checkHints('classification-boundary', {
-    trained: true,
-    k: k,
-    pointCount: CB.points.length,
+    trained: true, k: byNeighbours ? k : undefined, imbalanced: a > b * 3 || b > a * 3,
   });
   checkChallenges('classification-boundary', {
-    accuracy: CB.accuracy,
-    kHigh: k >= 5,
+    accuracy: Math.round(own * 100), best, knn: byNeighbours,
   });
 };
-
+/* Two clouds that overlap a little: without that, every K gives the same line. */
 ENGINE.sampleCB = function() {
-  CB.points = [];
-  CB.trained = false;
-  CB.boundary = null;
-  // Two clusters
-  for (let i = 0; i < 15; i++) {
-    CB.points.push({ x: clamp(3 + gauss() * 1.2, 0.3, 9.7), y: clamp(7 + gauss() * 1.2, 0.3, 9.7), label: 0 });
-    CB.points.push({ x: clamp(7 + gauss() * 1.2, 0.3, 9.7), y: clamp(3 + gauss() * 1.2, 0.3, 9.7), label: 1 });
-  }
-  updateCBMetrics();
-  drawCB();
+  CB.points = Array.from({ length: 60 }, (_, i) => {
+    const label = i % 2, at = label ? [6.3, 3.7] : [3.7, 6.3];
+    return { x: inPlane(at[0] + gauss() * 1.4), y: inPlane(at[1] + gauss() * 1.4), label };
+  }).sort(() => Math.random() - 0.5);
+  ENGINE.trainCB();
 };
-
 ENGINE.toggleCBClass = function() {
   CB.currentClass = 1 - CB.currentClass;
-  document.getElementById('cbClassToggle').textContent = CB.currentClass === 0 ? 'Placing class A' : 'Placing class B';
+  setText('cbClassToggle', CB.currentClass ? 'Placing red squares' : 'Placing blue circles');
 };
-
 ENGINE.resetCB = function() {
   CB.points = [];
-  CB.trained = false;
-  CB.boundary = null;
-  CB.accuracy = 0;
-  updateCBMetrics();
-  drawCB();
+  ENGINE.trainCB();
 };
 
-function updateCBMetrics() {
-  const a = CB.points.filter(p => p.label === 0).length;
-  const b = CB.points.filter(p => p.label === 1).length;
-  document.getElementById('cbCountA').textContent = a;
-  document.getElementById('cbCountB').textContent = b;
-  document.getElementById('cbAccuracy').textContent = CB.trained ? CB.accuracy + '%' : '—';
-}
 
+/* ── A small neural network ── two inputs, one hidden layer, one output. */
 
-/* ═══════════════════════════════════════════════════════════════
-   NEURAL NETWORK BUILDER
-   ═══════════════════════════════════════════════════════════════ */
+const NN = { data: [], net: null, epoch: 0, losses: [], dataset: null };
 
-const NN = {
-  data: [],       // {x, y, label: 0|1}
-  weights: null,
-  epoch: 0,
-  lossHistory: [],
-  dataset: 'xor',
-  trained: false,
+const NN_LABELS = {
+  xor: (x, y) => (x > 0) !== (y > 0),
+  circle: (x, y) => x * x + y * y < 0.5,
+  linear: (x, y) => y > 0.3 * x + 0.1,
 };
-
-function nnGenerateData(type) {
-  const pts = [];
-  const n = 100;
-  if (type === 'xor') {
-    for (let i = 0; i < n; i++) {
-      const x = Math.random() * 2 - 1, y = Math.random() * 2 - 1;
-      pts.push({ x, y, label: (x > 0) !== (y > 0) ? 1 : 0 });
-    }
-  } else if (type === 'circle') {
-    for (let i = 0; i < n; i++) {
-      const x = Math.random() * 2 - 1, y = Math.random() * 2 - 1;
-      pts.push({ x, y, label: x * x + y * y < 0.5 ? 1 : 0 });
-    }
-  } else if (type === 'spiral') {
-    for (let i = 0; i < n / 2; i++) {
-      const r = i / (n / 2) * 1;
-      const t = 1.75 * i / (n / 2) * 2 * Math.PI;
-      pts.push({ x: r * Math.cos(t) + gauss() * 0.08, y: r * Math.sin(t) + gauss() * 0.08, label: 0 });
-      pts.push({ x: -r * Math.cos(t) + gauss() * 0.08, y: -r * Math.sin(t) + gauss() * 0.08, label: 1 });
-    }
-  } else {
-    for (let i = 0; i < n; i++) {
-      const x = Math.random() * 2 - 1, y = Math.random() * 2 - 1;
-      pts.push({ x, y, label: y > 0.3 * x + 0.1 ? 1 : 0 });
-    }
-  }
-  return pts;
-}
-
-// Simple 2-input, 1-hidden-layer, 1-output network
-function nnInit() {
-  const nHidden = parseInt(document.getElementById('nnNeurons')?.value || 4);
-  // Xavier init
-  const scale1 = Math.sqrt(2 / 2);
-  const scale2 = Math.sqrt(2 / nHidden);
-  NN.weights = {
-    w1: Array.from({ length: nHidden }, () => [gauss() * scale1, gauss() * scale1]),
-    b1: Array.from({ length: nHidden }, () => 0),
-    w2: Array.from({ length: nHidden }, () => gauss() * scale2),
-    b2: 0,
-    nHidden,
-  };
-  NN.epoch = 0;
-  NN.lossHistory = [];
-  NN.trained = false;
-}
-
-function nnActivate(x, fn) {
-  if (fn === 'relu') return Math.max(0, x);
-  if (fn === 'sigmoid') return 1 / (1 + Math.exp(-x));
-  if (fn === 'tanh') return Math.tanh(x);
-  return x;
-}
-
-function nnActivateDeriv(output, fn) {
-  if (fn === 'relu') return output > 0 ? 1 : 0;
-  if (fn === 'sigmoid') return output * (1 - output);
-  if (fn === 'tanh') return 1 - output * output;
-  return 1;
-}
-
-function nnForward(x, y) {
-  const W = NN.weights;
-  const act = document.getElementById('nnActivation')?.value || 'relu';
-  const hidden = [];
-  for (let j = 0; j < W.nHidden; j++) {
-    const z = W.w1[j][0] * x + W.w1[j][1] * y + W.b1[j];
-    hidden.push(nnActivate(z, act));
-  }
-  let out = W.b2;
-  for (let j = 0; j < W.nHidden; j++) out += W.w2[j] * hidden[j];
-  out = 1 / (1 + Math.exp(-out)); // sigmoid output
-  return { hidden, out };
-}
-
-function nnTrainStep() {
-  const W = NN.weights;
-  const lr = parseFloat(document.getElementById('nnLR')?.value || 0.5);
-  const act = document.getElementById('nnActivation')?.value || 'relu';
-  let totalLoss = 0;
-
-  NN.data.forEach(pt => {
-    const { hidden, out } = nnForward(pt.x, pt.y);
-    const target = pt.label;
-    const err = out - target;
-    totalLoss += err * err;
-
-    // Output layer gradient
-    const dOut = err * out * (1 - out);
-    W.b2 -= lr * dOut;
-    for (let j = 0; j < W.nHidden; j++) {
-      const dW2 = dOut * hidden[j];
-      const dHidden = dOut * W.w2[j] * nnActivateDeriv(hidden[j], act);
-      W.w2[j] -= lr * dW2;
-      W.w1[j][0] -= lr * dHidden * pt.x;
-      W.w1[j][1] -= lr * dHidden * pt.y;
-      W.b1[j] -= lr * dHidden;
-    }
+function nnData(type) {
+  if (type !== 'spiral') return Array.from({ length: 120 }, () => {
+    const x = Math.random() * 2 - 1, y = Math.random() * 2 - 1;
+    return { x, y, label: NN_LABELS[type](x, y) ? 1 : 0 };
   });
+  return Array.from({ length: 120 }, (_, i) => {
+    const far = 0.1 + 0.85 * (i >> 1) / 60, turn = far * 1.5 * 2 * Math.PI + (i % 2) * Math.PI;
+    return { x: far * Math.cos(turn) + gauss() * 0.02, y: far * Math.sin(turn) + gauss() * 0.02, label: i % 2 };
+  });
+}
 
+const SQUASH = {
+  relu: { f: z => Math.max(0, z), slope: a => (a > 0 ? 1 : 0) },
+  sigmoid: { f: z => 1 / (1 + Math.exp(-z)), slope: a => a * (1 - a) },
+  tanh: { f: Math.tanh, slope: a => 1 - a * a },
+};
+function nnStart() {
+  const n = control('nnNeurons'), kind = control('nnActivation');
+  NN.net = {
+    ...SQUASH[kind], n,
+    w1: Array.from({ length: n }, () => [gauss() * 1.5, gauss() * 1.5, gauss() * 0.7]), // two weights and a bias
+    w2: Array.from({ length: n + 1 }, (_, i) => (i < n ? gauss() : 0)),
+  };
+  NN.net.moment = NN.net.w1.map(() => [0, 0, 0]).concat([NN.net.w2.map(() => 0)]);
+  NN.epoch = 0;
+  NN.losses = [];
+}
+function nnForward(net, x, y) {
+  const hidden = net.w1.map(w => net.f(w[0] * x + w[1] * y + w[2]));
+  let z = net.w2[net.n];
+  for (let j = 0; j < net.n; j++) z += net.w2[j] * hidden[j];
+  return { hidden, out: 1 / (1 + Math.exp(-z)) };
+}
+/* One epoch: every point once, twelve at a time, by gradient descent with
+   momentum on the cross-entropy loss. */
+function nnEpoch() {
+  const { net, data } = NN, rate = control('nnLR'), batch = 12;
+  let loss = 0;
+  for (let from = 0; from < data.length; from += batch) {
+    const g1 = net.w1.map(() => [0, 0, 0]), g2 = net.w2.map(() => 0);
+    const part = data.slice(from, from + batch);
+    part.forEach(({ x, y, label }) => {
+      const { hidden, out } = nnForward(net, x, y), miss = out - label;
+      loss -= Math.log(Math.max(1e-9, label ? out : 1 - out));
+      g2[net.n] += miss;
+      hidden.forEach((a, j) => {
+        const back = miss * net.w2[j] * net.slope(a);
+        g2[j] += miss * a;
+        g1[j][0] += back * x; g1[j][1] += back * y; g1[j][2] += back;
+      });
+    });
+    const move = (weights, slopes, moment) => slopes.forEach((g, i) => {
+      moment[i] = 0.8 * moment[i] + g / part.length;
+      weights[i] -= rate * 0.2 * moment[i];
+    });
+    g1.forEach((g, j) => move(net.w1[j], g, net.moment[j]));
+    move(net.w2, g2, net.moment[net.n]);
+  }
   NN.epoch++;
-  const avgLoss = totalLoss / NN.data.length;
-  NN.lossHistory.push(avgLoss);
-  return avgLoss;
+  NN.losses.push(loss / data.length);
 }
 
 function drawNN() {
   const s = setupCanvas('nnCanvas');
-  if (!s) return;
-  const { ctx, w, h } = s;
-
-  if (NN.data.length === 0) {
-    NN.data = nnGenerateData(NN.dataset);
-    nnInit();
-  }
-
+  if (!s || !NN.net) return;
+  const { ctx, w, h } = s, top = 30, narrow = w < 520; // on a phone the loss goes under
+  const size = narrow ? Math.min(w - 20, h - 140) : Math.min(h - top - 14, w * 0.6);
   ctx.clearRect(0, 0, w, h);
-
-  const boundaryW = Math.floor(w * 0.6);
-  const lossW = w - boundaryW - 20;
-
-  // Left: decision boundary + data
-  const bx = 10, by = 30, bw = boundaryW - 20, bh = h - 60;
-
-  // Draw boundary if weights exist
-  if (NN.weights && NN.epoch > 0) {
-    const resolution = 4;
-    for (let px = bx; px < bx + bw; px += resolution) {
-      for (let py = by; py < by + bh; py += resolution) {
-        const dx = ((px - bx) / bw) * 2 - 1;
-        const dy = ((py - by) / bh) * 2 - 1;
-        const { out } = nnForward(dx, dy);
-        ctx.fillStyle = tint(mix(BLUE, RED, out), 0.18);
-        ctx.fillRect(px, py, resolution, resolution);
-      }
-    }
-  }
-
-  // Border
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 1;
-  ctx.strokeRect(bx, by, bw, bh);
-
-  // Data points
-  NN.data.forEach(pt => {
-    const px = bx + ((pt.x + 1) / 2) * bw;
-    const py = by + ((pt.y + 1) / 2) * bh;
+  const shade = share => tint(mix(BLUE, RED, Math.round(share * 20) / 20), 0.28);
+  paintField(ctx, 10, top, size, size, (u, v) => shade(nnForward(NN.net, u * 2 - 1, 1 - v * 2).out), 5);
+  ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
+  ctx.strokeRect(10, top, size, size);
+  const p = { ctx, X: v => 10 + (v + 1) / 2 * size, Y: v => top + (1 - v) / 2 * size };
+  NN.data.forEach(({ x, y, label }) => {
     ctx.beginPath();
-    ctx.arc(px, py, 3, 0, Math.PI * 2);
-    ctx.fillStyle = pt.label === 0 ? BLUE : RED;
+    if (label) ctx.rect(p.X(x) - 3, p.Y(y) - 3, 6, 6); else ctx.arc(p.X(x), p.Y(y), 3.4, 0, Math.PI * 2);
+    ctx.fillStyle = label ? RED : BLUE;
     ctx.fill();
   });
 
-  // Label
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  ctx.fillText('Decision Boundary', bx + bw / 2, by - 8);
-
-  // Right: loss curve
-  const lx = boundaryW + 10, ly = 30, lw = lossW - 10, lh = h - 60;
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 1;
-  ctx.strokeRect(lx, ly, lw, lh);
-
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  ctx.fillText('Loss Curve', lx + lw / 2, ly - 8);
-
-  if (NN.lossHistory.length > 1) {
-    const maxLoss = Math.max(...NN.lossHistory, 0.01);
-    ctx.strokeStyle = RED;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    NN.lossHistory.forEach((loss, i) => {
-      const x = lx + (i / (NN.lossHistory.length - 1)) * lw;
-      const y = ly + lh - (loss / maxLoss) * lh;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-
-    ctx.fillStyle = MUTED();
-    ctx.font = `12px ${SANS()}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(maxLoss.toFixed(2), lx - 4, ly + 10);
-    ctx.fillText('0', lx - 4, ly + lh);
-  }
+  const left = narrow ? 38 : size + 64, width = w - left - 12;
+  const lossTop = narrow ? top + size + 32 : top, height = narrow ? h - lossTop - 12 : Math.min(size, 240);
+  const most = Math.max(...NN.losses, 0.7);
+  const LX = i => left + i / Math.max(1, NN.losses.length - 1) * width, LY = v => lossTop + (1 - v / most) * height;
+  ctx.font = `13px ${SANS()}`; ctx.fillStyle = MUTED();
+  ctx.textAlign = 'left';
+  ctx.fillText('What it answers', 10, top - 11);
+  ctx.fillText('Loss', left, lossTop - 11);
+  ctx.textAlign = 'right';
+  ctx.fillText(most.toFixed(1), left - 6, lossTop + 10);
+  ctx.fillText('0', left - 6, lossTop + height);
+  ctx.strokeRect(left, lossTop, width, height);
+  ctx.strokeStyle = PURPLE; ctx.lineWidth = 2;
+  ctx.beginPath();
+  NN.losses.forEach((v, i) => ctx.lineTo(LX(i), LY(v)));
+  ctx.stroke();
 }
 
-ENGINE.trainNN = function() {
-  const dataset = document.getElementById('nnDataset')?.value || 'xor';
-  if (dataset !== NN.dataset || NN.data.length === 0) {
-    NN.dataset = dataset;
-    NN.data = nnGenerateData(dataset);
-    nnInit();
-  }
-  if (!NN.weights) nnInit();
-
-  let i = 0;
-  const batchSize = 50;
-  function step() {
-    const loss = nnTrainStep();
-    document.getElementById('nnEpoch').textContent = NN.epoch;
-    document.getElementById('nnLoss').textContent = loss.toFixed(4);
-    drawNN();
-    i++;
-    if (i < batchSize) requestAnimationFrame(step);
-    else {
-      NN.trained = true;
-      const act = document.getElementById('nnActivation')?.value || 'relu';
-      checkHints('neural-network', {
-        epoch: NN.epoch,
-        lossHigh: loss > 0.2,
-        datasetXOR: NN.dataset === 'xor',
-        activationRelu: act === 'relu',
-      });
-      checkChallenges('neural-network', {
-        loss: loss,
-        datasetXOR: NN.dataset === 'xor',
-        neuronCount: NN.weights.nHidden,
-      });
-    }
-  }
-  requestAnimationFrame(step);
-};
-
-ENGINE.resetNN = function() {
-  NN.data = [];
-  NN.weights = null;
-  NN.epoch = 0;
-  NN.lossHistory = [];
-  NN.trained = false;
-  document.getElementById('nnEpoch').textContent = '0';
-  document.getElementById('nnLoss').textContent = '—';
+function nnShow() {
+  const loss = NN.losses.length ? NN.losses[NN.losses.length - 1] : null;
+  const right = NN.data.filter(d => (nnForward(NN.net, d.x, d.y).out > 0.5 ? 1 : 0) === d.label).length / NN.data.length;
+  setText('nnEpoch', NN.epoch);
+  setText('nnLoss', loss === null ? '—' : loss.toFixed(3));
+  setText('nnRight', NN.epoch ? percent(right) : '—');
   drawNN();
-};
+  if (!NN.epoch) return;
+  const state = {
+    epoch: NN.epoch, loss, lossHigh: NN.epoch >= 100 && loss > 0.4, right: Math.round(right * 100),
+    datasetXOR: NN.dataset === 'xor', datasetCircle: NN.dataset === 'circle', datasetSpiral: NN.dataset === 'spiral',
+    activationRelu: control('nnActivation') === 'relu', neuronCount: NN.net.n,
+  };
+  checkHints('neural-network', state);
+  checkChallenges('neural-network', state);
+}
+/* A changed setting starts a new network and trains it at once. */
+function nnRetrain(epochs = 200) {
+  NN.run = null;
+  const dataset = control('nnDataset');
+  if (dataset !== NN.dataset) { NN.dataset = dataset; NN.data = nnData(dataset); }
+  nnStart();
+  for (let i = 0; i < epochs; i++) nnEpoch();
+  nnShow();
+}
+function nnWatch(epochs) {
+  const run = NN.run = {}, last = NN.epoch + epochs;
+  const next = () => {
+    if (NN.run !== run) return;
+    nnEpoch();
+    if (NN.epoch < last) { setText('nnEpoch', NN.epoch); setText('nnLoss', NN.losses[NN.losses.length - 1].toFixed(3)); drawNN(); requestAnimationFrame(next); }
+    else nnShow();
+  };
+  requestAnimationFrame(next);
+}
+ENGINE.trainNN = () => nnWatch(100);
+ENGINE.resetNN = function() { nnStart(); nnShow(); nnWatch(200); };
 
 
-/* ═══════════════════════════════════════════════════════════════
-   FEATURE SCALING DEMO
-   ═══════════════════════════════════════════════════════════════ */
+/* ── Feature scaling ── */
 
-const FS = {
-  rawData: [],      // {f1, f2, y}
-  method: 'minmax',
-  ran: false,       // show the paths, or only the bowls they run in
-  triedMethods: {},
-};
+const FS = { rawData: [], tried: new Set() };
 
 /* The first feature spans six times as much as the second. */
 function fsGenerateData() {
-  FS.ran = false;
   FS.rawData = Array.from({ length: 30 }, () => {
     const f1 = Math.random() * 6, f2 = Math.random();
     return { f1, f2, y: 0.5 * f1 + 3 * f2 + gauss() * 0.3 };
   });
 }
 
+/* Move each feature by its middle and divide it by its spread; the methods
+   differ in what they call middle and spread. */
 function fsScale(data, method) {
-  const f1s = data.map(d => d.f1), f2s = data.map(d => d.f2);
-  if (method === 'minmax') {
-    const f1Min = Math.min(...f1s), f1Max = Math.max(...f1s);
-    const f2Min = Math.min(...f2s), f2Max = Math.max(...f2s);
-    return data.map(d => ({
-      f1: (d.f1 - f1Min) / (f1Max - f1Min || 1),
-      f2: (d.f2 - f2Min) / (f2Max - f2Min || 1),
-      y: d.y,
-    }));
-  } else if (method === 'zscore') {
-    const f1Mean = f1s.reduce((a, b) => a + b, 0) / f1s.length;
-    const f2Mean = f2s.reduce((a, b) => a + b, 0) / f2s.length;
-    const f1Std = Math.sqrt(f1s.reduce((a, b) => a + (b - f1Mean) ** 2, 0) / f1s.length) || 1;
-    const f2Std = Math.sqrt(f2s.reduce((a, b) => a + (b - f2Mean) ** 2, 0) / f2s.length) || 1;
-    return data.map(d => ({ f1: (d.f1 - f1Mean) / f1Std, f2: (d.f2 - f2Mean) / f2Std, y: d.y }));
-  } else {
-    // Robust: IQR
-    const sorted1 = [...f1s].sort((a, b) => a - b);
-    const sorted2 = [...f2s].sort((a, b) => a - b);
-    const q1 = arr => arr[Math.floor(arr.length * 0.25)];
-    const q3 = arr => arr[Math.floor(arr.length * 0.75)];
-    const med = arr => arr[Math.floor(arr.length * 0.5)];
-    const iqr1 = q3(sorted1) - q1(sorted1) || 1;
-    const iqr2 = q3(sorted2) - q1(sorted2) || 1;
-    const med1 = med(sorted1), med2 = med(sorted2);
-    return data.map(d => ({ f1: (d.f1 - med1) / iqr1, f2: (d.f2 - med2) / iqr2, y: d.y }));
-  }
+  const [f1, f2] = ['f1', 'f2'].map(key => {
+    const list = data.map(d => d[key]), sorted = list.slice().sort((a, b) => a - b);
+    const at = share => sorted[Math.floor(sorted.length * share)];
+    const m = mean(list);
+    const [middle, spread] = method === 'minmax' ? [sorted[0], sorted[sorted.length - 1] - sorted[0]] :
+      method === 'zscore' ? [m, Math.sqrt(mean(list.map(v => (v - m) ** 2)))] :
+      [at(0.5), at(0.75) - at(0.25)];
+    return list.map(v => (v - middle) / (spread || 1));
+  });
+  return data.map((d, i) => ({ f1: f1[i], f2: f2[i], y: d.y }));
 }
 
 /* Fit y = w1·f1 + w2·f2 + b by gradient descent. With b set to its best value
@@ -1089,8 +607,8 @@ function fsScale(data, method) {
    difference in steps comes from the scaling and from nothing else. */
 function fsDescend(data) {
   const n = data.length;
-  const mean = key => data.reduce((sum, d) => sum + d[key], 0) / n;
-  const m = { f1: mean('f1'), f2: mean('f2'), y: mean('y') };
+  const middle = key => mean(data.map(d => d[key]));
+  const m = { f1: middle('f1'), f2: middle('f2'), y: middle('y') };
   const cov = (a, b) => data.reduce((sum, d) => sum + (d[a] - m[a]) * (d[b] - m[b]), 0) / n;
   const a = cov('f1', 'f1'), b = cov('f1', 'f2'), c = cov('f2', 'f2');
   const g1 = cov('f1', 'y'), g2 = cov('f2', 'y');
@@ -1123,11 +641,15 @@ function drawFS() {
   const s = setupCanvas('fsCanvas');
   if (!s) return;
   const { ctx, w, h } = s;
-  if (FS.rawData.length === 0) fsGenerateData();
+  const method = control('fsMethod'), raw = fsDescend(FS.rawData), scaled = fsDescend(fsScale(FS.rawData, method));
   ctx.clearRect(0, 0, w, h);
   const panelW = (w - 36) / 2, panelH = h - 70;
-  drawFSPanel(ctx, 12, 34, panelW, panelH, 'Raw features', fsDescend(FS.rawData), ORANGE);
-  drawFSPanel(ctx, 24 + panelW, 34, panelW, panelH, 'Scaled features', fsDescend(fsScale(FS.rawData, FS.method)), BLUE);
+  drawFSPanel(ctx, 12, 34, panelW, panelH, 'Raw features', raw, ORANGE);
+  drawFSPanel(ctx, 24 + panelW, 34, panelW, panelH, 'Scaled features', scaled, BLUE);
+  setText('fsRawIter', raw.steps);
+  setText('fsScaledIter', scaled.steps);
+  setText('fsSpeedup', (raw.steps / scaled.steps).toFixed(0) + '×');
+  return { method, speedup: raw.steps / scaled.steps };
 }
 
 /* One bowl seen from above. Both weights are drawn to the same scale, so the
@@ -1157,14 +679,13 @@ function drawFSPanel(ctx, ox, oy, pw, ph, label, run, color) {
       Math.sqrt(run.start * level / run.flattest) * scale, -run.angle, 0, Math.PI * 2);
     ctx.stroke();
   });
-  const path = FS.ran ? run.path : run.path.slice(0, 1);
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  path.forEach(p => ctx.lineTo(X(p.w1), Y(p.w2)));
+  run.path.forEach(p => ctx.lineTo(X(p.w1), Y(p.w2)));
   ctx.stroke();
-  path.forEach((p, i) => {
+  run.path.forEach((p, i) => {
     ctx.beginPath();
     ctx.arc(X(p.w1), Y(p.w2), i ? 2 : 5, 0, Math.PI * 2);
     ctx.fill();
@@ -1180,2310 +701,866 @@ function drawFSPanel(ctx, ox, oy, pw, ph, label, run, color) {
   ctx.strokeStyle = BORDER();
   ctx.lineWidth = 1;
   ctx.strokeRect(ox, oy, pw, ph);
-  ctx.fillStyle = FS.ran ? color : MUTED();
-  ctx.font = `${FS.ran ? 'bold ' : ''}12px ${SANS()}`;
-  ctx.fillText(FS.ran ? run.steps + ' steps' : 'dot: start, cross: best fit', ox + pw / 2, oy + ph + 20);
+  ctx.fillStyle = color;
+  ctx.font = `bold 13px ${SANS()}`;
+  ctx.fillText(run.steps + ' steps', ox + pw / 2, oy + ph + 20);
 }
-
-function fsShowSteps(raw, scaled) {
-  document.getElementById('fsRawIter').textContent = raw || '—';
-  document.getElementById('fsScaledIter').textContent = scaled || '—';
-  document.getElementById('fsSpeedup').textContent = raw ? (raw / scaled).toFixed(0) + '×' : '—';
-}
-
-ENGINE.setFSMethod = function(v) {
-  FS.method = v;
-  if (FS.ran) ENGINE.runFS(); else drawFS();
-};
 
 ENGINE.runFS = function() {
-  FS.ran = true;
-  FS.triedMethods[FS.method] = true;
-  drawFS();
-  const raw = fsDescend(FS.rawData).steps, scaled = fsDescend(fsScale(FS.rawData, FS.method)).steps;
-  fsShowSteps(raw, scaled);
+  const { method, speedup } = drawFS();
+  FS.tried.add(method);
   checkHints('feature-scaling', {
-    showRaw: true,
-    methodMinmax: FS.method === 'minmax',
-    methodZscore: FS.method === 'zscore',
-    bothConverged: true,
+    showRaw: true, methodMinmax: method === 'minmax', methodZscore: method === 'zscore', bothConverged: true,
   });
-  checkChallenges('feature-scaling', {
-    speedup: raw / scaled,
-    triedAll: FS.triedMethods.minmax && FS.triedMethods.zscore && FS.triedMethods.robust,
-  });
+  checkChallenges('feature-scaling', { speedup, triedAll: FS.tried.size === 3 });
 };
-
 ENGINE.newFSData = function() {
   fsGenerateData();
-  fsShowSteps();
-  drawFS();
-};
-
-ENGINE.resetFS = function() {
-  FS.ran = false;
-  fsShowSteps();
-  drawFS();
+  ENGINE.runFS();
 };
 
 
-/* ═══════════════════════════════════════════════════════════════
-   TIMESERIES FORECASTING
-   ═══════════════════════════════════════════════════════════════ */
+/* ── Forecasting ──
+   Every method answers the same question at every moment: what comes next,
+   given only what has happened so far? Its settings are learnt from the first
+   60 values and its errors counted on the last 20, which it has not seen.
+   A method returns fitted (its guess for each moment) and ahead(h), its guess
+   h steps past the end of the series. */
 
-const TS = {
-  data: [],
-  forecast: [],
-  projection: [],
-  method: 'ma',
-  dataType: 'trend-season',
-  mae: 0,
-  rmse: 0,
-  mape: 0,
-  horizon: 0,
-  seasonLen: 12,
-  comparedAll: false,
+const TS = { data: [], train: 60, period: 12, comparing: false };
+
+const TS_METHODS = {
+  naive: ['Last value', []],
+  snaive: ['Seasonal naive', ['Season']],
+  ma: ['Moving average', ['Window']],
+  wma: ['Weighted average', ['Window']],
+  es: ['Exponential smoothing', ['Alpha']],
+  holt: ["Holt's trend", ['Alpha', 'Beta']],
+  hw: ['Holt-Winters', ['Alpha', 'Beta', 'Gamma', 'Season']],
+  linear: ['Straight line', []],
+  ar: ['AR(1)', []],
+  kalman: ['Kalman filter', []],
+  gp: ['Gaussian process', []],
+  rnn: ['Simple RNN', []],
+  lstm: ['LSTM', []],
 };
 
-/* ── Data Generators ── */
-
-function tsGenTrendSeason(n) {
-  const d = [], trend = (Math.random() - 0.3) * 0.5;
-  const sp = 10 + Math.floor(Math.random() * 10);
-  const amp = 5 + Math.random() * 15, base = 30 + Math.random() * 40;
-  for (let i = 0; i < n; i++) d.push(Math.max(0, base + trend * i + amp * Math.sin(2 * Math.PI * i / sp) + gauss() * 3));
-  return d;
-}
-
-function tsGenTrendOnly(n) {
-  const d = [], slope = (Math.random() - 0.2) * 0.8, base = 20 + Math.random() * 40;
-  for (let i = 0; i < n; i++) d.push(Math.max(0, base + slope * i + gauss() * 2));
-  return d;
-}
-
-function tsGenSeasonalOnly(n) {
-  const d = [], sp = 8 + Math.floor(Math.random() * 14);
-  const amp = 8 + Math.random() * 12, base = 40 + Math.random() * 20;
-  for (let i = 0; i < n; i++) d.push(Math.max(0, base + amp * Math.sin(2 * Math.PI * i / sp) + gauss() * 2));
-  return d;
-}
-
-function tsGenRandomWalk(n) {
-  const d = [50 + Math.random() * 20];
-  for (let i = 1; i < n; i++) d.push(Math.max(0, d[i - 1] + gauss() * 3));
-  return d;
-}
-
-function tsGenNoisyPlateau(n) {
-  const d = [], base = 40 + Math.random() * 30;
-  for (let i = 0; i < n; i++) d.push(Math.max(0, base + gauss() * 4));
-  return d;
-}
-
-/* Geometric Brownian Motion helper for stock generators */
-function gBM(n, start, drift, vol) {
-  const d = [start];
-  for (let i = 1; i < n; i++) {
-    const dt = 1 / 252;
-    const ret = (drift - 0.5 * vol * vol) * dt + vol * Math.sqrt(dt) * gauss();
-    d.push(d[i - 1] * Math.exp(ret));
-  }
-  return d;
-}
-
-function tsGenStockBull(n) {
-  return gBM(n, 100 + Math.random() * 50, 0.15 + Math.random() * 0.2, 0.15 + Math.random() * 0.1);
-}
-
-function tsGenStockVolatile(n) {
-  const d = [100 + Math.random() * 50];
-  for (let i = 1; i < n; i++) {
-    const volCluster = 0.25 + 0.15 * Math.sin(2 * Math.PI * i / (n * 0.3));
-    const dt = 1 / 252;
-    const ret = -0.02 * dt + volCluster * Math.sqrt(dt) * gauss();
-    d.push(Math.max(1, d[i - 1] * Math.exp(ret)));
-  }
-  return d;
-}
-
-function tsGenStockCrash(n) {
-  const crashAt = Math.floor(n * (0.5 + Math.random() * 0.2));
-  const d = [100 + Math.random() * 50];
-  for (let i = 1; i < n; i++) {
-    const dt = 1 / 252;
-    if (i >= crashAt && i < crashAt + Math.floor(n * 0.08)) {
-      d.push(Math.max(1, d[i - 1] * Math.exp(-0.04 + 0.03 * gauss())));
-    } else if (i >= crashAt + Math.floor(n * 0.08)) {
-      d.push(Math.max(1, d[i - 1] * Math.exp(0.001 + 0.2 * Math.sqrt(dt) * gauss())));
-    } else {
-      d.push(Math.max(1, d[i - 1] * Math.exp(0.1 * dt + 0.15 * Math.sqrt(dt) * gauss())));
-    }
-  }
-  return d;
-}
-
-function tsGenStockSideways(n) {
-  const mid = 100 + Math.random() * 50, band = 8 + Math.random() * 12;
-  const d = [mid];
-  for (let i = 1; i < n; i++) {
-    let v = d[i - 1] + gauss() * 2;
-    if (v > mid + band) v -= Math.random() * 3;
-    if (v < mid - band) v += Math.random() * 3;
-    d.push(Math.max(1, v));
-  }
-  return d;
-}
-
-function tsGenerateData(type) {
-  const n = 80;
-  switch (type || TS.dataType) {
-    case 'trend-only':      return tsGenTrendOnly(n);
-    case 'seasonal-only':   return tsGenSeasonalOnly(n);
-    case 'random-walk':     return tsGenRandomWalk(n);
-    case 'noisy-plateau':   return tsGenNoisyPlateau(n);
-    case 'stock-bull':      return tsGenStockBull(n);
-    case 'stock-volatile':  return tsGenStockVolatile(n);
-    case 'stock-crash':     return tsGenStockCrash(n);
-    case 'stock-sideways':  return tsGenStockSideways(n);
-    default:                return tsGenTrendSeason(n);
+/* The series. A seasonal one tells its period, so that the slider starts there. */
+function tsSeries(kind) {
+  const n = 80, at = f => Array.from({ length: n }, (_, i) => Math.max(1, f(i)));
+  const walk = (start, step) => { let v = start; return at(i => { if (i) v = step(v, i); return v; }); };
+  const seasonal = kind === 'trend-season' || kind === 'seasonal-only';
+  TS.period = seasonal ? 8 + Math.floor(Math.random() * 9) : 12;
+  const wave = i => Math.sin(2 * Math.PI * i / TS.period);
+  const base = 40 + Math.random() * 30, start = 100 + Math.random() * 50, day = Math.sqrt(1 / 252);
+  switch (kind) {
+    case 'trend-season': { const up = 0.25 + Math.random() * 0.4, amp = 8 + Math.random() * 10; return at(i => base + up * i + amp * wave(i) + gauss() * 2.5); }
+    case 'seasonal-only': { const amp = 10 + Math.random() * 10; return at(i => base + amp * wave(i) + gauss() * 2); }
+    case 'trend-only': { const up = 0.3 + Math.random() * 0.5; return at(i => base + up * i + gauss() * 2.5); }
+    case 'noisy-plateau': return at(() => base + gauss() * 4);
+    case 'random-walk': return walk(base + 20, v => v + gauss() * 2.5);
+    case 'stock-bull': return walk(start, v => v * Math.exp(0.0032 + 0.17 * day * gauss()));
+    case 'stock-volatile': { let vol = 0.4; return walk(start, v => { vol = clamp(vol * Math.exp(0.25 * gauss()), 0.15, 0.9); return v * Math.exp(vol * day * gauss()); }); }
+    case 'stock-crash': { const crash = 40 + Math.floor(Math.random() * 22); return walk(start, (v, i) => v * Math.exp(i >= crash && i < crash + 6 ? -0.045 + 0.02 * gauss() : 0.0015 + 0.16 * day * gauss())); }
+    default: { const mid = start; return walk(start, v => v + 0.18 * (mid - v) + gauss() * 2); } // sideways: pulled back to the middle
   }
 }
 
-/* ── Forecast Methods ── */
+const tsForecast = {
+  naive: d => ({ fitted: d.map((_, t) => (t ? d[t - 1] : null)), ahead: () => d[d.length - 1] }),
 
-function tsMovingAvg(data, win) {
-  const r = [];
-  for (let i = 0; i < data.length; i++) {
-    if (i < win - 1) { r.push(null); continue; }
-    let s = 0; for (let j = i - win + 1; j <= i; j++) s += data[j];
-    r.push(s / win);
-  }
-  return r;
-}
+  snaive(d, { season }) {
+    return { fitted: d.map((_, t) => (t >= season ? d[t - season] : null)), ahead: h => d[d.length - season + (h - 1) % season] };
+  },
 
-function tsWeightedMA(data, win) {
-  const r = [];
-  for (let i = 0; i < data.length; i++) {
-    if (i < win - 1) { r.push(null); continue; }
-    let ws = 0, wt = 0;
-    for (let j = 0; j < win; j++) { const w = j + 1; ws += data[i - win + 1 + j] * w; wt += w; }
-    r.push(ws / wt);
-  }
-  return r;
-}
+  ma(d, { win }, weigh = () => 1) {
+    const next = list => {
+      let sum = 0, weights = 0;
+      for (let j = 1; j <= win; j++) { const w = weigh(win - j + 1); sum += w * list[list.length - j]; weights += w; }
+      return sum / weights;
+    };
+    const longer = d.slice(); // past the end, its own guesses stand in for what it has not seen
+    return {
+      fitted: d.map((_, t) => (t >= win ? next(d.slice(0, t)) : null)),
+      ahead(h) { while (longer.length < d.length + h) longer.push(next(longer)); return longer[d.length + h - 1]; },
+    };
+  },
+  wma: (d, p) => tsForecast.ma(d, p, j => j),
 
-function tsExpSmooth(data, alpha) {
-  const r = [data[0]];
-  for (let i = 1; i < data.length; i++) r.push(alpha * data[i] + (1 - alpha) * r[i - 1]);
-  return r;
-}
+  es(d, { alpha }) {
+    let level = d[0];
+    const fitted = d.map((v, t) => { const guess = t ? level : null; level += alpha * (v - level); return guess; });
+    return { fitted, ahead: () => level };
+  },
 
-function tsHoltLinear(data, alpha, beta) {
-  const lev = [data[0]], tr = [data[1] - data[0]], r = [data[0]];
-  for (let i = 1; i < data.length; i++) {
-    const l = alpha * data[i] + (1 - alpha) * (lev[i - 1] + tr[i - 1]);
-    const t = beta * (l - lev[i - 1]) + (1 - beta) * tr[i - 1];
-    lev.push(l); tr.push(t); r.push(l + t);
-  }
-  return { fitted: r, lastLevel: lev[lev.length - 1], lastTrend: tr[tr.length - 1] };
-}
+  holt(d, { alpha, beta }) {
+    let level = d[1], trend = d[1] - d[0];
+    const fitted = d.map((v, t) => {
+      if (t < 2) return null;
+      const guess = level + trend, before = level;
+      level = guess + alpha * (v - guess);
+      trend += beta * (level - before - trend);
+      return guess;
+    });
+    return { fitted, ahead: h => level + h * trend };
+  },
 
-function tsHoltWinters(data, alpha, beta, gamma, sLen) {
-  if (data.length < sLen * 2) return { fitted: data.slice(), seasonal: [] };
-  const lev = [], tr = [], sea = new Array(data.length);
-  // Initialize seasonal indices from first full season
-  let initLevel = 0;
-  for (let i = 0; i < sLen; i++) initLevel += data[i];
-  initLevel /= sLen;
-  lev[0] = initLevel;
-  tr[0] = 0;
-  for (let i = 0; i < sLen; i++) sea[i] = data[i] - initLevel;
-  const r = [data[0]];
-  for (let i = 1; i < data.length; i++) {
-    const si = i >= sLen ? sea[i - sLen] : (sea[i] || 0);
-    const l = alpha * (data[i] - si) + (1 - alpha) * (lev[i - 1] + tr[i - 1]);
-    const t = beta * (l - lev[i - 1]) + (1 - beta) * tr[i - 1];
-    sea[i] = gamma * (data[i] - l) + (1 - gamma) * si;
-    lev.push(l); tr.push(t); r.push(l + t + sea[i]);
-  }
-  return { fitted: r, lev, tr, sea, sLen };
-}
+  /* Additive Holt-Winters. The first two seasons give the starting values. */
+  hw(d, { alpha, beta, gamma, season }) {
+    const one = mean(d.slice(0, season)), two = mean(d.slice(season, 2 * season));
+    let trend = (two - one) / season, level = two + trend * (season - 1) / 2;
+    const swing = Array.from({ length: season }, (_, i) => {
+      const off = j => d[j * season + i] - ([one, two][j] + trend * (i - (season - 1) / 2));
+      return (off(0) + off(1)) / 2;
+    });
+    const fitted = d.map((v, t) => {
+      if (t < 2 * season) return null;
+      const s = swing[t % season], guess = level + trend + s, before = level;
+      level = alpha * (v - s) + (1 - alpha) * (level + trend);
+      trend += beta * (level - before - trend);
+      swing[t % season] = gamma * (v - level) + (1 - gamma) * s;
+      return guess;
+    });
+    return { fitted, ahead: h => level + h * trend + swing[(d.length + h - 1) % season] };
+  },
 
-function tsAR1(data) {
-  // Estimate AR(1) coefficient via autocorrelation
-  const n = data.length;
-  let mean = 0; for (let i = 0; i < n; i++) mean += data[i]; mean /= n;
-  let num = 0, den = 0;
-  for (let i = 1; i < n; i++) { num += (data[i] - mean) * (data[i - 1] - mean); den += (data[i - 1] - mean) ** 2; }
-  const phi = den !== 0 ? num / den : 0;
-  const c = mean * (1 - phi);
-  const r = [data[0]];
-  for (let i = 1; i < n; i++) r.push(c + phi * data[i - 1]);
-  return { fitted: r, phi, c, mean };
-}
+  /* A line through everything so far, fitted again at every moment. */
+  linear(d) {
+    const lineThrough = list => {
+      const n = list.length, midT = (n - 1) / 2, midV = mean(list);
+      let up = 0, wide = 0;
+      list.forEach((v, t) => { up += (t - midT) * (v - midV); wide += (t - midT) ** 2; });
+      return t => midV + up / wide * (t - midT);
+    };
+    const line = lineThrough(d);
+    return { fitted: d.map((_, t) => (t < 5 ? null : lineThrough(d.slice(0, t))(t))), ahead: h => line(d.length - 1 + h) };
+  },
 
-function tsSeasonalNaive(data, sLen) {
-  const r = [];
-  for (let i = 0; i < data.length; i++) {
-    r.push(i >= sLen ? data[i - sLen] : null);
-  }
-  return r;
-}
+  ar(d, { train }) {
+    const from = d.slice(0, train - 1), to = d.slice(1, train), mf = mean(from), mt = mean(to);
+    let both = 0, own = 0;
+    from.forEach((v, i) => { both += (v - mf) * (to[i] - mt); own += (v - mf) ** 2; });
+    const phi = both / (own || 1), next = v => mt + phi * (v - mf);
+    return { fitted: d.map((_, t) => (t ? next(d[t - 1]) : null)), ahead: h => { let v = d[d.length - 1]; while (h--) v = next(v); return v; } };
+  },
 
-/* ── Kalman Filter (local-level model) ── */
-function tsKalmanFilter(data) {
-  const n = data.length;
-  // Estimate noise variances from data
-  let diff = 0;
-  for (let i = 1; i < n; i++) diff += Math.abs(data[i] - data[i - 1]);
-  diff /= (n - 1);
-  const Q = (diff * 0.3) ** 2;  // process noise
-  const R = (diff * 0.7) ** 2;  // measurement noise
+  /* A level that drifts and is seen through noise. How much of each it is gets
+     picked by how likely each split makes the first 60 values. */
+  kalman(d, { train }) {
+    const run = (ratio, upTo) => {
+      let x = d[0], P = 1, squares = 0, logs = 0;
+      const fitted = [null];
+      for (let t = 1; t < upTo; t++) {
+        const spread = P + ratio, S = spread + 1, K = spread / S;
+        fitted.push(x);
+        squares += (d[t] - x) ** 2 / S;
+        logs += Math.log(S);
+        x += K * (d[t] - x);
+        P = (1 - K) * spread;
+      }
+      return { fitted, x, cost: (upTo - 1) * Math.log(squares / (upTo - 1)) + logs };
+    };
+    let best = 0.01;
+    for (let e = -3; e <= 2; e += 0.25) if (run(10 ** e, train).cost < run(best, train).cost) best = 10 ** e;
+    const { fitted, x } = run(best, d.length);
+    return { fitted, ahead: () => x };
+  },
 
-  let x = data[0];       // state estimate
-  let P = R;              // error covariance
-  const fitted = [x];
-  const gains = [0];
-
-  for (let i = 1; i < n; i++) {
-    // Predict
-    const xPred = x;
-    const pPred = P + Q;
-    // Update
-    const K = pPred / (pPred + R);
-    x = xPred + K * (data[i] - xPred);
-    P = (1 - K) * pPred;
-    fitted.push(x);
-    gains.push(K);
-  }
-
-  return { fitted, lastState: x, lastP: P, Q, R };
-}
-
-/* ── Gaussian Process (RBF kernel, simplified) ── */
-function tsGaussianProcess(data) {
-  const n = data.length;
-  // Subsample for O(n^3) feasibility
-  const maxN = 60;
-  const step = n > maxN ? Math.ceil(n / maxN) : 1;
-  const idx = [], sub = [];
-  for (let i = 0; i < n; i += step) { idx.push(i); sub.push(data[i]); }
-  const m = sub.length;
-
-  // Estimate hyperparameters from data
-  let mean = 0;
-  for (let i = 0; i < m; i++) mean += sub[i];
-  mean /= m;
-  let variance = 0;
-  for (let i = 0; i < m; i++) variance += (sub[i] - mean) ** 2;
-  variance /= m;
-  const sf2 = variance;               // signal variance
-  const l = Math.max(3, m * 0.15);    // length scale
-  const sn2 = variance * 0.05;        // noise variance
-
-  // Build K + noise*I
-  const K = [];
-  for (let i = 0; i < m; i++) {
-    K[i] = [];
-    for (let j = 0; j < m; j++) {
-      const d = idx[i] - idx[j];
-      K[i][j] = sf2 * Math.exp(-0.5 * (d * d) / (l * l));
-      if (i === j) K[i][j] += sn2;
-    }
-  }
-
-  // Cholesky decomposition (K = L * L^T)
-  const L = [];
-  for (let i = 0; i < m; i++) {
-    L[i] = new Array(m).fill(0);
-    for (let j = 0; j <= i; j++) {
-      let s = K[i][j];
-      for (let k = 0; k < j; k++) s -= L[i][k] * L[j][k];
-      L[i][j] = i === j ? Math.sqrt(Math.max(s, 1e-10)) : s / L[j][j];
-    }
-  }
-
-  // Solve L * z = (sub - mean)
-  const y = sub.map(v => v - mean);
-  const z = new Array(m).fill(0);
-  for (let i = 0; i < m; i++) {
-    let s = y[i];
-    for (let j = 0; j < i; j++) s -= L[i][j] * z[j];
-    z[i] = s / L[i][i];
-  }
-  // Solve L^T * alpha = z
-  const alpha = new Array(m).fill(0);
-  for (let i = m - 1; i >= 0; i--) {
-    let s = z[i];
-    for (let j = i + 1; j < m; j++) s -= L[j][i] * alpha[j];
-    alpha[i] = s / L[i][i];
-  }
-
-  // Predict at all data points
-  const fitted = [];
-  for (let t = 0; t < n; t++) {
-    let mu = mean;
-    for (let j = 0; j < m; j++) {
-      const d = t - idx[j];
-      const kStar = sf2 * Math.exp(-0.5 * (d * d) / (l * l));
-      mu += kStar * alpha[j];
-    }
-    fitted.push(mu);
-  }
-
-  return { fitted, alpha, idx, mean, sf2, l, sn2 };
-}
-
-/* ── Simple RNN (single hidden layer, trained via BPTT) ── */
-function tsSimpleRNN(data, lookback) {
-  lookback = lookback || 5;
-  const n = data.length;
-  // Normalize data
-  let dMin = Infinity, dMax = -Infinity;
-  for (let i = 0; i < n; i++) { if (data[i] < dMin) dMin = data[i]; if (data[i] > dMax) dMax = data[i]; }
-  const range = dMax - dMin || 1;
-  const norm = data.map(v => (v - dMin) / range);
-
-  const H = 8;  // hidden units
-  // Xavier-ish init
-  const scale = 0.5;
-  const Wih = [], Whh = [], Who = [], bh = new Array(H).fill(0);
-  let bo = 0;
-  for (let h = 0; h < H; h++) {
-    Wih[h] = (Math.random() - 0.5) * scale;
-    Whh[h] = [];
-    for (let hh = 0; hh < H; hh++) Whh[h][hh] = (Math.random() - 0.5) * scale / H;
-    Who[h] = (Math.random() - 0.5) * scale;
-  }
-
-  const lr = 0.01;
-  const epochs = 40;
-  const seqLen = Math.min(lookback, 10);
-
-  for (let ep = 0; ep < epochs; ep++) {
-    for (let start = lookback; start < n - 1; start++) {
-      // Forward pass
-      let hPrev = new Array(H).fill(0);
-      const hStates = [hPrev.slice()];
-      const inputs = [];
-      for (let t = start - seqLen; t <= start; t++) {
-        const idx = Math.max(0, t);
-        const x = norm[idx];
-        inputs.push(x);
-        const hNew = new Array(H);
-        for (let h = 0; h < H; h++) {
-          let act = Wih[h] * x + bh[h];
-          for (let hh = 0; hh < H; hh++) act += Whh[h][hh] * hPrev[hh];
-          hNew[h] = Math.tanh(act);
+  /* A smooth curve with a bell-shaped kernel. Row t of the Cholesky factor
+     holds just what is needed to guess value t from the values before it. */
+  gp(d, { train }) {
+    const mid = mean(d.slice(0, train)), power = mean(d.slice(0, train).map(v => (v - mid) ** 2)) || 1;
+    const solve = (n, wide, noise) => {
+      const kernel = far => Math.exp(-far * far / (2 * wide * wide)), L = [], z = [];
+      const row = (t, upTo) => {
+        const r = [];
+        for (let j = 0; j < upTo; j++) {
+          let v = kernel(t - j);
+          for (let k = 0; k < j; k++) v -= r[k] * L[j][k];
+          r.push(v / L[j][j]);
         }
-        hPrev = hNew;
-        hStates.push(hNew.slice());
+        return r;
+      };
+      let cost = 0;
+      for (let t = 0; t < n; t++) {
+        const r = row(t, t);
+        const rest = Math.sqrt(Math.max(1e-9, 1 + noise - r.reduce((a, v) => a + v * v, 0)));
+        L.push(r.concat(rest));
+        z.push(((d[t] - mid) - r.reduce((a, v, j) => a + v * z[j], 0)) / rest);
+        cost += z[t] ** 2 / power / 2 + Math.log(rest);
       }
-      // Output
-      let yPred = bo;
-      for (let h = 0; h < H; h++) yPred += Who[h] * hPrev[h];
-      yPred = Math.max(0, Math.min(1, yPred));
+      const guess = r => mid + r.reduce((a, v, j) => a + v * z[j], 0);
+      return { cost, fitted: () => L.map((r, t) => (t < 3 ? null : guess(r.slice(0, t)))), ahead: h => guess(row(n - 1 + h, n)) };
+    };
+    let best = null;
+    [2, 3, 4, 6, 9, 14].forEach(wide => [0.02, 0.06, 0.2, 0.6].forEach(noise => {
+      const { cost } = solve(train, wide, noise);
+      if (!best || cost < best.cost) best = { cost, wide, noise };
+    }));
+    const all = solve(d.length, best.wide, best.noise);
+    return { fitted: all.fitted(), ahead: all.ahead };
+  },
 
-      const target = norm[Math.min(start + 1, n - 1)];
-      const err = yPred - target;
+  rnn: (d, p) => tsNetwork(d, p.train, tsRnnCell(8)),
+  lstm: (d, p) => tsNetwork(d, p.train, tsLstmCell(6)),
+};
 
-      // Backprop through output
-      const dWho = new Array(H);
-      for (let h = 0; h < H; h++) dWho[h] = err * hPrev[h];
-      const dbo = err;
+/* ── Two networks with a memory ──
+   A cell keeps its weights in one flat list. step(w, x, state) reads a value;
+   back(w, seen, slope, grad) sends the error of one step back through it. */
 
-      // Simplified gradient for hidden weights (only last step)
-      const dh = new Array(H);
-      for (let h = 0; h < H; h++) {
-        dh[h] = err * Who[h] * (1 - hPrev[h] * hPrev[h]);
-      }
-
-      const x = inputs[inputs.length - 1];
-      for (let h = 0; h < H; h++) {
-        Who[h] -= lr * dWho[h];
-        Wih[h] -= lr * dh[h] * x;
-        bh[h] -= lr * dh[h];
-        const hPrevState = hStates[hStates.length - 2];
-        for (let hh = 0; hh < H; hh++) Whh[h][hh] -= lr * dh[h] * hPrevState[hh];
-      }
-      bo -= lr * dbo;
-    }
-  }
-
-  // Generate fitted values
-  const fitted = new Array(lookback).fill(null);
-  let hState = new Array(H).fill(0);
-  for (let t = 0; t < n; t++) {
-    const x = norm[t];
-    const hNew = new Array(H);
-    for (let h = 0; h < H; h++) {
-      let act = Wih[h] * x + bh[h];
-      for (let hh = 0; hh < H; hh++) act += Whh[h][hh] * hState[hh];
-      hNew[h] = Math.tanh(act);
-    }
-    hState = hNew;
-    if (t >= lookback) {
-      let yp = bo;
-      for (let h = 0; h < H; h++) yp += Who[h] * hState[h];
-      fitted.push(Math.max(0, Math.min(1, yp)) * range + dMin);
-    }
-  }
-
-  return { fitted, Wih, Whh, Who, bh, bo, H, dMin, range, lastH: hState.slice(), lastNorm: norm[n - 1] };
-}
-
-/* ── LSTM (single layer, trained via simplified BPTT) ── */
-function tsLSTM(data, lookback) {
-  lookback = lookback || 5;
-  const n = data.length;
-  let dMin = Infinity, dMax = -Infinity;
-  for (let i = 0; i < n; i++) { if (data[i] < dMin) dMin = data[i]; if (data[i] > dMax) dMax = data[i]; }
-  const range = dMax - dMin || 1;
-  const norm = data.map(v => (v - dMin) / range);
-
-  const H = 6;
-  const sc = 0.3;
-  // Gates: forget, input, output, candidate (each: Wi, Wh, b)
-  const Wf_i = [], Wf_h = [], bf = [];
-  const Wi_i = [], Wi_h = [], bi = [];
-  const Wo_i = [], Wo_h = [], bbo = [];
-  const Wc_i = [], Wc_h = [], bc = [];
-  const Why = [], by = [0];
-  for (let h = 0; h < H; h++) {
-    Wf_i[h] = (Math.random() - 0.5) * sc; Wf_h[h] = []; bf[h] = 1;  // bias forget gate to 1
-    Wi_i[h] = (Math.random() - 0.5) * sc; Wi_h[h] = []; bi[h] = 0;
-    Wo_i[h] = (Math.random() - 0.5) * sc; Wo_h[h] = []; bbo[h] = 0;
-    Wc_i[h] = (Math.random() - 0.5) * sc; Wc_h[h] = []; bc[h] = 0;
-    Why[h] = (Math.random() - 0.5) * sc;
-    for (let hh = 0; hh < H; hh++) {
-      Wf_h[h][hh] = (Math.random() - 0.5) * sc / H;
-      Wi_h[h][hh] = (Math.random() - 0.5) * sc / H;
-      Wo_h[h][hh] = (Math.random() - 0.5) * sc / H;
-      Wc_h[h][hh] = (Math.random() - 0.5) * sc / H;
-    }
-  }
-
-  function sigmoid(x) { return 1 / (1 + Math.exp(-Math.max(-10, Math.min(10, x)))); }
-
-  function lstmStep(x, hPrev, cPrev) {
-    const f = [], ig = [], o = [], cHat = [], cNew = [], hNew = [];
-    for (let h = 0; h < H; h++) {
-      let sf = Wf_i[h] * x + bf[h], si = Wi_i[h] * x + bi[h];
-      let so = Wo_i[h] * x + bbo[h], sc2 = Wc_i[h] * x + bc[h];
-      for (let hh = 0; hh < H; hh++) {
-        sf += Wf_h[h][hh] * hPrev[hh];
-        si += Wi_h[h][hh] * hPrev[hh];
-        so += Wo_h[h][hh] * hPrev[hh];
-        sc2 += Wc_h[h][hh] * hPrev[hh];
-      }
-      f[h] = sigmoid(sf);
-      ig[h] = sigmoid(si);
-      o[h] = sigmoid(so);
-      cHat[h] = Math.tanh(sc2);
-      cNew[h] = f[h] * cPrev[h] + ig[h] * cHat[h];
-      hNew[h] = o[h] * Math.tanh(cNew[h]);
-    }
-    return { h: hNew, c: cNew, f, ig, o, cHat };
-  }
-
-  const lr = 0.005;
-  const epochs = 30;
-
-  for (let ep = 0; ep < epochs; ep++) {
-    for (let start = lookback; start < n - 1; start++) {
-      let hPrev = new Array(H).fill(0), cPrev = new Array(H).fill(0);
-      let lastStep;
-      for (let t = Math.max(0, start - lookback); t <= start; t++) {
-        lastStep = lstmStep(norm[t], hPrev, cPrev);
-        hPrev = lastStep.h; cPrev = lastStep.c;
-      }
-      let yPred = by[0];
-      for (let h = 0; h < H; h++) yPred += Why[h] * hPrev[h];
-      yPred = Math.max(0, Math.min(1, yPred));
-
-      const target = norm[Math.min(start + 1, n - 1)];
-      const err = yPred - target;
-
-      // Simplified gradient update (output layer + last hidden step)
-      for (let h = 0; h < H; h++) {
-        const dh = err * Why[h];
-        const dTanh = 1 - hPrev[h] * hPrev[h];
-        Why[h] -= lr * err * hPrev[h];
-        const x = norm[start];
-        Wo_i[h] -= lr * dh * lastStep.o[h] * (1 - lastStep.o[h]) * Math.tanh(cPrev[h]) * x * 0.1;
-        Wi_i[h] -= lr * dh * dTanh * lastStep.ig[h] * (1 - lastStep.ig[h]) * lastStep.cHat[h] * x * 0.1;
-        Wc_i[h] -= lr * dh * dTanh * lastStep.ig[h] * (1 - lastStep.cHat[h] * lastStep.cHat[h]) * x * 0.1;
-      }
-      by[0] -= lr * err;
-    }
-  }
-
-  // Generate fitted values
-  const fitted = new Array(lookback).fill(null);
-  let hState = new Array(H).fill(0), cState = new Array(H).fill(0);
-  for (let t = 0; t < n; t++) {
-    const step = lstmStep(norm[t], hState, cState);
-    hState = step.h; cState = step.c;
-    if (t >= lookback) {
-      let yp = by[0];
-      for (let h = 0; h < H; h++) yp += Why[h] * hState[h];
-      fitted.push(Math.max(0, Math.min(1, yp)) * range + dMin);
-    }
-  }
-
-  return { fitted, lstmStep, Why, by, H, dMin, range, lastH: hState.slice(), lastC: cState.slice(), lastNorm: norm[n - 1],
-           Wf_i, Wf_h, bf, Wi_i, Wi_h, bi, Wo_i, Wo_h, bbo, Wc_i, Wc_h, bc };
-}
-
-function tsLinearTrend(data) {
-  const n = data.length;
-  let sx = 0, sy = 0, sxx = 0, sxy = 0;
-  data.forEach((y, x) => { sx += x; sy += y; sxx += x * x; sxy += x * y; });
-  const m = (n * sxy - sx * sy) / (n * sxx - sx * sx);
-  const b = (sy - m * sx) / n;
-  return { fitted: data.map((_, i) => m * i + b), slope: m, intercept: b };
-}
-
-/* ── Projection helpers (extend forecast into future) ── */
-
-function tsProject(method, data, params, horizon) {
-  if (horizon <= 0) return [];
-  const n = data.length;
-  const proj = [];
-  if (method === 'ma' || method === 'wma') {
-    const last = data.slice(-params.win);
-    for (let h = 0; h < horizon; h++) {
-      let s = 0, wt = 0;
-      for (let j = 0; j < last.length; j++) {
-        const w = method === 'wma' ? j + 1 : 1;
-        s += last[j] * w; wt += w;
-      }
-      const v = s / wt; proj.push(v); last.push(v); last.shift();
-    }
-  } else if (method === 'es') {
-    const last = params.lastSmoothed;
-    for (let h = 0; h < horizon; h++) proj.push(last);
-  } else if (method === 'holt') {
-    for (let h = 1; h <= horizon; h++) proj.push(params.lastLevel + h * params.lastTrend);
-  } else if (method === 'hw') {
-    const { lev, tr, sea, sLen } = params;
-    const ll = lev[lev.length - 1], lt = tr[tr.length - 1];
-    for (let h = 1; h <= horizon; h++) {
-      const si = sea[sea.length - sLen + ((h - 1) % sLen)];
-      proj.push(ll + h * lt + (si || 0));
-    }
-  } else if (method === 'ar') {
-    let prev = data[n - 1];
-    for (let h = 0; h < horizon; h++) { const v = params.c + params.phi * prev; proj.push(v); prev = v; }
-  } else if (method === 'snaive') {
-    for (let h = 0; h < horizon; h++) proj.push(data[n - params.sLen + (h % params.sLen)]);
-  } else if (method === 'linear') {
-    for (let h = 1; h <= horizon; h++) proj.push(params.slope * (n - 1 + h) + params.intercept);
-  } else if (method === 'kalman') {
-    let x = params.lastState, P = params.lastP;
-    for (let h = 0; h < horizon; h++) {
-      const pPred = P + params.Q;
-      const K = pPred / (pPred + params.R);
-      proj.push(x);  // prediction before update — no new observation
-      P = (1 - K) * pPred;
-    }
-  } else if (method === 'gp') {
-    const { alpha: gpAlpha, idx, mean: gpMean, sf2: gpSf2, l: gpL } = params;
-    for (let h = 1; h <= horizon; h++) {
-      let mu = gpMean;
-      const t = n - 1 + h;
-      for (let j = 0; j < idx.length; j++) {
-        const d = t - idx[j];
-        mu += gpSf2 * Math.exp(-0.5 * (d * d) / (gpL * gpL)) * gpAlpha[j];
-      }
-      proj.push(mu);
-    }
-  } else if (method === 'rnn') {
-    const { Wih, Whh, Who, bh: bhP, bo: boP, H: rH, dMin, range } = params;
-    let hS = params.lastH.slice();
-    let xVal = params.lastNorm;
-    for (let h = 0; h < horizon; h++) {
-      const hNew = new Array(rH);
-      for (let j = 0; j < rH; j++) {
-        let act = Wih[j] * xVal + bhP[j];
-        for (let k = 0; k < rH; k++) act += Whh[j][k] * hS[k];
-        hNew[j] = Math.tanh(act);
-      }
-      hS = hNew;
-      let yp = boP;
-      for (let j = 0; j < rH; j++) yp += Who[j] * hS[j];
-      xVal = Math.max(0, Math.min(1, yp));
-      proj.push(xVal * range + dMin);
-    }
-  } else if (method === 'lstm') {
-    const p = params;
-    let hS = p.lastH.slice(), cS = p.lastC.slice();
-    let xVal = p.lastNorm;
-    for (let h = 0; h < horizon; h++) {
-      const step = p.lstmStep(xVal, hS, cS);
-      hS = step.h; cS = step.c;
-      let yp = p.by[0];
-      for (let j = 0; j < p.H; j++) yp += p.Why[j] * hS[j];
-      xVal = Math.max(0, Math.min(1, yp));
-      proj.push(xVal * p.range + p.dMin);
-    }
-  }
-  return proj;
-}
-
-/* ── Error Computation ── */
-
-function tsComputeErrors(actual, fitted) {
-  let sumAE = 0, sumSE = 0, sumAPE = 0, cnt = 0;
-  for (let i = 0; i < actual.length; i++) {
-    if (fitted[i] === null || fitted[i] === undefined) continue;
-    const err = actual[i] - fitted[i];
-    sumAE += Math.abs(err);
-    sumSE += err * err;
-    if (Math.abs(actual[i]) > 1e-8) sumAPE += Math.abs(err / actual[i]);
-    cnt++;
-  }
+function tsRnnCell(n) {
+  const row = n + 2; // from the input, from the bias, from each unit
   return {
-    mae: cnt > 0 ? sumAE / cnt : 0,
-    rmse: cnt > 0 ? Math.sqrt(sumSE / cnt) : 0,
-    mape: cnt > 0 ? (sumAPE / cnt) * 100 : 0,
+    n, size: n * row, start: () => new Float64Array(n),
+    step(w, x, state) {
+      const next = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        let z = w[i * row] * x + w[i * row + 1];
+        for (let j = 0; j < n; j++) z += w[i * row + 2 + j] * state[j];
+        next[i] = Math.tanh(z);
+      }
+      return { x, from: state, state: next, out: next };
+    },
+    back(w, seen, slope, grad) {
+      const before = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        const g = slope[i] * (1 - seen.state[i] ** 2);
+        grad[i * row] += g * seen.x;
+        grad[i * row + 1] += g;
+        for (let j = 0; j < n; j++) { grad[i * row + 2 + j] += g * seen.from[j]; before[j] += g * w[i * row + 2 + j]; }
+      }
+      return before;
+    },
   };
 }
 
-/* ── Run a single method and return fitted + projection + params ── */
-
-function tsRunMethod(method, data, params) {
-  const { win, alpha, beta, gamma, sLen, horizon } = params;
-  let fitted, projParams;
-  switch (method) {
-    case 'ma':
-      fitted = tsMovingAvg(data, win);
-      projParams = { win };
-      break;
-    case 'wma':
-      fitted = tsWeightedMA(data, win);
-      projParams = { win };
-      break;
-    case 'es':
-      fitted = tsExpSmooth(data, alpha);
-      projParams = { lastSmoothed: fitted[fitted.length - 1] };
-      break;
-    case 'holt': {
-      const h = tsHoltLinear(data, alpha, beta);
-      fitted = h.fitted;
-      projParams = { lastLevel: h.lastLevel, lastTrend: h.lastTrend };
-      break;
-    }
-    case 'hw': {
-      const hw = tsHoltWinters(data, alpha, beta, gamma, sLen);
-      fitted = hw.fitted;
-      projParams = { lev: hw.lev || [], tr: hw.tr || [], sea: hw.sea || [], sLen };
-      break;
-    }
-    case 'ar': {
-      const ar = tsAR1(data);
-      fitted = ar.fitted;
-      projParams = { phi: ar.phi, c: ar.c };
-      break;
-    }
-    case 'snaive':
-      fitted = tsSeasonalNaive(data, sLen);
-      projParams = { sLen };
-      break;
-    case 'linear': {
-      const lt = tsLinearTrend(data);
-      fitted = lt.fitted;
-      projParams = { slope: lt.slope, intercept: lt.intercept };
-      break;
-    }
-    case 'kalman': {
-      const kf = tsKalmanFilter(data);
-      fitted = kf.fitted;
-      projParams = { lastState: kf.lastState, lastP: kf.lastP, Q: kf.Q, R: kf.R };
-      break;
-    }
-    case 'gp': {
-      const gp = tsGaussianProcess(data);
-      fitted = gp.fitted;
-      projParams = { alpha: gp.alpha, idx: gp.idx, mean: gp.mean, sf2: gp.sf2, l: gp.l };
-      break;
-    }
-    case 'rnn': {
-      const rnn = tsSimpleRNN(data, win);
-      fitted = rnn.fitted;
-      projParams = { Wih: rnn.Wih, Whh: rnn.Whh, Who: rnn.Who, bh: rnn.bh, bo: rnn.bo, H: rnn.H, dMin: rnn.dMin, range: rnn.range, lastH: rnn.lastH, lastNorm: rnn.lastNorm };
-      break;
-    }
-    case 'lstm': {
-      const lstm = tsLSTM(data, win);
-      fitted = lstm.fitted;
-      projParams = { lstmStep: lstm.lstmStep, Why: lstm.Why, by: lstm.by, H: lstm.H, dMin: lstm.dMin, range: lstm.range, lastH: lstm.lastH, lastC: lstm.lastC, lastNorm: lstm.lastNorm };
-      break;
-    }
-    default:
-      fitted = tsExpSmooth(data, alpha);
-      projParams = { lastSmoothed: fitted[fitted.length - 1] };
-  }
-  const proj = tsProject(method, data, projParams, horizon);
-  return { fitted, proj };
+/* Its state is what it says (the first n numbers) and what it keeps (the rest).
+   Four rows of weights a unit: forget, let in, let out, and the new content. */
+function tsLstmCell(n) {
+  const row = n + 2, sigmoid = z => 1 / (1 + Math.exp(-z));
+  return {
+    n, size: 4 * n * row, start: () => new Float64Array(2 * n),
+    step(w, x, state) {
+      const gates = [0, 1, 2, 3].map(g => Array.from({ length: n }, (_, i) => {
+        const at = (g * n + i) * row;
+        let z = w[at] * x + w[at + 1] + (g === 0 ? 1 : 0); // it starts out remembering
+        for (let j = 0; j < n; j++) z += w[at + 2 + j] * state[j];
+        return g === 3 ? Math.tanh(z) : sigmoid(z);
+      }));
+      const [f, a, o, c] = gates, next = new Float64Array(2 * n);
+      for (let i = 0; i < n; i++) {
+        next[n + i] = f[i] * state[n + i] + a[i] * c[i];
+        next[i] = o[i] * Math.tanh(next[n + i]);
+      }
+      return { x, from: state, state: next, out: next, gates };
+    },
+    back(w, seen, slope, grad) {
+      const before = new Float64Array(2 * n), [f, a, o, c] = seen.gates;
+      for (let i = 0; i < n; i++) {
+        const said = Math.tanh(seen.state[n + i]);
+        const keep = slope[n + i] + slope[i] * o[i] * (1 - said * said);
+        before[n + i] += keep * f[i];
+        const into = [
+          keep * seen.from[n + i] * f[i] * (1 - f[i]), keep * c[i] * a[i] * (1 - a[i]),
+          slope[i] * said * o[i] * (1 - o[i]), keep * a[i] * (1 - c[i] * c[i]),
+        ];
+        into.forEach((g, k) => {
+          const at = (k * n + i) * row;
+          grad[at] += g * seen.x;
+          grad[at + 1] += g;
+          for (let j = 0; j < n; j++) { grad[at + 2 + j] += g * seen.from[j]; before[j] += g * w[at + 2 + j]; }
+        });
+      }
+      return before;
+    },
+  };
 }
 
-/* ── Draw ── */
+/* Train a cell to guess the next value of the first `train` ones: through the
+   whole stretch and all the way back again, 150 times, with Adam. */
+function tsNetwork(d, train, cell) {
+  const mid = mean(d.slice(0, train)), spread = Math.sqrt(mean(d.slice(0, train).map(v => (v - mid) ** 2))) || 1;
+  const x = d.map(v => (v - mid) / spread), n = cell.n, size = cell.size + n + 1;
+  const w = Float64Array.from({ length: size }, (_, i) => (i === size - 1 ? 0 : gauss() * 0.3));
+  const answer = out => { let y = w[size - 1]; for (let i = 0; i < n; i++) y += w[cell.size + i] * out[i]; return y; };
+  const m = new Float64Array(size), v = new Float64Array(size);
+  for (let round = 1; round <= 150; round++) {
+    const grad = new Float64Array(size), seen = [];
+    let state = cell.start();
+    for (let t = 0; t < train - 1; t++) { seen.push(cell.step(w, x[t], state)); state = seen[t].state; }
+    let slope = cell.start();
+    for (let t = train - 2; t >= 0; t--) {
+      const miss = (answer(seen[t].out) - x[t + 1]) / (train - 1);
+      for (let i = 0; i < n; i++) { grad[cell.size + i] += miss * seen[t].out[i]; slope[i] += miss * w[cell.size + i]; }
+      grad[size - 1] += miss;
+      slope = cell.back(w, seen[t], slope, grad);
+    }
+    const length = Math.sqrt(grad.reduce((a, g) => a + g * g, 0)), shorten = Math.min(1, 1 / (length || 1));
+    for (let i = 0; i < size; i++) {
+      const g = grad[i] * shorten;
+      m[i] = 0.9 * m[i] + 0.1 * g;
+      v[i] = 0.99 * v[i] + 0.01 * g * g;
+      w[i] -= 0.02 * (m[i] / (1 - 0.9 ** round)) / (Math.sqrt(v[i] / (1 - 0.99 ** round)) + 1e-8);
+    }
+  }
+  const fitted = [null];
+  let state = cell.start(), next = 0;
+  x.forEach(value => {
+    const seen = cell.step(w, value, state);
+    state = seen.state;
+    next = answer(seen.out);
+    fitted.push(next * spread + mid);
+  });
+  fitted.pop();
+  const ahead = [next]; // past the end it reads its own guesses
+  let on = state;
+  return {
+    fitted,
+    ahead(h) {
+      while (ahead.length < h) { const seen = cell.step(w, ahead[ahead.length - 1], on); on = seen.state; ahead.push(answer(seen.out)); }
+      return ahead[h - 1] * spread + mid;
+    },
+  };
+}
 
-function drawTS() {
+/* The errors of the last 20 guesses. */
+function tsErrors(d, fitted) {
+  const miss = d.slice(TS.train).map((v, i) => v - fitted[TS.train + i]);
+  return {
+    mae: mean(miss.map(Math.abs)),
+    rmse: Math.sqrt(mean(miss.map(e => e * e))),
+    mape: 100 * mean(miss.map((e, i) => Math.abs(e / d[TS.train + i]))),
+  };
+}
+/* A method's run on the series. The networks take a moment to train and do not
+   depend on any slider, so their run is kept until the series changes. */
+function tsRun(method) {
+  if (TS.trained[method]) return TS.trained[method];
+  const run = tsForecast[method](TS.data, {
+    train: TS.train, win: control('tsWindow'), season: control('tsSeason'),
+    alpha: control('tsAlpha'), beta: control('tsBeta'), gamma: control('tsGamma'),
+  });
+  Object.assign(run, tsErrors(TS.data, run.fitted));
+  if (method === 'rnn' || method === 'lstm') TS.trained[method] = run;
+  return run;
+}
+
+function drawTS(run, horizon) {
   const s = setupCanvas('tsCanvas');
   if (!s) return;
-  const { ctx, w, h } = s;
-
-  if (TS.data.length === 0) TS.data = tsGenerateData();
-
+  const { ctx, w, h } = s, d = TS.data, n = d.length;
+  const future = Array.from({ length: horizon }, (_, i) => run.ahead(i + 1));
+  const left = 40, right = 12, top = 34, bottom = 44, width = w - left - right, height = h - top - bottom;
+  const seen = d.concat(future, run.fitted.filter(v => v !== null));
+  const lo = Math.min(...seen), hi = Math.max(...seen), pad = (hi - lo) * 0.06 || 1;
+  const X = t => left + t / (n - 1 + horizon) * width, Y = v => top + (1 - (v - lo + pad) / (hi - lo + 2 * pad)) * height;
   ctx.clearRect(0, 0, w, h);
-  const padL = 50, padR = 20, padT = 25, padB = 30;
-  const totalLen = TS.data.length + TS.projection.length;
-  const plotW = w - padL - padR, plotH = h - padT - padB;
 
-  const allVals = [
-    ...TS.data,
-    ...TS.forecast.filter(v => v !== null),
-    ...TS.projection,
-  ];
-  let yMin = Math.min(...allVals), yMax = Math.max(...allVals);
-  const yPad = (yMax - yMin) * 0.1 || 5;
-  yMin -= yPad; yMax += yPad;
-
-  const xMax = Math.max(TS.data.length - 1, totalLen - 1);
-  function valY(v) { return padT + plotH * (1 - (v - yMin) / (yMax - yMin)); }
-  function timeX(i) { return padL + (i / xMax) * plotW; }
-
-  // Grid
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 0.5;
-  ctx.setLineDash([4, 4]);
+  ctx.fillStyle = tint(GREEN, 0.1);
+  ctx.fillRect(X(TS.train - 0.5), top, X(n - 0.5 + (horizon ? 0 : -0.5)) - X(TS.train - 0.5), height);
+  ctx.font = `12px ${SANS()}`;
+  ctx.lineWidth = 0.5; ctx.strokeStyle = BORDER(); ctx.fillStyle = MUTED(); ctx.textAlign = 'right';
   for (let i = 0; i <= 4; i++) {
-    const v = yMin + (yMax - yMin) * (i / 4);
-    const y = valY(v);
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-    ctx.fillStyle = MUTED();
-    ctx.font = `12px ${SANS()}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(v.toFixed(1), padL - 6, y + 3);
+    const v = lo + (hi - lo) * i / 4;
+    ctx.beginPath(); ctx.moveTo(left, Y(v)); ctx.lineTo(left + width, Y(v)); ctx.stroke();
+    ctx.fillText(v.toFixed(0), left - 6, Y(v) + 4);
   }
-  ctx.setLineDash([]);
+  ctx.textAlign = 'center';
+  const under = top + height + 18;
+  ctx.fillText('learns from these', X((TS.train - 1) / 2), under);
+  ctx.fillText('scored', X((TS.train + n - 1) / 2), under);
+  if (horizon > 5) ctx.fillText('future', X(n - 1 + horizon / 2), under);
 
-  // Future projection zone (shaded)
-  if (TS.projection.length > 0) {
-    const x0 = timeX(TS.data.length - 1);
-    ctx.fillStyle = tint(BLUE, 0.06);
-    ctx.fillRect(x0, padT, padL + plotW - x0, plotH);
-    ctx.strokeStyle = tint(BLUE, 0.25);
-    ctx.lineWidth = 1;
-    ctx.setLineDash([6, 4]);
-    ctx.beginPath(); ctx.moveTo(x0, padT); ctx.lineTo(x0, padT + plotH); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = tint(BLUE, 0.4);
-    ctx.font = `12px ${SANS()}`;
-    ctx.textAlign = 'left';
-    ctx.fillText('future', x0 + 4, padT + 12);
-  }
-
-  // Axes
-  ctx.strokeStyle = MUTED();
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH);
-  ctx.stroke();
-
-  // Data line
-  ctx.strokeStyle = BLUE;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  TS.data.forEach((v, i) => {
-    const x = timeX(i), y = valY(v);
-    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-  });
-  ctx.stroke();
-
-  // Forecast line (in-sample)
-  if (TS.forecast.length > 0) {
-    ctx.strokeStyle = RED;
-    ctx.lineWidth = 2;
+  const line = (values, from, color, width_, dash) => {
+    ctx.strokeStyle = color; ctx.lineWidth = width_; ctx.setLineDash(dash || []);
     ctx.beginPath();
-    let started = false;
-    TS.forecast.forEach((v, i) => {
-      if (v === null || v === undefined) return;
-      const x = timeX(i), y = valY(v);
-      if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-  }
-
-  // Projection line (out-of-sample future)
-  if (TS.projection.length > 0) {
-    ctx.strokeStyle = ORANGE;
-    ctx.lineWidth = 2;
-    ctx.setLineDash([6, 4]);
-    ctx.beginPath();
-    // Connect from last forecast/data point
-    const lastIdx = TS.data.length - 1;
-    const lastVal = TS.forecast.length > 0 ? TS.forecast[lastIdx] : TS.data[lastIdx];
-    if (lastVal !== null && lastVal !== undefined) ctx.moveTo(timeX(lastIdx), valY(lastVal));
-    TS.projection.forEach((v, i) => {
-      ctx.lineTo(timeX(TS.data.length + i), valY(v));
-    });
+    values.forEach((v, i) => { if (v !== null) ctx.lineTo(X(from + i), Y(v)); });
     ctx.stroke();
     ctx.setLineDash([]);
-  }
+  };
+  line(d, 0, BLUE, 1.5);
+  line(run.fitted, 0, RED, 2);
+  if (horizon) line([d[n - 1], ...future], n - 1, ORANGE, 2.5, [6, 4]);
 
-  // Legend
-  const leg = [{ col: BLUE, lbl: 'Actual' }];
-  if (TS.forecast.length > 0) leg.push({ col: RED, lbl: 'Forecast' });
-  if (TS.projection.length > 0) leg.push({ col: ORANGE, lbl: 'Projection' });
-  let lx = padL + 10;
-  leg.forEach(({ col, lbl }) => {
-    ctx.fillStyle = col;
-    ctx.fillRect(lx, padT + 5, 16, 3);
-    ctx.fillStyle = MUTED();
-    ctx.font = `12px ${SANS()}`;
-    ctx.textAlign = 'left';
-    ctx.fillText(lbl, lx + 20, padT + 10);
-    lx += ctx.measureText(lbl).width + 36;
+  let at = left;
+  ctx.textAlign = 'left';
+  [[BLUE, 'Series'], [RED, 'Guess, one step ahead'], ...(horizon ? [[ORANGE, 'Future']] : [])].forEach(([color, name]) => {
+    ctx.fillStyle = color; ctx.fillRect(at, 14, 14, 4);
+    ctx.fillStyle = MUTED(); ctx.fillText(name, at + 19, 20);
+    at += ctx.measureText(name).width + 36;
   });
-
-  document.getElementById('tsPoints').textContent = TS.data.length;
 }
-
-/* ── ENGINE bindings ── */
-
-ENGINE.setTSMethod = function(v) {
-  TS.method = v;
-  const wRow = document.getElementById('tsWindowRow');
-  const aRow = document.getElementById('tsAlphaRow');
-  const bRow = document.getElementById('tsBetaRow');
-  const gRow = document.getElementById('tsGammaRow');
-  const sRow = document.getElementById('tsSeasonRow');
-  if (wRow) wRow.style.display = (v === 'ma' || v === 'wma') ? 'flex' : 'none';
-  if (aRow) aRow.style.display = ['es','holt','hw'].includes(v) ? 'flex' : 'none';
-  if (bRow) bRow.style.display = (v === 'holt' || v === 'hw') ? 'flex' : 'none';
-  if (gRow) gRow.style.display = v === 'hw' ? 'flex' : 'none';
-  if (sRow) sRow.style.display = (v === 'hw' || v === 'snaive') ? 'flex' : 'none';
-};
-
-ENGINE.setTSDataType = function(v) {
-  TS.dataType = v;
-  TS.data = tsGenerateData(v);
-  TS.forecast = [];
-  TS.projection = [];
-  TS.mae = 0; TS.rmse = 0; TS.mape = 0;
-  TS.comparedAll = false;
-  const lb = document.getElementById('tsLeaderboard');
-  if (lb) lb.style.display = 'none';
-  document.getElementById('tsMAE').textContent = '—';
-  document.getElementById('tsRMSE').textContent = '—';
-  document.getElementById('tsMAPE').textContent = '—';
-  drawTS();
-};
 
 ENGINE.forecastTS = function() {
-  if (TS.data.length === 0) TS.data = tsGenerateData();
-  const win = parseInt(document.getElementById('tsWindow')?.value || 5);
-  const alpha = parseFloat(document.getElementById('tsAlpha')?.value || 0.3);
-  const beta = parseFloat(document.getElementById('tsBeta')?.value || 0.1);
-  const gamma = parseFloat(document.getElementById('tsGamma')?.value || 0.1);
-  const sLen = parseInt(document.getElementById('tsSeason')?.value || 12);
-  TS.horizon = parseInt(document.getElementById('tsHorizon')?.value || 0);
-  TS.seasonLen = sLen;
+  const method = control('tsMethod'), horizon = control('tsHorizon'), kind = control('tsDataType');
+  const uses = TS_METHODS[method][1];
+  ['Window', 'Alpha', 'Beta', 'Gamma', 'Season'].forEach(name => { document.getElementById('ts' + name + 'Row').hidden = !uses.includes(name); });
+  const run = tsRun(method), base = tsRun('naive');
+  const gain = 100 * (1 - run.mae / base.mae);
+  drawTS(run, horizon);
+  setText('tsMAE', run.mae.toFixed(2));
+  setText('tsRMSE', run.rmse.toFixed(2));
+  setText('tsMAPE', run.mape.toFixed(1) + '%');
+  setText('tsGain', method === 'naive' ? 'the baseline' : Math.abs(gain) < 0.5 ? 'the same' : `${Math.abs(gain).toFixed(0)}% ${gain > 0 ? 'smaller' : 'larger'}`);
+  if (TS.comparing) tsLeaderboard(method);
 
-  const result = tsRunMethod(TS.method, TS.data, { win, alpha, beta, gamma, sLen, horizon: TS.horizon });
-  TS.forecast = result.fitted;
-  TS.projection = result.proj;
-
-  const errs = tsComputeErrors(TS.data, TS.forecast);
-  TS.mae = errs.mae; TS.rmse = errs.rmse; TS.mape = errs.mape;
-
-  document.getElementById('tsMAE').textContent = TS.mae.toFixed(2);
-  document.getElementById('tsRMSE').textContent = TS.rmse.toFixed(2);
-  document.getElementById('tsMAPE').textContent = TS.mape.toFixed(1) + '%';
-  drawTS();
-
-  const isStock = TS.dataType.startsWith('stock-');
-  const isCrash = TS.dataType === 'stock-crash';
+  const isStock = kind.startsWith('stock-'), alpha = control('tsAlpha');
+  const hasSeason = kind === 'trend-season' || kind === 'seasonal-only';
   checkHints('timeseries-forecast', {
-    methodMA: TS.method === 'ma',
-    alphaLow: alpha < 0.15,
-    alphaHigh: alpha > 0.8,
-    hasSeason: TS.dataType === 'trend-season' || TS.dataType === 'seasonal-only',
-    methodHW: TS.method === 'hw',
-    methodAR: TS.method === 'ar',
-    methodSNaive: TS.method === 'snaive',
-    comparedAll: TS.comparedAll,
-    isStock,
-    isCrash,
-    methodKalman: TS.method === 'kalman',
-    methodGP: TS.method === 'gp',
-    methodRNN: TS.method === 'rnn',
-    methodLSTM: TS.method === 'lstm',
+    methodNaive: method === 'naive', methodMA: method === 'ma' || method === 'wma',
+    alphaLow: method === 'es' && alpha < 0.15, alphaHigh: method === 'es' && alpha > 0.8,
+    seasonOff: uses.includes('Season') && hasSeason && control('tsSeason') !== TS.period,
+    methodHW: method === 'hw', methodAR: method === 'ar', methodSNaive: method === 'snaive',
+    isCrash: kind === 'stock-crash', isWalk: isStock || kind === 'random-walk',
+    methodKalman: method === 'kalman', methodGP: method === 'gp', methodRNN: method === 'rnn', methodLSTM: method === 'lstm',
+    comparedAll: TS.comparing,
   });
   checkChallenges('timeseries-forecast', {
-    mae: TS.mae, rmse: TS.rmse, mape: TS.mape,
-    methodES: TS.method === 'es',
-    horizon: TS.horizon,
+    gain, methodES: method === 'es', hasSeason, isWalk: kind === 'random-walk', comparedAll: TS.comparing,
+    isTrend: kind === 'trend-only',
   });
 };
 
-ENGINE.compareAllTS = function() {
-  if (TS.data.length === 0) TS.data = tsGenerateData();
-  const win = parseInt(document.getElementById('tsWindow')?.value || 5);
-  const alpha = parseFloat(document.getElementById('tsAlpha')?.value || 0.3);
-  const beta = parseFloat(document.getElementById('tsBeta')?.value || 0.1);
-  const gamma = parseFloat(document.getElementById('tsGamma')?.value || 0.1);
-  const sLen = parseInt(document.getElementById('tsSeason')?.value || 12);
-
-  const methods = [
-    { id: 'ma',     name: 'Moving Average' },
-    { id: 'wma',    name: 'Weighted MA' },
-    { id: 'es',     name: 'Exp Smoothing' },
-    { id: 'holt',   name: "Holt's Linear" },
-    { id: 'hw',     name: 'Holt-Winters' },
-    { id: 'ar',     name: 'AR(1)' },
-    { id: 'snaive', name: 'Seasonal Naive' },
-    { id: 'linear', name: 'Linear Trend' },
-    { id: 'kalman', name: 'Kalman Filter' },
-    { id: 'gp',     name: 'Gaussian Process' },
-    { id: 'rnn',    name: 'Simple RNN' },
-    { id: 'lstm',   name: 'LSTM' },
-  ];
-
-  const results = methods.map(m => {
-    const res = tsRunMethod(m.id, TS.data, { win, alpha, beta, gamma, sLen, horizon: 0 });
-    const errs = tsComputeErrors(TS.data, res.fitted);
-    return { ...m, ...errs };
-  }).sort((a, b) => a.mae - b.mae);
-
-  const tbody = document.getElementById('tsLeaderBody');
-  if (tbody) {
-    tbody.innerHTML = results.map((r, i) => `
-      <tr${i === 0 ? ' class="is-best"' : ''}>
-        <td>${i + 1}</td>
-        <td>${r.name}</td>
-        <td>${r.mae.toFixed(2)}</td>
-        <td>${r.rmse.toFixed(2)}</td>
-        <td>${r.mape.toFixed(1)}%</td>
-      </tr>
-    `).join('');
-  }
-  const lb = document.getElementById('tsLeaderboard');
-  if (lb) lb.style.display = 'block';
-
-  TS.comparedAll = true;
-  checkHints('timeseries-forecast', { comparedAll: true });
-};
-
-ENGINE.newTSData = function() {
-  TS.data = tsGenerateData();
-  TS.forecast = []; TS.projection = [];
-  TS.mae = 0; TS.rmse = 0; TS.mape = 0;
-  TS.comparedAll = false;
-  const lb = document.getElementById('tsLeaderboard');
-  if (lb) lb.style.display = 'none';
-  document.getElementById('tsMAE').textContent = '—';
-  document.getElementById('tsRMSE').textContent = '—';
-  document.getElementById('tsMAPE').textContent = '—';
-  drawTS();
-};
-
-ENGINE.resetTS = function() {
-  TS.forecast = []; TS.projection = [];
-  TS.mae = 0; TS.rmse = 0; TS.mape = 0;
-  TS.comparedAll = false;
-  const lb = document.getElementById('tsLeaderboard');
-  if (lb) lb.style.display = 'none';
-  document.getElementById('tsMAE').textContent = '—';
-  document.getElementById('tsRMSE').textContent = '—';
-  document.getElementById('tsMAPE').textContent = '—';
-  drawTS();
-};
-
-
-/* ═══════════════════════════════════════════════════════════════
-   PCA VISUALIZATION
-   ═══════════════════════════════════════════════════════════════ */
-
-const PCA = {
-  points: [],           // {x, y}
-  mean: null,           // {x, y}
-  eigenvalues: [],      // [λ1, λ2]
-  eigenvectors: [],     // [[v1x,v1y],[v2x,v2y]]
-  projected: [],        // {x, y} projected onto PC1
-  showProjection: false,
-  computed: false,
-};
-
-function pcaToPixel(s, dx, dy) {
-  const padX = 50, padY = 40;
-  const plotW = s.w - padX * 2, plotH = s.h - padY * 2;
-  return { px: padX + (dx / 10) * plotW, py: padY + (1 - dy / 10) * plotH };
+function tsLeaderboard(chosen) {
+  const runs = Object.keys(TS_METHODS).map(id => ({ id, ...tsRun(id) })).sort((a, b) => a.mae - b.mae);
+  document.getElementById('tsLeaderBody').innerHTML = runs.map((r, i) => `
+    <tr class="${i ? '' : 'is-best'}${r.id === chosen ? ' is-chosen' : ''}">
+      <td>${i + 1}</td><td>${TS_METHODS[r.id][0]}</td>
+      <td>${r.mae.toFixed(2)}</td><td>${r.rmse.toFixed(2)}</td><td>${r.mape.toFixed(1)}%</td>
+    </tr>`).join('');
 }
+ENGINE.compareAllTS = function(open = !TS.comparing) {
+  TS.comparing = open;
+  document.getElementById('tsLeaderboard').hidden = !open;
+  const button = document.getElementById('tsCompare');
+  button.textContent = open ? 'Hide the comparison' : 'Compare all';
+  button.setAttribute('aria-expanded', String(open));
+  ENGINE.forecastTS();
+};
+ENGINE.newTSData = function() {
+  TS.data = tsSeries(control('tsDataType'));
+  TS.trained = {};
+  setControl('tsSeason', TS.period);
+  ENGINE.forecastTS();
+};
 
-function pcaFromPixel(s, px, py) {
-  const padX = 50, padY = 40;
-  const plotW = s.w - padX * 2, plotH = s.h - padY * 2;
-  return { dx: ((px - padX) / plotW) * 10, dy: (1 - (py - padY) / plotH) * 10 };
+
+/* ── Principal components ── */
+
+const PCA = { points: [], fit: null, projecting: false };
+
+/* The middle of some points, and the two directions they vary in: how much
+   (variance) and which way (a unit vector), the largest first. */
+function principalAxes(points) {
+  const n = points.length, mx = mean(points.map(p => p.x)), my = mean(points.map(p => p.y));
+  let xx = 0, xy = 0, yy = 0;
+  points.forEach(p => { xx += (p.x - mx) ** 2; xy += (p.x - mx) * (p.y - my); yy += (p.y - my) ** 2; });
+  xx /= n - 1; xy /= n - 1; yy /= n - 1;
+  const half = Math.hypot((xx - yy) / 2, xy), turn = Math.atan2(2 * xy, xx - yy) / 2;
+  const u = [Math.cos(turn), Math.sin(turn)];
+  return {
+    x: mx, y: my,
+    axes: [{ variance: (xx + yy) / 2 + half, u }, { variance: Math.max(0, (xx + yy) / 2 - half), u: [-u[1], u[0]] }],
+  };
 }
 
 function drawPCA() {
-  const s = setupCanvas('pcaCanvas');
-  if (!s) return;
-  const { ctx, w, h } = s;
-  const padX = 50, padY = 40;
-  const plotW = w - padX * 2, plotH = h - padY * 2;
-
-  ctx.clearRect(0, 0, w, h);
-
-  // Grid
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 0.5;
-  ctx.setLineDash([4, 4]);
-  for (let i = 0; i <= 10; i += 2) {
-    const p = pcaToPixel(s, i, 0);
-    ctx.beginPath(); ctx.moveTo(p.px, padY); ctx.lineTo(p.px, padY + plotH); ctx.stroke();
-    const q = pcaToPixel(s, 0, i);
-    ctx.beginPath(); ctx.moveTo(padX, q.py); ctx.lineTo(padX + plotW, q.py); ctx.stroke();
-  }
-  ctx.setLineDash([]);
-
-  // Axes
-  ctx.strokeStyle = MUTED();
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(padX, padY);
-  ctx.lineTo(padX, padY + plotH);
-  ctx.lineTo(padX + plotW, padY + plotH);
-  ctx.stroke();
-
-  // Axis labels
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  for (let i = 0; i <= 10; i += 2) {
-    const p = pcaToPixel(s, i, 0);
-    ctx.fillText(i, p.px, padY + plotH + 16);
-  }
-  ctx.textAlign = 'right';
-  for (let i = 0; i <= 10; i += 2) {
-    const p = pcaToPixel(s, 0, i);
-    ctx.fillText(i, padX - 8, p.py + 4);
-  }
-
-  // Draw projected points on PC1 line (if toggled)
-  if (PCA.computed && PCA.showProjection && PCA.projected.length > 0) {
-    // Draw PC1 line across full canvas
-    const v = PCA.eigenvectors[0];
-    const mx = PCA.mean.x, my = PCA.mean.y;
-    const ext = 15;
-    const p1 = pcaToPixel(s, mx - v[0] * ext, my - v[1] * ext);
-    const p2 = pcaToPixel(s, mx + v[0] * ext, my + v[1] * ext);
-    ctx.strokeStyle = tint(RED, 0.2);
-    ctx.lineWidth = 2;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(padX, padY, plotW, plotH);
-    ctx.clip();
-    ctx.beginPath();
-    ctx.moveTo(p1.px, p1.py);
-    ctx.lineTo(p2.px, p2.py);
-    ctx.stroke();
-    ctx.restore();
-
-    // Projected points
-    PCA.projected.forEach(pt => {
-      const p = pcaToPixel(s, pt.x, pt.y);
-      ctx.beginPath();
-      ctx.arc(p.px, p.py, 5, 0, Math.PI * 2);
-      ctx.fillStyle = RED;
-      ctx.fill();
-      ctx.strokeStyle = BG();
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-    });
-
-    // Connection lines from original to projected
-    ctx.strokeStyle = tint(RED, 0.25);
+  const p = openPlane('pcaCanvas', null, true);
+  if (!p) return;
+  const { ctx, X, Y } = p, fit = PCA.fit;
+  if (fit && PCA.projecting) insidePlane(p, () => {
+    const [ux, uy] = fit.axes[0].u;
+    ctx.strokeStyle = tint(RED, 0.4); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(X(fit.x - 15 * ux), Y(fit.y - 15 * uy)); ctx.lineTo(X(fit.x + 15 * ux), Y(fit.y + 15 * uy)); ctx.stroke();
     ctx.lineWidth = 1;
-    ctx.setLineDash([3, 3]);
-    PCA.points.forEach((pt, i) => {
-      if (i < PCA.projected.length) {
-        const p1 = pcaToPixel(s, pt.x, pt.y);
-        const p2 = pcaToPixel(s, PCA.projected[i].x, PCA.projected[i].y);
-        ctx.beginPath();
-        ctx.moveTo(p1.px, p1.py);
-        ctx.lineTo(p2.px, p2.py);
-        ctx.stroke();
-      }
+    const onLine = PCA.points.map(pt => {
+      const along = (pt.x - fit.x) * ux + (pt.y - fit.y) * uy;
+      return { x: fit.x + along * ux, y: fit.y + along * uy };
     });
-    ctx.setLineDash([]);
-  }
-
-  // Draw eigenvectors as arrows from mean
-  if (PCA.computed && PCA.mean) {
-    const colors = [BLUE, GREEN];
-    const labels = ['PC1', 'PC2'];
-    PCA.eigenvectors.forEach((v, i) => {
-      const scale = Math.sqrt(PCA.eigenvalues[i]) * 2;
-      const mx = PCA.mean.x, my = PCA.mean.y;
-      const ex = mx + v[0] * scale, ey = my + v[1] * scale;
-      const pm = pcaToPixel(s, mx, my);
-      const pe = pcaToPixel(s, ex, ey);
-
-      // Arrow shaft
-      ctx.strokeStyle = colors[i];
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(pm.px, pm.py);
-      ctx.lineTo(pe.px, pe.py);
-      ctx.stroke();
-
-      // Arrowhead
-      const angle = Math.atan2(pe.py - pm.py, pe.px - pm.px);
-      const headLen = 12;
-      ctx.fillStyle = colors[i];
-      ctx.beginPath();
-      ctx.moveTo(pe.px, pe.py);
-      ctx.lineTo(pe.px - headLen * Math.cos(angle - 0.4), pe.py - headLen * Math.sin(angle - 0.4));
-      ctx.lineTo(pe.px - headLen * Math.cos(angle + 0.4), pe.py - headLen * Math.sin(angle + 0.4));
-      ctx.closePath();
-      ctx.fill();
-
-      // Label
-      ctx.fillStyle = colors[i];
-      ctx.font = `bold 12px ${SANS()}`;
-      ctx.textAlign = 'center';
-      ctx.fillText(labels[i], pe.px + 14 * Math.cos(angle), pe.py + 14 * Math.sin(angle));
+    onLine.forEach((q, i) => {
+      ctx.beginPath(); ctx.moveTo(X(PCA.points[i].x), Y(PCA.points[i].y)); ctx.lineTo(X(q.x), Y(q.y)); ctx.stroke();
     });
-
-    // Mean marker
-    const pm = pcaToPixel(s, PCA.mean.x, PCA.mean.y);
-    ctx.beginPath();
-    ctx.arc(pm.px, pm.py, 4, 0, Math.PI * 2);
-    ctx.fillStyle = ORANGE;
-    ctx.fill();
-    ctx.strokeStyle = BG();
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-
-  // Draw data points
-  PCA.points.forEach(pt => {
-    const p = pcaToPixel(s, pt.x, pt.y);
-    ctx.beginPath();
-    ctx.arc(p.px, p.py, 5, 0, Math.PI * 2);
-    ctx.fillStyle = BLUE;
-    ctx.fill();
-    ctx.strokeStyle = BG();
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    PCA.points.forEach(pt => drawPoint(p, pt, tint(BLUE, 0.3)));
+    onLine.forEach(q => drawPoint(p, q, RED));
   });
-
-  // Empty state
-  if (PCA.points.length === 0) {
-    ctx.fillStyle = MUTED();
-    ctx.font = `14px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('Click anywhere to place data points', w / 2, h / 2);
-  }
-}
-
-function onPCAClick(e) {
-  const canvas = document.getElementById('pcaCanvas');
-  if (!canvas) return;
-  const rect = canvas.getBoundingClientRect();
-  const px = e.clientX - rect.left, py = e.clientY - rect.top;
-  const s = { w: rect.width, h: rect.height };
-  const d = pcaFromPixel(s, px, py);
-  if (d.dx >= 0.2 && d.dx <= 9.8 && d.dy >= 0.2 && d.dy <= 9.8) {
-    PCA.points.push({ x: d.dx, y: d.dy });
-    PCA.computed = false;
-    PCA.projected = [];
-    document.getElementById('pcaCount').textContent = PCA.points.length;
-    drawPCA();
-    checkHints('pca-visualizer', { pointCount: PCA.points.length });
-  }
+  else PCA.points.forEach(pt => drawPoint(p, pt, BLUE));
+  if (fit) fit.axes.forEach(({ variance, u }, i) => {
+    const reach = Math.max(0.5, 2 * Math.sqrt(variance)), color = i ? GREEN : PURPLE;
+    const x0 = X(fit.x), y0 = Y(fit.y), x1 = X(fit.x + reach * u[0]), y1 = Y(fit.y + reach * u[1]);
+    const turn = Math.atan2(y1 - y0, x1 - x0);
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1 + 8 * Math.cos(turn), y1 + 8 * Math.sin(turn));
+    ctx.lineTo(x1 - 8 * Math.cos(turn - 0.7), y1 - 8 * Math.sin(turn - 0.7));
+    ctx.lineTo(x1 - 8 * Math.cos(turn + 0.7), y1 - 8 * Math.sin(turn + 0.7));
+    ctx.fill();
+    ctx.font = `bold 14px ${SANS()}`; ctx.textAlign = 'center';
+    ctx.lineWidth = 4; ctx.strokeStyle = SURFACE();
+    const tx = x1 + 26 * Math.cos(turn), ty = y1 + 22 * Math.sin(turn) + 5;
+    ctx.strokeText('PC' + (i + 1), tx, ty); ctx.fillText('PC' + (i + 1), tx, ty);
+  });
+  if (PCA.points.length < 3) planeNote(p, 'Click to place at least three points');
 }
 
 ENGINE.computePCA = function() {
-  if (PCA.points.length < 3) return;
-  const n = PCA.points.length;
-
-  // Compute mean
-  let mx = 0, my = 0;
-  PCA.points.forEach(p => { mx += p.x; my += p.y; });
-  mx /= n; my /= n;
-  PCA.mean = { x: mx, y: my };
-
-  // Compute covariance matrix
-  let cxx = 0, cxy = 0, cyy = 0;
-  PCA.points.forEach(p => {
-    const dx = p.x - mx, dy = p.y - my;
-    cxx += dx * dx;
-    cxy += dx * dy;
-    cyy += dy * dy;
-  });
-  cxx /= (n - 1); cxy /= (n - 1); cyy /= (n - 1);
-
-  // Eigendecomposition of 2x2 symmetric matrix
-  // |cxx  cxy|
-  // |cxy  cyy|
-  const trace = cxx + cyy;
-  const det = cxx * cyy - cxy * cxy;
-  const disc = Math.sqrt(Math.max(0, trace * trace / 4 - det));
-  const l1 = trace / 2 + disc;
-  const l2 = trace / 2 - disc;
-  PCA.eigenvalues = [l1, l2];
-
-  // Eigenvectors
-  if (Math.abs(cxy) > 1e-10) {
-    const v1 = [l1 - cyy, cxy];
-    const v2 = [l2 - cyy, cxy];
-    const n1 = Math.sqrt(v1[0] * v1[0] + v1[1] * v1[1]);
-    const n2 = Math.sqrt(v2[0] * v2[0] + v2[1] * v2[1]);
-    PCA.eigenvectors = [
-      [v1[0] / n1, v1[1] / n1],
-      [v2[0] / n2, v2[1] / n2],
-    ];
-  } else {
-    PCA.eigenvectors = cxx >= cyy ? [[1, 0], [0, 1]] : [[0, 1], [1, 0]];
-  }
-
-  // Project points onto PC1
-  const v = PCA.eigenvectors[0];
-  PCA.projected = PCA.points.map(p => {
-    const dx = p.x - mx, dy = p.y - my;
-    const proj = dx * v[0] + dy * v[1];
-    return { x: mx + proj * v[0], y: my + proj * v[1] };
-  });
-
-  PCA.computed = true;
-  const totalVar = l1 + l2;
-  const pc1Pct = totalVar > 0 ? Math.round((l1 / totalVar) * 100) : 0;
-  const pc2Pct = totalVar > 0 ? Math.round((l2 / totalVar) * 100) : 0;
-
-  document.getElementById('pcaPC1').textContent = pc1Pct + '%';
-  document.getElementById('pcaPC2').textContent = pc2Pct + '%';
-  document.getElementById('pcaTotalVar').textContent = totalVar.toFixed(3);
+  const enough = PCA.points.length > 2;
+  PCA.fit = enough ? principalAxes(PCA.points) : null;
+  const total = enough ? PCA.fit.axes[0].variance + PCA.fit.axes[1].variance : 0;
+  const share = total ? Math.round(PCA.fit.axes[0].variance / total * 100) : 0;
+  setText('pcaPC1', enough ? share + '%' : '—');
+  setText('pcaPC2', enough ? 100 - share + '%' : '—');
+  setText('pcaCount', PCA.points.length);
+  const button = document.getElementById('pcaProject');
+  button.textContent = PCA.projecting ? 'Hide the projection' : 'Project onto PC1';
+  button.setAttribute('aria-pressed', String(PCA.projecting));
   drawPCA();
-
-  checkHints('pca-visualizer', {
-    pointCount: PCA.points.length,
-    computed: true,
-    pc1Pct: pc1Pct,
-    showProjection: PCA.showProjection,
-  });
-  checkChallenges('pca-visualizer', {
-    computed: true,
-    pc1Pct: pc1Pct,
-  });
+  if (!enough) return;
+  checkHints('pca-visualizer', { computed: true, pc1Pct: share, showProjection: PCA.projecting });
+  checkChallenges('pca-visualizer', { computed: true, pc1Pct: share, enough: PCA.points.length >= 8 });
 };
-
 ENGINE.toggleProjection = function() {
-  if (!PCA.computed) return;
-  PCA.showProjection = !PCA.showProjection;
-  drawPCA();
-  checkHints('pca-visualizer', {
-    pointCount: PCA.points.length,
-    computed: true,
-    showProjection: PCA.showProjection,
-    pc1Pct: PCA.eigenvalues[0] / (PCA.eigenvalues[0] + PCA.eigenvalues[1]) * 100,
+  PCA.projecting = !PCA.projecting;
+  ENGINE.computePCA();
+};
+/* A cloud at an angle, sometimes narrow and sometimes nearly round. */
+ENGINE.samplePCA = function(thin = 0.3 + Math.random() * 1.2) {
+  const turn = (0.15 + Math.random() * 0.7) * Math.PI / 2 * (Math.random() < 0.3 ? -1 : 1);
+  PCA.points = Array.from({ length: 30 }, () => {
+    const along = gauss() * 1.9, across = gauss() * thin;
+    return { x: inPlane(5 + along * Math.cos(turn) - across * Math.sin(turn)), y: inPlane(5 + along * Math.sin(turn) + across * Math.cos(turn)) };
   });
+  ENGINE.computePCA();
 };
-
-ENGINE.samplePCA = function() {
-  PCA.points = [];
-  PCA.computed = false;
-  PCA.projected = [];
-  PCA.showProjection = false;
-  // Generate an elongated cluster at an angle
-  const angle = 0.3 + Math.random() * 1.2;
-  const cx = 4 + Math.random() * 2, cy = 4 + Math.random() * 2;
-  for (let i = 0; i < 25; i++) {
-    const along = gauss() * 2;
-    const perp = gauss() * 0.4;
-    const x = cx + along * Math.cos(angle) - perp * Math.sin(angle);
-    const y = cy + along * Math.sin(angle) + perp * Math.cos(angle);
-    PCA.points.push({ x: clamp(x, 0.3, 9.7), y: clamp(y, 0.3, 9.7) });
-  }
-  document.getElementById('pcaPC1').textContent = '—';
-  document.getElementById('pcaPC2').textContent = '—';
-  document.getElementById('pcaTotalVar').textContent = '—';
-  document.getElementById('pcaCount').textContent = PCA.points.length;
-  drawPCA();
-  checkHints('pca-visualizer', { pointCount: PCA.points.length });
-};
-
 ENGINE.resetPCA = function() {
   PCA.points = [];
-  PCA.mean = null;
-  PCA.eigenvalues = [];
-  PCA.eigenvectors = [];
-  PCA.projected = [];
-  PCA.showProjection = false;
-  PCA.computed = false;
-  document.getElementById('pcaPC1').textContent = '—';
-  document.getElementById('pcaPC2').textContent = '—';
-  document.getElementById('pcaTotalVar').textContent = '—';
-  document.getElementById('pcaCount').textContent = '0';
-  drawPCA();
+  ENGINE.computePCA();
 };
 
 
-/* ═══════════════════════════════════════════════════════════════
-   DECISION TREE
-   ═══════════════════════════════════════════════════════════════ */
+/* ── Decision tree ── */
 
-const DT = {
-  points: [],     // {x, y, cls: 0|1}
-  tree: null,
-  maxDepth: 2,
-  trained: false,
-  accuracy: 0,
-  depth: 0,
-  leaves: 0,
-  gini: 0,
-  currentClass: 0,
-};
-
-function dtToPixel(s, dx, dy) {
-  const padX = 50, padY = 40;
-  const plotW = s.w - padX * 2, plotH = s.h - padY * 2;
-  return { px: padX + (dx / 10) * plotW, py: padY + (1 - dy / 10) * plotH };
-}
-
-function dtFromPixel(s, px, py) {
-  const padX = 50, padY = 40;
-  const plotW = s.w - padX * 2, plotH = s.h - padY * 2;
-  return { dx: ((px - padX) / plotW) * 10, dy: (1 - (py - padY) / plotH) * 10 };
-}
+const DT = { points: [], tree: null, currentClass: 0 };
 
 function dtGini(points) {
-  if (points.length === 0) return 0;
-  const c0 = points.filter(p => p.cls === 0).length / points.length;
-  const c1 = 1 - c0;
-  return 1 - c0 * c0 - c1 * c1;
+  if (!points.length) return 0;
+  const p = points.filter(q => q.cls).length / points.length;
+  return 1 - p * p - (1 - p) * (1 - p);
 }
-
-function dtBuildTree(points, depth, maxDepth) {
-  // Leaf conditions
-  const c0 = points.filter(p => p.cls === 0).length;
-  const c1 = points.length - c0;
-  if (depth >= maxDepth || points.length < 2 || c0 === 0 || c1 === 0) {
-    return { leaf: true, label: c0 >= c1 ? 0 : 1, count: points.length, gini: dtGini(points) };
-  }
-
-  let bestGain = -1, bestAxis = 'x', bestThresh = 5;
-  const parentGini = dtGini(points);
-
-  // Try splits on x and y axes
+/* Try every place between two neighbouring points, on both axes, and keep the
+   cut that leaves the two sides purest. */
+function dtGrow(points, levels) {
+  const ones = points.filter(p => p.cls).length;
+  const leaf = { leaf: true, label: ones * 2 > points.length ? 1 : 0, count: points.length, gini: dtGini(points) };
+  if (!levels || !leaf.gini) return leaf;
+  let best = { gini: leaf.gini - 1e-9 };
   ['x', 'y'].forEach(axis => {
-    const vals = points.map(p => p[axis]).sort((a, b) => a - b);
-    for (let i = 0; i < vals.length - 1; i++) {
-      const thresh = (vals[i] + vals[i + 1]) / 2;
-      const left = points.filter(p => p[axis] <= thresh);
-      const right = points.filter(p => p[axis] > thresh);
-      if (left.length === 0 || right.length === 0) continue;
-      const wGini = (left.length * dtGini(left) + right.length * dtGini(right)) / points.length;
-      const gain = parentGini - wGini;
-      if (gain > bestGain) {
-        bestGain = gain;
-        bestAxis = axis;
-        bestThresh = thresh;
-      }
+    const sorted = points.slice().sort((a, b) => a[axis] - b[axis]);
+    let before = 0;
+    for (let i = 1; i < sorted.length; i++) {
+      before += sorted[i - 1].cls;
+      if (sorted[i][axis] === sorted[i - 1][axis]) continue;
+      const part = (count, of) => 2 * count * (1 - count / of); // Gini times the number of points
+      const gini = (part(before, i) + part(ones - before, sorted.length - i)) / sorted.length;
+      if (gini < best.gini) best = { gini, axis, at: (sorted[i][axis] + sorted[i - 1][axis]) / 2 };
     }
   });
-
-  if (bestGain <= 0) {
-    return { leaf: true, label: c0 >= c1 ? 0 : 1, count: points.length, gini: parentGini };
-  }
-
-  const left = points.filter(p => p[bestAxis] <= bestThresh);
-  const right = points.filter(p => p[bestAxis] > bestThresh);
-
+  if (!best.axis) return leaf;
   return {
-    leaf: false,
-    axis: bestAxis,
-    threshold: bestThresh,
-    left: dtBuildTree(left, depth + 1, maxDepth),
-    right: dtBuildTree(right, depth + 1, maxDepth),
+    axis: best.axis, at: best.at,
+    low: dtGrow(points.filter(p => p[best.axis] <= best.at), levels - 1),
+    high: dtGrow(points.filter(p => p[best.axis] > best.at), levels - 1),
   };
 }
-
 function dtPredict(tree, x, y) {
-  if (tree.leaf) return tree.label;
-  const val = tree.axis === 'x' ? x : y;
-  return val <= tree.threshold ? dtPredict(tree.left, x, y) : dtPredict(tree.right, x, y);
+  while (!tree.leaf) tree = (tree.axis === 'x' ? x : y) <= tree.at ? tree.low : tree.high;
+  return tree.label;
 }
-
-function dtCountLeaves(tree) {
-  if (tree.leaf) return 1;
-  return dtCountLeaves(tree.left) + dtCountLeaves(tree.right);
-}
-
-function dtGetDepth(tree) {
-  if (tree.leaf) return 0;
-  return 1 + Math.max(dtGetDepth(tree.left), dtGetDepth(tree.right));
-}
-
-function dtCollectSplits(tree, xMin, xMax, yMin, yMax, splits) {
-  if (tree.leaf) return;
-  splits.push({ axis: tree.axis, threshold: tree.threshold, xMin, xMax, yMin, yMax });
-  if (tree.axis === 'x') {
-    dtCollectSplits(tree.left, xMin, tree.threshold, yMin, yMax, splits);
-    dtCollectSplits(tree.right, tree.threshold, xMax, yMin, yMax, splits);
-  } else {
-    dtCollectSplits(tree.left, xMin, xMax, yMin, tree.threshold, splits);
-    dtCollectSplits(tree.right, xMin, xMax, tree.threshold, yMax, splits);
-  }
+const dtLeaves = tree => (tree.leaf ? [tree] : dtLeaves(tree.low).concat(dtLeaves(tree.high)));
+const dtDepth = tree => (tree.leaf ? 0 : 1 + Math.max(dtDepth(tree.low), dtDepth(tree.high)));
+/* Each cut, and the box it runs through. */
+function dtCuts(tree, box = { x: [0, 10], y: [0, 10] }) {
+  if (tree.leaf) return [];
+  const [from, to] = box[tree.axis];
+  return [{ axis: tree.axis, at: tree.at, box },
+    ...dtCuts(tree.low, { ...box, [tree.axis]: [from, tree.at] }), ...dtCuts(tree.high, { ...box, [tree.axis]: [tree.at, to] })];
 }
 
 function drawDT() {
-  const s = setupCanvas('dtCanvas');
-  if (!s) return;
-  const { ctx, w, h } = s;
-  const padX = 50, padY = 40;
-  const plotW = w - padX * 2, plotH = h - padY * 2;
-
-  ctx.clearRect(0, 0, w, h);
-
-  // Draw colored regions if trained
-  if (DT.trained && DT.tree) {
-    for (let px = padX; px < padX + plotW; px += 3) {
-      for (let py = padY; py < padY + plotH; py += 3) {
-        const d = dtFromPixel(s, px, py);
-        const label = dtPredict(DT.tree, d.dx, d.dy);
-        ctx.fillStyle = label === 0 ? tint(BLUE, 0.12) : tint(RED, 0.12);
-        ctx.fillRect(px, py, 3, 3);
-      }
-    }
-
-    // Draw split lines as dashed
-    const splits = [];
-    dtCollectSplits(DT.tree, 0, 10, 0, 10, splits);
-    ctx.strokeStyle = MUTED();
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([6, 4]);
-    splits.forEach(sp => {
-      if (sp.axis === 'x') {
-        const p1 = dtToPixel(s, sp.threshold, sp.yMin);
-        const p2 = dtToPixel(s, sp.threshold, sp.yMax);
-        ctx.beginPath();
-        ctx.moveTo(p1.px, p1.py);
-        ctx.lineTo(p2.px, p2.py);
-        ctx.stroke();
-      } else {
-        const p1 = dtToPixel(s, sp.xMin, sp.threshold);
-        const p2 = dtToPixel(s, sp.xMax, sp.threshold);
-        ctx.beginPath();
-        ctx.moveTo(p1.px, p1.py);
-        ctx.lineTo(p2.px, p2.py);
-        ctx.stroke();
-      }
-    });
-    ctx.setLineDash([]);
-  }
-
-  // Grid
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 0.5;
-  ctx.setLineDash([4, 4]);
-  for (let i = 0; i <= 10; i += 2) {
-    const p = dtToPixel(s, i, 0);
-    ctx.beginPath(); ctx.moveTo(p.px, padY); ctx.lineTo(p.px, padY + plotH); ctx.stroke();
-    const q = dtToPixel(s, 0, i);
-    ctx.beginPath(); ctx.moveTo(padX, q.py); ctx.lineTo(padX + plotW, q.py); ctx.stroke();
-  }
-  ctx.setLineDash([]);
-
-  // Axes
-  ctx.strokeStyle = MUTED();
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(padX, padY);
-  ctx.lineTo(padX, padY + plotH);
-  ctx.lineTo(padX + plotW, padY + plotH);
-  ctx.stroke();
-
-  // Data points
-  DT.points.forEach(pt => {
-    const p = dtToPixel(s, pt.x, pt.y);
+  const fills = [tint(BLUE, 0.16), tint(RED, 0.16)];
+  const p = openPlane('dtCanvas', DT.tree ? (x, y) => fills[dtPredict(DT.tree, x, y)] : null);
+  if (!p) return;
+  const { ctx, X, Y } = p;
+  ctx.strokeStyle = TEXT();
+  if (DT.tree) dtCuts(DT.tree).forEach(({ axis, at, box }, i) => {
+    ctx.lineWidth = i ? 1.2 : 2.5; // the first cut is the thick one
     ctx.beginPath();
-    ctx.arc(p.px, p.py, 6, 0, Math.PI * 2);
-    ctx.fillStyle = pt.cls === 0 ? BLUE : RED;
-    ctx.fill();
-    ctx.strokeStyle = BG();
-    ctx.lineWidth = 2;
+    if (axis === 'x') { ctx.moveTo(X(at), Y(box.y[0])); ctx.lineTo(X(at), Y(box.y[1])); }
+    else { ctx.moveTo(X(box.x[0]), Y(at)); ctx.lineTo(X(box.x[1]), Y(at)); }
     ctx.stroke();
   });
-
-  // Empty state
-  if (DT.points.length === 0) {
-    ctx.fillStyle = MUTED();
-    ctx.font = `14px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('Toggle class above, then click to place points', w / 2, h / 2);
-  }
-}
-
-function onDTClick(e) {
-  const canvas = document.getElementById('dtCanvas');
-  if (!canvas) return;
-  const rect = canvas.getBoundingClientRect();
-  const px = e.clientX - rect.left, py = e.clientY - rect.top;
-  const s = { w: rect.width, h: rect.height };
-  const d = dtFromPixel(s, px, py);
-  if (d.dx >= 0.2 && d.dx <= 9.8 && d.dy >= 0.2 && d.dy <= 9.8) {
-    DT.points.push({ x: d.dx, y: d.dy, cls: e.shiftKey ? (1 - DT.currentClass) : DT.currentClass });
-    DT.trained = false;
-    DT.tree = null;
-    drawDT();
-    checkHints('decision-tree', { pointCount: DT.points.length });
-  }
+  DT.points.forEach(pt => drawPoint(p, pt, pt.cls ? RED : BLUE, pt.cls));
+  if (!DT.points.length) planeNote(p, 'Click to place points of both classes');
 }
 
 ENGINE.trainDT = function() {
-  const c0 = DT.points.filter(p => p.cls === 0).length;
-  const c1 = DT.points.length - c0;
-  if (DT.points.length < 2 || c0 === 0 || c1 === 0) return;
-
-  DT.maxDepth = parseInt(document.getElementById('dtDepth').value);
-  DT.tree = dtBuildTree(DT.points, 0, DT.maxDepth);
-  DT.trained = true;
-  DT.depth = dtGetDepth(DT.tree);
-  DT.leaves = dtCountLeaves(DT.tree);
-
-  // Compute accuracy
-  let correct = 0;
-  DT.points.forEach(pt => {
-    if (dtPredict(DT.tree, pt.x, pt.y) === pt.cls) correct++;
-  });
-  DT.accuracy = Math.round((correct / DT.points.length) * 100);
-  DT.gini = dtGini(DT.points);
-
-  document.getElementById('dtDepthM').textContent = DT.depth;
-  document.getElementById('dtLeaves').textContent = DT.leaves;
-  document.getElementById('dtAccuracy').textContent = DT.accuracy + '%';
-  document.getElementById('dtGini').textContent = DT.gini.toFixed(3);
-  drawDT();
-
-  checkHints('decision-tree', {
-    pointCount: DT.points.length,
-    trained: true,
-    depth: DT.depth,
-    accuracy: DT.accuracy,
-  });
-  checkChallenges('decision-tree', {
-    accuracy: DT.accuracy,
-    depth: DT.depth,
-  });
-};
-
-ENGINE.sampleDT = function() {
-  DT.points = [];
-  DT.trained = false;
-  DT.tree = null;
-  // Two separable clusters
-  for (let i = 0; i < 15; i++) {
-    DT.points.push({ x: clamp(2.5 + gauss() * 1, 0.3, 9.7), y: clamp(7 + gauss() * 1, 0.3, 9.7), cls: 0 });
-    DT.points.push({ x: clamp(7 + gauss() * 1, 0.3, 9.7), y: clamp(3 + gauss() * 1, 0.3, 9.7), cls: 1 });
+  const n = DT.points.length, ones = DT.points.filter(p => p.cls).length, most = control('dtDepth');
+  if (!ones || ones === n) {
+    DT.tree = null;
+    ['dtLeaves', 'dtAccuracy', 'dtLeftOut', 'dtGini'].forEach(id => setText(id, '—'));
+    drawDT();
+    return;
   }
-  document.getElementById('dtDepthM').textContent = '—';
-  document.getElementById('dtLeaves').textContent = '—';
-  document.getElementById('dtAccuracy').textContent = '—';
-  document.getElementById('dtGini').textContent = '—';
+  DT.tree = dtGrow(DT.points, most);
+  const leaves = dtLeaves(DT.tree), depth = dtDepth(DT.tree);
+  const own = DT.points.filter(p => dtPredict(DT.tree, p.x, p.y) === p.cls).length / n;
+  const unseen = leftOutAccuracy(DT.points, points => { const t = dtGrow(points, most); return (x, y) => dtPredict(t, x, y); }, p => p.cls);
+  setText('dtLeaves', leaves.length);
+  setText('dtAccuracy', percent(own));
+  setText('dtLeftOut', percent(unseen));
+  setText('dtGini', (leaves.reduce((sum, l) => sum + l.gini * l.count, 0) / n).toFixed(2));
+  const best = bestOfTried(DT, most, unseen);
   drawDT();
-  checkHints('decision-tree', { pointCount: DT.points.length });
+  checkHints('decision-tree', { trained: true, depth, accuracy: Math.round(own * 100) });
+  checkChallenges('decision-tree', { accuracy: Math.round(own * 100), best, depth, pointCount: n });
 };
-
-ENGINE.resetDT = function() {
-  DT.points = [];
-  DT.tree = null;
-  DT.trained = false;
-  DT.accuracy = 0;
-  DT.depth = 0;
-  DT.leaves = 0;
-  DT.gini = 0;
-  DT.currentClass = 0;
-  const btn = document.getElementById('dtClassToggle');
-  if (btn) btn.textContent = 'Placing class A';
-  document.getElementById('dtDepthM').textContent = '—';
-  document.getElementById('dtLeaves').textContent = '—';
-  document.getElementById('dtAccuracy').textContent = '—';
-  document.getElementById('dtGini').textContent = '—';
-  drawDT();
+/* The true border is a slant, which a tree can only climb in steps, and near it
+   some points fall on the wrong side. */
+ENGINE.sampleDT = function() {
+  const slope = 0.7 + Math.random() * 0.6;
+  DT.points = Array.from({ length: 100 }, () => {
+    const x = 0.4 + Math.random() * 9.2, y = 0.4 + Math.random() * 9.2;
+    return { x, y, cls: y - 5 < slope * (x - 5) + gauss() * 1.9 ? 1 : 0 };
+  });
+  ENGINE.trainDT();
 };
-
 ENGINE.toggleDTClass = function() {
   DT.currentClass = 1 - DT.currentClass;
-  const btn = document.getElementById('dtClassToggle');
-  if (btn) btn.textContent = DT.currentClass === 0 ? 'Placing class A' : 'Placing class B';
+  setText('dtClassToggle', DT.currentClass ? 'Placing red squares' : 'Placing blue circles');
+};
+ENGINE.resetDT = function() {
+  DT.points = [];
+  ENGINE.trainDT();
 };
 
 
-/* ═══════════════════════════════════════════════════════════════
-   ANOMALY DETECTION
-   ═══════════════════════════════════════════════════════════════ */
+/* ── Anomaly detection ── a bell curve in two dimensions over all the points. */
 
-const AD = {
-  points: [],       // {x, y, outlier: bool, flagged: false}
-  mu: null,         // {x, y}
-  sigma: null,      // [[sxx,sxy],[sxy,syy]]
-  sigmaInv: null,
-  threshold: 95,
-  detected: false,
-  placeOutlier: false,
-};
-
-function adToPixel(s, dx, dy) {
-  const padX = 50, padY = 40;
-  const plotW = s.w - padX * 2, plotH = s.h - padY * 2;
-  return { px: padX + (dx / 10) * plotW, py: padY + (1 - dy / 10) * plotH };
-}
-
-function adFromPixel(s, px, py) {
-  const padX = 50, padY = 40;
-  const plotW = s.w - padX * 2, plotH = s.h - padY * 2;
-  return { dx: ((px - padX) / plotW) * 10, dy: (1 - (py - padY) / plotH) * 10 };
-}
-
-function adMahalanobis(px, py, mu, sigmaInv) {
-  const dx = px - mu.x, dy = py - mu.y;
-  return Math.sqrt(dx * (sigmaInv[0][0] * dx + sigmaInv[0][1] * dy) +
-                   dy * (sigmaInv[1][0] * dx + sigmaInv[1][1] * dy));
-}
-
-function adInvert2x2(m) {
-  const det = m[0][0] * m[1][1] - m[0][1] * m[1][0];
-  if (Math.abs(det) < 1e-10) return [[1, 0], [0, 1]];
-  return [
-    [m[1][1] / det, -m[0][1] / det],
-    [-m[1][0] / det, m[0][0] / det],
-  ];
-}
+const AD = { points: [], fit: null, reach: 0, placeOutlier: false };
 
 function drawAD() {
-  const s = setupCanvas('adCanvas');
-  if (!s) return;
-  const { ctx, w, h } = s;
-  const padX = 50, padY = 40;
-  const plotW = w - padX * 2, plotH = h - padY * 2;
-
-  ctx.clearRect(0, 0, w, h);
-
-  // Draw contour ellipses if detected
-  if (AD.detected && AD.mu && AD.sigmaInv) {
-    const levels = [1, 2, 3, 4];
-    levels.forEach(level => {
-      ctx.strokeStyle = tint(BLUE, 0.35 - level * 0.07);
-      ctx.lineWidth = 1.5;
+  const p = openPlane('adCanvas', null, true);
+  if (!p) return;
+  const { ctx, X, Y } = p, fit = AD.fit;
+  if (fit) insidePlane(p, () => {
+    const [one, two] = fit.axes.map(a => Math.sqrt(a.variance)), [ux, uy] = fit.axes[0].u;
+    const ring = reach => {
       ctx.beginPath();
-      for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.05) {
-        // Ellipse from covariance: use sigma (not inverse) for contour shape
-        const sig = AD.sigma;
-        // Eigendecomposition of sigma
-        const trace = sig[0][0] + sig[1][1];
-        const det = sig[0][0] * sig[1][1] - sig[0][1] * sig[1][0];
-        const disc = Math.sqrt(Math.max(0, trace * trace / 4 - det));
-        const l1 = trace / 2 + disc;
-        const l2 = trace / 2 - disc;
-        let v1x, v1y;
-        if (Math.abs(sig[0][1]) > 1e-10) {
-          v1x = l1 - sig[1][1]; v1y = sig[0][1];
-          const n = Math.sqrt(v1x * v1x + v1y * v1y);
-          v1x /= n; v1y /= n;
-        } else {
-          v1x = 1; v1y = 0;
-        }
-        const v2x = -v1y, v2y = v1x;
-        const r1 = level * Math.sqrt(l1);
-        const r2 = level * Math.sqrt(l2);
-        const ex = AD.mu.x + r1 * Math.cos(a) * v1x + r2 * Math.sin(a) * v2x;
-        const ey = AD.mu.y + r1 * Math.cos(a) * v1y + r2 * Math.sin(a) * v2y;
-        const p = adToPixel(s, ex, ey);
-        if (a === 0) ctx.moveTo(p.px, p.py); else ctx.lineTo(p.px, p.py);
+      for (let i = 0; i <= 80; i++) {
+        const a = i / 80 * 2 * Math.PI, along = reach * one * Math.cos(a), across = reach * two * Math.sin(a);
+        ctx.lineTo(X(fit.x + along * ux - across * uy), Y(fit.y + along * uy + across * ux));
       }
-      ctx.stroke();
-    });
-  }
-
-  // Grid
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 0.5;
-  ctx.setLineDash([4, 4]);
-  for (let i = 0; i <= 10; i += 2) {
-    const p = adToPixel(s, i, 0);
-    ctx.beginPath(); ctx.moveTo(p.px, padY); ctx.lineTo(p.px, padY + plotH); ctx.stroke();
-    const q = adToPixel(s, 0, i);
-    ctx.beginPath(); ctx.moveTo(padX, q.py); ctx.lineTo(padX + plotW, q.py); ctx.stroke();
-  }
-  ctx.setLineDash([]);
-
-  // Axes
-  ctx.strokeStyle = MUTED();
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(padX, padY);
-  ctx.lineTo(padX, padY + plotH);
-  ctx.lineTo(padX + plotW, padY + plotH);
-  ctx.stroke();
-
-  // Data points
-  AD.points.forEach(pt => {
-    const p = adToPixel(s, pt.x, pt.y);
-    // Draw point
-    ctx.beginPath();
-    ctx.arc(p.px, p.py, 5, 0, Math.PI * 2);
-    ctx.fillStyle = pt.outlier ? RED : BLUE;
-    ctx.fill();
-    ctx.strokeStyle = BG();
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Flagged ring
-    if (pt.flagged) {
-      ctx.beginPath();
-      ctx.arc(p.px, p.py, 10, 0, Math.PI * 2);
-      ctx.strokeStyle = RED;
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-    }
+    };
+    ctx.strokeStyle = tint(BLUE, 0.35); ctx.lineWidth = 1;
+    [1, 2].forEach(r => { ring(r); ctx.stroke(); });
+    ring(AD.reach);
+    ctx.fillStyle = tint(BLUE, 0.08); ctx.fill();
+    ctx.strokeStyle = BLUE; ctx.lineWidth = 2.5; ctx.stroke();
   });
-
-  // Mean marker
-  if (AD.detected && AD.mu) {
-    const pm = adToPixel(s, AD.mu.x, AD.mu.y);
-    ctx.beginPath();
-    ctx.arc(pm.px, pm.py, 4, 0, Math.PI * 2);
-    ctx.fillStyle = ORANGE;
-    ctx.fill();
-    ctx.strokeStyle = BG();
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-
-  // Empty state
-  if (AD.points.length === 0) {
-    ctx.fillStyle = MUTED();
-    ctx.font = `14px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('Toggle type above, then click to place points', w / 2, h / 2);
-  }
-}
-
-function onADClick(e) {
-  const canvas = document.getElementById('adCanvas');
-  if (!canvas) return;
-  const rect = canvas.getBoundingClientRect();
-  const px = e.clientX - rect.left, py = e.clientY - rect.top;
-  const s = { w: rect.width, h: rect.height };
-  const d = adFromPixel(s, px, py);
-  if (d.dx >= 0.2 && d.dx <= 9.8 && d.dy >= 0.2 && d.dy <= 9.8) {
-    AD.points.push({ x: d.dx, y: d.dy, outlier: e.shiftKey ? !AD.placeOutlier : AD.placeOutlier, flagged: false });
-    AD.detected = false;
-    drawAD();
-    checkHints('anomaly-detection', { pointCount: AD.points.length });
-  }
+  AD.points.forEach(pt => {
+    drawPoint(p, pt, pt.outlier ? RED : BLUE, pt.outlier);
+    if (!pt.flagged) return;
+    ctx.beginPath(); ctx.arc(X(pt.x), Y(pt.y), 11, 0, Math.PI * 2);
+    ctx.strokeStyle = ORANGE; ctx.lineWidth = 3; ctx.stroke();
+  });
+  if (AD.points.length < 3) planeNote(p, 'Click to place at least three points');
 }
 
 ENGINE.detectAD = function() {
-  if (AD.points.length < 3) return;
-  const n = AD.points.length;
-  AD.threshold = parseInt(document.getElementById('adThresh').value);
-
-  // Compute mean
-  let mx = 0, my = 0;
-  AD.points.forEach(p => { mx += p.x; my += p.y; });
-  mx /= n; my /= n;
-  AD.mu = { x: mx, y: my };
-
-  // Compute covariance
-  let sxx = 0, sxy = 0, syy = 0;
-  AD.points.forEach(p => {
-    const dx = p.x - mx, dy = p.y - my;
-    sxx += dx * dx; sxy += dx * dy; syy += dy * dy;
+  const limit = control('adThresh');
+  AD.fit = AD.points.length > 2 ? principalAxes(AD.points) : null;
+  if (AD.fit) AD.fit.axes.forEach(a => { a.variance += 0.01; }); // so that points on a line still have a width
+  // Of points drawn from a bell curve in two dimensions, this share lies within reach.
+  AD.reach = Math.sqrt(-2 * Math.log(1 - limit / 100));
+  AD.points.forEach(pt => {
+    if (!AD.fit) { pt.flagged = false; return; }
+    const dx = pt.x - AD.fit.x, dy = pt.y - AD.fit.y;
+    pt.flagged = AD.fit.axes.reduce((sum, { variance, u }) => sum + (dx * u[0] + dy * u[1]) ** 2 / variance, 0) > AD.reach ** 2;
   });
-  sxx /= (n - 1); sxy /= (n - 1); syy /= (n - 1);
-  // Add small regularization to avoid singular matrix
-  sxx += 0.01; syy += 0.01;
-  AD.sigma = [[sxx, sxy], [sxy, syy]];
-  AD.sigmaInv = adInvert2x2(AD.sigma);
-
-  // Compute Mahalanobis distance for each point
-  const dists = AD.points.map(p => adMahalanobis(p.x, p.y, AD.mu, AD.sigmaInv));
-
-  // Chi-squared percentile for 2 dof threshold
-  // chi2_inv for 2 dof: -2 * ln(1 - p)
-  const p = AD.threshold / 100;
-  const chi2Thresh = Math.sqrt(-2 * Math.log(1 - p));
-
-  // Flag anomalies
-  let flagged = 0;
-  AD.points.forEach((pt, i) => {
-    pt.flagged = dists[i] > chi2Thresh;
-    if (pt.flagged) flagged++;
-  });
-
-  AD.detected = true;
-
-  // Metrics
-  const outlierCount = AD.points.filter(p => p.outlier).length;
-  const detectedOutliers = AD.points.filter(p => p.outlier && p.flagged).length;
-  const detPct = outlierCount > 0 ? Math.round((detectedOutliers / outlierCount) * 100) : 0;
-  const falsePos = AD.points.filter(p => !p.outlier && p.flagged).length;
-
-  document.getElementById('adFlagged').textContent = flagged;
-  document.getElementById('adThreshM').textContent = AD.threshold + '%';
-  document.getElementById('adMean').textContent = `(${mx.toFixed(1)}, ${my.toFixed(1)})`;
-  document.getElementById('adDetPct').textContent = outlierCount > 0 ? detPct + '%' : '—';
+  const outliers = AD.points.filter(p => p.outlier), found = outliers.filter(p => p.flagged).length;
+  const wrong = AD.points.filter(p => p.flagged && !p.outlier).length;
+  setText('adFlagged', AD.fit ? found + wrong : '—');
+  setText('adDetPct', AD.fit && outliers.length ? `${found} of ${outliers.length}` : '—');
+  setText('adFalse', AD.fit ? wrong : '—');
   drawAD();
-
-  checkHints('anomaly-detection', {
-    pointCount: AD.points.length,
-    detected: true,
-    threshHigh: AD.threshold >= 97,
-    threshLow: AD.threshold <= 92,
-  });
+  if (!AD.fit) return;
+  checkHints('anomaly-detection', { detected: true, threshHigh: limit >= 98, threshLow: limit <= 91, masked: outliers.length > 0 && found < outliers.length });
   checkChallenges('anomaly-detection', {
-    allOutliersFound: outlierCount > 0 && detectedOutliers === outlierCount,
-    noFalsePos: falsePos === 0,
-    detectedPct: detPct,
-    threshold: AD.threshold,
+    allOutliersFound: outliers.length > 0 && found === outliers.length, noFalsePos: !wrong,
+    masked: outliers.length >= 8 && found * 2 <= outliers.length,
   });
 };
-
+/* A leaning cloud, and four points well outside it. */
 ENGINE.sampleAD = function() {
-  AD.points = [];
-  AD.detected = false;
-  AD.mu = null;
-  AD.sigma = null;
-  AD.sigmaInv = null;
-  // Normal cluster
-  for (let i = 0; i < 25; i++) {
-    AD.points.push({
-      x: clamp(5 + gauss() * 1.2, 0.3, 9.7),
-      y: clamp(5 + gauss() * 1.2, 0.3, 9.7),
-      outlier: false, flagged: false,
-    });
+  const turn = Math.random() * Math.PI, at = (along, across, outlier) => ({
+    x: inPlane(5 + along * Math.cos(turn) - across * Math.sin(turn)),
+    y: inPlane(5 + along * Math.sin(turn) + across * Math.cos(turn)), outlier, flagged: false,
+  });
+  AD.points = Array.from({ length: 60 }, () => at(gauss() * 1.2, gauss() * 0.7, false));
+  const from = Math.random() * 2 * Math.PI;
+  for (let i = 0; i < 4; i++) {
+    const a = from + (i + Math.random() * 0.6) * Math.PI / 2, far = 3.7 + Math.random() * 0.8;
+    AD.points.push(at(far * 1.2 * Math.cos(a), far * 0.7 * Math.sin(a), true));
   }
-  // Outliers
-  for (let i = 0; i < 5; i++) {
-    AD.points.push({
-      x: clamp(1 + Math.random() * 8, 0.3, 9.7),
-      y: clamp(1 + Math.random() * 8, 0.3, 9.7),
-      outlier: true, flagged: false,
-    });
-  }
-  document.getElementById('adFlagged').textContent = '—';
-  document.getElementById('adThreshM').textContent = '—';
-  document.getElementById('adMean').textContent = '—';
-  document.getElementById('adDetPct').textContent = '—';
-  drawAD();
-  checkHints('anomaly-detection', { pointCount: AD.points.length });
+  ENGINE.detectAD();
 };
-
-ENGINE.resetAD = function() {
-  AD.points = [];
-  AD.detected = false;
-  AD.mu = null;
-  AD.sigma = null;
-  AD.sigmaInv = null;
-  AD.placeOutlier = false;
-  const btn = document.getElementById('adTypeToggle');
-  if (btn) btn.textContent = 'Placing normal points';
-  document.getElementById('adFlagged').textContent = '—';
-  document.getElementById('adThreshM').textContent = '—';
-  document.getElementById('adMean').textContent = '—';
-  document.getElementById('adDetPct').textContent = '—';
-  drawAD();
-};
-
 ENGINE.toggleADType = function() {
   AD.placeOutlier = !AD.placeOutlier;
-  const btn = document.getElementById('adTypeToggle');
-  if (btn) btn.textContent = AD.placeOutlier ? 'Placing outliers' : 'Placing normal points';
+  setText('adTypeToggle', AD.placeOutlier ? 'Placing outliers' : 'Placing normal points');
+};
+ENGINE.resetAD = function() {
+  AD.points = [];
+  ENGINE.detectAD();
 };
 
 
-/* ═══════════════════════════════════════════════════════════════
-   DRAW DISPATCH (compatible with show() pattern)
-   ═══════════════════════════════════════════════════════════════ */
+/* ── What each activity does when it opens ── */
 
 const DRAWS = {
-  'linear-regression': function() {
-    once('lr', ENGINE.addNoise);
+  'linear-regression'() {
+    once('lr', ENGINE.newLR);
     drawLR();
-    // Attach click handler
-    const c = document.getElementById('lrCanvas');
-    if (c && !c._lrBound) {
-      c.addEventListener('click', onLRClick);
-      c._lrBound = true;
-    }
-    // Bind slider updates
-    const rate = document.getElementById('lrRate');
-    const iter = document.getElementById('lrIter');
-    if (rate && !rate._bound) {
-      rate.addEventListener('input', () => { document.getElementById('lrRateV').textContent = parseFloat(rate.value).toFixed(3); });
-      rate._bound = true;
-    }
-    if (iter && !iter._bound) {
-      iter.addEventListener('input', () => { document.getElementById('lrIterV').textContent = iter.value; });
-      iter._bound = true;
-    }
+    onPlaneTap('lrCanvas', pt => { LR.points.push(pt); lrSolve(); });
+    ['lrRate', 'lrIter'].forEach(id => onControl(id, lrSolve));
   },
-  'k-means': function() {
-    once('km', ENGINE.randomData);
+  'k-means'() {
+    once('km', () => { kmScatter(3); kmSolve(); });
     drawKM();
-    // Attach click handler
-    const c = document.getElementById('kmCanvas');
-    if (c && !c._kmBound) {
-      c.addEventListener('click', onKMClick);
-      c._kmBound = true;
-    }
-    // Bind slider
-    const kSlider = document.getElementById('kmK');
-    if (kSlider && !kSlider._bound) {
-      kSlider.addEventListener('input', () => {
-        document.getElementById('kmKV').textContent = kSlider.value;
-        KM.k = parseInt(kSlider.value);
-      });
-      kSlider._bound = true;
-    }
+    onPlaneTap('kmCanvas', pt => { KM.points.push({ ...pt, cluster: -1 }); KM.groups = 0; kmSolve(); });
+    onControl('kmK', kmSolve);
   },
-  'classification-boundary': function() {
+  'classification-boundary'() {
     once('cb', ENGINE.sampleCB);
     drawCB();
-    const c = document.getElementById('cbCanvas');
-    if (c && !c._cbBound) {
-      c.addEventListener('click', onCBClick);
-      c._cbBound = true;
-    }
-    const kSlider = document.getElementById('cbK');
-    if (kSlider && !kSlider._bound) {
-      kSlider.addEventListener('input', () => { document.getElementById('cbKV').textContent = kSlider.value; });
-      kSlider._bound = true;
-    }
+    onPlaneTap('cbCanvas', (pt, e) => {
+      CB.points.push({ ...pt, label: e.shiftKey ? 1 - CB.currentClass : CB.currentClass });
+      ENGINE.trainCB();
+    });
+    ['cbAlgo', 'cbK'].forEach(id => onControl(id, ENGINE.trainCB));
   },
-  'neural-network': function() {
+  'neural-network'() {
+    once('nn', () => nnRetrain());
     drawNN();
-    const nSlider = document.getElementById('nnNeurons');
-    if (nSlider && !nSlider._bound) {
-      nSlider.addEventListener('input', () => {
-        document.getElementById('nnNeuronsV').textContent = nSlider.value;
-        document.getElementById('nnTotalN').textContent = nSlider.value;
-      });
-      nSlider._bound = true;
-    }
-    const lrSlider = document.getElementById('nnLR');
-    if (lrSlider && !lrSlider._bound) {
-      lrSlider.addEventListener('input', () => { document.getElementById('nnLRV').textContent = parseFloat(lrSlider.value).toFixed(2); });
-      lrSlider._bound = true;
-    }
+    ['nnDataset', 'nnNeurons', 'nnLR', 'nnActivation'].forEach(id => onControl(id, () => nnRetrain()));
   },
-  'feature-scaling': function() {
+  'feature-scaling'() {
+    once('fs', ENGINE.newFSData);
     drawFS();
+    onControl('fsMethod', ENGINE.runFS);
   },
-  'timeseries-forecast': function() {
-    drawTS();
-    const wSlider = document.getElementById('tsWindow');
-    if (wSlider && !wSlider._bound) {
-      wSlider.addEventListener('input', () => { document.getElementById('tsWindowV').textContent = wSlider.value; });
-      wSlider._bound = true;
-    }
-    const aSlider = document.getElementById('tsAlpha');
-    if (aSlider && !aSlider._bound) {
-      aSlider.addEventListener('input', () => { document.getElementById('tsAlphaV').textContent = parseFloat(aSlider.value).toFixed(2); });
-      aSlider._bound = true;
-    }
-    const bSlider = document.getElementById('tsBeta');
-    if (bSlider && !bSlider._bound) {
-      bSlider.addEventListener('input', () => { document.getElementById('tsBetaV').textContent = parseFloat(bSlider.value).toFixed(2); });
-      bSlider._bound = true;
-    }
-    const gSlider = document.getElementById('tsGamma');
-    if (gSlider && !gSlider._bound) {
-      gSlider.addEventListener('input', () => { document.getElementById('tsGammaV').textContent = parseFloat(gSlider.value).toFixed(2); });
-      gSlider._bound = true;
-    }
-    const sSlider = document.getElementById('tsSeason');
-    if (sSlider && !sSlider._bound) {
-      sSlider.addEventListener('input', () => { document.getElementById('tsSeasonV').textContent = sSlider.value; });
-      sSlider._bound = true;
-    }
-    const hSlider = document.getElementById('tsHorizon');
-    if (hSlider && !hSlider._bound) {
-      hSlider.addEventListener('input', () => { document.getElementById('tsHorizonV').textContent = hSlider.value; });
-      hSlider._bound = true;
-    }
+  'timeseries-forecast'() {
+    once('ts', ENGINE.newTSData);
+    drawTS(tsRun(control('tsMethod')), control('tsHorizon'));
+    onControl('tsDataType', ENGINE.newTSData);
+    ['tsMethod', 'tsWindow', 'tsAlpha', 'tsBeta', 'tsGamma', 'tsSeason', 'tsHorizon'].forEach(id => onControl(id, ENGINE.forecastTS));
   },
-  'pca-visualizer': function() {
-    once('pca', ENGINE.samplePCA);
+  'pca-visualizer'() {
+    once('pca', () => ENGINE.samplePCA(0.6));
     drawPCA();
-    const c = document.getElementById('pcaCanvas');
-    if (c && !c._pcaBound) {
-      c.addEventListener('click', onPCAClick);
-      c._pcaBound = true;
-    }
+    onPlaneTap('pcaCanvas', pt => { PCA.points.push(pt); ENGINE.computePCA(); });
   },
-  'decision-tree': function() {
+  'decision-tree'() {
     once('dt', ENGINE.sampleDT);
     drawDT();
-    const c = document.getElementById('dtCanvas');
-    if (c && !c._dtBound) {
-      c.addEventListener('click', onDTClick);
-      c._dtBound = true;
-    }
-    const dSlider = document.getElementById('dtDepth');
-    if (dSlider && !dSlider._bound) {
-      dSlider.addEventListener('input', () => {
-        document.getElementById('dtDepthV').textContent = dSlider.value;
-        DT.maxDepth = parseInt(dSlider.value);
-      });
-      dSlider._bound = true;
-    }
+    onPlaneTap('dtCanvas', (pt, e) => {
+      DT.points.push({ ...pt, cls: e.shiftKey ? 1 - DT.currentClass : DT.currentClass });
+      ENGINE.trainDT();
+    });
+    onControl('dtDepth', ENGINE.trainDT);
   },
-  'anomaly-detection': function() {
+  'anomaly-detection'() {
     once('ad', ENGINE.sampleAD);
     drawAD();
-    const c = document.getElementById('adCanvas');
-    if (c && !c._adBound) {
-      c.addEventListener('click', onADClick);
-      c._adBound = true;
-    }
-    const tSlider = document.getElementById('adThresh');
-    if (tSlider && !tSlider._bound) {
-      tSlider.addEventListener('input', () => {
-        document.getElementById('adThreshV').textContent = tSlider.value;
-        AD.threshold = parseInt(tSlider.value);
-      });
-      tSlider._bound = true;
-    }
+    onPlaneTap('adCanvas', (pt, e) => {
+      AD.points.push({ ...pt, outlier: e.shiftKey ? !AD.placeOutlier : AD.placeOutlier, flagged: false });
+      ENGINE.detectAD();
+    });
+    onControl('adThresh', ENGINE.detectAD);
   },
 };
 
 
-/* ═══════════════════════════════════════════════════════════════
-   TEACH MODE — Narrated walkthroughs for all 9 ML activities
-   Each function: resets → seeds demo data → runs algorithm
-   slowly → calls showNarration() at key milestones.
-   ═══════════════════════════════════════════════════════════════ */
+/* ── "Teach me" ── the demonstration that runs beside the steps in NARRATIONS. */
 
 ENGINE.teachLinear = function() {
-  ENGINE.resetLR();
+  ENGINE.newLR();
+  ENGINE.showNoLine();
   showNarration('linear-regression', 0);
-
-  setTimeout(() => {
-    const pts = [{x:0.8,y:1.9},{x:1.7,y:2.8},{x:2.5,y:3.6},{x:3.4,y:4.7},
-                 {x:4.2,y:5.3},{x:5.1,y:6.2},{x:6.0,y:7.0},{x:6.9,y:8.1},
-                 {x:7.8,y:8.7},{x:8.7,y:9.4}];
-    pts.forEach(p => LR.points.push({ x: p.x, y: p.y }));
-    drawLR();
-    showNarration('linear-regression', 1);
-  }, 1200);
-
+  setTimeout(() => showNarration('linear-regression', 1), 2500);
   setTimeout(() => {
     showNarration('linear-regression', 2);
-    lrDescend(0.03, 100, 80,
-      step => { if (step === 12) showNarration('linear-regression', 3); },
+    lrDescend(0.03, 100, 90, step => { if (step === 12) showNarration('linear-regression', 3); },
       () => showNarration('linear-regression', 4));
-  }, 3000);
+  }, 5000);
 };
 
 ENGINE.teachKMeans = function() {
-  ENGINE.resetKM();
+  setControl('kmK', 3);
+  kmScatter(3);
+  kmShow({ centroids: [], of: KM.points.map(() => -1), step: 0 });
   showNarration('k-means', 0);
-
-  setTimeout(() => {
-    // Seed 3 natural clusters
-    const clusters = [
-      {cx:2.5,cy:7.5},{cx:5,cy:2.5},{cx:7.5,cy:7.5}
-    ];
-    clusters.forEach(c => {
-      for (let i = 0; i < 12; i++) {
-        KM.points.push({ x: Math.max(0.3, Math.min(9.7, c.cx + (Math.random()-0.5)*3)),
-                         y: Math.max(0.3, Math.min(9.7, c.cy + (Math.random()-0.5)*3)),
-                         cluster: -1 });
-      }
-    });
-    const kEl = document.getElementById('kmK');
-    if (kEl) { kEl.value = 3; const kv = document.getElementById('kmKV'); if (kv) kv.textContent = '3'; }
-    KM.k = 3;
-    initCentroids();
-    drawKM();
-    showNarration('k-means', 1);
-  }, 1200);
-
-  let step = 0;
-  const msgs = [2, 3, 3, 4];
-  function doStep() {
+  setTimeout(() => { KM.runs++; kmShow(kmStart(3)); showNarration('k-means', 1); }, 2500);
+  let round = 0;
+  const next = () => {
     if (KM.converged) { showNarration('k-means', 4); return; }
-    showNarration('k-means', msgs[Math.min(step, msgs.length - 1)]);
     ENGINE.stepKM();
-    step++;
-    if (!KM.converged && step < 12) setTimeout(doStep, 1400);
-    else showNarration('k-means', 4);
-  }
-  setTimeout(doStep, 3200);
+    showNarration('k-means', Math.min(2 + round++, 3));
+    setTimeout(next, 2500);
+  };
+  setTimeout(next, 5000);
 };
 
 ENGINE.teachClassification = function() {
-  ENGINE.resetCB();
-  showNarration('classification-boundary', 0);
-
-  setTimeout(() => {
-    ENGINE.sampleCB();
-    showNarration('classification-boundary', 1);
-  }, 1000);
-
-  setTimeout(() => {
-    const kEl = document.getElementById('cbK');
-    if (kEl) { kEl.value = 1; const kv = document.getElementById('cbKV'); if (kv) kv.textContent = '1'; }
-    ENGINE.trainCB();
-    showNarration('classification-boundary', 2);
-  }, 2800);
-
-  setTimeout(() => {
-    const kEl = document.getElementById('cbK');
-    if (kEl) { kEl.value = 9; const kv = document.getElementById('cbKV'); if (kv) kv.textContent = '9'; }
-    ENGINE.trainCB();
-    showNarration('classification-boundary', 3);
-  }, 5200);
-
-  setTimeout(() => { showNarration('classification-boundary', 4); }, 7000);
+  const show = k => () => { setControl('cbAlgo', 'knn'); setControl('cbK', k); ENGINE.trainCB(); };
+  tour('classification-boundary', [() => { show(5)(); ENGINE.sampleCB(); }, null, show(1), show(15), null]);
 };
 
 ENGINE.teachNN = function() {
-  ENGINE.resetNN();
+  setControl('nnDataset', 'xor');
+  setControl('nnNeurons', 6);
+  setControl('nnActivation', 'tanh');
+  nnRetrain(0);
   showNarration('neural-network', 0);
-
-  setTimeout(() => {
-    const ds = document.getElementById('nnDataset');
-    if (ds) ds.value = 'xor';
-    const nr = document.getElementById('nnNeurons');
-    if (nr) { nr.value = 4; const nv = document.getElementById('nnNeuronsV'); if (nv) nv.textContent = '4'; }
-    ENGINE.resetNN();
-    showNarration('neural-network', 1);
-  }, 1200);
-
-  setTimeout(() => { showNarration('neural-network', 2); ENGINE.trainNN(); }, 2800);
-  setTimeout(() => { showNarration('neural-network', 3); ENGINE.trainNN(); }, 5500);
-  setTimeout(() => { showNarration('neural-network', 4); }, 8500);
+  setTimeout(() => showNarration('neural-network', 1), 3000);
+  setTimeout(() => { showNarration('neural-network', 2); nnWatch(300); }, 6500);
+  setTimeout(() => showNarration('neural-network', 3), 9500);
+  setTimeout(() => showNarration('neural-network', 4), 13000);
 };
 
 ENGINE.teachFeatureScaling = function() {
-  ENGINE.resetFS();
-  showNarration('feature-scaling', 0);
-  setTimeout(() => {
-    ENGINE.newFSData();
-    showNarration('feature-scaling', 1);
-  }, 1200);
-  setTimeout(() => {
-    showNarration('feature-scaling', 2);
-  }, 3000);
-  setTimeout(() => {
-    ENGINE.runFS();
-    showNarration('feature-scaling', 3);
-  }, 4500);
+  tour('feature-scaling', [ENGINE.newFSData, null, null, null]);
 };
 
 ENGINE.teachTimeseries = function() {
-  ENGINE.resetTS();
-  showNarration('timeseries-forecast', 0);
-
-  setTimeout(() => {
-    const dt = document.getElementById('tsDataType');
-    if (dt) { dt.value = 'trend-season'; ENGINE.setTSDataType('trend-season'); }
-    const mt = document.getElementById('tsMethod');
-    if (mt) { mt.value = 'ma'; ENGINE.setTSMethod('ma'); }
-    ENGINE.forecastTS();
-    showNarration('timeseries-forecast', 1);
-  }, 1200);
-
-  setTimeout(() => {
-    const mt = document.getElementById('tsMethod');
-    if (mt) { mt.value = 'es'; ENGINE.setTSMethod('es'); }
-    ENGINE.forecastTS();
-    showNarration('timeseries-forecast', 2);
-  }, 3500);
-
-  setTimeout(() => {
-    const mt = document.getElementById('tsMethod');
-    if (mt) { mt.value = 'hw'; ENGINE.setTSMethod('hw'); }
-    ENGINE.forecastTS();
-    showNarration('timeseries-forecast', 3);
-  }, 5800);
-
-  setTimeout(() => {
-    ENGINE.compareAllTS();
-    showNarration('timeseries-forecast', 4);
-  }, 8000);
+  const show = method => () => { setControl('tsMethod', method); ENGINE.forecastTS(); };
+  tour('timeseries-forecast', [
+    () => { setControl('tsDataType', 'trend-season'); setControl('tsMethod', 'naive'); ENGINE.newTSData(); },
+    show('ma'), show('es'), show('hw'), () => ENGINE.compareAllTS(true),
+  ]);
 };
 
 ENGINE.teachPCA = function() {
-  ENGINE.resetPCA();
-  showNarration('pca-visualizer', 0);
-
-  setTimeout(() => {
-    ENGINE.samplePCA();
-    showNarration('pca-visualizer', 1);
-  }, 1200);
-
-  setTimeout(() => {
-    ENGINE.computePCA();
-    showNarration('pca-visualizer', 2);
-  }, 2800);
-
-  setTimeout(() => { showNarration('pca-visualizer', 3); }, 4500);
-
-  setTimeout(() => {
-    ENGINE.toggleProjection();
-    // step 3 already shown above
-  }, 5800);
+  tour('pca-visualizer', [
+    () => { PCA.projecting = false; ENGINE.samplePCA(0.5); }, null, null,
+    () => { if (!PCA.projecting) ENGINE.toggleProjection(); },
+  ]);
 };
 
 ENGINE.teachDecisionTree = function() {
-  ENGINE.resetDT();
-  showNarration('decision-tree', 0);
-
-  setTimeout(() => {
-    ENGINE.sampleDT();
-    showNarration('decision-tree', 1);
-  }, 1200);
-
-  setTimeout(() => {
-    const dep = document.getElementById('dtDepth');
-    if (dep) { dep.value = 1; const dv = document.getElementById('dtDepthV'); if (dv) dv.textContent = '1'; }
-    ENGINE.trainDT();
-    showNarration('decision-tree', 2);
-  }, 2800);
-
-  setTimeout(() => {
-    const dep = document.getElementById('dtDepth');
-    if (dep) { dep.value = 3; const dv = document.getElementById('dtDepthV'); if (dv) dv.textContent = '3'; }
-    ENGINE.trainDT();
-    showNarration('decision-tree', 3);
-  }, 5000);
-
-  setTimeout(() => { showNarration('decision-tree', 4); }, 7000);
+  const show = depth => () => { setControl('dtDepth', depth); ENGINE.trainDT(); };
+  tour('decision-tree', [() => { setControl('dtDepth', 1); ENGINE.sampleDT(); }, null, show(2), show(6), null]);
 };
 
 ENGINE.teachAnomaly = function() {
-  ENGINE.resetAD();
-  showNarration('anomaly-detection', 0);
-
-  setTimeout(() => {
-    ENGINE.sampleAD();
-    showNarration('anomaly-detection', 1);
-  }, 1200);
-
-  setTimeout(() => {
-    ENGINE.detectAD();
-    showNarration('anomaly-detection', 2);
-  }, 2800);
-
-  setTimeout(() => { showNarration('anomaly-detection', 3); }, 4500);
+  tour('anomaly-detection', [() => { setControl('adThresh', 95); ENGINE.sampleAD(); }, null, null, null]);
 };
