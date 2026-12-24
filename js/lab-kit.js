@@ -76,12 +76,172 @@ function setupCanvas(id) {
 /* Run a chart's own set-up (its first data) the first time it is drawn. Coming
    back to an activity, or changing the theme, then keeps what is on screen. */
 const setUp = new Set();
-let settingUp = false;
+let settingUp = false; // the page draws by itself: nobody did anything, so no tips
 function once(key, fn) {
   if (setUp.has(key)) return;
   setUp.add(key);
-  settingUp = true; // nobody has done anything yet, so no tips
-  try { fn(); } finally { settingUp = false; }
+  const before = settingUp;
+  settingUp = true;
+  try { fn(); } finally { settingUp = before; }
+}
+
+/* Something that moves by itself: step() until it says false, or until the
+   reader goes to another activity. */
+let running = null;
+function run(id, step) {
+  cancelAnimationFrame(running);
+  const next = () => { if (currentTopic === id && step() !== false) running = requestAnimationFrame(next); };
+  running = requestAnimationFrame(next);
+}
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* Colour a box by what colorAt says at each spot; u and v run 0–1 from its top
+   left corner. Worked out in the screen's own pixels and with neighbours of one
+   colour joined, so a see-through colour shows no seams. */
+function paintField(ctx, x, y, w, h, colorAt, cell = 4) {
+  const cols = Math.max(1, Math.round(w / cell)), rows = Math.max(1, Math.round(h / cell));
+  const px = i => Math.round((x + i * w / cols) * DPR), py = i => Math.round((y + i * h / rows) * DPR);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (let row = 0; row < rows; row++) {
+    let from = 0, color = colorAt(0.5 / cols, (row + 0.5) / rows);
+    for (let col = 1; col <= cols; col++) {
+      const next = col < cols ? colorAt((col + 0.5) / cols, (row + 0.5) / rows) : null;
+      if (next === color) continue;
+      if (color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(px(from), py(row), px(col) - px(from), py(row + 1) - py(row));
+      }
+      from = col;
+      color = next;
+    }
+  }
+  ctx.restore();
+}
+
+/* ── Controls ──
+   A slider shows its value beside it, with as many decimals as its step, and
+   acts as it moves. onControl may be called at every draw: it binds once. */
+function showSliderValue(el) {
+  const out = el.parentElement.querySelector('.ctrl-val');
+  if (out) out.textContent = Number(el.value).toFixed((el.step.split('.')[1] || '').length);
+}
+function onControl(id, act) {
+  const el = document.getElementById(id);
+  if (!el || el.bound) return;
+  el.bound = true;
+  el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+    if (el.type === 'range') showSliderValue(el);
+    act(el);
+  });
+}
+/* Move a control without acting on it; "Teach me" does this. */
+function setControl(id, value) {
+  const el = document.getElementById(id);
+  el.value = value;
+  if (el.type === 'range') showSliderValue(el);
+}
+const control = id => { const el = document.getElementById(id); return el.type === 'range' ? Number(el.value) : el.value; };
+/* A click or tap on a chart, as a place in the chart's own coordinates. */
+function onTap(id, act) {
+  const c = document.getElementById(id);
+  if (!c || c.bound) return;
+  c.bound = true;
+  c.addEventListener('click', e => {
+    const box = c.getBoundingClientRect();
+    act(e.clientX - box.left, e.clientY - box.top, e);
+  });
+}
+/* Draw again whenever one of these controls moves. */
+const live = (draw, ...ids) => ids.forEach(id => onControl(id, draw));
+/* A step of "Teach me": set these controls, then draw. */
+const put = (values, draw) => () => { Object.entries(values).forEach(([id, v]) => setControl(id, v)); draw(); };
+const setText = (id, text) => { document.getElementById(id).textContent = text; };
+
+/* Numbers as text, with a real minus sign. */
+const percent = (share, digits = 0) => (share * 100).toFixed(digits) + '%';
+const number = (v, digits = 2) => v.toFixed(digits).replace('-', '−');
+
+/* ── Axes ── round numbers between lo and hi, about n of them. */
+function ticks(lo, hi, n = 5) {
+  const rough = (hi - lo) / n, power = 10 ** Math.floor(Math.log10(rough));
+  const step = power * [1, 2, 2.5, 5, 10].find(m => m * power >= rough * 0.999);
+  const out = [];
+  for (let i = Math.ceil(lo / step - 1e-9); i * step <= hi + step * 1e-9; i++) out.push(i * step);
+  return Object.assign(out, { decimals: Math.max(0, -Math.floor(Math.log10(step) + 1e-9) + (step / power === 2.5 ? 1 : 0)) });
+}
+/* A chart in a box of the canvas; gives back where a value goes. */
+function panel(ctx, { left, top, width, tall }, [x0, x1], [y0, y1], { title, xName, xTicks = true, yTicks = false } = {}) {
+  const p = {
+    ctx, left, top, width, tall, x0, x1, bottom: top + tall,
+    X: v => left + (v - x0) / (x1 - x0) * width, Y: v => top + (y1 - v) / (y1 - y0) * tall,
+  };
+  if (title) write(ctx, title, left, top - 12, TEXT(), 'left', 600);
+  ctx.lineWidth = 1;
+  if (yTicks) {
+    const at = ticks(y0, y1, Math.max(2, tall / 55));
+    at.forEach(v => {
+      strokeLine(ctx, [[left, p.Y(v)], [left + width, p.Y(v)]], BORDER(), 1);
+      write(ctx, yTicks === true ? number(v, at.decimals) : yTicks(v), left - 8, p.Y(v) + 4, MUTED(), 'right');
+    });
+  }
+  strokeLine(ctx, [[left, p.bottom], [left + width, p.bottom]], MUTED(), 1);
+  if (xTicks) {
+    const at = ticks(x0, x1, Math.max(2, width / (width < 200 ? 45 : 70)));
+    at.forEach(v => write(ctx, number(v, at.decimals), p.X(v), p.bottom + 18, MUTED(), 'center'));
+  }
+  if (xName) write(ctx, xName, left + width / 2, p.bottom + (xTicks ? 36 : 18), MUTED(), 'center');
+  return p;
+}
+function write(ctx, text, x, y, color, align = 'left', weight = 400) {
+  ctx.fillStyle = color;
+  ctx.font = `${weight} 12px ${SANS()}`;
+  ctx.textAlign = align;
+  ctx.fillText(text, x, y);
+}
+function strokeLine(ctx, points, color, width = 2, dash = []) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.setLineDash(dash);
+  ctx.beginPath();
+  points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+const across = (p, f, from, to) => {
+  const steps = Math.max(2, Math.ceil((p.X(to) - p.X(from)) / 1.5));
+  return Array.from({ length: steps + 1 }, (_, i) => { const x = lerp(from, to, i / steps); return [p.X(x), p.Y(f(x))]; });
+};
+const curve = (p, f, color, { width = 2, dash, from = p.x0, to = p.x1 } = {}) => strokeLine(p.ctx, across(p, f, from, to), color, width, dash);
+/* The area under f between two values. */
+function area(p, f, color, from = p.x0, to = p.x1) {
+  from = clamp(from, p.x0, p.x1); to = clamp(to, p.x0, p.x1);
+  if (from >= to) return;
+  p.ctx.fillStyle = color;
+  p.ctx.beginPath();
+  p.ctx.moveTo(p.X(from), p.Y(0));
+  across(p, f, from, to).forEach(([x, y]) => p.ctx.lineTo(x, y));
+  p.ctx.lineTo(p.X(to), p.Y(0));
+  p.ctx.fill();
+}
+const upright = (p, x, color, dash = [4, 4], width = 1.5) => strokeLine(p.ctx, [[p.X(x), p.top], [p.X(x), p.bottom]], color, width, dash);
+function dot(ctx, x, y, color, r = 4, hollow) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  if (hollow) { ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke(); }
+  else { ctx.fillStyle = color; ctx.fill(); }
+}
+/* What each line in a chart is: a short stroke of its colour and its name. */
+function drawLegend(ctx, x, y, items) {
+  ctx.font = `12px ${SANS()}`;
+  ctx.textAlign = 'left';
+  items.forEach(([label, color]) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y - 5, 14, 3);
+    ctx.fillStyle = MUTED();
+    ctx.fillText(label, x + 19, y);
+    x += 19 + ctx.measureText(label).width + 16;
+  });
 }
 
 /* ── Formula terms ── a symbol that explains itself when chosen. */
@@ -89,6 +249,33 @@ function T(symbol, def) {
   const safe = def.replace(/"/g, '&quot;');
   return `<button type="button" class="fd-term" data-def="${safe}" data-sym="${symbol}">${symbol}</button>`;
 }
+
+/* ── Markup ── the parts most activities are made of, for a lab's BUILDERS. */
+const MARKUP = (() => {
+  const intro = text => `<p class="lab-intro">${text}</p>`;
+  const chart = html => `<div class="sandbox-canvas-wrap">${html}</div>`;
+  const slider = (id, name, min, max, step, value) => `
+    <div class="ctrl-row">
+      <label class="ctrl-label" for="${id}">${name}</label>
+      <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}">
+      <span class="ctrl-val">${value.toFixed((String(step).split('.')[1] || '').length)}</span>
+    </div>`;
+  const choice = (id, name, options, chosen) => `
+    <div class="ctrl-row">
+      <label class="ctrl-label" for="${id}">${name}</label>
+      <select id="${id}" class="sb-select">${options.map(([value, text]) => `<option value="${value}"${value === chosen ? ' selected' : ''}>${text}</option>`).join('')}</select>
+    </div>`;
+  const button = (text, act, kind = '') => `<button type="button" class="sb-btn ${kind}" onclick="${act}">${text}</button>`;
+  const teach = act => button('Teach me', act, 'quiet teach-btn');
+  const controls = (rows, buttons) => `<div class="sandbox-controls">${rows}<div class="ctrl-buttons">${buttons}</div></div>`;
+  const metrics = list => `<div class="sandbox-metrics">${list.map(([id, name]) =>
+    `<div class="metric"><span class="metric-label">${name}</span><span class="metric-val" id="${id}">—</span></div>`).join('')}</div>`;
+  const note = id => `<p class="lab-note" id="${id}" role="status"></p>`;
+  const part = (title, text) => `<div class="lab-part"><h3>${title}</h3><p>${text}</p></div>`;
+  const how = html => `<details class="sandbox-explainer"><summary>How it works</summary>${html}</details>`;
+  const look = items => `<h3>What to look for</h3><ul>${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
+  return { intro, chart, slider, choice, button, teach, controls, metrics, note, part, how, look };
+})();
 
 /* ── "Teach me" ── the steps in NARRATIONS, read beside the running chart. */
 const narrationStep = {};
@@ -111,15 +298,32 @@ function showNarration(id, step, byHand) {
   bar.querySelector('.narrator-next').textContent = step < steps.length - 1 ? 'Next' : 'Done';
   if (opened) bar.scrollIntoView({ block: 'nearest' });
 }
+/* Run a demonstration: for each step an act that changes the chart (or null),
+   then the step's text. It goes on by itself until the reader takes over. */
+const tours = {};
+let tourTimer = null;
+function tour(id, acts, gap = 3500) {
+  tours[id] = acts;
+  const run = step => {
+    if (acts[step]) acts[step]();
+    showNarration(id, step);
+    if (step + 1 < acts.length) tourTimer = setTimeout(run, gap, step + 1);
+  };
+  clearTimeout(tourTimer);
+  run(0);
+}
 function hideNarration(id) {
+  clearTimeout(tourTimer);
   const bar = document.getElementById('narrator-' + id);
   if (bar) bar.classList.remove('active');
   steppedByHand.add(id);
 }
 function stepNarration(id, dir) {
   const to = (narrationStep[id] || 0) + dir;
-  if (to >= NARRATIONS[id].length) hideNarration(id);
-  else if (to >= 0) showNarration(id, to, true);
+  clearTimeout(tourTimer);
+  if (to >= NARRATIONS[id].length) { hideNarration(id); return; }
+  if (tours[id] && tours[id][to]) tours[id][to]();
+  showNarration(id, to, true);
 }
 function buildNarratorBar(id) {
   return `<div class="narrator-bar" id="narrator-${id}" role="status">
@@ -212,14 +416,17 @@ let currentTopic = null;
 window.readerOwnsHash = true;
 
 function draw() {
+  settingUp = true;
   try { if (DRAWS[currentTopic]) DRAWS[currentTopic](); }
   catch (e) { console.warn('Could not draw', currentTopic, e); }
+  finally { settingUp = false; }
 }
 
 /* Put an activity on screen. Links and the bar change the hash, which calls
    this; Back and Forward do the same. */
 function openActivity(id) {
   if (id === currentTopic) return;
+  clearTimeout(tourTimer);
   currentTopic = id;
   document.querySelectorAll('.topic').forEach(t => t.classList.toggle('active', t.id === id));
   document.querySelectorAll('#mainNav .ni').forEach(n => {

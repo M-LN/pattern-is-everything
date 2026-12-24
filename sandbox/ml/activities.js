@@ -7,64 +7,64 @@
 /* ── Narrator ────────────────────────────────────────────────── */
 const NARRATIONS = {
   'linear-regression': [
-    'We start with scattered data points and no model yet. Our goal: find the straight line that fits them best.',
-    'A line is placed randomly at slope 0. It\'s a terrible fit right now: that\'s perfectly fine.',
-    'Gradient descent begins. For every data point it measures how wrong the prediction is, then nudges the slope and intercept in the direction that reduces the total error.',
-    'Watch the red dashed lines (residuals): they show the gap between each real point and the prediction. Gradient descent is shrinking those gaps step by step.',
-    'Converged. The line now minimises the Mean Squared Error: the average of all squared gaps. This is linear regression.',
+    'Scattered points and no model yet. The goal: the straight line that fits them best.',
+    'Gradient descent has to start somewhere. Here it starts with a flat line along the bottom: a terrible fit, and that is fine.',
+    'It begins. At every step it measures how far off the line is at each point, then nudges slope and intercept in the direction that makes the total error smaller.',
+    'The thin red lines are the residuals: the gap between each point and what the line predicts. Gradient descent shrinks them step by step.',
+    'Settled. No other line has a noticeably smaller mean squared error, the average of the squared gaps. That is linear regression.',
   ],
   'k-means': [
     'We have a cloud of points with no labels. K-Means will discover natural groups without being told anything about them.',
-    'K random centroids (the large dots) are placed. Think of them as team captains: they don\'t know their teams yet.',
-    'Step 1 — Assign: every point joins its nearest centroid. The coloured regions show which centroid "owns" each area of the canvas.',
-    'Step 2 — Move: each centroid moves to the average position of all points in its group. Now some points may be closer to a different centroid than before.',
-    'The algorithm keeps assigning then moving. It stops when no point wants to change teams. That\'s convergence.',
+    'K of the points are picked at random as starting centres, the numbered rings. Think of them as team captains who do not know their teams yet.',
+    'First half of a step: every point joins its nearest centre. The coloured regions show which centre owns each part of the plane.',
+    'Second half: each centre moves to the middle of its points. Now some points may be closer to another centre than before, so it starts over.',
+    'It stops when no point wants to change teams. Where it stops depends on where it started: press Run all a few times and compare the inertia.',
   ],
   'classification-boundary': [
-    'Two labelled classes: blue and red. The task: teach a model where the invisible border between them lies.',
+    'Two classes, blue circles and red squares, that overlap a little. The task: say where one ends and the other begins.',
     'KNN (K-Nearest Neighbours) answers "which class does a new point belong to?" by looking at the K closest training points and taking a majority vote.',
-    'Low K (1–3) produces a jagged boundary that hugs every training point. It memorises the data instead of learning the pattern.',
-    'Higher K (7+) smooths the boundary. It\'s less sensitive to individual outliers and usually generalises better.',
-    'The coloured background shows the model\'s prediction everywhere. The uncertain zone near the boundary is where the most errors will happen.',
+    'K = 1: the border bends around every single point, and the model is 100% right about its own points. That is memory, not skill. Look at the left-out points: there it does worse.',
+    'K = 15: fifteen neighbours vote, so one odd point changes nothing. The border is smooth, it is wrong about some of its own points, and it usually does better on the left-out ones.',
+    'The coloured background is the answer the model would give at every spot. Its mistakes sit near the border, where the classes overlap: no model can remove those.',
   ],
   'neural-network': [
     'A neural network is just a chain of simple computations. Data flows in, each layer transforms it, and a prediction comes out the other side.',
-    'We\'re training on XOR: a problem no single line can solve. The hidden layer lets the network learn a curved decision boundary.',
-    'Training starts. Each epoch: make a prediction → measure the error (loss) → update every weight slightly via backpropagation. Repeat.',
-    'Watch the decision boundary evolve from random noise to a structured shape. The loss curve below tracks how the error drops over time.',
-    'Loss below 0.05 means the network has learned the pattern. More neurons and layers can solve harder problems, but can also overfit.',
+    'This is XOR: opposite corners belong together, so no single line can split the classes. The hidden layer lets the network bend its border.',
+    'Training starts. In each epoch the network answers for every point, measures how wrong it was (the loss), and backpropagation moves every weight a little.',
+    'The border goes from arbitrary to four clean corners, and the loss curve beside it falls.',
+    'A loss near 0 means confident and right. Now try 2 neurons, then the spiral: a network that is too small cannot bend enough.',
   ],
   'feature-scaling': [
-    'Imagine two features: one measured in millimetres (range: 0–10), one in kilometres (range: 0–10 000). Without scaling, gradient descent almost ignores the small feature.',
-    'Left side: raw, unscaled data. The loss surface is stretched into a long canyon. Gradient descent zigzags slowly along the walls.',
-    'Right side: same data after scaling. Both features are now on equal footing. The loss surface is round and smooth.',
-    'Result: the scaled version converges in a fraction of the iterations. Feature scaling is one of the easiest performance wins in machine learning.',
+    'Two features go into the same prediction. The first runs from 0 to 6, the second only from 0 to 1.',
+    'Left: the raw features. The error forms a long, narrow valley, steep one way and nearly flat the other, so gradient descent zigzags between its walls.',
+    'Right: the same data after scaling. Both features have the same spread, the valley becomes a round bowl, and each step points almost straight at the best fit.',
+    'Both end at the same prediction. The scaled one gets there in a fraction of the steps, which is why scaling comes before training.',
   ],
   'timeseries-forecast': [
-    'A time series is any sequence of measurements over time: stock prices, temperature, sales. Forecasting means predicting future values from past patterns.',
-    'Moving Average smooths out noise by averaging the last N values. Simple and fast, but it always lags behind sudden changes.',
-    'Exponential Smoothing weights recent values more heavily. Alpha controls how quickly it forgets the past. High alpha = reactive. Low alpha = smooth.',
-    'Holt-Winters adds both trend and seasonality on top of smoothing. It\'s like teaching the model "sales always peak in December and dip in January".',
-    'No single method wins on every dataset. Press Compare all to see the full leaderboard: the right choice depends on what patterns your data has.',
+    'Blue is a series of 80 values. Red is the forecast, made one step at a time from what came before. The simplest forecast of all says that the next value will be like the last one. Every other method has to beat that.',
+    'A moving average says the next value will be the mean of the last few. That removes noise, but it lags behind: on a swinging series it does worse than the last value alone.',
+    'Exponential smoothing gives recent values more weight. A high alpha follows the series closely, a low one smooths more and lags more.',
+    'Holt-Winters keeps track of three things: the level, the trend, and how each part of the season differs. It knows a peak is due before it comes.',
+    'All thirteen, ranked by their error on the last 20 values, which none of them learnt from. Now choose Random walk: there, almost nothing beats the last value.',
   ],
   'pca-visualizer': [
-    'PCA finds the directions where your data spreads out the most. Imagine drawing an ellipse around your point cloud: PCA finds the long axis.',
-    'The blue arrow is PC1: the direction of greatest variance. Most of the "information" in the data lives along this axis.',
-    'The green arrow is PC2: perpendicular to PC1, capturing the remaining variance. Together they account for 100% of the spread.',
-    'Toggling the projection collapses all points onto PC1. You lose one dimension but keep most of the information. That\'s dimensionality reduction in one move.',
+    'PCA finds the direction in which the points spread out the most. Draw an ellipse around the cloud, and it is the long axis.',
+    'The purple arrow is PC1, the direction of greatest variance. Knowing where a point lies along it tells you most of what there is to know.',
+    'The green arrow is PC2, at a right angle to PC1. It has the variance that is left, so the two always add up to 100%.',
+    'Projected: every point is moved to the nearest place on PC1. Two numbers per point have become one, and only the spread along PC2 is lost. That is dimensionality reduction.',
   ],
   'decision-tree': [
-    'A decision tree answers questions with yes/no splits: "Is x > 4.5?" Left branch = yes, right branch = no. It builds up a flowchart.',
-    'Each split is chosen to separate the classes as cleanly as possible: measured by Gini impurity. Gini = 0 means a perfectly pure group.',
-    'Depth 1 draws a single line. Depth 2 draws two lines. Each extra level adds splits and creates more rectangular regions.',
-    'Deeper trees fit training data perfectly, but often they\'ve memorised noise rather than learned the true pattern. That\'s overfitting.',
-    'The coloured background shows the tree\'s prediction at every pixel. Axis-aligned splits always produce these characteristic right-angle boundaries.',
+    'A decision tree asks yes-or-no questions, such as: is x above 4.5? One question, one straight cut through the plane.',
+    'It tries every possible cut and keeps the one that leaves the two sides purest. Purity is measured as Gini impurity: 0 when a side holds only one class.',
+    'Depth 2: each side is cut once more. The true border here is a slant, and a tree can only climb it in steps.',
+    'Depth 6: the tree now cuts out small boxes around single points. It is nearly always right about its own points, but look at the left-out ones: the extra cuts taught it noise. That is overfitting.',
+    'Move the depth and watch the two accuracies part. The best depth is where the left-out one is highest, not the first one.',
   ],
   'anomaly-detection': [
-    'Anomaly detection finds the odd ones out. Core assumption: normal data clusters together; anomalies are lonely and far from the crowd.',
-    'We fit a Gaussian (bell curve) distribution over the normal points. It estimates the centre and spread of typical behaviour.',
-    'The elliptical contours show equal-probability regions. Mahalanobis distance measures how far a point is from the centre: accounting for the shape of the normal cluster.',
-    'Points beyond the threshold (a chosen percentile) are flagged. Raise the threshold to flag fewer: only the most extreme. Lower it to catch subtler outliers.',
+    'Anomaly detection finds the odd ones out. The assumption: normal points crowd together, and anomalies lie far from the crowd.',
+    'A bell curve in two dimensions is fitted to all the points: a centre, and a spread that may lean. The thin rings are one and two standard deviations out.',
+    'Distance is counted in those rings, not in centimetres. That is the Mahalanobis distance: a point can be close to the centre and still odd, if it lies across the direction the cloud leans.',
+    'The thick ring is the threshold: 95% of ordinary points should fall inside. Raise it and only the most extreme are flagged. Lower it and ordinary points get flagged too.',
   ],
 };
 
@@ -88,12 +88,12 @@ const TOPIC_NAMES = {
 
 /* ── Full activity data for search ── */
 const TOPIC_DATA = [
-  { id:'linear-regression', num:'01', title:'Linear Regression Playground', category:'ML Lab', keywords:['regression','gradient descent','MSE','loss','slope','intercept','learning rate','fit','line','scatter'], content:'Place data points and watch gradient descent fit a line in real-time. Adjust learning rate and see how it affects convergence.' },
+  { id:'linear-regression', num:'01', title:'Linear Regression Playground', category:'ML Lab', keywords:['regression','gradient descent','MSE','loss','slope','intercept','learning rate','fit','line','scatter'], content:'Place points and watch gradient descent fit a line. Change the learning rate and see how many steps it needs.' },
   { id:'k-means', num:'02', title:'K-Means Clustering', category:'ML Lab', keywords:['clustering','centroids','k-means','unsupervised','voronoi','iteration','convergence','elbow'], content:'Place points, choose K, and step through the K-Means algorithm: watch centroids move and clusters form.' },
   { id:'classification-boundary', num:'03', title:'Classification Boundary', category:'ML Lab', keywords:['classification','KNN','logistic regression','decision boundary','supervised','binary','classes'], content:'Place two classes of points and watch how KNN or Logistic Regression draws a decision boundary between them.' },
   { id:'neural-network', num:'04', title:'Neural Network Builder', category:'ML Lab', keywords:['neural network','deep learning','layers','neurons','activation','sigmoid','relu','backpropagation','XOR','spiral'], content:'Build a small neural network, pick a dataset, and watch it learn a decision boundary epoch by epoch.' },
-  { id:'feature-scaling', num:'05', title:'Feature Scaling Demo', category:'ML Lab', keywords:['feature scaling','normalization','standardization','min-max','z-score','gradient descent','convergence'], content:'See how feature scaling transforms data and dramatically speeds up gradient descent convergence.' },
-  { id:'timeseries-forecast', num:'06', title:'Timeseries Forecasting', category:'ML Lab', keywords:['timeseries','forecasting','moving average','exponential smoothing','holt-winters','ARIMA','autoregressive','seasonal naive','trend','seasonality','MAE','RMSE','MAPE','compare','projection','kalman filter','gaussian process','RNN','LSTM','neural network','deep learning'], content:'Generate time series with trend, seasonality, or random walks: forecast with 12 methods from naive baselines to LSTM, compare them all, and project into the future.' },
+  { id:'feature-scaling', num:'05', title:'Feature Scaling Demo', category:'ML Lab', keywords:['feature scaling','normalization','standardization','min-max','z-score','gradient descent','convergence'], content:'The same data on two scales. See how many more steps gradient descent needs when one feature is much larger than the other.' },
+  { id:'timeseries-forecast', num:'06', title:'Timeseries Forecasting', category:'ML Lab', keywords:['timeseries','forecasting','moving average','exponential smoothing','holt-winters','autoregressive','seasonal naive','trend','seasonality','MAE','RMSE','MAPE','compare','projection','kalman filter','gaussian process','RNN','LSTM','neural network','deep learning'], content:'Forecast series with a trend, a season or neither, with 13 methods from the last value to an LSTM, and see which of them beat the simplest.' },
   { id:'pca-visualizer', num:'07', title:'PCA Visualization', category:'ML Lab', keywords:['PCA','principal component analysis','dimensionality reduction','eigenvector','eigenvalue','covariance','projection','variance'], content:'Plot 2D data, compute principal components, show eigenvectors and project data along the first principal component.' },
   { id:'decision-tree', num:'08', title:'Decision Tree', category:'ML Lab', keywords:['decision tree','classifier','gini impurity','split','depth','leaves','axis-aligned','regions'], content:'Build a simple decision tree classifier, visualize the splits on 2D data with colored regions.' },
   { id:'anomaly-detection', num:'09', title:'Anomaly Detection', category:'ML Lab', keywords:['anomaly','outlier','Gaussian','Mahalanobis','covariance','threshold','envelope','detection'], content:'Place normal and outlier points, fit a Gaussian envelope, see which points get flagged as anomalies.' },
@@ -102,117 +102,113 @@ const TOPIC_DATA = [
 /* ── Hints system ── */
 const HINTS = {
   'linear-regression': [
-    { id:'lr-first-point',         trigger:'pointCount<5',   message:'Place at least 5 points to see a meaningful regression fit.' },
-    { id:'lr-high-lr',             trigger:'diverged',        message:'The learning rate is too high: every step overshoots by more than the last. Lower it and fit again.' },
-    { id:'lr-low-lr',              trigger:'learningRate<0.01',message:'A very small learning rate converges slowly but precisely.' },
-    { id:'lr-good-fit',            trigger:'mse<0.3',        message:'Nice fit! The MSE is low: this line captures the trend well.' },
+    { id:'lr-first-point',         trigger:'pointCount<5',   message:'With so few points, one of them can turn the whole line.' },
+    { id:'lr-high-lr',             trigger:'diverged',        message:'The learning rate is too high: every step overshoots by more than the last, so the line never settles. Lower it.' },
+    { id:'lr-low-lr',              trigger:'learningRate<0.01',message:'A very small learning rate gets there, but it needs many steps.' },
+    { id:'lr-good-fit',            trigger:'mse<0.3',        message:'The points lie close to a line: little of their variation is left unexplained.' },
     { id:'lr-after-fit',           trigger:'fitted',         message:'The line minimizes the total squared vertical distance to all points.' },
   ],
   'k-means': [
-    { id:'km-first-points',        trigger:'pointCount>=3',  message:'Place at least 10 points to see interesting clusters form.' },
-    { id:'km-high-k',              trigger:'k>pointGroups',  message:'More clusters than natural groups can cause over-splitting.' },
-    { id:'km-converged',           trigger:'converged',      message:'K-Means has converged: the centroids stopped moving.' },
-    { id:'km-rerun',               trigger:'runCount>=2',    message:'Different starting centroids can give different results: that\'s K-Means\' sensitivity to initialization.' },
+    { id:'km-high-k',              trigger:'tooManyK',       message:'There are fewer natural groups than clusters now, so one group has been cut in two. Inertia falls all the same.' },
+    { id:'km-converged',           trigger:'converged',      message:'Settled: no point wants to change centre.' },
+    { id:'km-rerun',               trigger:'runCount>=2',    message:'Other starting centres can end in another result. Moving K shows the best of ten starts; Run all shows a single one.' },
     { id:'km-step-explain',        trigger:'stepCount==1',   message:'Each step: 1) assign every point to its nearest centroid, 2) move centroids to the mean of their cluster.' },
   ],
   'classification-boundary': [
-    { id:'cb-first-points',  trigger:'pointCount>=3',    message:'Place points for both classes: click for Class A (blue), Shift+click for Class B (red).' },
     { id:'cb-imbalanced',    trigger:'imbalanced',       message:'Classes are imbalanced: the boundary may be biased toward the larger class.' },
-    { id:'cb-knn-high',      trigger:'k>7',              message:'A higher K smooths the boundary but may miss local patterns.' },
-    { id:'cb-knn-low',       trigger:'k==1',             message:'K=1 creates a very jagged boundary, every point is its own neighborhood.' },
-    { id:'cb-trained',       trigger:'trained',          message:'The colored regions show where each class is predicted. Points near the boundary are hardest to classify.' },
+    { id:'cb-knn-high',      trigger:'k>7',              message:'A higher K gives a smoother border, but it can smooth away a real corner too.' },
+    { id:'cb-knn-low',       trigger:'k==1',             message:'At K = 1 each point is its own nearest neighbour, so the model is always right about its own points. Only the left-out points show what it is worth.' },
+    { id:'cb-trained',       trigger:'trained',          message:'The coloured areas show what the model would answer. Points near the border are the hardest.' },
   ],
   'neural-network': [
-    { id:'nn-first-train',   trigger:'epoch>=1',         message:'Each epoch updates all weights via backpropagation: watch the loss curve decrease.' },
-    { id:'nn-slow',          trigger:'lossHigh',         message:'Loss is still high: try adding more neurons or switching activation functions.' },
-    { id:'nn-xor',           trigger:'datasetXOR',       message:'XOR can\'t be solved with a single layer: you need at least one hidden layer.' },
-    { id:'nn-overfit',       trigger:'epoch>=200',       message:'Many epochs may overfit: watch if the boundary becomes overly complex.' },
-    { id:'nn-relu',          trigger:'activationRelu',   message:'ReLU trains faster but can "die": neurons stuck at 0 output.' },
+    { id:'nn-first-train',   trigger:'epoch>=1',         message:'Every epoch moves all the weights by backpropagation. A changed setting starts a new network.' },
+    { id:'nn-slow',          trigger:'lossHigh',         message:'The loss is still high: this network is too small, stuck, or still learning. Try more neurons, or new weights.' },
+    { id:'nn-xor',           trigger:'datasetXOR',       message:'XOR cannot be solved without a hidden layer: no single line separates it.' },
+    { id:'nn-overfit',       trigger:'epoch>=300',       message:'More epochs always lower the loss on these points. Whether that helps on new ones is another question.' },
+    { id:'nn-relu',          trigger:'activationRelu',   message:'ReLU gives straight edges and corners. A neuron can also get stuck at 0 and stop learning.' },
   ],
   'feature-scaling': [
     { id:'fs-raw',           trigger:'showRaw',          message:'Without scaling, features on larger scales dominate gradient descent.' },
-    { id:'fs-minmax',        trigger:'methodMinmax',     message:'Min-Max scales features to [0,1]: sensitive to outliers.' },
-    { id:'fs-zscore',        trigger:'methodZscore',     message:'Z-score centers data at 0 with s.d.=1: robust to different ranges.' },
-    { id:'fs-speedup',       trigger:'bothConverged',    message:'Notice how the scaled version converges in far fewer iterations!' },
+    { id:'fs-minmax',        trigger:'methodMinmax',     message:'Min-Max maps a feature to 0–1, so a single extreme value squeezes all the others together.' },
+    { id:'fs-zscore',        trigger:'methodZscore',     message:'Z-score gives every feature mean 0 and standard deviation 1.' },
+    { id:'fs-speedup',       trigger:'bothConverged',    message:'Both reach the same best fit. Only the number of steps differs.' },
   ],
   'timeseries-forecast': [
-    { id:'ts-ma',            trigger:'methodMA',         message:'Moving Average smooths noise but lags behind sudden changes.' },
-    { id:'ts-es-low',        trigger:'alphaLow',         message:'Low alpha means heavy smoothing: the forecast reacts slowly to changes.' },
-    { id:'ts-es-high',       trigger:'alphaHigh',        message:'High alpha tracks recent values closely but is sensitive to noise.' },
-    { id:'ts-seasonal',      trigger:'hasSeason',        message:'The repeating peaks show seasonality: a pattern that repeats at fixed intervals.' },
-    { id:'ts-hw',            trigger:'methodHW',         message:'Holt-Winters captures both trend and seasonality: three smoothing parameters working together.' },
-    { id:'ts-ar',            trigger:'methodAR',         message:'AR(1) predicts each value from the previous one: works well for correlated series.' },
-    { id:'ts-snaive',        trigger:'methodSNaive',     message:'Seasonal Naive repeats last season\'s values: a surprisingly strong baseline.' },
-    { id:'ts-compare',       trigger:'comparedAll',      message:'The leaderboard ranks all methods: no single method wins on every data type!' },
-    { id:'ts-stock',         trigger:'isStock',          message:'Stock prices follow geometric random walks: methods that assume stationarity often struggle here.' },
-    { id:'ts-crash',         trigger:'isCrash',          message:'Crashes create regime changes: no smooth forecasting method can predict a sudden structural break.' },
-    { id:'ts-kalman',        trigger:'methodKalman',      message:'The Kalman Filter estimates a hidden state from noisy observations: it adapts its gain as certainty grows.' },
-    { id:'ts-gp',            trigger:'methodGP',          message:'Gaussian Process regression fits a flexible non-parametric curve: great for smooth patterns, expensive for long series.' },
-    { id:'ts-rnn',           trigger:'methodRNN',         message:'A recurrent neural network learns sequential dependencies: the hidden state carries memory of past values.' },
-    { id:'ts-lstm',          trigger:'methodLSTM',        message:'LSTM gates control what to remember and forget: designed to capture long-range dependencies that simple RNNs miss.' },
+    { id:'ts-off',           trigger:'seasonOff',        message:'The season length does not match the series. Look at the distance between two peaks, and set it to that.' },
+    { id:'ts-naive',         trigger:'methodNaive',      message:'The last value is the baseline. A method that does not beat it has added nothing.' },
+    { id:'ts-ma',            trigger:'methodMA',         message:'A moving average removes noise but lags behind every change.' },
+    { id:'ts-es-low',        trigger:'alphaLow',         message:'A low alpha smooths a lot, so the forecast is slow to follow.' },
+    { id:'ts-es-high',       trigger:'alphaHigh',        message:'With alpha near 1, exponential smoothing is nearly the same as the last value.' },
+    { id:'ts-hw',            trigger:'methodHW',         message:'Holt-Winters follows the level, the trend and the season, each with its own smoothing.' },
+    { id:'ts-ar',            trigger:'methodAR',         message:'AR(1) goes from the last value a little of the way back towards the mean.' },
+    { id:'ts-snaive',        trigger:'methodSNaive',     message:'Seasonal naive repeats what happened one season ago. On seasonal series it is hard to beat.' },
+    { id:'ts-walk',          trigger:'isWalk',           message:'Each value is the one before plus something random, so the past says nothing about the next step. The last value is the best guess there is.' },
+    { id:'ts-crash',         trigger:'isCrash',          message:'Nothing before the crash says that it is coming. Compare how fast the methods recover from it.' },
+    { id:'ts-kalman',        trigger:'methodKalman',     message:'The Kalman filter here is exponential smoothing that finds its own alpha, from how noisy the series is.' },
+    { id:'ts-gp',            trigger:'methodGP',         message:'A Gaussian process draws a smooth curve through the past, and falls back to the mean when it looks far ahead.' },
+    { id:'ts-rnn',           trigger:'methodRNN',        message:'A small recurrent network, trained in your browser on 60 values. That is very little data for it, and it shows.' },
+    { id:'ts-lstm',          trigger:'methodLSTM',       message:'An LSTM decides what to keep and what to forget. With 60 values to learn from, simpler methods often beat it.' },
+    { id:'ts-compare',       trigger:'comparedAll',      message:'One series and 20 values is a small test. Press New series a few times and see which methods stay near the top.' },
   ],
   'pca-visualizer': [
-    { id:'pca-first-points', trigger:'pointCount>=3',    message:'Place at least 8 points in an elongated cluster to see clear principal components.' },
-    { id:'pca-computed',     trigger:'computed',          message:'The blue arrow is PC1 (most variance). The green arrow is PC2 (remaining variance).' },
-    { id:'pca-high-var',     trigger:'pc1Pct>=80',       message:'PC1 explains most of the variance: the data has a strong dominant direction.' },
-    { id:'pca-projected',    trigger:'showProjection',   message:'Red dots show each point projected onto PC1: dimensionality reduction in action.' },
-    { id:'pca-equal',        trigger:'pc1Pct<60',        message:'Variance is spread across both components: the data has no dominant direction.' },
+    { id:'pca-projected',    trigger:'showProjection',   message:'The red dots are the points moved onto PC1. How far each one moved is what is lost.' },
+    { id:'pca-equal',        trigger:'pc1Pct<60',        message:'The variance is shared almost equally: the cloud is round, and which way PC1 points is mostly chance.' },
+    { id:'pca-high-var',     trigger:'pc1Pct>=90',       message:'PC1 has nearly all the variance, so little is lost by dropping PC2.' },
+    { id:'pca-computed',     trigger:'computed',         message:'Click to add a point far away and see how much a single one can turn the arrows.' },
   ],
   'decision-tree': [
-    { id:'dt-first-points',  trigger:'pointCount>=3',    message:'Place points for both classes: toggle the class button and click on the canvas.' },
-    { id:'dt-trained',       trigger:'trained',          message:'Dashed lines show axis-aligned splits. Each colored region is a leaf prediction.' },
-    { id:'dt-deep',          trigger:'depth>=3',         message:'Deeper trees fit training data well but risk overfitting: watch for tiny regions.' },
-    { id:'dt-shallow',       trigger:'depth==1',         message:'A depth-1 tree (decision stump) makes only one split: very simple but limited.' },
-    { id:'dt-perfect',       trigger:'accuracy==100',    message:'100% training accuracy: the tree memorized the data. This may not generalize well.' },
+    { id:'dt-trained',       trigger:'trained',          message:'The thick line is the first cut. Each coloured box is a leaf.' },
+    { id:'dt-deep',          trigger:'depth>=5',         message:'Look for small boxes around one or two points: that is noise the tree has learnt by heart.' },
+    { id:'dt-shallow',       trigger:'depth==1',         message:'A tree with one cut is called a decision stump. On its own it is weak; hundreds of them make a boosted model.' },
+    { id:'dt-perfect',       trigger:'accuracy==100',    message:'Right about every one of its own points. Compare with the left-out ones before you trust it.' },
   ],
   'anomaly-detection': [
-    { id:'ad-first-points',  trigger:'pointCount>=5',    message:'Place normal points and outliers using the toggle button, then click on the canvas.' },
-    { id:'ad-detected',      trigger:'detected',         message:'Red rings mark flagged anomalies. Points far from the mean in Mahalanobis distance are flagged.' },
-    { id:'ad-high-thresh',   trigger:'threshHigh',       message:'A higher threshold percentile flags fewer points: only the most extreme outliers.' },
-    { id:'ad-low-thresh',    trigger:'threshLow',        message:'A lower threshold flags more points: sensitive detection but more false positives.' },
-    { id:'ad-contours',      trigger:'detected',         message:'Elliptical contours show equal-distance regions from the Gaussian center.' },
+    { id:'ad-masked',        trigger:'masked',           message:'The outliers count in the fit too, so they stretch the ring that should catch them. This is called masking.' },
+    { id:'ad-high-thresh',   trigger:'threshHigh',       message:'A higher threshold flags fewer points, and starts to miss some that are really odd.' },
+    { id:'ad-low-thresh',    trigger:'threshLow',        message:'A lower threshold catches more, and flags ordinary points along with them.' },
+    { id:'ad-detected',      trigger:'detected',         message:'Orange rings mark the flagged points. A red square without one is an outlier that was missed.' },
   ],
 };
 
 /* ── Challenges ── */
 const CHALLENGES = {
   'linear-regression': [
-    { id:'lr-c1', title:'Noisy Fit',       objective:'Fit a line to noisy data with MSE < 0.5',              checkFn:'mse<0.5&&fitted' },
-    { id:'lr-c2', title:'Speed Learner',    objective:'Find a learning rate that settles in under 20 steps',  checkFn:'iterations<20&&converged' },
+    { id:'lr-c1', title:'Close to the line', objective:'Get the mean squared error below 0.3',               checkFn:'mse<0.3&&fitted' },
+    { id:'lr-c2', title:'Fast learner',     objective:'Find a learning rate that settles in under 18 steps',  checkFn:'iterations<18&&converged' },
   ],
   'k-means': [
-    { id:'km-c1', title:'Quick Cluster',    objective:'Cluster the data into 3 groups in under 10 steps',     checkFn:'converged&&stepCount<10&&k==3' },
-    { id:'km-c2', title:'Find the K',       objective:'Find the optimal K for this dataset (lowest inertia)', checkFn:'optimalK' },
+    { id:'km-c1', title:'Quick start',      objective:'Settle into 5 clusters in 4 steps or fewer',          checkFn:'converged&&stepCount<=4&&k==5' },
+    { id:'km-c2', title:'Find the elbow',   objective:'Press New data, try at least three values of K, and stop at the one after which the inertia hardly falls',                   checkFn:'foundGroups' },
   ],
   'classification-boundary': [
-    { id:'cb-c1', title:'Clean Split',     objective:'Achieve 100% training accuracy with KNN',               checkFn:'accuracy==100' },
-    { id:'cb-c2', title:'Smooth Boundary',  objective:'Get 90%+ accuracy with K ≥ 5',                        checkFn:'accuracy>=90&&kHigh' },
+    { id:'cb-c1', title:'Learnt by heart', objective:'Be 100% right about the model\'s own points, and see what that is worth on the left-out ones', checkFn:'accuracy==100&&knn' },
+    { id:'cb-c2', title:'The best K',      objective:'Try at least four values of K on the same points, and stop at the one that does best on the left-out ones', checkFn:'best&&knn' },
   ],
   'neural-network': [
-    { id:'nn-c1', title:'XOR Solver',      objective:'Solve XOR: get loss below 0.05',                       checkFn:'loss<0.05&&datasetXOR' },
-    { id:'nn-c2', title:'Minimal Network',  objective:'Solve Circle with only 3 hidden neurons total',        checkFn:'loss<0.1&&neuronCount<=3' },
+    { id:'nn-c1', title:'Unwind it',       objective:'Get 95% of the spiral right',                          checkFn:'right>=95&&datasetSpiral' },
+    { id:'nn-c2', title:'Three is enough',  objective:'Get 95% of Circle right with only 3 hidden neurons',   checkFn:'right>=95&&neuronCount<=3&&datasetCircle' },
   ],
   'feature-scaling': [
-    { id:'fs-c1', title:'Speed Demon',     objective:'Find a case where scaling is at least 40 times faster', checkFn:'speedup>=40' },
-    { id:'fs-c2', title:'Compare All',      objective:'Try all three scaling methods on the same data',       checkFn:'triedAll' },
+    { id:'fs-c1', title:'Forty times',     objective:'Find data where scaling needs 40 times fewer steps', checkFn:'speedup>=40' },
+    { id:'fs-c2', title:'Try them all',     objective:'Use all three scaling methods',                       checkFn:'triedAll' },
   ],
   'timeseries-forecast': [
-    { id:'ts-c1', title:'Tight Forecast',  objective:'Achieve MAE < 5 with exponential smoothing',            checkFn:'mae<5&&methodES' },
-    { id:'ts-c2', title:'Trend Tracker',    objective:'Forecast a trending series with RMSE < 8',             checkFn:'rmse<8' },
-    { id:'ts-c3', title:'Method Master',    objective:'Compare all methods on one dataset',                    checkFn:'comparedAll' },
-    { id:'ts-c4', title:'Crystal Ball',     objective:'Project 20+ steps into the future with MAPE < 15%',    checkFn:'mape<15&&horizon>=20' },
+    { id:'ts-c1', title:'Less is more',   objective:'On Noisy plateau, make the error 15% smaller than the last value\'s with exponential smoothing', checkFn:'gain>=15&&methodES' },
+    { id:'ts-c2', title:'Catch the season', objective:'On a seasonal series, make the error 50% smaller than the last value\'s',      checkFn:'gain>=50&&hasSeason' },
+    { id:'ts-c3', title:'All thirteen',   objective:'Compare all methods on one series',                                        checkFn:'comparedAll' },
+    { id:'ts-c4', title:'Beat the walk',  objective:'Beat the last value by 5% on a random walk. If you succeed: was it skill?', checkFn:'gain>=5&&isWalk' },
   ],
   'pca-visualizer': [
-    { id:'pca-c1', title:'Dominant Direction', objective:'Create a dataset where PC1 explains > 90% of variance', checkFn:'pc1Pct>90&&computed' },
-    { id:'pca-c2', title:'Even Split',         objective:'Create a dataset where both PCs explain ~50% each',    checkFn:'pc1Pct<60&&pc1Pct>40&&computed' },
+    { id:'pca-c1', title:'One direction', objective:'Place at least 8 points so that PC1 has more than 95% of the variance', checkFn:'pc1Pct>95&&enough' },
+    { id:'pca-c2', title:'No direction',  objective:'Place at least 8 points so that PC1 has less than 55%',               checkFn:'pc1Pct<55&&enough' },
   ],
   'decision-tree': [
-    { id:'dt-c1', title:'Perfect Split',   objective:'Achieve 100% training accuracy with max depth 2',      checkFn:'accuracy==100&&depth<=2' },
-    { id:'dt-c2', title:'Stump Power',      objective:'Get 90%+ accuracy using only a depth-1 tree',         checkFn:'accuracy>=90&&depth==1' },
+    { id:'dt-c1', title:'The best depth',  objective:'Try at least four depths on the same points, and stop at the one that does best on the left-out ones', checkFn:'best&&pointCount>=20' },
+    { id:'dt-c2', title:'One cut',         objective:'Clear the points and place at least 10 that a single cut gets 90% right', checkFn:'accuracy>=90&&depth==1&&pointCount>=10' },
   ],
   'anomaly-detection': [
-    { id:'ad-c1', title:'Sharp Eye',       objective:'Flag all outliers with 0 false positives',              checkFn:'allOutliersFound&&noFalsePos' },
-    { id:'ad-c2', title:'Tight Envelope',   objective:'Detect 80%+ of outliers with threshold ≥ 95',         checkFn:'detectedPct>=80&&threshold>=95' },
+    { id:'ad-c1', title:'Sharp eye',       objective:'Flag every outlier and no ordinary point',              checkFn:'allOutliersFound&&noFalsePos' },
+    { id:'ad-c2', title:'Hide in numbers',  objective:'Place outliers until there are 8 or more and the ring misses half of them', checkFn:'masked' },
   ],
 };
 
@@ -232,7 +228,7 @@ const BUILDERS = {
 function buildLinearRegression() {
   return `
     <p class="lab-intro">
-      Press <strong>Fit line</strong> and watch gradient descent find the line that fits the points best. Click on the chart to add points of your own, and change the learning rate to see how it gets there.
+      Gradient descent has found the line that fits these points best. Click on the chart to add a point and it finds a new one. Press <strong>Watch it learn</strong> to see the steps it took.
     </p>
 
     <div class="sandbox-canvas-wrap">
@@ -246,24 +242,25 @@ function buildLinearRegression() {
         <span class="ctrl-val" id="lrRateV">0.050</span>
       </div>
       <div class="ctrl-row">
-        <label class="ctrl-label">Iterations</label>
-        <input aria-label="Iterations" type="range" id="lrIter" min="5" max="200" step="1" value="50">
+        <label class="ctrl-label">Most steps allowed</label>
+        <input aria-label="Most steps allowed" type="range" id="lrIter" min="5" max="200" step="1" value="50">
         <span class="ctrl-val" id="lrIterV">50</span>
       </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.fitLine()">Fit line</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.fitLine()">Watch it learn</button>
         <button type="button" class="sb-btn" onclick="ENGINE.addNoise()">Add noise</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetLR()">Reset</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.newLR()">New data</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.resetLR()">Clear points</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachLinear()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('linear-regression')">Challenges</button>
       </div>
     </div>
 
     <div class="sandbox-metrics">
-      <div class="metric"><span class="metric-label">MSE</span><span class="metric-val" id="lrMSE">—</span></div>
+      <div class="metric"><span class="metric-label">Mean squared error</span><span class="metric-val" id="lrMSE">—</span></div>
       <div class="metric"><span class="metric-label">Slope (m)</span><span class="metric-val" id="lrSlope">—</span></div>
       <div class="metric"><span class="metric-label">Intercept (b)</span><span class="metric-val" id="lrIntercept">—</span></div>
-      <div class="metric"><span class="metric-label">Iteration</span><span class="metric-val" id="lrIterC">—</span></div>
+      <div class="metric"><span class="metric-label">Steps to settle</span><span class="metric-val" id="lrIterC">—</span></div>
     </div>
 
     <details class="sandbox-explainer">
@@ -274,9 +271,9 @@ function buildLinearRegression() {
       <p>When ${T('MSE','Mean Squared Error: the average of all squared prediction errors.')} stops falling, the line has converged. A low ${T('learning rate','Controls the step size: too high and the line overshoots; too low and it crawls.')} converges slowly but steadily; a high rate may overshoot and diverge.</p>
       <h3>What to look for</h3>
       <ul>
-        <li>The line rotates and shifts each iteration: watch gradient descent walk downhill on the error surface.</li>
-        <li>A learning rate above about 0.2 overshoots here: the line swings further away at every step.</li>
-        <li>Adding noise increases MSE: the line compromises between all data points.</li>
+        <li>Raise the learning rate slowly. The number of steps falls, then rises again as the line starts to swing past its goal, and in the end it never settles.</li>
+        <li>Add noise: the error grows, while the slope hardly moves. The line is a compromise between all the points.</li>
+        <li>Click far from the line. The gap counts squared, so one distant point pulls harder than several near ones.</li>
         <li>Slope captures the trend direction; intercept is where the line crosses y = 0.</li>
       </ul>
     </details>
@@ -286,7 +283,7 @@ function buildLinearRegression() {
 function buildKMeans() {
   return `
     <p class="lab-intro">
-      Choose how many clusters to look for and step through the algorithm: every point joins its nearest centre, every centre moves to the middle of its points. Click on the chart to add points.
+      Choose how many clusters to look for. <strong>Step</strong> starts over and shows how they are found: every point joins its nearest centre, then every centre moves to the middle of its points. Click on the chart to add points.
     </p>
 
     <div class="sandbox-canvas-wrap">
@@ -303,7 +300,7 @@ function buildKMeans() {
         <button type="button" class="sb-btn primary" onclick="ENGINE.stepKM()">Step</button>
         <button type="button" class="sb-btn" onclick="ENGINE.runKM()">Run all</button>
         <button type="button" class="sb-btn" onclick="ENGINE.randomData()">New data</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetKM()">Reset</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.resetKM()">Clear points</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachKMeans()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('k-means')">Challenges</button>
       </div>
@@ -320,13 +317,12 @@ function buildKMeans() {
       <h3>K-Means Clustering</h3>
       <p>K-Means partitions data into ${T('K','The number of clusters: you decide this before running. More K = finer groups.')} groups by repeatedly (1) assigning each point to the nearest centroid and (2) moving each centroid to the mean of its assigned points. The algorithm converges when assignments stop changing.</p>
       <div class="exp-formula">${T('argmin','Find the K arrangement that minimises (makes as small as possible) the value below.')} ${T('Σ','Add up over all clusters k.')} ${T('Σ','Add up over all points i in cluster k.')} ||${T('xᵢ','A data point.')} − ${T('μₖ','The centroid (mean position) of cluster k.')}||${T('²','Squared Euclidean distance: how far the point is from its centroid.')}</div>
-      <p>Choosing K is part of the art: too few clusters merge distinct groups, too many fragment natural clusters. The inertia metric drops as K increases; look for an elbow.</p>
+      <p>Choosing K is part of the art: too few clusters merge distinct groups, too many cut natural ones in two. ${T('Inertia','The sum of the squared distances from every point to its own centre.')} always falls as K grows, so the lowest is no guide. Look for the elbow: the K after which it hardly falls.</p>
       <h3>What to look for</h3>
       <ul>
-        <li>Centroids migrate toward cluster centres with each step: watch the Voronoi regions reshape.</li>
-        <li>Higher K values split data into finer groups, but can over-segment.</li>
-        <li>Inertia (total within-cluster distance) decreases with each iteration and with higher K.</li>
-        <li>Initial centroid placement matters: different starts can give different results.</li>
+        <li>Move K from 2 to 6 and follow the inertia. It falls steeply until every natural group has a centre of its own, then only a little.</li>
+        <li>Where the centres start matters. Moving K shows the best of ten random starts; <strong>Run all</strong> shows one, which can end up worse.</li>
+        <li>The borders between the coloured regions are always straight: each lies halfway between two centres.</li>
       </ul>
     </details>
   `;
@@ -336,7 +332,7 @@ function buildKMeans() {
 function buildClassificationBoundary() {
   return `
     <p class="lab-intro">
-      Train the model to see where it draws the line between the two classes. Click on the chart to add points of your own.
+      The model colours the plane by what it would answer at each spot. Change how many neighbours it asks, and compare how it does on its own points with how it does on points it has not seen. Click on the chart to add points.
     </p>
 
     <div class="sandbox-canvas-wrap">
@@ -346,30 +342,29 @@ function buildClassificationBoundary() {
     <div class="sandbox-controls">
       <div class="ctrl-row">
         <label class="ctrl-label">Algorithm</label>
-        <select aria-label="Algorithm" id="cbAlgo" class="sb-select" onchange="ENGINE.setCBAlgo(this.value)">
+        <select aria-label="Algorithm" id="cbAlgo" class="sb-select">
           <option value="knn" selected>K-Nearest Neighbors</option>
           <option value="logistic">Logistic Regression</option>
         </select>
       </div>
-      <div class="ctrl-row">
+      <div class="ctrl-row" id="cbKRow">
         <label class="ctrl-label">K (for KNN)</label>
-        <input aria-label="K (for KNN)" type="range" id="cbK" min="1" max="15" step="2" value="5">
+        <input aria-label="K (for KNN)" type="range" id="cbK" min="1" max="25" step="2" value="5">
         <span class="ctrl-val" id="cbKV">5</span>
       </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.trainCB()">Train</button>
-        <button type="button" class="sb-btn" id="cbClassToggle" onclick="ENGINE.toggleCBClass()">Placing class A</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.sampleCB()">Sample data</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetCB()">Reset</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.sampleCB()">New data</button>
+        <button type="button" class="sb-btn" id="cbClassToggle" onclick="ENGINE.toggleCBClass()">Placing blue circles</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.resetCB()">Clear points</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachClassification()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('classification-boundary')">Challenges</button>
       </div>
     </div>
 
     <div class="sandbox-metrics">
-      <div class="metric"><span class="metric-label">Class A</span><span class="metric-val" id="cbCountA">0</span></div>
-      <div class="metric"><span class="metric-label">Class B</span><span class="metric-val" id="cbCountB">0</span></div>
-      <div class="metric"><span class="metric-label">Accuracy</span><span class="metric-val" id="cbAccuracy">—</span></div>
+      <div class="metric"><span class="metric-label">Right on its own points</span><span class="metric-val" id="cbAccuracy">—</span></div>
+      <div class="metric"><span class="metric-label">Right on left-out points</span><span class="metric-val" id="cbLeftOut">—</span></div>
+      <div class="metric"><span class="metric-label">Blue + red points</span><span class="metric-val" id="cbCount">—</span></div>
     </div>
 
     <details class="sandbox-explainer">
@@ -377,13 +372,12 @@ function buildClassificationBoundary() {
       <h3>Classification &amp; Decision Boundaries</h3>
       <p>A classifier learns a boundary that separates classes in feature space. <strong>KNN</strong> assigns a point to the majority class among its ${T('K','The number of neighbours to consult. Low K = sensitive to local noise. High K = smoother boundary.')} nearest neighbours: producing flexible, locally-adaptive boundaries. <strong>Logistic regression</strong> fits a linear boundary using the sigmoid function.</p>
       <div class="exp-formula">${T('KNN','K-Nearest Neighbours — the simplest classifier there is.')}: ${T('class(x)','The predicted class label for a new input point x.')} = ${T('majority vote','Whichever class appears most often among the K nearest training points wins.')} of ${T('K','The number of neighbours whose votes are counted.')} nearest ${T('neighbours','Training points that are closest to x in feature space.')}</div>
-      <p>K controls the smoothness of the KNN boundary: low K is sensitive to noise, high K smooths the decision region but may under-fit.</p>
+      <p>The left-out points are found by hiding a tenth of the points, training on the rest, and asking about the hidden ones, ten times over. This is ${T('cross-validation','Testing a model on data it was not trained on, by letting each part of the data take its turn as the test.')}, and it is the number to trust.</p>
       <h3>What to look for</h3>
       <ul>
-        <li>Low K (1–3) creates jagged, data-hugging boundaries; high K produces smoother regions.</li>
-        <li>Logistic regression draws a single straight line: it cannot capture nonlinear patterns.</li>
-        <li>Accuracy rises when classes are well-separated and falls when they overlap.</li>
-        <li>Adding points near the boundary zone is where most classification errors occur.</li>
+        <li>At K = 1 the model is right about all of its own points and has islands around single ones. On left-out points it usually does worst of all.</li>
+        <li>Logistic regression draws one straight line. Here that is close to the truth, so it does well with far less freedom.</li>
+        <li>Clear the points and place a ring of red around a group of blue: now the straight line fails and the neighbours do not.</li>
       </ul>
     </details>
   `;
@@ -393,7 +387,7 @@ function buildClassificationBoundary() {
 function buildNeuralNetwork() {
   return `
     <p class="lab-intro">
-      Pick a dataset, build a network, and watch it learn a decision boundary epoch by epoch. The loss curve shows training progress.
+      A small network trained in your browser on 120 points. Change the data or the network and it is trained again from scratch; press <strong>New weights</strong> to watch it happen.
     </p>
 
     <div class="sandbox-canvas-wrap">
@@ -412,25 +406,25 @@ function buildNeuralNetwork() {
       </div>
       <div class="ctrl-row">
         <label class="ctrl-label">Hidden Neurons</label>
-        <input aria-label="Hidden Neurons" type="range" id="nnNeurons" min="2" max="8" step="1" value="4">
-        <span class="ctrl-val" id="nnNeuronsV">4</span>
+        <input aria-label="Hidden Neurons" type="range" id="nnNeurons" min="1" max="12" step="1" value="6">
+        <span class="ctrl-val" id="nnNeuronsV">6</span>
       </div>
       <div class="ctrl-row">
         <label class="ctrl-label">Learning Rate</label>
-        <input aria-label="Learning Rate" type="range" id="nnLR" min="0.01" max="2" step="0.01" value="0.5">
+        <input aria-label="Learning Rate" type="range" id="nnLR" min="0.05" max="5" step="0.05" value="0.5">
         <span class="ctrl-val" id="nnLRV">0.50</span>
       </div>
       <div class="ctrl-row">
         <label class="ctrl-label">Activation</label>
         <select aria-label="Activation" id="nnActivation" class="sb-select">
+          <option value="tanh">Tanh</option>
           <option value="relu">ReLU</option>
           <option value="sigmoid">Sigmoid</option>
-          <option value="tanh">Tanh</option>
         </select>
       </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.trainNN()">Train 50 epochs</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetNN()">Reset</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.resetNN()">New weights</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.trainNN()">Train 100 more</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachNN()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('neural-network')">Challenges</button>
       </div>
@@ -439,21 +433,22 @@ function buildNeuralNetwork() {
     <div class="sandbox-metrics">
       <div class="metric"><span class="metric-label">Epoch</span><span class="metric-val" id="nnEpoch">0</span></div>
       <div class="metric"><span class="metric-label">Loss</span><span class="metric-val" id="nnLoss">—</span></div>
-      <div class="metric"><span class="metric-label">Neurons</span><span class="metric-val" id="nnTotalN">4</span></div>
+      <div class="metric"><span class="metric-label">Points it gets right</span><span class="metric-val" id="nnRight">—</span></div>
     </div>
 
     <details class="sandbox-explainer">
       <summary>How it works</summary>
       <h3>Neural Networks &amp; Backpropagation</h3>
-      <p>A neural network chains layers of neurons, each computing <strong>z = ${T('σ','Activation function: squashes any number into a useful range (e.g. 0–1 for sigmoid). Without it, stacking layers is the same as one layer.')}(${T('W','Weight matrix: the numbers the network adjusts during training. They determine how strongly each input influences each neuron.')}x + ${T('b','Bias: a constant added to every neuron. Lets the activation shift left or right.')})</strong>. The ${T('activation function','Introduces a bend or curve into the computation. Without it, no matter how many layers you stack, the output is still a straight line.')} introduces nonlinearity, letting the network learn curved decision boundaries that a single line cannot capture.</p>
+      <p>A neural network chains layers of neurons, each computing <strong>a = ${T('σ','Activation function: bends its input, for instance by squashing it into 0–1. Without it, stacking layers is the same as one layer.')}(${T('W','Weight matrix: the numbers the network adjusts during training. They determine how strongly each input influences each neuron.')}x + ${T('b','Bias: a constant added to every neuron. Lets the activation shift left or right.')})</strong>. The ${T('activation function','Introduces a bend or curve into the computation. Without it, no matter how many layers you stack, the output is still a straight line.')} introduces nonlinearity, letting the network learn curved decision boundaries that a single line cannot capture.</p>
       <div class="exp-formula">${T('Loss','How wrong the network is: we want to minimise this number.')} = −(1/${T('n','Number of training examples.')}) ${T('Σ','Sum over all training examples.')} [ ${T('y','The true label (0 or 1).')} log(${T('ŷ','The network\'s predicted probability.')}) + (1−${T('y','The true label.')}) log(1−${T('ŷ','The network\'s predicted probability.')}) ]</div>
       <p>Backpropagation computes the gradient of the loss with respect to every weight, then gradient descent updates them. More hidden neurons increase capacity but risk over-fitting on small datasets.</p>
       <h3>What to look for</h3>
       <ul>
-        <li>The decision boundary starts random and progressively carves the correct regions as epochs increase.</li>
-        <li>The loss curve should drop smoothly: plateaus indicate a learning-rate or capacity issue.</li>
-        <li>ReLU learns sharp boundaries; Sigmoid and Tanh produce smoother, rounder regions.</li>
-        <li>XOR and Spiral datasets require hidden neurons: a single layer cannot solve them.</li>
+        <li>Go from 6 neurons down to 1. Each hidden neuron adds one bend: with 1 the border is a straight line, and XOR cannot be solved.</li>
+        <li>ReLU gives straight edges and corners; Sigmoid and Tanh give round ones.</li>
+        <li>Press New weights a few times with 3 neurons. The same network can succeed or get stuck, depending on where it starts.</li>
+        <li>At the lowest learning rate 200 epochs are not enough. At the highest, with ReLU, the loss jumps up and down and may never settle.</li>
+        <li>The spiral is hard: with 12 neurons and more training the network gets most of it.</li>
       </ul>
     </details>
   `;
@@ -473,16 +468,14 @@ function buildFeatureScaling() {
     <div class="sandbox-controls">
       <div class="ctrl-row">
         <label class="ctrl-label">Scaling Method</label>
-        <select aria-label="Scaling Method" id="fsMethod" class="sb-select" onchange="ENGINE.setFSMethod(this.value)">
+        <select aria-label="Scaling Method" id="fsMethod" class="sb-select">
           <option value="minmax">Min-Max [0, 1]</option>
           <option value="zscore">Z-Score (μ=0, σ=1)</option>
           <option value="robust">Robust (IQR-based)</option>
         </select>
       </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.runFS()">Run gradient descent</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.newFSData()">New data</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetFS()">Reset</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.newFSData()">New data</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachFeatureScaling()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('feature-scaling')">Challenges</button>
       </div>
@@ -515,7 +508,7 @@ function buildFeatureScaling() {
 function buildTimeseriesForecast() {
   return `
     <p class="lab-intro">
-      Pick a pattern, forecast it with one of twelve methods, then compare them all on the same series.
+      Red is what a method guesses for each moment, knowing only what came before. Its errors are counted on the last 20 values, which it has not learnt from. The question is always the same: does it beat simply repeating the last value?
     </p>
 
     <div class="sandbox-canvas-wrap">
@@ -524,32 +517,33 @@ function buildTimeseriesForecast() {
 
     <div class="sandbox-controls">
       <div class="ctrl-row">
-        <label class="ctrl-label">Data Type</label>
-        <select aria-label="Data Type" id="tsDataType" class="sb-select" onchange="ENGINE.setTSDataType(this.value)">
-          <option value="trend-season">Trend + Seasonal</option>
-          <option value="trend-only">Trend Only</option>
-          <option value="seasonal-only">Seasonal Only</option>
-          <option value="random-walk">Random Walk</option>
-          <option value="noisy-plateau">Noisy Plateau</option>
-          <option value="stock-bull">Stock: Bull Run</option>
-          <option value="stock-volatile">Stock: Volatile</option>
-          <option value="stock-crash">Stock: Crash & Recovery</option>
-          <option value="stock-sideways">Stock: Sideways Channel</option>
+        <label class="ctrl-label">Series</label>
+        <select aria-label="Series" id="tsDataType" class="sb-select">
+          <option value="trend-season">Trend and season</option>
+          <option value="trend-only">Trend</option>
+          <option value="seasonal-only">Season</option>
+          <option value="noisy-plateau">Noisy plateau</option>
+          <option value="random-walk">Random walk</option>
+          <option value="stock-bull">Stock: rising</option>
+          <option value="stock-volatile">Stock: volatile</option>
+          <option value="stock-crash">Stock: crash</option>
+          <option value="stock-sideways">Stock: sideways</option>
         </select>
       </div>
       <div class="ctrl-row">
         <label class="ctrl-label">Method</label>
-        <select aria-label="Method" id="tsMethod" class="sb-select" onchange="ENGINE.setTSMethod(this.value)">
-          <option value="ma">Moving Average</option>
-          <option value="wma">Weighted Moving Average</option>
-          <option value="es">Exponential Smoothing</option>
-          <option value="holt">Holt's Linear Trend</option>
-          <option value="hw">Holt-Winters (Seasonal)</option>
-          <option value="ar">AR(1) Autoregressive</option>
-          <option value="snaive">Seasonal Naive</option>
-          <option value="linear">Linear Trend</option>
-          <option value="kalman">Kalman Filter</option>
-          <option value="gp">Gaussian Process</option>
+        <select aria-label="Method" id="tsMethod" class="sb-select">
+          <option value="naive">Last value (the baseline)</option>
+          <option value="snaive">Seasonal naive</option>
+          <option value="ma">Moving average</option>
+          <option value="wma">Weighted moving average</option>
+          <option value="es">Exponential smoothing</option>
+          <option value="holt">Holt's linear trend</option>
+          <option value="hw" selected>Holt-Winters (seasonal)</option>
+          <option value="linear">Straight line</option>
+          <option value="ar">AR(1), autoregressive</option>
+          <option value="kalman">Kalman filter</option>
+          <option value="gp">Gaussian process</option>
           <option value="rnn">Simple RNN</option>
           <option value="lstm">LSTM</option>
         </select>
@@ -559,36 +553,34 @@ function buildTimeseriesForecast() {
         <input aria-label="Window" type="range" id="tsWindow" min="3" max="20" step="1" value="5">
         <span class="ctrl-val" id="tsWindowV">5</span>
       </div>
-      <div class="ctrl-row" id="tsAlphaRow" style="display:none;">
+      <div class="ctrl-row" id="tsAlphaRow">
         <label class="ctrl-label">Alpha (α)</label>
         <input aria-label="Alpha (α)" type="range" id="tsAlpha" min="0.05" max="0.95" step="0.05" value="0.3">
         <span class="ctrl-val" id="tsAlphaV">0.30</span>
       </div>
-      <div class="ctrl-row" id="tsBetaRow" style="display:none;">
+      <div class="ctrl-row" id="tsBetaRow">
         <label class="ctrl-label">Beta (β)</label>
         <input aria-label="Beta (β)" type="range" id="tsBeta" min="0.01" max="0.5" step="0.01" value="0.1">
         <span class="ctrl-val" id="tsBetaV">0.10</span>
       </div>
-      <div class="ctrl-row" id="tsGammaRow" style="display:none;">
+      <div class="ctrl-row" id="tsGammaRow">
         <label class="ctrl-label">Gamma (γ)</label>
         <input aria-label="Gamma (γ)" type="range" id="tsGamma" min="0.01" max="0.5" step="0.01" value="0.1">
         <span class="ctrl-val" id="tsGammaV">0.10</span>
       </div>
-      <div class="ctrl-row" id="tsSeasonRow" style="display:none;">
+      <div class="ctrl-row" id="tsSeasonRow">
         <label class="ctrl-label">Season Length</label>
         <input aria-label="Season Length" type="range" id="tsSeason" min="4" max="24" step="1" value="12">
         <span class="ctrl-val" id="tsSeasonV">12</span>
       </div>
       <div class="ctrl-row">
-        <label class="ctrl-label">Horizon (future)</label>
-        <input aria-label="Horizon (future)" type="range" id="tsHorizon" min="0" max="30" step="1" value="0">
-        <span class="ctrl-val" id="tsHorizonV">0</span>
+        <label class="ctrl-label">Steps into the future</label>
+        <input aria-label="Steps into the future" type="range" id="tsHorizon" min="0" max="30" step="1" value="12">
+        <span class="ctrl-val" id="tsHorizonV">12</span>
       </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.forecastTS()">Forecast</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.compareAllTS()">Compare all</button>
+        <button type="button" class="sb-btn primary" id="tsCompare" aria-expanded="false" aria-controls="tsLeaderboard" onclick="ENGINE.compareAllTS()">Compare all</button>
         <button type="button" class="sb-btn" onclick="ENGINE.newTSData()">New series</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetTS()">Reset</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachTimeseries()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('timeseries-forecast')">Challenges</button>
       </div>
@@ -598,11 +590,11 @@ function buildTimeseriesForecast() {
       <div class="metric"><span class="metric-label">MAE</span><span class="metric-val" id="tsMAE">—</span></div>
       <div class="metric"><span class="metric-label">RMSE</span><span class="metric-val" id="tsRMSE">—</span></div>
       <div class="metric"><span class="metric-label">MAPE</span><span class="metric-val" id="tsMAPE">—</span></div>
-      <div class="metric"><span class="metric-label">Points</span><span class="metric-val" id="tsPoints">—</span></div>
+      <div class="metric"><span class="metric-label">Error against last value</span><span class="metric-val" id="tsGain">—</span></div>
     </div>
 
-    <div id="tsLeaderboard" style="display:none">
-      <h3>Method comparison</h3>
+    <div id="tsLeaderboard" hidden>
+      <h3>All thirteen, by their error on the last 20 values</h3>
       <table id="tsLeaderTable" class="lab-table">
         <thead><tr>
           <th>Rank</th>
@@ -617,16 +609,17 @@ function buildTimeseriesForecast() {
 
     <details class="sandbox-explainer">
       <summary>How it works</summary>
-      <h3>Time-Series Forecasting Methods</h3>
+      <h3>Forecasting a time series</h3>
       <p>A time series is a sequence of values ordered by time. Forecasting methods exploit patterns (<strong>trend</strong> (long-term direction), <strong>seasonality</strong> (repeating cycles), and <strong>noise</strong> (random variation)) to project future values.</p>
       <div class="exp-formula">${T('MAE','Mean Absolute Error: the average gap between predicted and actual, ignoring sign. Easy to interpret: "off by X units on average".')} = (1/n) ${T('Σ','Sum over all time points.')} |${T('yᵢ','The actual value at time step i.')} − ${T('ŷᵢ','The forecast at time step i.')}| &emsp;|&emsp; ${T('RMSE','Root Mean Squared Error — penalises large errors more than MAE. A single bad forecast hurts more.')} = √[(1/n) Σ (yᵢ − ŷᵢ)²]</div>
-      <p>Simple methods (Moving Average, Exponential Smoothing) are fast and interpretable. Holt adds trend; Holt-Winters adds seasonality. Advanced methods (Kalman, GP, RNN, LSTM) model nonlinear dynamics. Compare All ranks every method on the same data.</p>
+      <p>The test is only fair if the method never sees what it is asked about. Each guess is made from earlier values alone, whatever a method has to learn is learnt from the first 60 values, and the errors are counted on the last 20. Shuffling a time series before splitting it lets the future leak into the training data, and makes every method look better than it is.</p>
       <h3>What to look for</h3>
       <ul>
-        <li>Moving Average lags behind sudden changes: the window parameter controls how much.</li>
-        <li>Holt-Winters excels on data with both trend and seasonal components.</li>
-        <li>MAPE gives a percentage error that is easy to interpret across different data scales.</li>
-        <li>The leaderboard reveals which methods suit which data patterns: no single method wins everywhere.</li>
+        <li>On a random walk, and on most of the stock series, almost nothing beats the last value. The next step is not in the data.</li>
+        <li>On seasonal series Holt-Winters wins, as long as the season length is right. Move it by two and see.</li>
+        <li>On a noisy plateau the averages win: there the last value is mostly noise.</li>
+        <li>The two networks have many weights and 60 values to learn from. Methods with one or two settings usually beat them.</li>
+        <li>The orange line far ahead shows what each method believes: a flat line, a trend that never ends, or a season that repeats.</li>
       </ul>
     </details>
   `;
@@ -636,7 +629,7 @@ function buildTimeseriesForecast() {
 function buildPcaVisualizer() {
   return `
     <p class="lab-intro">
-      Press <strong>Compute PCA</strong> to find the directions in which the points vary most. Click on the chart to add points.
+      The arrows show the two directions in which the points vary most, and how much. Click on the chart to add points and see them turn.
     </p>
 
     <div class="sandbox-canvas-wrap">
@@ -645,19 +638,17 @@ function buildPcaVisualizer() {
 
     <div class="sandbox-controls">
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.computePCA()">Compute PCA</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.toggleProjection()">Show projection</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.samplePCA()">Sample data</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetPCA()">Reset</button>
+        <button type="button" class="sb-btn primary" id="pcaProject" aria-pressed="false" onclick="ENGINE.toggleProjection()">Project onto PC1</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.samplePCA()">New data</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.resetPCA()">Clear points</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachPCA()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('pca-visualizer')">Challenges</button>
       </div>
     </div>
 
     <div class="sandbox-metrics">
-      <div class="metric"><span class="metric-label">PC1 Var %</span><span class="metric-val" id="pcaPC1">—</span></div>
-      <div class="metric"><span class="metric-label">PC2 Var %</span><span class="metric-val" id="pcaPC2">—</span></div>
-      <div class="metric"><span class="metric-label">Total Var</span><span class="metric-val" id="pcaTotalVar">—</span></div>
+      <div class="metric"><span class="metric-label">Variance along PC1</span><span class="metric-val" id="pcaPC1">—</span></div>
+      <div class="metric"><span class="metric-label">Along PC2</span><span class="metric-val" id="pcaPC2">—</span></div>
       <div class="metric"><span class="metric-label">Points</span><span class="metric-val" id="pcaCount">0</span></div>
     </div>
 
@@ -669,10 +660,10 @@ function buildPcaVisualizer() {
       <p>If PC1 captures 95% of the variance, the data is essentially one-dimensional: the other dimension is mostly noise.</p>
       <h3>What to look for</h3>
       <ul>
-        <li>The eigenvector arrows point along the directions of maximum spread in the data.</li>
-        <li>A long, narrow point cloud puts nearly all variance in PC1.</li>
-        <li>Toggling projection collapses points onto the principal axis: see how much information is kept.</li>
-        <li>Circular data splits variance equally between PC1 and PC2: no dimension reduction is possible.</li>
+        <li>Each arrow is two standard deviations long, so almost all points lie within its reach.</li>
+        <li>Project onto PC1: the thin lines are what is lost. In a long, narrow cloud they are short.</li>
+        <li>In a round cloud PC1 has little more than half of the variance, and which way it points is mostly chance.</li>
+        <li>Add one point far from the rest. Distances count squared, so a single outlier can turn PC1 towards itself.</li>
       </ul>
     </details>
   `;
@@ -682,7 +673,7 @@ function buildPcaVisualizer() {
 function buildDecisionTree() {
   return `
     <p class="lab-intro">
-      Train a tree and see how it cuts the plane into boxes, one straight split at a time. Click on the chart to add points.
+      The tree cuts the plane into boxes, one straight cut at a time. Let it grow deeper, and compare how it does on its own points with how it does on points it has not seen. Click on the chart to add points.
     </p>
 
     <div class="sandbox-canvas-wrap">
@@ -691,28 +682,24 @@ function buildDecisionTree() {
 
     <div class="sandbox-controls">
       <div class="ctrl-row">
-        <label class="ctrl-label">Place as</label>
-        <button type="button" class="sb-btn" id="dtClassToggle" onclick="ENGINE.toggleDTClass()">Placing class A</button>
-      </div>
-      <div class="ctrl-row">
         <label class="ctrl-label">Max Depth</label>
-        <input aria-label="Max Depth" type="range" id="dtDepth" min="1" max="4" step="1" value="2">
-        <span class="ctrl-val" id="dtDepthV">2</span>
+        <input aria-label="Max Depth" type="range" id="dtDepth" min="1" max="8" step="1" value="3">
+        <span class="ctrl-val" id="dtDepthV">3</span>
       </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.trainDT()">Train</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.sampleDT()">Sample data</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetDT()">Reset</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.sampleDT()">New data</button>
+        <button type="button" class="sb-btn" id="dtClassToggle" onclick="ENGINE.toggleDTClass()">Placing blue circles</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.resetDT()">Clear points</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachDecisionTree()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('decision-tree')">Challenges</button>
       </div>
     </div>
 
     <div class="sandbox-metrics">
-      <div class="metric"><span class="metric-label">Depth</span><span class="metric-val" id="dtDepthM">—</span></div>
+      <div class="metric"><span class="metric-label">Right on its own points</span><span class="metric-val" id="dtAccuracy">—</span></div>
+      <div class="metric"><span class="metric-label">Right on left-out points</span><span class="metric-val" id="dtLeftOut">—</span></div>
       <div class="metric"><span class="metric-label">Leaves</span><span class="metric-val" id="dtLeaves">—</span></div>
-      <div class="metric"><span class="metric-label">Accuracy</span><span class="metric-val" id="dtAccuracy">—</span></div>
-      <div class="metric"><span class="metric-label">Gini</span><span class="metric-val" id="dtGini">—</span></div>
+      <div class="metric"><span class="metric-label">Gini left in the leaves</span><span class="metric-val" id="dtGini">—</span></div>
     </div>
 
     <details class="sandbox-explainer">
@@ -720,13 +707,13 @@ function buildDecisionTree() {
       <h3>Decision Trees &amp; Gini Impurity</h3>
       <p>A decision tree recursively splits the feature space with axis-aligned cuts. At each node it picks the feature and threshold that best separate the classes, measured by <strong>Gini impurity</strong>: a value of 0 means a perfectly pure node.</p>
       <div class="exp-formula">${T('Gini','Gini Impurity: measures how mixed the classes are in a group. 0 = perfectly pure (one class only). 0.5 = maximally mixed.')} = 1 − ${T('Σ','Sum over all classes in this node.')} ${T('pᵢ²','p is the proportion of class i in the node. Squaring it rewards dominant classes.')}</div>
-      <p>Deeper trees can model complex boundaries but risk over-fitting to noise. Limiting max depth acts as regularisation: the tree generalises better on unseen data.</p>
+      <p>The left-out points are found by hiding a tenth of the points, training on the rest, and asking about the hidden ones, ten times over. This is ${T('cross-validation','Testing a model on data it was not trained on, by letting each part of the data take its turn as the test.')}, and it is the number to trust.</p>
       <h3>What to look for</h3>
       <ul>
-        <li>Each split adds a horizontal or vertical line, carving the plane into rectangles.</li>
-        <li>Depth 1 gives a single split; depth 4 can create intricate rectangular regions.</li>
-        <li>Accuracy rises with depth but may capture noise rather than the true boundary.</li>
-        <li>Gini drops toward 0 as leaves become purer: perfectly classified data has Gini = 0.</li>
+        <li>The true border is a slanted line, with some points on the wrong side of it. A tree can only cut straight along the axes, so it climbs the slant in steps.</li>
+        <li>With depth, the tree gets better and better on its own points, and Gini falls towards 0. On the left-out points it gets better for a while, then stops, and often gets worse.</li>
+        <li>Look for thin boxes around one or two points. Those are noise that the tree has learnt by heart.</li>
+        <li>A random forest cures this by growing many deep trees on different samples and letting them vote.</li>
       </ul>
     </details>
   `;
@@ -736,7 +723,7 @@ function buildDecisionTree() {
 function buildAnomalyDetection() {
   return `
     <p class="lab-intro">
-      Press <strong>Detect</strong> to fit a bell curve in two dimensions and flag the points that lie too far out. Click on the chart to add points.
+      A bell curve in two dimensions is fitted to the points, and those outside the thick ring are flagged. The red squares are the real outliers. Click on the chart to add points.
     </p>
 
     <div class="sandbox-canvas-wrap">
@@ -745,18 +732,14 @@ function buildAnomalyDetection() {
 
     <div class="sandbox-controls">
       <div class="ctrl-row">
-        <label class="ctrl-label">Place as</label>
-        <button type="button" class="sb-btn" id="adTypeToggle" onclick="ENGINE.toggleADType()">Placing normal points</button>
-      </div>
-      <div class="ctrl-row">
-        <label class="ctrl-label">Threshold (percentile)</label>
-        <input aria-label="Threshold (percentile)" type="range" id="adThresh" min="90" max="99" step="1" value="95">
+        <label class="ctrl-label">Threshold (%)</label>
+        <input aria-label="Threshold (%)" type="range" id="adThresh" min="80" max="99" step="1" value="95">
         <span class="ctrl-val" id="adThreshV">95</span>
       </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.detectAD()">Detect</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.sampleAD()">Sample data</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetAD()">Reset</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.sampleAD()">New data</button>
+        <button type="button" class="sb-btn" id="adTypeToggle" onclick="ENGINE.toggleADType()">Placing normal points</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.resetAD()">Clear points</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachAnomaly()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('anomaly-detection')">Challenges</button>
       </div>
@@ -764,23 +747,21 @@ function buildAnomalyDetection() {
 
     <div class="sandbox-metrics">
       <div class="metric"><span class="metric-label">Flagged</span><span class="metric-val" id="adFlagged">—</span></div>
-      <div class="metric"><span class="metric-label">Threshold</span><span class="metric-val" id="adThreshM">—</span></div>
-      <div class="metric"><span class="metric-label">Mean</span><span class="metric-val" id="adMean">—</span></div>
-      <div class="metric"><span class="metric-label">Detected %</span><span class="metric-val" id="adDetPct">—</span></div>
+      <div class="metric"><span class="metric-label">Outliers found</span><span class="metric-val" id="adDetPct">—</span></div>
+      <div class="metric"><span class="metric-label">Flagged by mistake</span><span class="metric-val" id="adFalse">—</span></div>
     </div>
 
     <details class="sandbox-explainer">
       <summary>How it works</summary>
       <h3>Gaussian Anomaly Detection</h3>
-      <p>This method fits a multivariate Gaussian to the normal data, estimating the mean (${T('μ','Mu, the centre of the normal cluster: the average x and y position.')}) and covariance (${T('Σ','Sigma (uppercase), the covariance matrix: describes the shape and orientation of the cluster.')}). Points falling in the low-probability tail, below a chosen percentile threshold, are flagged as anomalies.</p>
-      <div class="exp-formula">${T('p(x)','The probability that point x belongs to the normal distribution. High = normal. Low = suspicious.')} = ${T('N(x | μ, Σ)','A Gaussian (bell-curve) distribution centred at μ with spread Σ, evaluated at point x.')} &emsp; (&emsp; flag if ${T('p(x)','Probability of x under the normal model.')} &lt; ${T('ε','Epsilon) the probability threshold. Points below this are flagged as anomalies.')}</div>
-      <p>The ellipse on the canvas visualises the probability contour at the threshold. Points outside the ellipse are considered anomalous. A higher percentile threshold makes detection stricter (fewer flags).</p>
+      <p>This method fits a multivariate Gaussian to the data, estimating the mean (${T('μ','Mu, the centre of the normal cluster: the average x and y position.')}) and covariance (${T('Σ','Sigma (uppercase), the covariance matrix: describes the shape and orientation of the cluster.')}). Points where that curve is very low are flagged.</p>
+      <div class="exp-formula">${T('p(x)','The probability that point x belongs to the normal distribution. High = normal. Low = suspicious.')} = ${T('N(x | μ, Σ)','A Gaussian (bell-curve) distribution centred at μ with spread Σ, evaluated at point x.')} &emsp;|&emsp; flag if ${T('p(x)','Probability of x under the normal model.')} &lt; ${T('ε','Epsilon, the threshold. Points below it are flagged as anomalies.')}</div>
+      <p>The thick ring is where p(x) equals ε. It is drawn so that the chosen percentage of ordinary points should fall inside. The method does not know which points are outliers, so they count in the mean and the covariance as well, and stretch the ring that should catch them. Robust methods fit to the central points only.</p>
       <h3>What to look for</h3>
       <ul>
-        <li>The ellipse expands or contracts as you adjust the threshold percentile.</li>
-        <li>Tightly clustered normal data produces a small ellipse: outliers are easy to spot.</li>
-        <li>Spread-out normal data creates a larger envelope: anomalies must be further from the centre.</li>
-        <li>The detected-percentage metric shows what fraction of all points falls outside the threshold.</li>
+        <li>Lower the threshold: every outlier is found, and ordinary points are flagged by mistake. Raise it: the mistakes go, and outliers start to slip through. No setting removes both.</li>
+        <li>The ring leans with the cloud, so a point can be flagged although others lie further from the centre.</li>
+        <li>Place more outliers on one side. The ring swells and turns towards them, until it lets them in.</li>
       </ul>
     </details>
   `;

@@ -1,1989 +1,929 @@
 /* ═══════════════════════════════════════════════════════════════
-   Markets Lab — Interactive Engines
-   Canvas-based market sandbox activities
+   Markets Lab — Engines
+   What each activity calculates and draws. The prices are made up here, day by
+   day, so every claim about them can be counted: the lab says how often a
+   signal is right on hundreds of charts, not only on the one on screen.
    ═══════════════════════════════════════════════════════════════ */
 
 const ENGINE = {};
 
-/* ═══════════════════════════════════════════════════════════════
-   PRICE DATA GENERATOR
-   ═══════════════════════════════════════════════════════════════ */
-
-function generateOHLC(count) {
-  const data = [];
-  let price = 50 + Math.random() * 50;
-  const drift = (Math.random() - 0.5) * 0.3;
-
-  for (let i = 0; i < count; i++) {
-    const vol = 0.5 + Math.random() * 2;
-    const open = price;
-    const close = open + gauss() * vol + drift;
-    const high = Math.max(open, close) + Math.abs(gauss() * vol * 0.5);
-    const low = Math.min(open, close) - Math.abs(gauss() * vol * 0.5);
-    data.push({
-      o: Math.max(1, open),
-      h: Math.max(1, high),
-      l: Math.max(0.5, low),
-      c: Math.max(1, close),
-    });
-    price = close;
-  }
-  return data;
-}
+const money = v => (v < 0 ? '−$' : '$') + Math.abs(Math.round(v)).toLocaleString('en-US');
+const signed = (v, digits) => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(digits);
+const share = (part, of) => of ? Math.round(part / of * 100) + '%' : '—';
 
 
-/* ═══════════════════════════════════════════════════════════════
-   INDICATOR CALCULATIONS
-   ═══════════════════════════════════════════════════════════════ */
-
-function calcSMA(data, period) {
-  const result = [];
-  for (let i = 0; i < data.length; i++) {
-    if (i < period - 1) { result.push(null); continue; }
-    let sum = 0;
-    for (let j = i - period + 1; j <= i; j++) sum += data[j].c;
-    result.push(sum / period);
-  }
-  return result;
-}
-
-function calcEMA(data, period) {
-  const result = [];
-  const k = 2 / (period + 1);
-  let ema = null;
-  for (let i = 0; i < data.length; i++) {
-    if (i < period - 1) { result.push(null); continue; }
-    if (ema === null) {
-      let sum = 0;
-      for (let j = i - period + 1; j <= i; j++) sum += data[j].c;
-      ema = sum / period;
-    } else {
-      ema = data[i].c * k + ema * (1 - k);
-    }
-    result.push(ema);
-  }
-  return result;
-}
-
-function calcRSI(data, period) {
-  const result = [];
-  let avgGain = 0, avgLoss = 0;
-  for (let i = 0; i < data.length; i++) {
-    if (i === 0) { result.push(null); continue; }
-    const change = data[i].c - data[i - 1].c;
-    const gain = change > 0 ? change : 0;
-    const loss = change < 0 ? -change : 0;
-    if (i <= period) {
-      avgGain += gain;
-      avgLoss += loss;
-      if (i === period) {
-        avgGain /= period;
-        avgLoss /= period;
-        const rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
-        result.push(100 - 100 / (1 + rs));
-      } else {
-        result.push(null);
-      }
-    } else {
-      avgGain = (avgGain * (period - 1) + gain) / period;
-      avgLoss = (avgLoss * (period - 1) + loss) / period;
-      const rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
-      result.push(100 - 100 / (1 + rs));
-    }
-  }
-  return result;
-}
-
-function calcBollinger(data, period, mult) {
-  const sma = calcSMA(data, period);
-  const upper = [], lower = [];
-  for (let i = 0; i < data.length; i++) {
-    if (sma[i] === null) { upper.push(null); lower.push(null); continue; }
-    let sumSq = 0;
-    for (let j = i - period + 1; j <= i; j++) sumSq += (data[j].c - sma[i]) ** 2;
-    const std = Math.sqrt(sumSq / period);
-    upper.push(sma[i] + mult * std);
-    lower.push(sma[i] - mult * std);
-  }
-  return { mid: sma, upper, lower };
-}
-
-function calcMACD(data) {
-  const ema12 = calcEMA(data, 12);
-  const ema26 = calcEMA(data, 26);
-  const macdLine = [];
-  for (let i = 0; i < data.length; i++) {
-    if (ema12[i] === null || ema26[i] === null) { macdLine.push(null); continue; }
-    macdLine.push(ema12[i] - ema26[i]);
-  }
-  // Signal line = 9-period EMA of MACD
-  const signal = [];
-  const k = 2 / 10;
-  let ema = null;
-  for (let i = 0; i < macdLine.length; i++) {
-    if (macdLine[i] === null) { signal.push(null); continue; }
-    if (ema === null) {
-      // Use first valued entry
-      ema = macdLine[i];
-      signal.push(ema);
-    } else {
-      ema = macdLine[i] * k + ema * (1 - k);
-      signal.push(ema);
-    }
-  }
-  const histogram = [];
-  for (let i = 0; i < macdLine.length; i++) {
-    if (macdLine[i] === null || signal[i] === null) { histogram.push(null); continue; }
-    histogram.push(macdLine[i] - signal[i]);
-  }
-  return { macd: macdLine, signal, histogram };
-}
-
-
-/* ═══════════════════════════════════════════════════════════════
-   INDICATOR PLAYGROUND
-   ═══════════════════════════════════════════════════════════════ */
-
-const IP = {
-  data: [],
-  indicators: { sma: false, ema: false, rsi: false, bollinger: false, macd: false },
-  cache: {},
-};
-
-function ipInit() {
-  IP.data = generateOHLC(60);
-  IP.cache = {};
-  recalcIndicators();
-}
-
-function recalcIndicators() {
-  IP.cache.sma = calcSMA(IP.data, 20);
-  IP.cache.ema = calcEMA(IP.data, 12);
-  IP.cache.rsi = calcRSI(IP.data, 14);
-  IP.cache.bollinger = calcBollinger(IP.data, 20, 2);
-  IP.cache.macd = calcMACD(IP.data);
-}
-
-function drawIP() {
-  const s = setupCanvas('ipCanvas');
-  if (!s) return;
-  const { ctx, w, h } = s;
-  const data = IP.data;
-  if (data.length === 0) { ipInit(); return drawIP(); }
-
-  const padL = 55, padR = 15, padT = 20;
-  const showRSI = IP.indicators.rsi;
-  const showMACD = IP.indicators.macd;
-  const subCount = (showRSI ? 1 : 0) + (showMACD ? 1 : 0);
-  const subH = subCount > 0 ? 70 : 0;
-  const mainH = h - padT - 30 - subCount * (subH + 15);
-  const chartW = w - padL - padR;
-
-  ctx.clearRect(0, 0, w, h);
-
-  // Price range
-  let pMin = Infinity, pMax = -Infinity;
-  data.forEach(d => { if (d.l < pMin) pMin = d.l; if (d.h > pMax) pMax = d.h; });
-  // Include Bollinger bands in range
-  if (IP.indicators.bollinger) {
-    IP.cache.bollinger.upper.forEach(v => { if (v !== null && v > pMax) pMax = v; });
-    IP.cache.bollinger.lower.forEach(v => { if (v !== null && v < pMin) pMin = v; });
-  }
-  const pRange = pMax - pMin || 1;
-  const pPad = pRange * 0.08;
-  pMin -= pPad; pMax += pPad;
-
-  function priceY(p) { return padT + mainH * (1 - (p - pMin) / (pMax - pMin)); }
-  function candleX(i) { return padL + (i + 0.5) * (chartW / data.length); }
-  const cw = Math.max(2, (chartW / data.length) * 0.6);
-
-  // Grid
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 0.5;
-  ctx.setLineDash([4, 4]);
-  const gridSteps = 5;
-  for (let i = 0; i <= gridSteps; i++) {
-    const p = pMin + (pMax - pMin) * (i / gridSteps);
-    const y = priceY(p);
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + chartW, y); ctx.stroke();
-    ctx.fillStyle = MUTED();
-    ctx.font = `12px ${SANS()}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(p.toFixed(1), padL - 6, y + 3);
-  }
-  ctx.setLineDash([]);
-
-  // Bollinger Bands fill
-  if (IP.indicators.bollinger) {
-    const boll = IP.cache.bollinger;
-    ctx.fillStyle = tint(PURPLE, 0.08);
-    ctx.beginPath();
-    let started = false;
-    for (let i = 0; i < data.length; i++) {
-      if (boll.upper[i] === null) continue;
-      const x = candleX(i);
-      if (!started) { ctx.moveTo(x, priceY(boll.upper[i])); started = true; }
-      else ctx.lineTo(x, priceY(boll.upper[i]));
-    }
-    for (let i = data.length - 1; i >= 0; i--) {
-      if (boll.lower[i] === null) continue;
-      ctx.lineTo(candleX(i), priceY(boll.lower[i]));
-    }
-    ctx.closePath();
-    ctx.fill();
-
-    // Bollinger lines
-    drawLine(ctx, data, boll.upper, candleX, priceY, PURPLE, 1);
-    drawLine(ctx, data, boll.mid, candleX, priceY, PURPLE, 1.5);
-    drawLine(ctx, data, boll.lower, candleX, priceY, PURPLE, 1);
-  }
-
-  // Candlesticks
-  data.forEach((d, i) => {
-    const x = candleX(i);
-    const bullish = d.c >= d.o;
-    const bodyTop = priceY(Math.max(d.o, d.c));
-    const bodyBot = priceY(Math.min(d.o, d.c));
-    const bodyH = Math.max(1, bodyBot - bodyTop);
-
-    // Wick
-    ctx.strokeStyle = bullish ? GREEN : RED;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(x, priceY(d.h));
-    ctx.lineTo(x, priceY(d.l));
-    ctx.stroke();
-
-    // Body
-    ctx.fillStyle = bullish ? GREEN : RED;
-    ctx.fillRect(x - cw / 2, bodyTop, cw, bodyH);
+/* ── Prices ──
+   A random walk in per cent: tomorrow goes up or down by chance, whatever came
+   before. Only the size of the moves has a memory, with calm and wild spells, as
+   in real markets. With `trending` the walk leans one way for weeks at a time. */
+function makePrices(days, trending) {
+  let price = 50 + Math.random() * 50, spell = gauss(), lean = gauss();
+  return Array.from({ length: days }, () => {
+    spell = 0.94 * spell + 0.34 * gauss();
+    lean = 0.97 * lean + 0.24 * gauss();
+    const size = 0.013 * Math.exp(0.45 * spell);
+    const move = size * gauss() - size * size / 2 + (trending ? 0.006 * lean : 0);
+    const o = price, c = o * Math.exp(move), reach = () => Math.abs(gauss()) * size * 0.5;
+    price = c;
+    return {
+      o, c, h: Math.max(o, c) * (1 + reach()), l: Math.min(o, c) * (1 - reach()),
+      v: Math.round(1000 * Math.exp(0.3 * gauss()) * (0.5 + Math.abs(move) / 0.013)),
+    };
   });
-
-  // SMA overlay
-  if (IP.indicators.sma) {
-    drawLine(ctx, data, IP.cache.sma, candleX, priceY, BLUE, 2);
-  }
-
-  // EMA overlay
-  if (IP.indicators.ema) {
-    drawLine(ctx, data, IP.cache.ema, candleX, priceY, ORANGE, 2);
-  }
-
-  // Sub-panels y offset
-  let subY = padT + mainH + 20;
-
-  // RSI panel
-  if (showRSI) {
-    drawSubPanel(ctx, padL, subY, chartW, subH, 'RSI 14');
-    const rsi = IP.cache.rsi;
-
-    // Overbought/oversold zones
-    const rsiY = v => subY + subH * (1 - v / 100);
-    ctx.fillStyle = tint(RED, 0.06);
-    ctx.fillRect(padL, rsiY(100), chartW, rsiY(70) - rsiY(100));
-    ctx.fillStyle = tint(GREEN, 0.06);
-    ctx.fillRect(padL, rsiY(30), chartW, rsiY(0) - rsiY(30));
-
-    // 30/70 lines
-    ctx.strokeStyle = MUTED();
-    ctx.lineWidth = 0.5;
-    ctx.setLineDash([3, 3]);
-    [30, 70].forEach(v => {
-      ctx.beginPath(); ctx.moveTo(padL, rsiY(v)); ctx.lineTo(padL + chartW, rsiY(v)); ctx.stroke();
-    });
-    ctx.setLineDash([]);
-
-    // RSI line
-    ctx.strokeStyle = PURPLE;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    let started = false;
-    rsi.forEach((v, i) => {
-      if (v === null) return;
-      const x = candleX(i);
-      const y = rsiY(v);
-      if (!started) { ctx.moveTo(x, y); started = true; }
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-
-    subY += subH + 15;
-  }
-
-  // MACD panel
-  if (showMACD) {
-    drawSubPanel(ctx, padL, subY, chartW, subH, 'MACD');
-    const macd = IP.cache.macd;
-    const vals = macd.macd.filter(v => v !== null);
-    const sigVals = macd.signal.filter(v => v !== null);
-    const allVals = [...vals, ...sigVals];
-    let mMin = Math.min(...allVals), mMax = Math.max(...allVals);
-    const mPad = (mMax - mMin) * 0.1 || 0.5;
-    mMin -= mPad; mMax += mPad;
-    const macdY = v => subY + subH * (1 - (v - mMin) / (mMax - mMin));
-
-    // Zero line
-    ctx.strokeStyle = MUTED();
-    ctx.lineWidth = 0.5;
-    ctx.setLineDash([3, 3]);
-    if (mMin <= 0 && mMax >= 0) {
-      ctx.beginPath(); ctx.moveTo(padL, macdY(0)); ctx.lineTo(padL + chartW, macdY(0)); ctx.stroke();
-    }
-    ctx.setLineDash([]);
-
-    // Histogram
-    macd.histogram.forEach((v, i) => {
-      if (v === null) return;
-      const x = candleX(i);
-      const zeroY = macdY(0);
-      const barY = macdY(v);
-      ctx.fillStyle = v >= 0 ? tint(GREEN, 0.5) : tint(RED, 0.5);
-      ctx.fillRect(x - cw / 2, Math.min(zeroY, barY), cw, Math.abs(barY - zeroY));
-    });
-
-    // MACD line
-    ctx.strokeStyle = BLUE;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    let started = false;
-    macd.macd.forEach((v, i) => {
-      if (v === null) return;
-      const x = candleX(i), y = macdY(v);
-      if (!started) { ctx.moveTo(x, y); started = true; }
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-
-    // Signal line
-    ctx.strokeStyle = RED;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    started = false;
-    macd.signal.forEach((v, i) => {
-      if (v === null) return;
-      const x = candleX(i), y = macdY(v);
-      if (!started) { ctx.moveTo(x, y); started = true; }
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-  }
-
-  // Detect trend
-  const sma20 = IP.cache.sma;
-  const recent = sma20.slice(-5).filter(v => v !== null);
-  let trend = '—';
-  if (recent.length >= 3) {
-    const rising = recent.every((v, i) => i === 0 || v >= recent[i - 1]);
-    const falling = recent.every((v, i) => i === 0 || v <= recent[i - 1]);
-    if (rising) trend = '↗ Up';
-    else if (falling) trend = '↘ Down';
-    else trend = '→ Sideways';
-  }
-  document.getElementById('ipTrend').textContent = trend;
-  document.getElementById('ipCandles').textContent = data.length;
-  document.getElementById('ipActive').textContent = Object.values(IP.indicators).filter(Boolean).length;
 }
 
-function drawLine(ctx, data, values, xFn, yFn, color, width) {
+/* The same charts are used again when a slider moves, so that only the setting
+   changes and not the luck. */
+const manyCharts = {};
+function charts(kind, count, days, trending) {
+  if (!manyCharts[kind]) manyCharts[kind] = Array.from({ length: count }, () => makePrices(days, trending));
+  return manyCharts[kind];
+}
+
+
+/* ── Indicators ── lists as long as the prices, with null where there are too
+   few days behind. */
+
+function sma(values, n) {
+  let sum = 0;
+  return values.map((v, i) => {
+    sum += v - (i >= n ? values[i - n] : 0);
+    return i >= n - 1 ? sum / n : null;
+  });
+}
+/* Starts from the plain average of its first n values. */
+function ema(values, n) {
+  let seen = 0, sum = 0, last = null;
+  return values.map(v => {
+    if (v === null) return null;
+    if (last === null) {
+      sum += v;
+      if (++seen === n) last = sum / n;
+    } else last += (v - last) * 2 / (n + 1);
+    return last;
+  });
+}
+function rsi(closes, n) {
+  let up = 0, down = 0;
+  return closes.map((c, i) => {
+    if (!i) return null;
+    const move = c - closes[i - 1], gain = Math.max(move, 0), loss = Math.max(-move, 0);
+    if (i <= n) { up += gain / n; down += loss / n; }
+    else { up += (gain - up) / n; down += (loss - down) / n; }
+    if (i < n) return null;
+    return up + down === 0 ? 50 : 100 * up / (up + down);
+  });
+}
+function bands(closes, n, width) {
+  const mid = sma(closes, n);
+  const spread = mid.map((m, i) => m === null ? null :
+    width * Math.sqrt(closes.slice(i - n + 1, i + 1).reduce((s, c) => s + (c - m) ** 2, 0) / n));
+  return {
+    mid, upper: mid.map((m, i) => m === null ? null : m + spread[i]),
+    lower: mid.map((m, i) => m === null ? null : m - spread[i]),
+  };
+}
+function macd(closes) {
+  const fast = ema(closes, 12), slow = ema(closes, 26);
+  const line = slow.map((s, i) => s === null ? null : fast[i] - s), signal = ema(line, 9);
+  return { line, signal, gap: signal.map((s, i) => s === null ? null : line[i] - s) };
+}
+
+
+/* ── The chart ── prices on the left, one slot per day. A rising day is an open
+   box and a falling one a filled box, where there is room to see it. */
+function openChart(id, bars, { slots = bars.length, values = [], right = 12, height, legend } = {}) {
+  const s = setupCanvas(id);
+  if (!s) return null;
+  const { ctx, w, h } = s;
+  const left = 46, top = legend ? 34 : 14, width = w - left - right, tall = (height || h) - top - 14;
+  const all = bars.flatMap(b => [b.l, b.h]).concat(values.filter(v => v !== null));
+  let lo = Math.min(...all), hi = Math.max(...all);
+  const room = (hi - lo) * 0.05 || 1;
+  lo -= room; hi += room;
+  const X = i => left + (i + 0.5) * width / slots, Y = p => top + (hi - p) / (hi - lo) * tall;
+  ctx.clearRect(0, 0, w, h);
+  if (legend) drawLegend(ctx, left, 18, legend);
+  ctx.font = `12px ${SANS()}`;
+  ctx.textAlign = 'right';
+  const at = ticks(lo, hi, Math.max(2, Math.round(tall / 55)));
+  at.forEach(p => {
+    ctx.strokeStyle = BORDER();
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(left, Y(p)); ctx.lineTo(left + width, Y(p)); ctx.stroke();
+    ctx.fillStyle = MUTED();
+    ctx.fillText(p.toFixed(at.decimals), left - 8, Y(p) + 4);
+  });
+  return { ctx, w, h, left, top, width, tall, slot: width / slots, X, Y, lo, hi };
+}
+function drawCandles(chart, bars, { color, alpha = 1 } = {}) {
+  const { ctx, X, Y, slot } = chart, wide = clamp(slot * 0.64, 1.5, 34);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.lineWidth = slot > 14 ? 2 : 1;
+  bars.forEach((b, i) => {
+    const up = b.c >= b.o, x = X(i), top = Y(Math.max(b.o, b.c)), bottom = Math.max(top + 1, Y(Math.min(b.o, b.c)));
+    ctx.strokeStyle = ctx.fillStyle = color || (up ? GREEN : RED);
+    ctx.beginPath();
+    ctx.moveTo(x, Y(b.h)); ctx.lineTo(x, top);
+    ctx.moveTo(x, bottom); ctx.lineTo(x, Y(b.l));
+    ctx.stroke();
+    if (up && wide >= 5) ctx.strokeRect(x - wide / 2, top, wide, bottom - top);
+    else ctx.fillRect(x - wide / 2, top, wide, bottom - top);
+  });
+  ctx.restore();
+}
+function drawValues(chart, values, color, width = 2, Y = chart.Y) {
+  const { ctx, X } = chart;
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
   ctx.beginPath();
-  let started = false;
   values.forEach((v, i) => {
     if (v === null) return;
-    const x = xFn(i), y = yFn(v);
-    if (!started) { ctx.moveTo(x, y); started = true; }
-    else ctx.lineTo(x, y);
+    if (!i || values[i - 1] === null) ctx.moveTo(X(i), Y(v)); else ctx.lineTo(X(i), Y(v));
   });
   ctx.stroke();
 }
+function drawLevel(chart, price, color, { dash = [], from = chart.left, to = chart.left + chart.width, width = 1.5 } = {}) {
+  const { ctx, Y } = chart;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.moveTo(from, Y(price)); ctx.lineTo(to, Y(price)); ctx.stroke();
+  ctx.setLineDash([]);
+}
+/* Labels to the right of the chart, moved apart where they would touch. */
+function labelRight(chart, labels) {
+  const { ctx, left, width, top, tall } = chart;
+  const placed = labels.map(l => ({ ...l, y: chart.Y(l.price) })).sort((a, b) => a.y - b.y);
+  placed.forEach((l, i) => { if (i) l.y = Math.max(l.y, placed[i - 1].y + 15); });
+  let floor = top + tall + 6;
+  for (let i = placed.length - 1; i >= 0; i--) { placed[i].y = Math.min(placed[i].y, floor); floor = placed[i].y - 15; }
+  ctx.font = `12px ${SANS()}`;
+  ctx.textAlign = 'left';
+  placed.forEach(l => { ctx.fillStyle = l.color; ctx.fillText(l.text, left + width + 6, l.y + 4); });
+}
+function arrow(chart, i, price, up, color) {
+  const { ctx, X, Y } = chart, x = X(i), y = Y(price) + (up ? 6 : -6), d = up ? 10 : -10;
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 6, y + d); ctx.lineTo(x + 6, y + d); ctx.closePath(); ctx.fill();
+}
 
-function drawSubPanel(ctx, x, y, w, h, label) {
-  ctx.fillStyle = SURFACE();
+
+/* ═══ Indicator playground ═══ */
+
+const IP = { shown: { sma: true, ema: false, bollinger: false, rsi: false, macd: false }, day: null };
+const IP_DAYS = 90, IP_BEFORE = 60; // the days before the chart only feed the indicators
+const IP_BUTTON = { sma: 'btnSMA', ema: 'btnEMA', bollinger: 'btnBollinger', rsi: 'btnRSI', macd: 'btnMACD' };
+
+function ipNew() {
+  const bars = makePrices(IP_DAYS + IP_BEFORE), closes = bars.map(b => b.c), inView = values => values.slice(IP_BEFORE);
+  const band = bands(closes, 20, 2), m = macd(closes);
+  Object.assign(IP, {
+    bars: inView(bars), day: IP_DAYS - 1,
+    sma: inView(sma(closes, 20)), ema: inView(ema(closes, 12)), rsi: inView(rsi(closes, 14)),
+    upper: inView(band.upper), lower: inView(band.lower),
+    macd: inView(m.line), signal: inView(m.signal), gap: inView(m.gap),
+  });
+}
+
+function ipPanel(chart, top, tall, name, lo, hi) {
+  const { ctx, left, width } = chart, Y = v => top + (hi - v) / (hi - lo) * tall;
   ctx.strokeStyle = BORDER();
   ctx.lineWidth = 1;
-  ctx.fillRect(x, y, w, h);
-  ctx.strokeRect(x, y, w, h);
+  ctx.strokeRect(left, top, width, tall);
   ctx.fillStyle = MUTED();
   ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'left';
-  ctx.fillText(label, x + 6, y + 12);
+  ctx.fillText(name, left, top - 6);
+  return Y;
 }
 
-ENGINE.toggleInd = function(name) {
-  IP.indicators[name] = !IP.indicators[name];
-  // Update button style
-  const btn = document.getElementById('btn' + name.charAt(0).toUpperCase() + name.slice(1));
-  if (btn) {
-    btn.classList.toggle('active', IP.indicators[name]);
-    btn.setAttribute('aria-pressed', String(IP.indicators[name]));
+function drawIP() {
+  const { shown } = IP, panels = shown.rsi + shown.macd, panelTall = 72, each = panelTall + 26;
+  const overlays = [
+    shown.sma && ['SMA 20', BLUE], shown.ema && ['EMA 12', ORANGE], shown.bollinger && ['Bollinger 20, 2σ', PURPLE],
+  ].filter(Boolean);
+  const chart = openChart('ipCanvas', IP.bars, {
+    values: shown.bollinger ? IP.upper.concat(IP.lower) : [], height: document.getElementById('ipCanvas').logicalHeight - panels * each || undefined, legend: overlays,
+  });
+  if (!chart) return;
+  const { ctx, X, Y, left, width, h } = chart;
+
+  if (shown.bollinger) {
+    ctx.fillStyle = tint(PURPLE, 0.1);
+    ctx.beginPath();
+    IP.upper.forEach((v, i) => ctx.lineTo(X(i), Y(v)));
+    for (let i = IP_DAYS - 1; i >= 0; i--) ctx.lineTo(X(i), Y(IP.lower[i]));
+    ctx.fill();
+    drawValues(chart, IP.upper, PURPLE, 1.5);
+    drawValues(chart, IP.lower, PURPLE, 1.5);
   }
-  drawIP();
-  const count = Object.values(IP.indicators).filter(Boolean).length;
+  drawCandles(chart, IP.bars);
+  if (shown.sma) drawValues(chart, IP.sma, BLUE);
+  if (shown.ema) drawValues(chart, IP.ema, ORANGE);
+
+  let top = h - panels * each + 14;
+  if (shown.rsi) {
+    const at = ipPanel(chart, top, panelTall, 'RSI 14', 0, 100);
+    ctx.fillStyle = tint(PURPLE, 0.1);
+    ctx.fillRect(left, at(70), width, at(30) - at(70));
+    ctx.fillStyle = MUTED();
+    ctx.textAlign = 'right';
+    [30, 70].forEach(v => ctx.fillText(v, left - 8, at(v) + 4));
+    drawValues(chart, IP.rsi, PURPLE, 2, at);
+    top += each;
+  }
+  if (shown.macd) {
+    const most = Math.max(...IP.macd.concat(IP.signal, IP.gap).map(Math.abs)) * 1.1 || 1;
+    const at = ipPanel(chart, top, panelTall, 'MACD', -most, most);
+    drawLegend(ctx, left + 52, top - 6, [['line', BLUE], ['signal', ORANGE], ['gap', TEAL]]);
+    ctx.fillStyle = tint(TEAL, 0.5);
+    IP.gap.forEach((v, i) => ctx.fillRect(X(i) - chart.slot * 0.32, Math.min(at(0), at(v)), chart.slot * 0.64, Math.abs(at(v) - at(0))));
+    drawValues(chart, IP.macd, BLUE, 1.5, at);
+    drawValues(chart, IP.signal, ORANGE, 1.5, at);
+  }
+
+  // The day whose numbers stand under the chart.
+  const d = IP.day, close = IP.bars[d].c;
+  ctx.strokeStyle = TEXT();
+  ctx.lineWidth = 1;
+  ctx.setLineDash([2, 3]);
+  ctx.beginPath(); ctx.moveTo(X(d), chart.top); ctx.lineTo(X(d), h - 12); ctx.stroke();
+  ctx.setLineDash([]);
+  setText('ipDay', `Close on day ${d + 1}`);
+  setText('ipClose', close.toFixed(2));
+  setText('ipSma', signed((close / IP.sma[d] - 1) * 100, 1) + '%');
+  setText('ipRsi', IP.rsi[d].toFixed(0));
+  setText('ipBand', ((IP.upper[d] - IP.lower[d]) / IP.sma[d] * 100).toFixed(1) + '%');
+  setText('ipMacd', signed(IP.gap[d], 2));
+}
+
+/* A chart on which "overbought" was wrong, and one with a squeeze. */
+function ipCheck() {
+  const { shown, bars } = IP, width = IP.upper.map((u, i) => (u - IP.lower[i]) / IP.sma[i]);
+  const roseOn = IP.rsi.some((v, i) => i && v > 70 && IP.rsi[i - 1] <= 70 && bars[i + 10] && bars[i + 10].c > bars[i].c * 1.03);
+  checkChallenges('indicator-playground', {
+    roseOn: shown.rsi && roseOn, squeeze: shown.bollinger && Math.max(...width) > 7 * Math.min(...width),
+  });
   checkHints('indicator-playground', {
-    smaOn: IP.indicators.sma,
-    emaOn: IP.indicators.ema,
-    rsiOn: IP.indicators.rsi,
-    bollingerOn: IP.indicators.bollinger,
-    macdOn: IP.indicators.macd,
-    indicatorCount: count,
+    smaOn: shown.sma, emaOn: shown.ema, rsiOn: shown.rsi, bollingerOn: shown.bollinger, macdOn: shown.macd,
+    indicatorCount: Object.values(shown).filter(Boolean).length,
   });
+}
+function ipShow(name, on) {
+  IP.shown[name] = on;
+  document.getElementById(IP_BUTTON[name]).setAttribute('aria-pressed', String(on));
+}
+ENGINE.toggleInd = function(name) {
+  ipShow(name, !IP.shown[name]);
+  drawIP();
+  ipCheck();
 };
-
 ENGINE.newChart = function() {
-  ipInit();
+  ipNew();
   drawIP();
-};
-
-ENGINE.resetIP = function() {
-  Object.keys(IP.indicators).forEach(k => IP.indicators[k] = false);
-  document.querySelectorAll('.indicator-toggle').forEach(btn => {
-    btn.classList.remove('active');
-    btn.setAttribute('aria-pressed', 'false');
-  });
-  ipInit();
-  drawIP();
+  ipCheck();
 };
 
 
-/* ═══════════════════════════════════════════════════════════════
-   CANDLESTICK PATTERN SPOTTER
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══ Candlestick pattern spotter ═══
+   Each pattern starts where the trend before it ended. Sizes are in units of an
+   ordinary day's move. The shapes that share a form (`twin`) differ only in the
+   trend that led to them, so one is always among the wrong answers. */
+
+const between = (lo, hi) => lo + Math.random() * (hi - lo);
+const candle = (o, c, above, below) => ({ o, c, h: Math.max(o, c) + above, l: Math.min(o, c) - below });
+const longBelow = p => { const body = between(0.35, 0.6); return [candle(p, p + body, between(0, 0.08), body * between(2.4, 3.4))]; };
+const longAbove = p => { const body = between(0.35, 0.6); return [candle(p, p - body, body * between(2.4, 3.4), between(0, 0.08))]; };
 
 const PATTERNS = [
-  {
-    name: 'Doji',
-    generate() {
-      const base = 50 + Math.random() * 30;
-      return [
-        { o: base, h: base + 3 + Math.random() * 3, l: base - 3 - Math.random() * 3, c: base + (Math.random() - 0.5) * 0.5 }
-      ];
-    },
-    description: 'Open ≈ close with long wicks — indecision signal',
-  },
-  {
-    name: 'Hammer',
-    generate() {
-      const base = 50 + Math.random() * 30;
-      const body = 0.5 + Math.random() * 1;
-      return [
-        { o: base, h: base + body + Math.random() * 0.5, l: base - body * 3 - Math.random() * 2, c: base + body }
-      ];
-    },
-    description: 'Small body at top, long lower wick — potential reversal',
-  },
-  {
-    name: 'Inverted Hammer',
-    generate() {
-      const base = 50 + Math.random() * 30;
-      const body = 0.5 + Math.random() * 1;
-      return [
-        { o: base + body, h: base + body + body * 3 + Math.random() * 2, l: base - Math.random() * 0.5, c: base }
-      ];
-    },
-    description: 'Small body at bottom, long upper wick — potential bullish reversal',
-  },
-  {
-    name: 'Bullish Engulfing',
-    generate() {
-      const base = 50 + Math.random() * 30;
-      const b1 = 1 + Math.random() * 1.5;
-      const b2 = b1 + 1 + Math.random() * 1.5;
-      return [
-        { o: base + b1, h: base + b1 + 0.5, l: base - 0.5, c: base },
-        { o: base - 0.5, h: base + b1 + b2 * 0.3, l: base - 1, c: base + b1 + 0.5 + Math.random() }
-      ];
-    },
-    description: 'A small bearish candle followed by a larger bullish candle that engulfs it',
-  },
-  {
-    name: 'Bearish Engulfing',
-    generate() {
-      const base = 50 + Math.random() * 30;
-      const b1 = 1 + Math.random() * 1.5;
-      const b2 = b1 + 1 + Math.random() * 1.5;
-      return [
-        { o: base, h: base + b1 + 0.5, l: base - 0.5, c: base + b1 },
-        { o: base + b1 + 0.5 + Math.random(), h: base + b1 + 1, l: base - b2 * 0.3, c: base - 0.5 }
-      ];
-    },
-    description: 'A small bullish candle followed by a larger bearish candle that engulfs it',
-  },
-  {
-    name: 'Morning Star',
-    generate() {
-      const base = 50 + Math.random() * 30;
-      const body = 2 + Math.random() * 2;
-      return [
-        { o: base + body, h: base + body + 0.5, l: base - 0.5, c: base },
-        { o: base - 0.3, h: base + 0.2, l: base - 1 - Math.random(), c: base - 0.2 },
-        { o: base + 0.2, h: base + body + 1, l: base - 0.3, c: base + body * 0.8 }
-      ];
-    },
-    description: 'Bearish → small body → bullish — reversal after downtrend',
-  },
-  {
-    name: 'Shooting Star',
-    generate() {
-      const base = 50 + Math.random() * 30;
-      const body = 0.5 + Math.random() * 1;
-      return [
-        { o: base + body, h: base + body + body * 3 + Math.random() * 2, l: base - Math.random() * 0.3, c: base }
-      ];
-    },
-    description: 'Small body at bottom, long upper wick after uptrend — bearish reversal',
-  },
-  {
-    name: 'Three White Soldiers',
-    generate() {
-      const base = 50 + Math.random() * 30;
-      const candles = [];
-      let open = base;
-      for (let i = 0; i < 3; i++) {
-        const body = 1.5 + Math.random() * 1.5;
-        candles.push({ o: open, h: open + body + Math.random() * 0.5, l: open - Math.random() * 0.5, c: open + body });
-        open = open + body - Math.random() * 0.5;
-      }
-      return candles;
-    },
-    description: 'Three consecutive bullish candles with higher closes — strong uptrend',
-  },
+  { name: 'Doji', after: null, twin: null, make: p => [candle(p, p + between(-0.04, 0.04), between(1, 1.7), between(1, 1.7))],
+    says: 'It closed where it opened, after going both ways: neither side won the day.' },
+  { name: 'Hammer', after: 'down', twin: 'Hanging Man', make: longBelow,
+    says: 'A small body with a long wick below, after a fall. Sellers pushed the price down, and buyers brought it back.' },
+  { name: 'Hanging Man', after: 'up', twin: 'Hammer', make: longBelow,
+    says: 'The same shape as a hammer, but after a rise. It is read as a first sign of selling.' },
+  { name: 'Inverted Hammer', after: 'down', twin: 'Shooting Star', make: longAbove,
+    says: 'A small body with a long wick above, after a fall. Buyers tried, and did not hold the price.' },
+  { name: 'Shooting Star', after: 'up', twin: 'Inverted Hammer', make: longAbove,
+    says: 'The same shape as an inverted hammer, but after a rise. The high was not held.' },
+  { name: 'Bullish Engulfing', after: 'down', twin: null, make: p => {
+    const small = between(0.5, 0.8), low = p - small, open = low - between(0.05, 0.15);
+    return [candle(p, low, 0.15, 0.2), candle(open, p + between(0.25, 0.7), 0.15, 0.15)];
+  }, says: 'After a fall, a rising day whose body covers the whole body of the falling day before it.' },
+  { name: 'Bearish Engulfing', after: 'up', twin: null, make: p => {
+    const small = between(0.5, 0.8), high = p + small, open = high + between(0.05, 0.15);
+    return [candle(p, high, 0.2, 0.15), candle(open, p - between(0.25, 0.7), 0.15, 0.15)];
+  }, says: 'After a rise, a falling day whose body covers the whole body of the rising day before it.' },
+  { name: 'Morning Star', after: 'down', twin: null, make: p => {
+    const big = between(1.4, 2), low = p - big, star = low - between(0.15, 0.3);
+    return [candle(p, low, 0.1, 0.1), candle(star, star + between(-0.15, 0.15), 0.25, 0.25), candle(star + 0.25, p - big * between(0.1, 0.4), 0.1, 0.1)];
+  }, says: 'A long fall, a small day below it, then a rise that wins back more than half of the fall.' },
+  { name: 'Evening Star', after: 'up', twin: null, make: p => {
+    const big = between(1.4, 2), high = p + big, star = high + between(0.15, 0.3);
+    return [candle(p, high, 0.1, 0.1), candle(star, star + between(-0.15, 0.15), 0.25, 0.25), candle(star - 0.25, p + big * between(0.1, 0.4), 0.1, 0.1)];
+  }, says: 'A long rise, a small day above it, then a fall that takes back more than half of the rise.' },
+  { name: 'Three White Soldiers', after: 'down', twin: null, make: p => threeInARow(p, 1),
+    says: 'After a fall, three long rising days. Each opens inside the body before it and closes near its high.' },
+  { name: 'Three Black Crows', after: 'up', twin: null, make: p => threeInARow(p, -1),
+    says: 'After a rise, three long falling days. Each opens inside the body before it and closes near its low.' },
 ];
+function threeInARow(p, dir) {
+  let open = p;
+  return [0, 1, 2].map(() => {
+    const body = between(1, 1.4), close = open + dir * body, bar = candle(open, close, 0.12, 0.12);
+    open = close - dir * body * between(0.2, 0.45);
+    return bar;
+  });
+}
 
-const CS = {
-  currentPattern: null,
-  patternCandles: [],
-  contextCandles: [],
-  score: 0,
-  streak: 0,
-  attempts: 0,
-  wrongCount: 0,
-  answered: false,
-  startTime: Date.now(),
-};
+const CS = { pattern: null, days: [], score: 0, streak: 0, attempts: 0, answered: false, rightAt: [] };
+const CS_BEFORE = 9;
 
-function csGenerateQuiz() {
-  // Pick a random pattern
-  const idx = Math.floor(Math.random() * PATTERNS.length);
-  CS.currentPattern = PATTERNS[idx];
-  CS.patternCandles = CS.currentPattern.generate();
+function csNew(name) {
+  const others = PATTERNS.filter(p => p !== CS.pattern);
+  CS.pattern = PATTERNS.find(p => p.name === name) || others[Math.floor(Math.random() * others.length)];
   CS.answered = false;
+  // The trend: most days go its way, and it goes clearly further than any one day.
+  const dir = CS.pattern.after === 'down' ? -1 : CS.pattern.after === 'up' ? 1 : Math.random() < 0.5 ? -1 : 1;
+  let p = 100;
+  const before = Array.from({ length: CS_BEFORE }, (_, i) => {
+    const o = p;
+    p += dir * (i % 4 === 2 ? -between(0.2, 0.5) : between(0.5, 1.1));
+    return candle(o, p, between(0.1, 0.4), between(0.1, 0.4));
+  });
+  CS.days = before.concat(CS.pattern.make(p));
 
-  // Generate context candles before the pattern
-  CS.contextCandles = generateOHLC(8);
-
-  // Generate 4 choices (including the correct one)
-  const choices = [CS.currentPattern.name];
-  const otherPatterns = PATTERNS.filter(p => p.name !== CS.currentPattern.name);
-  while (choices.length < 4 && otherPatterns.length > 0) {
-    const ri = Math.floor(Math.random() * otherPatterns.length);
-    choices.push(otherPatterns[ri].name);
-    otherPatterns.splice(ri, 1);
-  }
-  // Shuffle
-  for (let i = choices.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [choices[i], choices[j]] = [choices[j], choices[i]];
-  }
-
-  // Render choice buttons
-  const el = document.getElementById('csChoices');
-  if (el) {
-    el.innerHTML = choices.map(c =>
-      `<button class="sb-btn choice-btn" onclick="ENGINE.answerCS('${c.replace(/'/g, "\\'")}')">${c}</button>`
-    ).join('');
-  }
+  const wrong = others.filter(q => q !== CS.pattern && q.name !== CS.pattern.twin).sort(() => Math.random() - 0.5).map(q => q.name);
+  const names = [CS.pattern.name, CS.pattern.twin, ...wrong].filter(Boolean).slice(0, 4).sort(() => Math.random() - 0.5);
+  document.getElementById('csChoices').innerHTML = names.map(n =>
+    `<button type="button" class="sb-btn choice-btn" onclick="ENGINE.answerCS('${n}')">${n}</button>`).join('');
+  setText('csAnswer', '');
 }
 
 function drawCS() {
-  const s = setupCanvas('csCanvas');
-  if (!s) return;
-  const { ctx, w, h } = s;
-
-  if (!CS.currentPattern) { csGenerateQuiz(); }
-
-  const padL = 55, padR = 15, padT = 20, padB = 30;
-  const allCandles = [...CS.contextCandles, ...CS.patternCandles];
-  const chartW = w - padL - padR;
-  const chartH = h - padT - padB;
-
-  ctx.clearRect(0, 0, w, h);
-
-  // Price range
-  let pMin = Infinity, pMax = -Infinity;
-  allCandles.forEach(d => { if (d.l < pMin) pMin = d.l; if (d.h > pMax) pMax = d.h; });
-  const pRange = pMax - pMin || 1;
-  const pPad = pRange * 0.1;
-  pMin -= pPad; pMax += pPad;
-
-  function priceY(p) { return padT + chartH * (1 - (p - pMin) / (pMax - pMin)); }
-  function candleX(i) { return padL + (i + 0.5) * (chartW / allCandles.length); }
-  const cw = Math.max(4, (chartW / allCandles.length) * 0.6);
-
-  // Grid
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 0.5;
-  ctx.setLineDash([4, 4]);
-  for (let i = 0; i <= 4; i++) {
-    const p = pMin + (pMax - pMin) * (i / 4);
-    const y = priceY(p);
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + chartW, y); ctx.stroke();
-    ctx.fillStyle = MUTED();
-    ctx.font = `12px ${SANS()}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(p.toFixed(1), padL - 6, y + 3);
-  }
-  ctx.setLineDash([]);
-
-  // Highlight zone for pattern candles
-  const patternStart = CS.contextCandles.length;
-  const x1 = candleX(patternStart) - cw;
-  const x2 = candleX(allCandles.length - 1) + cw;
-  ctx.fillStyle = tint(GREEN, 0.06);
-  ctx.fillRect(x1, padT, x2 - x1, chartH);
-  ctx.strokeStyle = GREEN;
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([6, 3]);
-  ctx.strokeRect(x1, padT, x2 - x1, chartH);
-  ctx.setLineDash([]);
-
-  // Label
-  ctx.fillStyle = GREEN;
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  const half = ctx.measureText('Identify this pattern').width / 2;
-  ctx.fillText('Identify this pattern', Math.min((x1 + x2) / 2, w - half - 4), padT - 6);
-
-  // Draw candles
-  allCandles.forEach((d, i) => {
-    const x = candleX(i);
-    const bullish = d.c >= d.o;
-    const bodyTop = priceY(Math.max(d.o, d.c));
-    const bodyBot = priceY(Math.min(d.o, d.c));
-    const bodyH = Math.max(1, bodyBot - bodyTop);
-    const isPattern = i >= patternStart;
-
-    ctx.strokeStyle = isPattern ? (bullish ? GREEN : RED) : MUTED();
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(x, priceY(d.h));
-    ctx.lineTo(x, priceY(d.l));
-    ctx.stroke();
-
-    ctx.fillStyle = isPattern ? (bullish ? GREEN : RED) : MUTED();
-    ctx.globalAlpha = isPattern ? 1 : 0.4;
-    ctx.fillRect(x - cw / 2, bodyTop, cw, bodyH);
-    ctx.globalAlpha = 1;
-  });
-
-  // If answered, show result
-  if (CS.answered) {
-    ctx.fillStyle = BG();
-    ctx.globalAlpha = 0.7;
-    ctx.fillRect(padL, h / 2 - 30, chartW, 50);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = TEXT();
-    ctx.font = `14px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(CS.currentPattern.name + ': ' + CS.currentPattern.description, w / 2, h / 2);
-  }
+  const chart = openChart('csCanvas', CS.days);
+  if (!chart) return;
+  const { ctx, X, slot, top, tall } = chart;
+  ctx.fillStyle = tint(BLUE, 0.12);
+  ctx.fillRect(X(CS_BEFORE) - slot / 2, top, slot * (CS.days.length - CS_BEFORE), tall);
+  drawCandles(chart, CS.days);
 }
 
 ENGINE.answerCS = function(answer) {
   if (CS.answered) return;
+  const right = answer === CS.pattern.name;
   CS.answered = true;
   CS.attempts++;
-
-  const correct = answer === CS.currentPattern.name;
-  if (correct) {
-    CS.score++;
-    CS.streak++;
-  } else {
-    CS.streak = 0;
-    CS.wrongCount++;
-  }
-
-  // Update UI
-  document.getElementById('csScore').textContent = CS.score;
-  document.getElementById('csStreak').textContent = CS.streak;
-  document.getElementById('csAttempts').textContent = CS.attempts;
-  document.getElementById('csAccuracy').textContent = CS.attempts > 0
-    ? Math.round((CS.score / CS.attempts) * 100) + '%' : '—';
-
-  // Highlight buttons
-  document.querySelectorAll('.choice-btn').forEach(btn => {
-    if (btn.textContent === CS.currentPattern.name) {
-      btn.classList.add('is-right');
-    } else if (btn.textContent === answer && !correct) {
-      btn.classList.add('is-wrong');
-    }
+  CS.score += right;
+  CS.streak = right ? CS.streak + 1 : 0;
+  CS.rightAt = right ? [...CS.rightAt, Date.now()].slice(-5) : [];
+  setText('csScore', `${CS.score} of ${CS.attempts}`);
+  setText('csStreak', CS.streak);
+  setText('csAnswer', `${CS.pattern.name}. ${CS.pattern.says}`);
+  document.querySelectorAll('#csChoices .choice-btn').forEach(btn => {
+    if (btn.textContent === CS.pattern.name) btn.classList.add('is-right');
+    else if (btn.textContent === answer) btn.classList.add('is-wrong');
     btn.disabled = true;
   });
-
-  drawCS();
-
-  checkHints('candlestick-spotter', {
-    attempts: CS.attempts,
-    streak: CS.streak,
-    wrongCount: CS.wrongCount,
-    score: CS.score,
-  });
-
-  const elapsed = (Date.now() - CS.startTime) / 1000;
+  checkHints('candlestick-spotter', { attempts: CS.attempts, wrongTwin: answer === CS.pattern.twin, streak: CS.streak });
   checkChallenges('candlestick-spotter', {
-    score: CS.score,
-    streak: CS.streak,
-    timeUnder60: elapsed < 60,
+    streak: CS.streak, fiveInSeconds: CS.rightAt.length === 5 ? (CS.rightAt[4] - CS.rightAt[0]) / 1000 : undefined,
   });
 };
-
-ENGINE.nextPattern = function() {
-  csGenerateQuiz();
+ENGINE.nextPattern = function(name) {
+  csNew(name);
   drawCS();
 };
-
 ENGINE.resetCS = function() {
-  CS.score = 0;
-  CS.streak = 0;
-  CS.attempts = 0;
-  CS.wrongCount = 0;
-  CS.startTime = Date.now();
-  document.getElementById('csScore').textContent = '0';
-  document.getElementById('csStreak').textContent = '0';
-  document.getElementById('csAttempts').textContent = '0';
-  document.getElementById('csAccuracy').textContent = '—';
-  csGenerateQuiz();
-  drawCS();
+  Object.assign(CS, { score: 0, streak: 0, attempts: 0, rightAt: [] });
+  setText('csScore', '—');
+  setText('csStreak', '0');
+  ENGINE.nextPattern();
 };
 
 
-/* ═══════════════════════════════════════════════════════════════
-   PAPER TRADING SIM
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══ Paper trading ═══
+   All cash goes into shares, and all shares are sold again, at the close of the
+   last day on the chart. The money spent leaves the account's cash. */
 
-const PT = {
-  data: [],
-  idx: 20,        // visible bars count starts at 20
-  balance: 10000,
-  position: null, // { entry, shares, idx }
-  trades: [],     // { entry, exit, pnl }
-  autoTimer: null,
+const PT = { bars: [], day: 0, cash: 0, shares: 0, entry: 0, trades: [], playing: null };
+const PT_START = 10000, PT_FIRST = 30, PT_DAYS = 120, PT_VIEW = 60;
+
+const ptPrice = () => PT.bars[PT.day - 1].c;
+const ptValue = () => PT.cash + PT.shares * ptPrice();
+const ptHeld = () => { // bought on the first day of the game, and kept
+  const first = PT.bars[PT_FIRST - 1].c, shares = Math.floor(PT_START / first);
+  return PT_START + shares * (ptPrice() - first);
 };
 
-function ptInit() {
-  PT.data = generateOHLC(120);
-  PT.idx = 20;
-  PT.balance = 10000;
-  PT.position = null;
-  PT.trades = [];
-  if (PT.autoTimer) { clearInterval(PT.autoTimer); PT.autoTimer = null; }
-  ptUpdateUI();
+function ptNew() {
+  ptPause();
+  Object.assign(PT, { bars: makePrices(PT_DAYS), day: PT_FIRST, cash: PT_START, shares: 0, entry: 0, trades: [] });
 }
-
-function ptUpdateUI() {
-  const fmt = v => '$' + v.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
-  document.getElementById('ptBalance').textContent = fmt(Math.round(PT.balance));
-  document.getElementById('ptTrades').textContent = PT.trades.length;
-
-  const buyBtn = document.getElementById('ptBuyBtn');
-  const sellBtn = document.getElementById('ptSellBtn');
-
-  if (PT.position) {
-    const current = PT.data[PT.idx - 1].c;
-    const unreal = (current - PT.position.entry) * PT.position.shares;
-    document.getElementById('ptPosition').textContent = PT.position.shares + ' @ ' + PT.position.entry.toFixed(2);
-    document.getElementById('ptUnreal').textContent = (unreal >= 0 ? '+' : '') + fmt(Math.round(unreal));
-    document.getElementById('ptUnreal').style.color = unreal >= 0 ? GREEN : RED;
-    if (buyBtn) buyBtn.disabled = true;
-    if (sellBtn) sellBtn.disabled = false;
-
-    checkHints('paper-trading', { hasBought: true, unrealPnlNeg: unreal < 0 });
-  } else {
-    document.getElementById('ptPosition').textContent = '—';
-    document.getElementById('ptUnreal').textContent = '—';
-    document.getElementById('ptUnreal').style.color = '';
-    if (buyBtn) buyBtn.disabled = false;
-    if (sellBtn) sellBtn.disabled = true;
-  }
+function ptPause() {
+  clearInterval(PT.playing);
+  PT.playing = null;
+  setText('ptPlay', 'Play');
 }
 
 function drawPT() {
-  const s = setupCanvas('ptCanvas');
-  if (!s) return;
-  const { ctx, w, h } = s;
-
-  if (PT.data.length === 0) ptInit();
-
-  ctx.clearRect(0, 0, w, h);
-  const padL = 55, padR = 10, padT = 15, padB = 25;
-  const plotW = w - padL - padR, plotH = h - padT - padB;
-
-  const visible = PT.data.slice(0, PT.idx);
-  let yMin = Infinity, yMax = -Infinity;
-  visible.forEach(d => { yMin = Math.min(yMin, d.l); yMax = Math.max(yMax, d.h); });
-  const yPad = (yMax - yMin) * 0.08 || 1;
-  yMin -= yPad; yMax += yPad;
-
-  const barW = Math.max(2, plotW / visible.length - 1);
-
-  function valY(v) { return padT + plotH * (1 - (v - yMin) / (yMax - yMin)); }
-
-  // Grid
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 0.5;
-  ctx.setLineDash([4, 4]);
-  for (let i = 0; i <= 4; i++) {
-    const v = yMin + (yMax - yMin) * (i / 4);
-    const y = valY(v);
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-    ctx.fillStyle = MUTED();
-    ctx.font = `12px ${SANS()}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(v.toFixed(1), padL - 6, y + 3);
-  }
-  ctx.setLineDash([]);
-
-  // Candles
-  visible.forEach((d, i) => {
-    const x = padL + i * (barW + 1) + barW / 2;
-    const bull = d.c >= d.o;
-    ctx.strokeStyle = bull ? GREEN : RED;
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(x, valY(d.h)); ctx.lineTo(x, valY(d.l)); ctx.stroke();
-    ctx.fillStyle = bull ? GREEN : RED;
-    const top = valY(Math.max(d.o, d.c));
-    const bot = valY(Math.min(d.o, d.c));
-    ctx.fillRect(x - barW / 2, top, barW, Math.max(1, bot - top));
+  const from = Math.max(0, PT.day - PT_VIEW), seen = PT.bars.slice(from, PT.day);
+  const chart = openChart('ptCanvas', seen, { slots: PT_VIEW, values: PT.shares ? [PT.entry] : [] });
+  if (!chart) return;
+  drawCandles(chart, seen);
+  PT.trades.concat(PT.shares ? { bought: PT.boughtOn, entry: PT.entry } : []).forEach(t => {
+    if (t.bought >= from) arrow(chart, t.bought - from, PT.bars[t.bought].l, true, BLUE);
+    if (t.sold >= from) arrow(chart, t.sold - from, PT.bars[t.sold].h, false, ORANGE);
   });
+  if (PT.shares) drawLevel(chart, PT.entry, BLUE, { dash: [6, 4] });
 
-  // Buy markers
-  PT.trades.forEach(t => {
-    if (t.buyIdx < PT.idx) {
-      const x = padL + t.buyIdx * (barW + 1) + barW / 2;
-      const y = valY(t.entry) + 12;
-      ctx.fillStyle = GREEN;
-      ctx.font = `bold 12px ${SANS()}`;
-      ctx.textAlign = 'center';
-      ctx.fillText('▲B', x, y);
-    }
-    if (t.sellIdx !== undefined && t.sellIdx < PT.idx) {
-      const x = padL + t.sellIdx * (barW + 1) + barW / 2;
-      const y = valY(t.exit) - 6;
-      ctx.fillStyle = RED;
-      ctx.font = `bold 12px ${SANS()}`;
-      ctx.textAlign = 'center';
-      ctx.fillText('▼S', x, y);
-    }
-  });
-
-  // Active position line
-  if (PT.position) {
-    ctx.strokeStyle = GREEN;
-    ctx.setLineDash([6, 3]);
-    ctx.lineWidth = 1;
-    const y = valY(PT.position.entry);
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  // End-of-data message
-  if (PT.idx >= PT.data.length) {
-    ctx.fillStyle = MUTED();
-    ctx.font = `14px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('Chart ended — start a new game!', w / 2, h / 2);
-  }
+  const over = PT.day === PT_DAYS, open = PT.shares * (ptPrice() - PT.entry);
+  setText('ptValue', money(ptValue()));
+  setText('ptHeld', money(ptHeld()));
+  setText('ptPosition', PT.shares ? `${PT.shares} at ${PT.entry.toFixed(2)}` : 'None');
+  setText('ptOpen', PT.shares ? (open < 0 ? '' : '+') + money(open) : '—');
+  setText('ptDay', `${PT.day} of ${PT_DAYS}`);
+  document.getElementById('ptBuyBtn').disabled = !!PT.shares || over;
+  document.getElementById('ptSellBtn').disabled = !PT.shares;
+  ['ptStepBtn', 'ptPlay'].forEach(id => { document.getElementById(id).disabled = over; });
+  const wins = PT.trades.filter(t => t.exit > t.entry).length;
+  setText('ptNote', over
+    ? `The chart has ended. You have ${money(ptValue())}. Buying on the first day and doing nothing gives ${money(ptHeld())}.`
+    : PT.trades.length ? `${PT.trades.length} closed trade${PT.trades.length > 1 ? 's' : ''}, ${wins} with a profit.` : '');
 }
 
+function ptCheck(state) {
+  const ended = PT.day === PT_DAYS;
+  checkHints('paper-trading', { hasBought: PT.shares > 0, losing: PT.shares > 0 && ptPrice() < PT.entry * 0.95, ended, ...state });
+  checkChallenges('paper-trading', { beatHolding: ended && ptValue() > ptHeld(), ended, trades: PT.trades.length, ...state });
+}
 ENGINE.ptStep = function() {
-  if (PT.idx >= PT.data.length) return;
-  PT.idx++;
-  ptUpdateUI();
+  if (PT.day >= PT_DAYS) return;
+  PT.day++;
+  if (PT.day === PT_DAYS) ptPause();
   drawPT();
+  ptCheck();
 };
-
 ENGINE.ptBuy = function() {
-  if (PT.position || PT.idx >= PT.data.length) return;
-  const price = PT.data[PT.idx - 1].c;
-  const shares = Math.floor(PT.balance / price);
-  if (shares <= 0) return;
-  PT.position = { entry: price, shares, idx: PT.idx - 1 };
-  ptUpdateUI();
+  const shares = Math.floor(PT.cash / ptPrice());
+  if (PT.shares || PT.day >= PT_DAYS || !shares) return;
+  Object.assign(PT, { shares, entry: ptPrice(), boughtOn: PT.day - 1, cash: PT.cash - shares * ptPrice() });
   drawPT();
+  ptCheck();
 };
-
 ENGINE.ptSell = function() {
-  if (!PT.position) return;
-  const price = PT.data[PT.idx - 1].c;
-  const pnl = (price - PT.position.entry) * PT.position.shares;
-  PT.balance += PT.position.shares * price;
-  PT.trades.push({
-    entry: PT.position.entry,
-    exit: price,
-    pnl,
-    buyIdx: PT.position.idx,
-    sellIdx: PT.idx - 1,
-  });
-  PT.position = null;
-  ptUpdateUI();
+  if (!PT.shares) return;
+  const exit = ptPrice(), result = exit / PT.entry - 1;
+  PT.trades.push({ entry: PT.entry, exit, bought: PT.boughtOn, sold: PT.day - 1 });
+  PT.cash += PT.shares * exit;
+  PT.shares = 0;
   drawPT();
-
-  const totalPnl = PT.trades.reduce((s, t) => s + t.pnl, 0);
-  checkHints('paper-trading', { hasSold: true, totalPnlPos: totalPnl > 0 });
-  checkChallenges('paper-trading', {
-    lastTradeProfit: pnl > 0,
-    balance: PT.balance,
-  });
+  ptCheck({ hasSold: true, smallLoss: result < 0 && result > -0.03 });
 };
-
 ENGINE.ptAutoPlay = function() {
-  if (PT.autoTimer) { clearInterval(PT.autoTimer); PT.autoTimer = null; return; }
-  PT.autoTimer = setInterval(() => {
-    if (PT.idx >= PT.data.length) { clearInterval(PT.autoTimer); PT.autoTimer = null; return; }
-    ENGINE.ptStep();
-  }, 350);
+  if (PT.playing) { ptPause(); return; }
+  setText('ptPlay', 'Pause');
+  PT.playing = setInterval(() => currentTopic === 'paper-trading' ? ENGINE.ptStep() : ptPause(), 400);
 };
-
 ENGINE.resetPT = function() {
-  ptInit();
+  ptNew();
   drawPT();
 };
 
 
-/* ═══════════════════════════════════════════════════════════════
-   RISK CALCULATOR
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══ Risk calculator ═══ */
 
-const RC = {
-  account: 10000,
-  riskPct: 2,
-  entry: 100,
-  stop: 95,
-  target: 115,
-  winRate: 55,
-  positionSize: 0,
-  dollarRisk: 0,
-  rrRatio: 0,
-  kelly: 0,
+const RC = {};
+
+/* How fast the account grows, per trade, when a share f of it is risked each
+   time: a win adds b·f, a loss takes f. Kelly's f is the top of this curve. */
+const growth = (f, p, b) => p * Math.log(1 + b * f) + (1 - p) * Math.log(1 - f);
+
+ENGINE.calcRC = function() {
+  const [account, risk, entry, stop, target, win] =
+    ['rcAccount', 'rcRiskPct', 'rcEntry', 'rcStop', 'rcTarget', 'rcWinRate'].map(id => parseFloat(control(id)));
+  const long = stop < entry;
+  const problem =
+    ![account, risk, entry, stop, target, win].every(v => v > 0) ? 'Every box needs a number above 0.' :
+    risk >= 100 || win >= 100 ? 'The two percentages must be below 100.' :
+    stop === entry ? 'The stop must differ from the entry price.' :
+    long === (target <= entry) ? `With the stop ${long ? 'below' : 'above'} the entry, the target must be ${long ? 'above' : 'below'} it.` : '';
+  RC.ok = !problem;
+  if (problem) {
+    setText('rcNote', problem);
+    ['rcSize', 'rcLoss', 'rcRatio', 'rcEven', 'rcStreak', 'rcKelly'].forEach(id => setText(id, '—'));
+    drawRC();
+    return;
+  }
+  const each = Math.abs(entry - stop), b = Math.abs(target - entry) / each, p = win / 100;
+  const shares = Math.floor(account * risk / 100 / each + 1e-9), cost = shares * entry;
+  const kelly = Math.max(0, p - (1 - p) / b) * 100, even = 100 / (1 + b);
+  Object.assign(RC, { account, risk, entry, stop, target, p, b, shares, kelly, long, loss: shares * each, gain: shares * each * b });
+  setText('rcSize', shares.toLocaleString('en-US'));
+  setText('rcLoss', money(RC.loss));
+  setText('rcRatio', `1 : ${b.toFixed(1)}`);
+  setText('rcEven', even.toFixed(0) + '%');
+  setText('rcStreak', money(account * (1 - risk / 100) ** 10));
+  setText('rcKelly', kelly.toFixed(1) + '%');
+  setText('rcNote', !shares ? 'One share already risks more than that. Raise the risk, or move the stop closer.' :
+    `${long ? 'Buy' : 'Sell short'} ${shares.toLocaleString('en-US')} shares for ${money(cost)}` +
+    (cost > account ? `, ${(cost / account).toFixed(1)} times the account: this needs borrowed money.` : `, ${(cost / account * 100).toFixed(0)}% of the account.`));
+  drawRC();
+  checkHints('risk-calculator', { calculated: true, noEdge: kelly === 0, overKelly: kelly > 0 && risk > 2 * kelly, borrowed: cost > account, evenHigh: even > 50 });
+  checkChallenges('risk-calculator', { leftOfTen: (1 - risk / 100) ** 10 * 100, even, kelly, risk, win });
 };
 
 function drawRC() {
   const s = setupCanvas('rcCanvas');
   if (!s) return;
-  const { ctx, w, h } = s;
-
+  const { ctx, w, h } = s, narrow = w < 560;
   ctx.clearRect(0, 0, w, h);
+  if (!RC.ok) return;
+  ctx.font = `12px ${SANS()}`;
 
-  if (RC.positionSize === 0) {
-    ctx.fillStyle = MUTED();
-    ctx.font = `14px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('Enter parameters and click Calculate', w / 2, h / 2);
-    return;
-  }
-
-  const narrow = w < 520, gap = narrow ? 12 : 40;
-  const padL = narrow ? 4 : 40, padR = padL, padT = 30, padB = 30;
-  const plotW = w - padL - padR, plotH = h - padT - padB;
-  const barChartW = plotW * 0.45;
-  const rrChartX = padL + barChartW + gap;
-  const rrChartW = plotW - barChartW - gap;
-
-  // LEFT: Position sizing bar chart
+  // The trade: from entry to stop, and from entry to target.
+  const { entry, stop, target } = RC, ladder = { x: 70, w: narrow ? 60 : 90, top: 34, tall: narrow ? 150 : h - 60 };
+  const lo = Math.min(stop, target), hi = Math.max(stop, target), Y = p => ladder.top + (hi - p) / (hi - lo) * ladder.tall;
   ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  ctx.fillText('Position Sizing', padL + barChartW / 2, padT - 10);
-
-  const bars = [
-    { label: 'Account', value: RC.account, color: BLUE },
-    { label: 'Risk', value: RC.dollarRisk, color: RED },
-    { label: 'Position', value: RC.positionSize * RC.entry, color: GREEN },
-  ];
-  const maxBar = Math.max(...bars.map(b => b.value));
-  const barWidth = barChartW / (bars.length * 2 + 1);
-
-  bars.forEach((b, i) => {
-    const x = padL + barWidth + i * barWidth * 2;
-    const barH = (b.value / maxBar) * plotH * 0.8;
-    const y = padT + plotH - barH;
-    ctx.fillStyle = b.color;
-    ctx.fillRect(x, y, barWidth, barH);
-    ctx.fillStyle = MUTED();
-    ctx.font = `12px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(b.label, x + barWidth / 2, padT + plotH + 14);
-    ctx.fillText('$' + Math.round(b.value).toLocaleString(), x + barWidth / 2, y - 6);
-  });
-
-  // RIGHT: R:R visual
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  ctx.fillText('Risk / Reward', rrChartX + rrChartW / 2, padT - 10);
-
-  const totalRange = Math.abs(RC.entry - RC.stop) + Math.abs(RC.target - RC.entry);
-  const riskHeight = (Math.abs(RC.entry - RC.stop) / totalRange) * plotH * 0.7;
-  const rewardHeight = (Math.abs(RC.target - RC.entry) / totalRange) * plotH * 0.7;
-  const midY = padT + plotH * 0.5;
-  const barX = rrChartX + rrChartW / 2 - 20;
-
-  // Entry line
-  ctx.strokeStyle = MUTED();
-  ctx.setLineDash([4, 4]);
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(rrChartX, midY);
-  ctx.lineTo(rrChartX + rrChartW, midY);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  ctx.fillStyle = TEXT();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'right';
-  ctx.fillText('Entry ' + RC.entry.toFixed(2), barX - 6, midY - 5);
-
-  // Risk bar (below entry)
-  ctx.fillStyle = tint(RED, 0.3);
-  ctx.fillRect(barX, midY, 40, riskHeight);
-  ctx.strokeStyle = RED;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(barX, midY, 40, riskHeight);
-  ctx.fillStyle = RED;
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'right';
-  ctx.fillText('Stop ' + RC.stop.toFixed(2), barX - 6, midY + riskHeight + 4);
-
-  // Reward bar (above entry)
-  ctx.fillStyle = tint(GREEN, 0.3);
-  ctx.fillRect(barX, midY - rewardHeight, 40, rewardHeight);
-  ctx.strokeStyle = GREEN;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(barX, midY - rewardHeight, 40, rewardHeight);
-  ctx.fillStyle = GREEN;
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'right';
-  ctx.fillText('Target ' + RC.target.toFixed(2), barX - 6, midY - rewardHeight + 12);
-
-  // R:R label
-  ctx.fillStyle = TEXT();
-  ctx.font = `bold 14px ${SANS()}`;
   ctx.textAlign = 'left';
-  ctx.fillText('1 : ' + RC.rrRatio.toFixed(1), barX + 48, midY - 6);
+  ctx.fillText('The trade', 4, 14);
+  [[stop, RED, `−$${Math.round(RC.loss).toLocaleString('en-US')}`], [target, GREEN, `+$${Math.round(RC.gain).toLocaleString('en-US')}`]].forEach(([to, color, text]) => {
+    const top = Math.min(Y(entry), Y(to)), tall = Math.abs(Y(entry) - Y(to));
+    ctx.fillStyle = tint(color, 0.2);
+    ctx.fillRect(ladder.x, top, ladder.w, tall);
+    ctx.fillStyle = color;
+    ctx.fillRect(ladder.x, Y(to) - 1, ladder.w, 2);
+    ctx.textAlign = 'left';
+    ctx.fillText(text, ladder.x + ladder.w + 8, top + tall / 2 + 4);
+  });
+  ctx.fillStyle = TEXT();
+  ctx.fillRect(ladder.x, Y(entry) - 1, ladder.w, 2);
+  ctx.textAlign = 'right';
+  const labels = [['Target', target], ['Entry', entry], ['Stop', stop]].map(([t, p]) => ({ t, p, y: Y(p) + 4 })).sort((a, b) => a.y - b.y);
+  labels[1].y = clamp(labels[1].y, labels[0].y + 28, labels[2].y - 28);
+  labels.forEach(l => {
+    ctx.fillStyle = MUTED();
+    ctx.fillText(l.t, ladder.x - 8, l.y - 7);
+    ctx.fillStyle = TEXT();
+    ctx.fillText(l.p.toFixed(2), ladder.x - 8, l.y + 7);
+  });
 
-  // Kelly label (the numbers below hold it too, where there is no room here)
-  if (narrow) return;
+  // Growth against the share risked.
+  const box = narrow ? { x: 46, y: 238, w: w - 58, h: h - 238 - 40 } : { x: 330, y: 34, w: w - 342, h: h - 34 - 44 };
+  const most = clamp(Math.max(RC.kelly * 2.6, RC.risk * 1.25, 5), 5, 98) / 100;
+  const at = Array.from({ length: 121 }, (_, i) => growth(most * i / 120, RC.p, RC.b) * 100);
+  const top = Math.max(...at, 0.05) * 1.15, floor = -Math.max(top, 0.3);
+  const GX = f => box.x + f / most * box.w, GY = v => box.y + (top - v) / (top - floor) * box.h;
   ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.fillText('Kelly: ' + RC.kelly.toFixed(1) + '%', barX + 48, midY + 20);
-  ctx.fillText('½ Kelly: ' + (RC.kelly / 2).toFixed(1) + '%', barX + 48, midY + 36);
+  ctx.textAlign = 'left';
+  ctx.fillText('Growth of the account per trade', box.x - (narrow ? 42 : 0), box.y - 20);
+  const lines = ticks(floor, top, 4);
+  ctx.textAlign = 'right';
+  lines.forEach(v => {
+    ctx.strokeStyle = Math.abs(v) < 1e-9 ? MUTED() : BORDER();
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(box.x, GY(v)); ctx.lineTo(box.x + box.w, GY(v)); ctx.stroke();
+    ctx.fillText(v.toFixed(lines.decimals) + '%', box.x - 6, GY(v) + 4);
+  });
+  ctx.textAlign = 'center';
+  ticks(0, most * 100, 4).forEach(v => ctx.fillText(+v.toFixed(1) + '%', GX(v / 100), box.y + box.h + 16));
+  ctx.fillText('Share of the account risked each time', box.x + box.w / 2, box.y + box.h + 34);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
+  ctx.strokeStyle = BLUE;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  at.forEach((v, i) => ctx.lineTo(GX(most * i / 120), GY(v)));
+  ctx.stroke();
+  ctx.restore();
+  const mark = (f, color, text, below) => {
+    const v = growth(f, RC.p, RC.b) * 100, y = clamp(GY(v), box.y, box.y + box.h);
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(GX(f), y, 5, 0, Math.PI * 2); ctx.fill();
+    const half = ctx.measureText(text).width / 2;
+    ctx.fillText(text, clamp(GX(f), box.x + half + 4, box.x + box.w - half), y + (below ? 20 : -10));
+  };
+  if (RC.kelly) mark(RC.kelly / 100, PURPLE, 'Kelly');
+  mark(RC.risk / 100, ORANGE, 'You', true);
 }
 
-ENGINE.calcRC = function() {
-  RC.account = parseFloat(document.getElementById('rcAccount').value) || 10000;
-  RC.riskPct = parseFloat(document.getElementById('rcRiskPct').value) || 2;
-  RC.entry = parseFloat(document.getElementById('rcEntry').value) || 100;
-  RC.stop = parseFloat(document.getElementById('rcStop').value) || 95;
-  RC.target = parseFloat(document.getElementById('rcTarget').value) || 115;
-  RC.winRate = parseFloat(document.getElementById('rcWinRate').value) || 55;
 
-  const riskPerShare = Math.abs(RC.entry - RC.stop);
-  if (riskPerShare === 0) return;
+/* ═══ Moving average crossover ═══ */
 
-  RC.dollarRisk = RC.account * (RC.riskPct / 100);
-  RC.positionSize = Math.floor(RC.dollarRisk / riskPerShare);
-  const rewardPerShare = Math.abs(RC.target - RC.entry);
-  RC.rrRatio = riskPerShare > 0 ? rewardPerShare / riskPerShare : 0;
+const MAC = {};
+const MAC_DAYS = 200, MAC_BEFORE = 80, MAC_WAIT = 10;
 
-  // Kelly criterion: f* = (p*b - q) / b  where p=winRate, q=1-p, b=R:R ratio
-  const p = RC.winRate / 100;
-  const q = 1 - p;
-  const b = RC.rrRatio;
-  RC.kelly = b > 0 ? Math.max(0, ((p * b - q) / b) * 100) : 0;
-
-  document.getElementById('rcSize').textContent = RC.positionSize + ' shares';
-  document.getElementById('rcDollarRisk').textContent = '$' + Math.round(RC.dollarRisk).toLocaleString();
-  document.getElementById('rcRR').textContent = '1 : ' + RC.rrRatio.toFixed(1);
-  document.getElementById('rcKelly').textContent = RC.kelly.toFixed(1) + '%';
-
-  drawRC();
-
-  checkHints('risk-calculator', {
-    calculated: true,
-    rrLow: RC.rrRatio < 2,
-    kellyShown: true,
-    riskHigh: RC.riskPct > 2,
-  });
-  checkChallenges('risk-calculator', {
-    riskPct: RC.riskPct,
-    rrRatio: RC.rrRatio,
-  });
-};
-
-
-/* ═══════════════════════════════════════════════════════════════
-   MOVING AVERAGE CROSSOVER
-   ═══════════════════════════════════════════════════════════════ */
-
-const MAC = {
-  data: [],
-  fastPeriod: 10,
-  slowPeriod: 30,
-  fastSMA: [],
-  slowSMA: [],
-  signals: [],    // { idx, type:'golden'|'death', priceAtSignal, priceAfter10 }
-};
-
-function macGenerate() {
-  MAC.data = generateOHLC(100);
-  macCalc();
-}
-
-function macCalc() {
-  MAC.fastSMA = calcSMA(MAC.data, MAC.fastPeriod);
-  MAC.slowSMA = calcSMA(MAC.data, MAC.slowPeriod);
-  MAC.signals = [];
-  for (let i = 1; i < MAC.data.length; i++) {
-    const pf = MAC.fastSMA[i - 1], ps = MAC.slowSMA[i - 1];
-    const cf = MAC.fastSMA[i], cs = MAC.slowSMA[i];
-    if (pf === null || ps === null || cf === null || cs === null) continue;
-    if (pf <= ps && cf > cs) {
-      MAC.signals.push({ idx: i, type: 'golden', priceAtSignal: MAC.data[i].c, priceAfter10: i + 10 < MAC.data.length ? MAC.data[i + 10].c : null });
-    } else if (pf >= ps && cf < cs) {
-      MAC.signals.push({ idx: i, type: 'death', priceAtSignal: MAC.data[i].c, priceAfter10: i + 10 < MAC.data.length ? MAC.data[i + 10].c : null });
-    }
+/* Every crossing of the two averages, and whether the price had moved the way
+   the signal said ten days later. */
+function crossings(closes, fast, slow) {
+  const f = sma(closes, fast), s = sma(closes, slow), out = [];
+  for (let i = MAC_BEFORE; i < closes.length; i++) {
+    const was = f[i - 1] > s[i - 1], up = f[i] > s[i];
+    if (was === up) continue;
+    const later = closes[i + MAC_WAIT];
+    out.push({ i, up, right: later === undefined ? null : later > closes[i] === up });
   }
+  return out;
 }
+const trendingKind = () => control('macKind') === 'trends';
 
-function macUpdateMetrics() {
-  const golden = MAC.signals.filter(s => s.type === 'golden').length;
-  const death = MAC.signals.filter(s => s.type === 'death').length;
-  const total = MAC.signals.length;
-  let wins = 0, counted = 0;
-  MAC.signals.forEach(s => {
-    if (s.priceAfter10 === null) return;
-    counted++;
-    if (s.type === 'golden' && s.priceAfter10 > s.priceAtSignal) wins++;
-    else if (s.type === 'death' && s.priceAfter10 < s.priceAtSignal) wins++;
-  });
-  const wr = counted > 0 ? Math.round((wins / counted) * 100) : 0;
-
-  document.getElementById('macGolden').textContent = golden;
-  document.getElementById('macDeath').textContent = death;
-  document.getElementById('macSignals').textContent = total;
-  document.getElementById('macWinRate').textContent = counted > 0 ? wr + '%' : '—';
-
-  return { golden, death, total, winRate: wr, counted };
+function macShow() {
+  const fast = control('macFast'), slow = control('macSlow'), closes = MAC.bars.map(b => b.c);
+  const inView = values => values.slice(MAC_BEFORE);
+  MAC.signals = crossings(closes, fast, slow);
+  MAC.fast = inView(sma(closes, fast));
+  MAC.slow = inView(sma(closes, slow));
+  const judged = MAC.signals.filter(s => s.right !== null), right = judged.filter(s => s.right).length;
+  const kind = control('macKind');
+  const many = charts(kind, 300, MAC_DAYS + MAC_BEFORE, trendingKind()).flatMap(bars => crossings(bars.map(b => b.c), fast, slow)).filter(s => s.right !== null);
+  const manyRight = many.filter(s => s.right).length / many.length;
+  setText('macGolden', MAC.signals.filter(s => s.up).length);
+  setText('macDeath', MAC.signals.filter(s => !s.up).length);
+  setText('macWins', judged.length ? `${right} of ${judged.length}` : '—');
+  setText('macMany', Math.round(manyRight * 100) + '%');
+  drawMAC();
+  return { golden: MAC.signals.filter(s => s.up).length, judged: judged.length, rate: right / judged.length * 100, many: manyRight * 100, walk: !trendingKind(), trends: trendingKind() };
 }
+function macChanged(what) {
+  const state = macShow();
+  checkHints('ma-crossover', { ...state, [what]: true });
+  checkChallenges('ma-crossover', state);
+}
+ENGINE.generateMAC = function() {
+  MAC.bars = makePrices(MAC_DAYS + MAC_BEFORE, trendingKind());
+  macChanged('generated');
+};
 
 function drawMAC() {
-  const s = setupCanvas('macCanvas');
-  if (!s) return;
-  const { ctx, w, h } = s;
-  if (MAC.data.length === 0) macGenerate();
+  const bars = MAC.bars.slice(MAC_BEFORE);
+  const chart = openChart('macCanvas', bars, { legend: [[`Fast, ${control('macFast')} days`, BLUE], [`Slow, ${control('macSlow')} days`, ORANGE]] });
+  if (!chart) return;
+  drawCandles(chart, bars, { color: MUTED(), alpha: 0.55 });
+  drawValues(chart, MAC.fast, BLUE);
+  drawValues(chart, MAC.slow, ORANGE);
+  MAC.signals.forEach(s => {
+    const i = s.i - MAC_BEFORE;
+    arrow(chart, i, s.up ? bars[i].l : bars[i].h, s.up, s.up ? GREEN : RED);
+  });
+}
 
-  const data = MAC.data;
-  const padL = 55, padR = 15, padT = 20, padB = 30;
-  const chartW = w - padL - padR, chartH = h - padT - padB;
 
-  ctx.clearRect(0, 0, w, h);
+/* ═══ Support and resistance ═══
+   Lines are drawn from the first days and tested on the ones that follow. A line
+   that is judged on the days it was drawn from always looks good. */
 
-  let pMin = Infinity, pMax = -Infinity;
-  data.forEach(d => { if (d.l < pMin) pMin = d.l; if (d.h > pMax) pMax = d.h; });
-  const pPad = (pMax - pMin) * 0.08 || 1;
-  pMin -= pPad; pMax += pPad;
+const SR = { mine: [] };
+const SR_LEARN = 80, SR_DAYS = 120;
 
-  function priceY(p) { return padT + chartH * (1 - (p - pMin) / (pMax - pMin)); }
-  function candleX(i) { return padL + (i + 0.5) * (chartW / data.length); }
-  const cw = Math.max(2, (chartW / data.length) * 0.55);
-
-  // Grid
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 0.5;
-  ctx.setLineDash([4, 4]);
-  for (let i = 0; i <= 5; i++) {
-    const p = pMin + (pMax - pMin) * (i / 5);
-    const y = priceY(p);
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + chartW, y); ctx.stroke();
-    ctx.fillStyle = MUTED();
-    ctx.font = `12px ${SANS()}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(p.toFixed(1), padL - 6, y + 3);
+/* Prices where the market turned, at least twice within `near` per cent. */
+function findLevels(bars, near) {
+  const turns = [];
+  for (let i = 3; i < bars.length - 3; i++) {
+    const around = bars.slice(i - 3, i + 4);
+    if (around.every(b => b.h <= bars[i].h)) turns.push(bars[i].h);
+    if (around.every(b => b.l >= bars[i].l)) turns.push(bars[i].l);
   }
-  ctx.setLineDash([]);
-
-  // Candlesticks
-  data.forEach((d, i) => {
-    const x = candleX(i);
-    const bull = d.c >= d.o;
-    ctx.strokeStyle = bull ? GREEN : RED;
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(x, priceY(d.h)); ctx.lineTo(x, priceY(d.l)); ctx.stroke();
-    ctx.fillStyle = bull ? GREEN : RED;
-    const top = priceY(Math.max(d.o, d.c));
-    const bot = priceY(Math.min(d.o, d.c));
-    ctx.fillRect(x - cw / 2, top, cw, Math.max(1, bot - top));
+  const groups = [];
+  turns.sort((a, b) => a - b).forEach(p => {
+    const g = groups[groups.length - 1];
+    if (g && p <= g[0] * (1 + near / 100)) g.push(p); else groups.push([p]);
   });
-
-  // Fast SMA (blue)
-  drawLine(ctx, data, MAC.fastSMA, candleX, priceY, BLUE, 2);
-  // Slow SMA (orange)
-  drawLine(ctx, data, MAC.slowSMA, candleX, priceY, ORANGE, 2);
-
-  // Legend
-  ctx.font = `12px ${SANS()}`;
-  ctx.fillStyle = BLUE;
-  ctx.textAlign = 'left';
-  ctx.fillText(`Fast SMA ${MAC.fastPeriod}`, padL + 6, padT + 12);
-  ctx.fillStyle = ORANGE;
-  ctx.fillText(`Slow SMA ${MAC.slowPeriod}`, padL + 6, padT + 24);
-
-  // Signal markers
-  MAC.signals.forEach(sig => {
-    const x = candleX(sig.idx);
-    const isGolden = sig.type === 'golden';
-    const y = isGolden ? priceY(data[sig.idx].l) + 14 : priceY(data[sig.idx].h) - 8;
-    ctx.fillStyle = isGolden ? GREEN : RED;
-    ctx.beginPath();
-    if (isGolden) {
-      ctx.moveTo(x, y - 8); ctx.lineTo(x - 5, y); ctx.lineTo(x + 5, y);
-    } else {
-      ctx.moveTo(x, y + 8); ctx.lineTo(x - 5, y); ctx.lineTo(x + 5, y);
-    }
-    ctx.closePath();
-    ctx.fill();
-  });
-
-  macUpdateMetrics();
+  return groups.filter(g => g.length > 1).map(g => g.reduce((a, b) => a + b) / g.length);
 }
-
-ENGINE.setMACFast = function(val) {
-  MAC.fastPeriod = parseInt(val);
-  document.getElementById('macFastVal').textContent = val;
-  macCalc();
-  drawMAC();
-  checkHints('ma-crossover', { generated: true, fastChanged: true });
-};
-
-ENGINE.setMACSlow = function(val) {
-  MAC.slowPeriod = parseInt(val);
-  document.getElementById('macSlowVal').textContent = val;
-  macCalc();
-  drawMAC();
-  checkHints('ma-crossover', { generated: true, slowChanged: true });
-};
-
-ENGINE.generateMAC = function() {
-  macGenerate();
-  drawMAC();
-  const m = macUpdateMetrics();
-  checkHints('ma-crossover', {
-    generated: true,
-    hasDeathCross: m.death > 0,
-    winRate: m.winRate,
-  });
-  checkChallenges('ma-crossover', {
-    goldenCrosses: m.golden,
-    winRate: m.winRate,
-  });
-};
-
-ENGINE.resetMAC = function() {
-  MAC.fastPeriod = 10;
-  MAC.slowPeriod = 30;
-  const fastEl = document.getElementById('macFast');
-  const slowEl = document.getElementById('macSlow');
-  if (fastEl) { fastEl.value = 10; }
-  if (slowEl) { slowEl.value = 30; }
-  document.getElementById('macFastVal').textContent = '10';
-  document.getElementById('macSlowVal').textContent = '30';
-  macGenerate();
-  drawMAC();
-};
-
-
-/* ═══════════════════════════════════════════════════════════════
-   SUPPORT & RESISTANCE
-   ═══════════════════════════════════════════════════════════════ */
-
-const SR = {
-  data: [],
-  levels: [],       // { price, type:'support'|'resistance', manual:bool }
-  tolerance: 5,     // slider 1-10 maps to tolerance factor
-  bounces: 0,
-  breaks: 0,
-  manualBounces: 0,
-};
-
-function srGenerate() {
-  SR.data = generateOHLC(60);
-  SR.levels = [];
-  SR.bounces = 0;
-  SR.breaks = 0;
-  SR.manualBounces = 0;
-  srDetect();
-}
-
-function srDetect() {
-  const data = SR.data;
-  const autoLevels = [];
-  const tolFactor = SR.tolerance * 0.003;
-
-  // 5-bar pivot highs and lows
-  for (let i = 2; i < data.length - 2; i++) {
-    const isSwingHigh = data[i].h >= data[i - 1].h && data[i].h >= data[i - 2].h && data[i].h >= data[i + 1].h && data[i].h >= data[i + 2].h;
-    const isSwingLow = data[i].l <= data[i - 1].l && data[i].l <= data[i - 2].l && data[i].l <= data[i + 1].l && data[i].l <= data[i + 2].l;
-    if (isSwingHigh) autoLevels.push({ price: data[i].h, type: 'resistance' });
-    if (isSwingLow) autoLevels.push({ price: data[i].l, type: 'support' });
+/* Each time the price comes to a line: three days later, is it still, or back,
+   on the side it came from? */
+function meetings(price, bars, from) {
+  const out = [];
+  for (let i = from; i < bars.length - 3; i++) {
+    const above = bars[i - 1].c > price;
+    if (above ? bars[i].l > price : bars[i].h < price) continue;
+    out.push({ i, held: bars[i + 3].c > price === above });
+    i += 3;
   }
-
-  // Cluster nearby levels
-  autoLevels.sort((a, b) => a.price - b.price);
-  const clustered = [];
-  const avgPrice = data.reduce((s, d) => s + d.c, 0) / data.length;
-  const threshold = avgPrice * tolFactor;
-
-  for (let i = 0; i < autoLevels.length; i++) {
-    if (clustered.length === 0) { clustered.push(autoLevels[i]); continue; }
-    const last = clustered[clustered.length - 1];
-    if (Math.abs(autoLevels[i].price - last.price) < threshold) {
-      last.price = (last.price + autoLevels[i].price) / 2;
-      // If mixed pivots, keep the type closer to last close
-      if (autoLevels[i].type !== last.type) {
-        const lastClose = data[data.length - 1].c;
-        last.type = last.price > lastClose ? 'resistance' : 'support';
-      }
-    } else {
-      clustered.push(autoLevels[i]);
-    }
-  }
-
-  // Keep manual levels, replace auto
-  SR.levels = SR.levels.filter(l => l.manual).concat(clustered.map(l => ({ ...l, manual: false })));
-  srCountBouncesBreaks();
+  return out;
 }
 
-function srCountBouncesBreaks() {
-  const data = SR.data;
-  let bounces = 0, breaks = 0, manualBounces = 0;
-  const avgPrice = data.reduce((s, d) => s + d.c, 0) / data.length;
-  const touchDist = avgPrice * 0.008;
+function srShow() {
+  const near = control('srNear'), learn = SR.bars.slice(0, SR_LEARN), last = learn[SR_LEARN - 1].c;
+  const line = mine => price => ({ price, mine, support: price < last, tests: meetings(price, SR.bars, SR_LEARN) });
+  SR.lines = findLevels(learn, near).map(line(false)).concat(SR.mine.map(line(true)));
+  const tests = SR.lines.flatMap(l => l.tests), held = tests.filter(t => t.held).length;
 
-  SR.levels.forEach(level => {
-    let levelBounces = 0;
-    for (let i = 1; i < data.length - 1; i++) {
-      const touchesHigh = Math.abs(data[i].h - level.price) < touchDist;
-      const touchesLow = Math.abs(data[i].l - level.price) < touchDist;
-      if (touchesHigh || touchesLow) {
-        // Next bar stays on same side = bounce, crosses = break
-        const nextClose = data[i + 1].c;
-        const prevClose = data[i - 1].c;
-        const sameSide = (prevClose < level.price && nextClose < level.price) || (prevClose > level.price && nextClose > level.price);
-        if (sameSide) { bounces++; levelBounces++; }
-        else breaks++;
-      }
-    }
-    if (level.manual) manualBounces += levelBounces;
+  // The same on many charts, beside lines drawn anywhere between their high and low.
+  let found = [], any = [];
+  charts('sr', 500, SR_DAYS).forEach(bars => {
+    const first = bars.slice(0, SR_LEARN), lo = Math.min(...first.map(b => b.l)), hi = Math.max(...first.map(b => b.h));
+    const levels = findLevels(first, near);
+    levels.forEach((p, i) => {
+      found = found.concat(meetings(p, bars, SR_LEARN));
+      any = any.concat(meetings(lo + (hi - lo) * ((i + 1) * 0.618 % 1), bars, SR_LEARN));
+    });
   });
-  SR.bounces = bounces;
-  SR.breaks = breaks;
-  SR.manualBounces = manualBounces;
+  const rate = list => share(list.filter(t => t.held).length, list.length);
+  setText('srLines', `${SR.lines.filter(l => l.support).length} + ${SR.lines.filter(l => !l.support).length}`);
+  setText('srHeld', tests.length ? `${held} of ${tests.length}` : 'Not met');
+  setText('srMany', rate(found));
+  setText('srAny', rate(any));
+  drawSR();
+  return {
+    support: SR.lines.filter(l => l.support && !l.mine).length, resistance: SR.lines.filter(l => !l.support && !l.mine).length,
+    mineHeld: SR.lines.filter(l => l.mine).flatMap(l => l.tests).filter(t => t.held).length, tested: tests.length, broke: tests.length - held,
+  };
 }
-
-function srUpdateMetrics() {
-  const supportCount = SR.levels.filter(l => l.type === 'support').length;
-  const resistCount = SR.levels.filter(l => l.type === 'resistance').length;
-  document.getElementById('srSupport').textContent = supportCount;
-  document.getElementById('srResist').textContent = resistCount;
-  document.getElementById('srBounces').textContent = SR.bounces;
-  document.getElementById('srBreaks').textContent = SR.breaks;
-  return { supportCount, resistanceCount: resistCount, bounces: SR.bounces, breaks: SR.breaks, manualBounces: SR.manualBounces };
+function srChanged(what) {
+  const state = srShow();
+  checkHints('support-resistance', { ...state, [what]: true });
+  checkChallenges('support-resistance', state);
 }
 
 function drawSR() {
-  const s = setupCanvas('srCanvas');
-  if (!s) return;
-  const { c, ctx, w, h } = s;
-  if (SR.data.length === 0) srGenerate();
-
-  const data = SR.data;
-  const padL = 55, padR = 34, padT = 20, padB = 30;
-  const chartW = w - padL - padR, chartH = h - padT - padB;
-
-  ctx.clearRect(0, 0, w, h);
-
-  let pMin = Infinity, pMax = -Infinity;
-  data.forEach(d => { if (d.l < pMin) pMin = d.l; if (d.h > pMax) pMax = d.h; });
-  SR.levels.forEach(l => { if (l.price < pMin) pMin = l.price; if (l.price > pMax) pMax = l.price; });
-  const pPad = (pMax - pMin) * 0.08 || 1;
-  pMin -= pPad; pMax += pPad;
-
-  function priceY(p) { return padT + chartH * (1 - (p - pMin) / (pMax - pMin)); }
-  function candleX(i) { return padL + (i + 0.5) * (chartW / data.length); }
-  const cw = Math.max(3, (chartW / data.length) * 0.6);
-
-  // Grid
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 0.5;
-  ctx.setLineDash([4, 4]);
-  for (let i = 0; i <= 5; i++) {
-    const p = pMin + (pMax - pMin) * (i / 5);
-    const y = priceY(p);
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + chartW, y); ctx.stroke();
-    ctx.fillStyle = MUTED();
-    ctx.font = `12px ${SANS()}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(p.toFixed(1), padL - 6, y + 3);
-  }
-  ctx.setLineDash([]);
-
-  // S/R levels as dashed horizontal lines
-  SR.levels.forEach(level => {
-    const y = priceY(level.price);
-    const isSupport = level.type === 'support';
-    ctx.strokeStyle = isSupport ? GREEN : RED;
-    ctx.lineWidth = level.manual ? 2 : 1.5;
-    ctx.setLineDash(level.manual ? [8, 4] : [6, 3]);
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + chartW, y); ctx.stroke();
-    ctx.setLineDash([]);
-    // Price label on right
-    ctx.fillStyle = isSupport ? GREEN : RED;
-    ctx.font = `12px ${SANS()}`;
-    ctx.textAlign = 'left';
-    const tag = (level.manual ? 'M ' : '') + level.price.toFixed(1);
-    ctx.fillText(tag, padL + chartW + 2, y + 3);
-  });
-
-  // Candlesticks
-  data.forEach((d, i) => {
-    const x = candleX(i);
-    const bull = d.c >= d.o;
-    ctx.strokeStyle = bull ? GREEN : RED;
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(x, priceY(d.h)); ctx.lineTo(x, priceY(d.l)); ctx.stroke();
-    ctx.fillStyle = bull ? GREEN : RED;
-    const top = priceY(Math.max(d.o, d.c));
-    const bot = priceY(Math.min(d.o, d.c));
-    ctx.fillRect(x - cw / 2, top, cw, Math.max(1, bot - top));
-  });
-
-  srUpdateMetrics();
-
-  // Store mapping for click handler
-  c._srPriceFromY = function(canvasY) {
-    const cssY = canvasY / DPR;
-    return pMin + (1 - (cssY - padT) / chartH) * (pMax - pMin);
-  };
-}
-
-ENGINE.detectSR = function() {
-  srDetect();
-  drawSR();
-  const m = srUpdateMetrics();
-  checkHints('support-resistance', {
-    levelsDetected: true,
-    bounces: m.bounces,
-    breaks: m.breaks,
-  });
-  checkChallenges('support-resistance', m);
-};
-
-ENGINE.addManualSR = function(price) {
-  const lastClose = SR.data[SR.data.length - 1].c;
-  const type = price > lastClose ? 'resistance' : 'support';
-  SR.levels.push({ price, type, manual: true });
-  srCountBouncesBreaks();
-  drawSR();
-  const m = srUpdateMetrics();
-  checkHints('support-resistance', { manualAdded: true, bounces: m.bounces, breaks: m.breaks });
-  checkChallenges('support-resistance', m);
-};
-
-ENGINE.newSRChart = function() {
-  srGenerate();
-  drawSR();
-  const m = srUpdateMetrics();
-  checkHints('support-resistance', { levelsDetected: true, bounces: m.bounces, breaks: m.breaks });
-  checkChallenges('support-resistance', m);
-};
-
-ENGINE.resetSR = function() {
-  SR.tolerance = 5;
-  const sensEl = document.getElementById('srSens');
-  if (sensEl) sensEl.value = 5;
-  document.getElementById('srSensVal').textContent = '5';
-  srGenerate();
-  drawSR();
-};
-
-
-/* ═══════════════════════════════════════════════════════════════
-   VOLUME PROFILE
-   ═══════════════════════════════════════════════════════════════ */
-
-const VP = {
-  data: [],
-  bins: [],         // { priceLow, priceHigh, volume }
-  poc: 0,           // Point of Control price
-  vah: 0,           // Value Area High
-  val: 0,           // Value Area Low
-  totalVolume: 0,
-  binCount: 30,
-};
-
-function vpGenerate() {
-  VP.data = [];
-  let price = 50 + Math.random() * 50;
-  const drift = (Math.random() - 0.5) * 0.3;
-
-  for (let i = 0; i < 80; i++) {
-    const vol = 0.5 + Math.random() * 2;
-    const open = price;
-    const close = open + gauss() * vol + drift;
-    const high = Math.max(open, close) + Math.abs(gauss() * vol * 0.5);
-    const low = Math.min(open, close) - Math.abs(gauss() * vol * 0.5);
-    const volume = Math.round(500 + Math.random() * 2000 + Math.abs(gauss()) * 1000);
-    VP.data.push({
-      o: Math.max(1, open),
-      h: Math.max(1, high),
-      l: Math.max(0.5, low),
-      c: Math.max(1, close),
-      v: volume,
+  const chart = openChart('srCanvas', SR.bars, { values: SR.mine, right: 50 });
+  if (!chart) return;
+  const { ctx, X, slot, left, width, top, tall } = chart;
+  SR.chart = chart;
+  const split = X(SR_LEARN) - slot / 2;
+  ctx.fillStyle = tint(BLUE, 0.08);
+  ctx.fillRect(split, top, left + width - split, tall);
+  ctx.fillStyle = MUTED();
+  ctx.textAlign = 'center';
+  ctx.fillText('drawn from these', (left + split) / 2, chart.h - 2);
+  ctx.fillText('tested here', (split + left + width) / 2, chart.h - 2);
+  drawCandles(chart, SR.bars, { color: MUTED(), alpha: 0.6 });
+  SR.lines.forEach(l => {
+    const color = l.mine ? PURPLE : l.support ? GREEN : RED;
+    drawLevel(chart, l.price, color, { dash: l.mine ? [] : [6, 4] });
+    l.tests.forEach(t => {
+      ctx.fillStyle = t.held ? color : SURFACE();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(X(t.i), chart.Y(l.price), 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     });
-    price = close;
-  }
-  vpBuild();
-}
-
-function vpBuild() {
-  const data = VP.data;
-  if (data.length === 0) return;
-
-  let pMin = Infinity, pMax = -Infinity;
-  data.forEach(d => { if (d.l < pMin) pMin = d.l; if (d.h > pMax) pMax = d.h; });
-  const range = pMax - pMin || 1;
-  const binSize = range / VP.binCount;
-
-  VP.bins = [];
-  for (let i = 0; i < VP.binCount; i++) {
-    VP.bins.push({ priceLow: pMin + i * binSize, priceHigh: pMin + (i + 1) * binSize, volume: 0 });
-  }
-
-  // Distribute each candle's volume across bins its range spans
-  VP.totalVolume = 0;
-  data.forEach(d => {
-    VP.totalVolume += d.v;
-    const lo = Math.min(d.o, d.c, d.l);
-    const hi = Math.max(d.o, d.c, d.h);
-    const spannedBins = VP.bins.filter(b => b.priceHigh > lo && b.priceLow < hi);
-    const share = spannedBins.length > 0 ? d.v / spannedBins.length : 0;
-    spannedBins.forEach(b => b.volume += share);
   });
+  labelRight(chart, SR.lines.map(l => ({ price: l.price, text: l.price.toFixed(1), color: l.mine ? PURPLE : l.support ? GREEN : RED })));
+}
+ENGINE.newSRChart = function() {
+  SR.bars = makePrices(SR_DAYS);
+  SR.mine = [];
+  srChanged('generated');
+};
+/* Tapping near a line of one's own takes it away again. */
+ENGINE.addManualSR = function(px, py) {
+  const { top, tall, lo, hi, Y } = SR.chart;
+  if (py < top || py > top + tall) return;
+  const near = SR.mine.find(p => Math.abs(Y(p) - py) < 10);
+  if (near) SR.mine = SR.mine.filter(p => p !== near); else SR.mine.push(hi - (py - top) / tall * (hi - lo));
+  srChanged('manualAdded');
+};
 
-  // POC = bin with highest volume
-  let maxVol = 0;
-  VP.bins.forEach(b => { if (b.volume > maxVol) { maxVol = b.volume; VP.poc = (b.priceLow + b.priceHigh) / 2; } });
 
-  // Value Area: 70% of total volume around POC
-  const sorted = VP.bins.map((b, i) => ({ ...b, idx: i })).sort((a, b) => b.volume - a.volume);
-  let vaVol = 0;
-  const target = VP.totalVolume * 0.7;
-  const inVA = new Set();
-  for (let i = 0; i < sorted.length && vaVol < target; i++) {
-    inVA.add(sorted[i].idx);
-    vaVol += sorted[i].volume;
+/* ═══ Volume profile ═══ */
+
+const VP = {};
+const VP_DAYS = 80, VP_AFTER = 20;
+
+/* A day's volume is spread evenly over the prices it covered. The value area
+   grows from the busiest row, always towards the busier side, to 70%. */
+function volumeProfile(bars, count) {
+  const lo = Math.min(...bars.map(b => b.l)), hi = Math.max(...bars.map(b => b.h)), size = (hi - lo) / count;
+  const rows = Array(count).fill(0);
+  bars.forEach(b => {
+    const each = b.v / (b.h - b.l), end = Math.min(count - 1, Math.floor((b.h - lo) / size));
+    for (let i = Math.max(0, Math.floor((b.l - lo) / size)); i <= end; i++) {
+      rows[i] += each * Math.max(0, Math.min(b.h, lo + (i + 1) * size) - Math.max(b.l, lo + i * size));
+    }
+  });
+  const total = rows.reduce((a, b) => a + b), poc = rows.indexOf(Math.max(...rows));
+  let from = poc, to = poc, inside = rows[poc];
+  while (inside < total * 0.7) {
+    const up = rows[to + 1] || 0, down = rows[from - 1] || 0;
+    if (up >= down && to < count - 1) inside += rows[++to]; else inside += rows[--from];
   }
-  let vahIdx = -1, valIdx = VP.binCount;
-  inVA.forEach(idx => { if (idx > vahIdx) vahIdx = idx; if (idx < valIdx) valIdx = idx; });
-  VP.vah = VP.bins[vahIdx] ? VP.bins[vahIdx].priceHigh : pMax;
-  VP.val = VP.bins[valIdx] ? VP.bins[valIdx].priceLow : pMin;
+  return { rows, lo, hi, size, from, to, total, inside, pocRow: poc, poc: lo + (poc + 0.5) * size, val: lo + from * size, vah: lo + (to + 1) * size };
 }
+const reaches = (bars, price) => bars.some(b => b.l <= price && b.h >= price);
 
-function vpUpdateMetrics() {
-  document.getElementById('vpPOC').textContent = VP.poc.toFixed(2);
-  document.getElementById('vpVAH').textContent = VP.vah.toFixed(2);
-  document.getElementById('vpVAL').textContent = VP.val.toFixed(2);
-  document.getElementById('vpTotalVol').textContent = VP.totalVolume.toLocaleString();
+function vpShow() {
+  const rows = control('vpRows');
+  VP.p = volumeProfile(VP.bars, rows);
+  let back = 0, other = 0, of = 0;
+  charts('vp', 1500, VP_DAYS + VP_AFTER).forEach(bars => {
+    const { poc } = volumeProfile(bars.slice(0, VP_DAYS), rows), next = bars.slice(VP_DAYS), last = bars[VP_DAYS - 1].c;
+    of++;
+    back += reaches(next, poc);
+    other += reaches(next, last * last / poc); // as far away, on the other side
+  });
+  setText('vpPOC', VP.p.poc.toFixed(1));
+  setText('vpArea', `${VP.p.val.toFixed(1)}–${VP.p.vah.toFixed(1)}`);
+  setText('vpBack', share(back, of));
+  setText('vpOther', share(other, of));
+  drawVP();
+  const { p } = VP, height = (p.poc - p.lo) / (p.hi - p.lo);
+  return { pocHigh: height > 2 / 3, narrow: (p.vah - p.val) / (p.hi - p.lo) < 0.4, areaWide: (p.vah - p.val) / (p.hi - p.lo) > 0.65, rows };
 }
+function vpChanged(what) {
+  const state = vpShow();
+  checkHints('volume-profile', { ...state, [what]: true });
+  checkChallenges('volume-profile', state);
+}
+ENGINE.newVPChart = function() {
+  VP.bars = makePrices(VP_DAYS);
+  vpChanged('generated');
+};
 
 function drawVP() {
-  const s = setupCanvas('vpCanvas');
-  if (!s) return;
-  const { ctx, w, h } = s;
-  if (VP.data.length === 0) vpGenerate();
-
-  const data = VP.data;
-  const padL = 55, padR = 40, padT = 20, padB = 30;
-  const profileW = w * 0.18;
-  const chartW = w - padL - padR - profileW - 10;
-  const chartH = h - padT - padB;
-
-  ctx.clearRect(0, 0, w, h);
-
-  let pMin = Infinity, pMax = -Infinity;
-  data.forEach(d => { if (d.l < pMin) pMin = d.l; if (d.h > pMax) pMax = d.h; });
-  const pPad = (pMax - pMin) * 0.08 || 1;
-  pMin -= pPad; pMax += pPad;
-
-  function priceY(p) { return padT + chartH * (1 - (p - pMin) / (pMax - pMin)); }
-  function candleX(i) { return padL + (i + 0.5) * (chartW / data.length); }
-  const cw = Math.max(2, (chartW / data.length) * 0.55);
-
-  // Grid
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 0.5;
-  ctx.setLineDash([4, 4]);
-  for (let i = 0; i <= 5; i++) {
-    const p = pMin + (pMax - pMin) * (i / 5);
-    const y = priceY(p);
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + chartW + profileW + 10, y); ctx.stroke();
-    ctx.fillStyle = MUTED();
-    ctx.font = `12px ${SANS()}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(p.toFixed(1), padL - 6, y + 3);
-  }
-  ctx.setLineDash([]);
-
-  // Candlesticks
-  data.forEach((d, i) => {
-    const x = candleX(i);
-    const bull = d.c >= d.o;
-    ctx.strokeStyle = bull ? GREEN : RED;
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(x, priceY(d.h)); ctx.lineTo(x, priceY(d.l)); ctx.stroke();
-    ctx.fillStyle = bull ? GREEN : RED;
-    const top = priceY(Math.max(d.o, d.c));
-    const bot = priceY(Math.min(d.o, d.c));
-    ctx.fillRect(x - cw / 2, top, cw, Math.max(1, bot - top));
+  const { p, bars } = VP, chart = openChart('vpCanvas', bars, { slots: Math.round(VP_DAYS * 1.42), right: 34 });
+  if (!chart) return;
+  const { ctx, Y, X, left, width } = chart;
+  ctx.fillStyle = tint(BLUE, 0.08);
+  ctx.fillRect(left, Y(p.vah), width, Y(p.val) - Y(p.vah));
+  drawCandles(chart, bars, { color: MUTED(), alpha: 0.7 });
+  const x = X(VP_DAYS) + 6, room = left + width - x, most = p.rows[p.pocRow];
+  p.rows.forEach((v, i) => {
+    const y = Y(p.lo + (i + 1) * p.size), tall = Y(p.lo + i * p.size) - y;
+    ctx.fillStyle = i === p.pocRow ? RED : i >= p.from && i <= p.to ? BLUE : tint(BLUE, 0.35);
+    ctx.fillRect(x, y, v / most * room, Math.max(1, tall - 1));
   });
-
-  // Volume profile bars (right side)
-  const profileX = padL + chartW + 10;
-  const maxBinVol = Math.max(...VP.bins.map(b => b.volume));
-
-  VP.bins.forEach(b => {
-    const y1 = priceY(b.priceHigh);
-    const y2 = priceY(b.priceLow);
-    const barW = maxBinVol > 0 ? (b.volume / maxBinVol) * profileW : 0;
-    const mid = (b.priceLow + b.priceHigh) / 2;
-    const isPOC = Math.abs(mid - VP.poc) < (pMax - pMin) / VP.binCount;
-    const inVA = mid >= VP.val && mid <= VP.vah;
-
-    ctx.fillStyle = isPOC ? tint(RED, 0.6) : inVA ? tint(BLUE, 0.3) : BORDER();
-    ctx.fillRect(profileX, y1, barW, Math.max(1, y2 - y1 - 1));
-    ctx.strokeStyle = isPOC ? RED : inVA ? BLUE : BORDER();
-    ctx.lineWidth = isPOC ? 1.5 : 0.5;
-    ctx.strokeRect(profileX, y1, barW, Math.max(1, y2 - y1 - 1));
-  });
-
-  // POC line
-  ctx.strokeStyle = RED;
-  ctx.lineWidth = 2;
-  ctx.setLineDash([]);
-  const pocY = priceY(VP.poc);
-  ctx.beginPath(); ctx.moveTo(padL, pocY); ctx.lineTo(padL + chartW + profileW + 10, pocY); ctx.stroke();
-  ctx.fillStyle = RED;
-  ctx.font = `bold 12px ${SANS()}`;
-  ctx.textAlign = 'left';
-  ctx.fillText('POC', profileX + profileW + 2, pocY - 3);
-
-  // VAH / VAL dashed lines
-  ctx.strokeStyle = BLUE;
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([6, 3]);
-  const vahY = priceY(VP.vah);
-  const valY = priceY(VP.val);
-  ctx.beginPath(); ctx.moveTo(padL, vahY); ctx.lineTo(padL + chartW + profileW + 10, vahY); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(padL, valY); ctx.lineTo(padL + chartW + profileW + 10, valY); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillStyle = BLUE;
-  ctx.font = `12px ${SANS()}`;
-  ctx.fillText('VAH', profileX + profileW + 2, vahY - 3);
-  ctx.fillText('VAL', profileX + profileW + 2, valY - 3);
-
-  vpUpdateMetrics();
+  drawLevel(chart, p.poc, RED);
+  [p.vah, p.val].forEach(v => drawLevel(chart, v, BLUE, { dash: [6, 4] }));
+  labelRight(chart, [{ price: p.poc, text: 'POC', color: RED }, { price: p.vah, text: 'VAH', color: BLUE }, { price: p.val, text: 'VAL', color: BLUE }]);
 }
 
-ENGINE.buildVP = function() {
-  vpBuild();
-  drawVP();
-  checkHints('volume-profile', { profileBuilt: true, vaShown: true, pocShown: true });
-  // Check skew
-  const topHalf = VP.bins.slice(Math.floor(VP.binCount / 2));
-  const botHalf = VP.bins.slice(0, Math.floor(VP.binCount / 2));
-  const topVol = topHalf.reduce((s, b) => s + b.volume, 0);
-  const botVol = botHalf.reduce((s, b) => s + b.volume, 0);
-  const skewed = Math.abs(topVol - botVol) / VP.totalVolume > 0.2;
-  if (skewed) checkHints('volume-profile', { skewed: true });
-};
 
-ENGINE.newVPChart = function() {
-  vpGenerate();
-  drawVP();
-  checkHints('volume-profile', { profileBuilt: true, vaShown: true, pocShown: true });
-
-  // Check challenges
-  const data = VP.data;
-  let pMin = Infinity, pMax = -Infinity;
-  data.forEach(d => { if (d.l < pMin) pMin = d.l; if (d.h > pMax) pMax = d.h; });
-  const range = pMax - pMin || 1;
-  const pocInTopThird = VP.poc > pMin + range * 0.67;
-  const vaRange = VP.vah - VP.val;
-  const vaTight = vaRange / range < 0.3;
-  checkChallenges('volume-profile', { pocInTopThird, vaTight });
-};
-
-ENGINE.resetVP = function() {
-  vpGenerate();
-  drawVP();
-};
-
-
-/* ═══════════════════════════════════════════════════════════════
-   DRAW DISPATCH (compatible with show() pattern)
-   ═══════════════════════════════════════════════════════════════ */
+/* ── What each activity draws when it is opened ── */
 
 const DRAWS = {
-  'indicator-playground': function() {
-    if (IP.data.length === 0) ipInit();
+  'indicator-playground'() {
+    once('ip', ipNew);
     drawIP();
-  },
-  'candlestick-spotter': function() {
-    drawCS();
-  },
-  'paper-trading': function() {
-    drawPT();
-  },
-  'risk-calculator': function() {
-    once('rc', ENGINE.calcRC);
-    drawRC();
-    // Bind input change listeners
-    ['rcAccount','rcRiskPct','rcEntry','rcStop','rcTarget','rcWinRate'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el && !el._rcBound) {
-        el.addEventListener('change', () => ENGINE.calcRC());
-        el._rcBound = true;
-      }
+    onTap('ipCanvas', px => {
+      const c = document.getElementById('ipCanvas');
+      IP.day = clamp(Math.floor((px - 46) / (c.clientWidth - 46 - 12) * IP_DAYS), 0, IP_DAYS - 1);
+      drawIP();
     });
   },
-  'ma-crossover': function() {
-    if (MAC.data.length === 0) macGenerate();
+  'candlestick-spotter'() {
+    once('cs', () => csNew());
+    drawCS();
+  },
+  'paper-trading'() {
+    once('pt', ptNew);
+    drawPT();
+  },
+  'risk-calculator'() {
+    once('rc', ENGINE.calcRC);
+    drawRC();
+    ['rcAccount', 'rcRiskPct', 'rcEntry', 'rcStop', 'rcTarget', 'rcWinRate'].forEach(id => onControl(id, ENGINE.calcRC));
+  },
+  'ma-crossover'() {
+    once('mac', ENGINE.generateMAC);
     drawMAC();
-    // Bind slider listeners
-    const fastEl = document.getElementById('macFast');
-    if (fastEl && !fastEl._macBound) {
-      fastEl.addEventListener('input', () => ENGINE.setMACFast(fastEl.value));
-      fastEl._macBound = true;
-    }
-    const slowEl = document.getElementById('macSlow');
-    if (slowEl && !slowEl._macBound) {
-      slowEl.addEventListener('input', () => ENGINE.setMACSlow(slowEl.value));
-      slowEl._macBound = true;
-    }
+    onControl('macKind', ENGINE.generateMAC);
+    ['macFast', 'macSlow'].forEach(id => onControl(id, () => macChanged(id)));
   },
-  'support-resistance': function() {
-    if (SR.data.length === 0) srGenerate();
+  'support-resistance'() {
+    once('sr', ENGINE.newSRChart);
     drawSR();
-    // Bind sensitivity slider
-    const sensEl = document.getElementById('srSens');
-    if (sensEl && !sensEl._srBound) {
-      sensEl.addEventListener('input', () => {
-        SR.tolerance = parseInt(sensEl.value);
-        document.getElementById('srSensVal').textContent = sensEl.value;
-        srDetect();
-        drawSR();
-        checkHints('support-resistance', { sensChanged: true, levelsDetected: true });
-      });
-      sensEl._srBound = true;
-    }
-    // Bind click-to-add-level
-    const canvas = document.getElementById('srCanvas');
-    if (canvas && !canvas._srClickBound) {
-      canvas.addEventListener('click', function(e) {
-        if (!canvas._srPriceFromY) return;
-        const rect = canvas.getBoundingClientRect();
-        const canvasY = (e.clientY - rect.top) * DPR;
-        const price = canvas._srPriceFromY(canvasY);
-        if (price > 0) ENGINE.addManualSR(price);
-      });
-      canvas._srClickBound = true;
-    }
+    onControl('srNear', () => srChanged('nearChanged'));
+    onTap('srCanvas', ENGINE.addManualSR);
   },
-  'volume-profile': function() {
-    if (VP.data.length === 0) vpGenerate();
+  'volume-profile'() {
+    once('vp', ENGINE.newVPChart);
     drawVP();
+    onControl('vpRows', () => vpChanged('rowsChanged'));
   },
 };
 
 
-
-/* ═══════════════════════════════════════════════════════════════
-   TEACH MODE ENGINES
-   ═══════════════════════════════════════════════════════════════ */
+/* ── "Teach me" ── */
 
 ENGINE.teachIndicators = function() {
-  hideNarration('indicator-playground');
-  ENGINE.resetIP();
-  showNarration('indicator-playground', 0);
-
-  setTimeout(() => {
-    ENGINE.toggleInd('sma');
-    drawIP();
-    showNarration('indicator-playground', 1);
-  }, 2000);
-
-  setTimeout(() => {
-    ENGINE.toggleInd('rsi');
-    drawIP();
-    showNarration('indicator-playground', 2);
-  }, 5000);
-
-  setTimeout(() => {
-    ENGINE.toggleInd('bollinger');
-    drawIP();
-    showNarration('indicator-playground', 3);
-  }, 8500);
+  const only = (...names) => () => { Object.keys(IP.shown).forEach(n => ipShow(n, names.includes(n))); drawIP(); };
+  tour('indicator-playground', [() => { ipNew(); only()(); }, only('sma'), only('sma', 'rsi'), only('bollinger')], 4000);
 };
-
 ENGINE.teachCandlestick = function() {
-  hideNarration('candlestick-spotter');
-  ENGINE.resetCS();
-  showNarration('candlestick-spotter', 0);
-
-  setTimeout(() => {
-    showNarration('candlestick-spotter', 1);
-  }, 3000);
-
-  setTimeout(() => {
-    ENGINE.nextPattern();
-    showNarration('candlestick-spotter', 2);
-  }, 6000);
-
-  setTimeout(() => {
-    ENGINE.nextPattern();
-    showNarration('candlestick-spotter', 3);
-  }, 10000);
+  tour('candlestick-spotter', [null, () => ENGINE.nextPattern('Doji'), () => ENGINE.nextPattern('Hammer'),
+    () => ENGINE.nextPattern('Hanging Man'), () => ENGINE.nextPattern('Bullish Engulfing')], 4500);
 };
-
 ENGINE.teachPaperTrading = function() {
-  hideNarration('paper-trading');
-  ENGINE.resetPT();
-  showNarration('paper-trading', 0);
-
-  setTimeout(() => {
-    for (let i = 0; i < 8; i++) ENGINE.ptStep();
-    showNarration('paper-trading', 1);
-  }, 2500);
-
-  setTimeout(() => {
-    ENGINE.ptBuy();
-    drawPT();
-    showNarration('paper-trading', 2);
-  }, 5500);
-
-  setTimeout(() => {
-    for (let i = 0; i < 6; i++) ENGINE.ptStep();
-    ENGINE.ptSell();
-    showNarration('paper-trading', 3);
-  }, 9000);
+  const on = days => { for (let i = 0; i < days; i++) ENGINE.ptStep(); };
+  tour('paper-trading', [ENGINE.resetPT, () => { on(8); ENGINE.ptBuy(); }, () => on(12), () => { ENGINE.ptSell(); on(PT_DAYS); }], 4000);
 };
-
 ENGINE.teachRiskCalculator = function() {
-  hideNarration('risk-calculator');
-  showNarration('risk-calculator', 0);
-
-  setTimeout(() => {
-    const acct = document.getElementById('rcAccount');
-    const risk = document.getElementById('rcRiskPct');
-    const entry = document.getElementById('rcEntry');
-    const stop = document.getElementById('rcStop');
-    const target = document.getElementById('rcTarget');
-    const winRate = document.getElementById('rcWinRate');
-    if (acct) acct.value = 10000;
-    if (risk) risk.value = 2;
-    if (entry) entry.value = 100;
-    if (stop) stop.value = 95;
-    if (target) target.value = 115;
-    if (winRate) winRate.value = 55;
-    ENGINE.calcRC();
-    showNarration('risk-calculator', 1);
-  }, 2500);
-
-  setTimeout(() => {
-    showNarration('risk-calculator', 2);
-  }, 6000);
-
-  setTimeout(() => {
-    showNarration('risk-calculator', 3);
-  }, 10000);
+  const set = values => () => { Object.entries(values).forEach(([id, v]) => setControl(id, v)); ENGINE.calcRC(); };
+  tour('risk-calculator', [
+    set({ rcAccount: 10000, rcRiskPct: 2, rcEntry: 100, rcStop: 95, rcTarget: 110, rcWinRate: 40 }), null, null,
+    set({ rcRiskPct: 2 }), set({ rcRiskPct: 25 }),
+  ], 5000);
 };
-
 ENGINE.teachMaCrossover = function() {
-  hideNarration('ma-crossover');
-  MAC.fastPeriod = 10;
-  MAC.slowPeriod = 30;
-  const fastEl = document.getElementById('macFast');
-  const slowEl = document.getElementById('macSlow');
-  if (fastEl) { fastEl.value = 10; document.getElementById('macFastVal').textContent = '10'; }
-  if (slowEl) { slowEl.value = 30; document.getElementById('macSlowVal').textContent = '30'; }
-  macGenerate();
-  drawMAC();
-  showNarration('ma-crossover', 0);
-
-  setTimeout(() => {
-    showNarration('ma-crossover', 1);
-  }, 3000);
-
-  setTimeout(() => {
-    MAC.fastPeriod = 5;
-    if (fastEl) { fastEl.value = 5; document.getElementById('macFastVal').textContent = '5'; }
-    macCalc();
-    drawMAC();
-    showNarration('ma-crossover', 2);
-  }, 7000);
-
-  setTimeout(() => {
-    showNarration('ma-crossover', 3);
-  }, 11000);
+  const set = (kind, fast, slow) => () => { setControl('macKind', kind); setControl('macFast', fast); setControl('macSlow', slow); ENGINE.generateMAC(); };
+  tour('ma-crossover', [set('walk', 10, 40), null, () => { setControl('macFast', 3); macShow(); }, null, set('trends', 10, 40)], 4500);
 };
-
 ENGINE.teachSupportResistance = function() {
-  hideNarration('support-resistance');
-  SR.tolerance = 5;
-  const sensEl = document.getElementById('srSens');
-  if (sensEl) { sensEl.value = 5; document.getElementById('srSensVal').textContent = '5'; }
-  srGenerate();
-  drawSR();
-  showNarration('support-resistance', 0);
-
-  setTimeout(() => {
-    showNarration('support-resistance', 1);
-  }, 3000);
-
-  setTimeout(() => {
-    showNarration('support-resistance', 2);
-  }, 6500);
-
-  setTimeout(() => {
-    showNarration('support-resistance', 3);
-  }, 10500);
+  tour('support-resistance', [() => { setControl('srNear', 1.5); ENGINE.newSRChart(); }, null, null, null], 4500);
 };
-
 ENGINE.teachVolumeProfile = function() {
-  hideNarration('volume-profile');
-  vpGenerate();
-  drawVP();
-  showNarration('volume-profile', 0);
-
-  setTimeout(() => {
-    showNarration('volume-profile', 1);
-  }, 3000);
-
-  setTimeout(() => {
-    showNarration('volume-profile', 2);
-  }, 6500);
-
-  setTimeout(() => {
-    showNarration('volume-profile', 3);
-  }, 10500);
+  tour('volume-profile', [() => { setControl('vpRows', 30); ENGINE.newVPChart(); }, null, null, null], 4500);
 };
