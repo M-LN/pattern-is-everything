@@ -335,7 +335,7 @@ function buildDistributionExplorer() {
     </div>
 
     <table class="lab-table">
-      <thead><tr><th></th><th>These draws</th><th>Exact</th></tr></thead>
+      <thead><tr><td></td><th>These draws</th><th>Exact</th></tr></thead>
       <tbody>
         <tr><td>Mean</td><td id="deMean">—</td><td id="deMeanX">—</td></tr>
         <tr><td>Standard deviation</td><td id="deSD">—</td><td id="deSDX">—</td></tr>

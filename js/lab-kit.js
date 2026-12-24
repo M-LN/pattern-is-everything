@@ -142,7 +142,15 @@ function onTap(id, act) {
     act(e.clientX - box.left, e.clientY - box.top, e);
   });
 }
+/* Draw again whenever one of these controls moves. */
+const live = (draw, ...ids) => ids.forEach(id => onControl(id, draw));
+/* A step of "Teach me": set these controls, then draw. */
+const put = (values, draw) => () => { Object.entries(values).forEach(([id, v]) => setControl(id, v)); draw(); };
 const setText = (id, text) => { document.getElementById(id).textContent = text; };
+
+/* Numbers as text, with a real minus sign. */
+const percent = (share, digits = 0) => (share * 100).toFixed(digits) + '%';
+const number = (v, digits = 2) => v.toFixed(digits).replace('-', '−');
 
 /* ── Axes ── round numbers between lo and hi, about n of them. */
 function ticks(lo, hi, n = 5) {
@@ -151,6 +159,67 @@ function ticks(lo, hi, n = 5) {
   const out = [];
   for (let i = Math.ceil(lo / step - 1e-9); i * step <= hi + step * 1e-9; i++) out.push(i * step);
   return Object.assign(out, { decimals: Math.max(0, -Math.floor(Math.log10(step) + 1e-9) + (step / power === 2.5 ? 1 : 0)) });
+}
+/* A chart in a box of the canvas; gives back where a value goes. */
+function panel(ctx, { left, top, width, tall }, [x0, x1], [y0, y1], { title, xName, xTicks = true, yTicks = false } = {}) {
+  const p = {
+    ctx, left, top, width, tall, x0, x1, bottom: top + tall,
+    X: v => left + (v - x0) / (x1 - x0) * width, Y: v => top + (y1 - v) / (y1 - y0) * tall,
+  };
+  if (title) write(ctx, title, left, top - 12, TEXT(), 'left', 600);
+  ctx.lineWidth = 1;
+  if (yTicks) {
+    const at = ticks(y0, y1, Math.max(2, tall / 55));
+    at.forEach(v => {
+      strokeLine(ctx, [[left, p.Y(v)], [left + width, p.Y(v)]], BORDER(), 1);
+      write(ctx, yTicks === true ? number(v, at.decimals) : yTicks(v), left - 8, p.Y(v) + 4, MUTED(), 'right');
+    });
+  }
+  strokeLine(ctx, [[left, p.bottom], [left + width, p.bottom]], MUTED(), 1);
+  if (xTicks) {
+    const at = ticks(x0, x1, Math.max(2, width / (width < 200 ? 45 : 70)));
+    at.forEach(v => write(ctx, number(v, at.decimals), p.X(v), p.bottom + 18, MUTED(), 'center'));
+  }
+  if (xName) write(ctx, xName, left + width / 2, p.bottom + (xTicks ? 36 : 18), MUTED(), 'center');
+  return p;
+}
+function write(ctx, text, x, y, color, align = 'left', weight = 400) {
+  ctx.fillStyle = color;
+  ctx.font = `${weight} 12px ${SANS()}`;
+  ctx.textAlign = align;
+  ctx.fillText(text, x, y);
+}
+function strokeLine(ctx, points, color, width = 2, dash = []) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.setLineDash(dash);
+  ctx.beginPath();
+  points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+const across = (p, f, from, to) => {
+  const steps = Math.max(2, Math.ceil((p.X(to) - p.X(from)) / 1.5));
+  return Array.from({ length: steps + 1 }, (_, i) => { const x = lerp(from, to, i / steps); return [p.X(x), p.Y(f(x))]; });
+};
+const curve = (p, f, color, { width = 2, dash, from = p.x0, to = p.x1 } = {}) => strokeLine(p.ctx, across(p, f, from, to), color, width, dash);
+/* The area under f between two values. */
+function area(p, f, color, from = p.x0, to = p.x1) {
+  from = clamp(from, p.x0, p.x1); to = clamp(to, p.x0, p.x1);
+  if (from >= to) return;
+  p.ctx.fillStyle = color;
+  p.ctx.beginPath();
+  p.ctx.moveTo(p.X(from), p.Y(0));
+  across(p, f, from, to).forEach(([x, y]) => p.ctx.lineTo(x, y));
+  p.ctx.lineTo(p.X(to), p.Y(0));
+  p.ctx.fill();
+}
+const upright = (p, x, color, dash = [4, 4], width = 1.5) => strokeLine(p.ctx, [[p.X(x), p.top], [p.X(x), p.bottom]], color, width, dash);
+function dot(ctx, x, y, color, r = 4, hollow) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  if (hollow) { ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke(); }
+  else { ctx.fillStyle = color; ctx.fill(); }
 }
 /* What each line in a chart is: a short stroke of its colour and its name. */
 function drawLegend(ctx, x, y, items) {

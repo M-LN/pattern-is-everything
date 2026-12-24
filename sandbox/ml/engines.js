@@ -4,7 +4,6 @@
 
 const ENGINE = {};
 const mean = list => list.reduce((a, b) => a + b, 0) / list.length;
-const percent = share => Math.round(share * 100) + '%';
 
 /* ── The plane ──
    Six activities put points on the same plane, 0–10 both ways. Where distance

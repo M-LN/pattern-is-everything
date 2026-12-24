@@ -1,2102 +1,1023 @@
-/* ═══════════════════════════════════════════════════════════════
-   Deep Learning Lab — Canvas Engines
-   ═══════════════════════════════════════════════════════════════ */
+/* ── Deep learning lab ── what each activity computes and draws.
+   ENGINE holds what the page calls, DRAWS draws an activity when it opens.
+   Every activity opens with a result, and every control acts as it moves.
 
-/* ═══════════════════════════════════════════════════════════════
-   ENGINE object
-   ═══════════════════════════════════════════════════════════════ */
+   Nothing here is a drawing of a result: each picture is computed from what is
+   on screen. The digits, the sequences and the words come from small models
+   trained in advance (models.js, made by scripts/train-lab-models.py). */
+
 const ENGINE = {};
-
-/* ────────────────────────────────────────────────────────────────
-   D1 — CNN Filter Explorer
-   ──────────────────────────────────────────────────────────────── */
-ENGINE._cnnGrid = null;
-ENGINE._cnnSize = 16;
-ENGINE._cnnFilters = {
-  'edge-h':  [[-1,-1,-1],[2,2,2],[-1,-1,-1]],
-  'edge-v':  [[-1,2,-1],[-1,2,-1],[-1,2,-1]],
-  'blur':    [[1/9,1/9,1/9],[1/9,1/9,1/9],[1/9,1/9,1/9]],
-  'sharpen': [[0,-1,0],[-1,5,-1],[0,-1,0]],
-  'emboss':  [[-2,-1,0],[-1,1,1],[0,1,2]],
+const mean = list => list.reduce((a, b) => a + b, 0) / list.length;
+const dotted = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+const softmax = scores => {
+  const top = Math.max(...scores), e = scores.map(s => Math.exp(s - top)), sum = e.reduce((a, b) => a + b, 0);
+  return e.map(v => v / sum);
 };
-ENGINE._cnnActiveFilter = 'edge-h';
-ENGINE._cnnPainting = false;
+const squash = z => 1 / (1 + Math.exp(-z));
+/* Blue above zero, orange below; v runs from −1 to 1. */
+const signColor = v => v >= 0 ? tint(BLUE, v) : tint(ORANGE, -v);
 
-ENGINE.initCnn = function() {
-  const n = ENGINE._cnnSize;
-  ENGINE._cnnGrid = new Float32Array(n * n);
-  // Default: draw a cross
-  const mid = Math.floor(n / 2);
-  for (let i = 0; i < n; i++) {
-    ENGINE._cnnGrid[mid * n + i] = 1;
-    ENGINE._cnnGrid[i * n + mid] = 1;
-  }
-  ENGINE.renderCnn();
-  const ic = document.getElementById('cnnInputCanvas');
-  if (!ic || ic._cnnInit) return;
-  ic._cnnInit = true;
-  const getPos = (e) => {
-    const r = ic.getBoundingClientRect();
-    const x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
-    const y = (e.touches ? e.touches[0].clientY : e.clientY) - r.top;
-    const col = Math.floor(x / r.width * n);
-    const row = Math.floor(y / r.height * n);
-    return { col, row };
+/* ── The trained models ── one byte a number, unpacked at first use. */
+function unpack(a) {
+  if (!a.values) a.values = Float32Array.from(atob(a.bytes), c => (c.charCodeAt(0) << 24 >> 24) / 127 * a.top);
+  return a.values;
+}
+/* One layer of a network: weights times inputs, plus a bias. */
+function layer([w, b], x) {
+  const W = unpack(w), n = x.length;
+  return unpack(b).map((bias, i) => { let s = bias; for (let j = 0; j < n; j++) s += W[i * n + j] * x[j]; return s; });
+}
+
+/* ── Pictures ── a square one, n cells across. */
+const INK = v => tint(TEXT(), v);
+function picture(ctx, cells, x, y, size, color = INK) {
+  const n = Math.round(Math.sqrt(cells.length));
+  paintField(ctx, x, y, size, size, (u, v) => color(cells[Math.floor(v * n) * n + Math.floor(u * n)]), size / n);
+}
+function frame(ctx, x, y, w, h = w, color = BORDER(), width = 1) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.strokeRect(x, y, w, h);
+}
+/* A picture to draw on. A stroke that starts on ink erases. With a brush of 0
+   one cell is filled at a time; else the ink fades at the edge, as a pen's does. */
+function paintable(id, cells, brush, changed) {
+  const c = document.getElementById(id), n = Math.round(Math.sqrt(cells.length));
+  if (c.bound) return;
+  c.bound = true;
+  let last = null, erase = false;
+  const at = e => { const box = c.getBoundingClientRect(); return [(e.clientX - box.left) / box.width * n, (e.clientY - box.top) / box.height * n]; };
+  const cellAt = ([x, y]) => clamp(Math.floor(y), 0, n - 1) * n + clamp(Math.floor(x), 0, n - 1);
+  const ink = (i, v) => { cells[i] = erase ? Math.min(cells[i], 1 - v) : Math.max(cells[i], v); };
+  const stroke = to => {
+    const from = last || to, steps = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) * 3) || 1;
+    for (let s = 0; s <= steps; s++) {
+      const x = lerp(from[0], to[0], s / steps), y = lerp(from[1], to[1], s / steps);
+      if (!brush) ink(cellAt([x, y]), 1);
+      else for (let i = 0; i < n * n; i++) ink(i, clamp(brush + 0.5 - Math.hypot(i % n + 0.5 - x, Math.floor(i / n) + 0.5 - y), 0, 1));
+    }
+    last = to;
+    changed();
   };
-  const paint = (e) => {
-    if (!ENGINE._cnnPainting) return;
-    e.preventDefault();
-    const { col, row } = getPos(e);
-    if (col >= 0 && col < n && row >= 0 && row < n)
-      ENGINE._cnnGrid[row * n + col] = 1;
-    ENGINE.renderCnn();
-  };
-  ic.addEventListener('mousedown', (e) => { ENGINE._cnnPainting = true; paint(e); });
-  ic.addEventListener('mousemove', paint);
-  ic.addEventListener('mouseup', () => { ENGINE._cnnPainting = false; });
-  ic.addEventListener('mouseleave', () => { ENGINE._cnnPainting = false; });
-  ic.addEventListener('touchstart', (e) => { ENGINE._cnnPainting = true; paint(e); }, { passive: false });
-  ic.addEventListener('touchmove', paint, { passive: false });
-  ic.addEventListener('touchend', () => { ENGINE._cnnPainting = false; });
+  c.addEventListener('pointerdown', e => {
+    c.setPointerCapture(e.pointerId);
+    const p = at(e);
+    erase = cells[cellAt(p)] > 0.5;
+    stroke(p);
+  });
+  c.addEventListener('pointermove', e => { if (last) stroke(at(e)); });
+  ['pointerup', 'pointercancel'].forEach(name => c.addEventListener(name, () => { last = null; }));
+}
+
+/* Something that moves by itself: step() until it says false, or until the
+   reader goes to another activity. */
+let running = null;
+function run(id, step) {
+  cancelAnimationFrame(running);
+  const next = () => { if (currentTopic === id && step() !== false) running = requestAnimationFrame(next); };
+  running = requestAnimationFrame(next);
+}
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+
+/* ═══ CNN filter ═══ */
+
+const CNN = { cells: new Float32Array(256), mark: [6, 1] };
+const FILTERS = {
+  'edge-h': [-1, -1, -1, 2, 2, 2, -1, -1, -1],
+  'edge-v': [-1, 2, -1, -1, 2, -1, -1, 2, -1],
+  corner: [2, 2, 2, 2, -3, -3, 2, -3, -1],
+  blur: new Array(9).fill(1 / 9),
+  sharpen: [0, -1, 0, -1, 5, -1, 0, -1, 0],
 };
 
-ENGINE.setCnnFilter = function(key) {
-  ENGINE._cnnActiveFilter = key;
-  ENGINE.renderCnn();
-};
+function cnnHouse() {
+  const ink = (row, col) => { CNN.cells[row * 16 + col] = 1; };
+  CNN.cells.fill(0);
+  for (let i = 0; i < 6; i++) { ink(1 + i, 7 - i); ink(1 + i, 8 + i); }
+  for (let row = 7; row < 14; row++) { ink(row, 2); ink(row, 13); }
+  for (let col = 2; col < 14; col++) ink(14, col);
+  for (let row = 10; row < 14; row++) { ink(row, 6); ink(row, 9); }
+  for (let col = 6; col < 10; col++) ink(10, col);
+}
+function drawCNN() {
+  const filter = FILTERS[control('cnnFilter')], then = control('cnnThen'), { cells } = CNN;
+  const out = Float32Array.from({ length: 196 }, (_, i) => {
+    let s = 0;
+    filter.forEach((w, k) => { s += w * cells[(Math.floor(i / 14) + Math.floor(k / 3)) * 16 + i % 14 + k % 3]; });
+    return s;
+  });
+  const four = (r, c) => [0, 1, 14, 15].map(d => Math.max(0, out[r * 28 + c * 2 + d]));
+  const map = then === 'all' ? out : then === 'relu' ? out.map(v => Math.max(0, v))
+    : Float32Array.from({ length: 49 }, (_, i) => Math.max(...four(Math.floor(i / 7), i % 7)));
+  const n = Math.sqrt(map.length), pooled = n === 7;
+  const [r, c] = CNN.mark = CNN.mark.map(v => clamp(v, 0, n - 1));
+  // The strongest this filter can answer, so that colours mean the same for every picture
+  const most = Math.max(...[1, -1].map(sign => filter.reduce((s, w) => s + Math.max(0, w * sign), 0)));
 
-ENGINE.cnnClear = function() {
-  ENGINE._cnnGrid = new Float32Array(ENGINE._cnnSize * ENGINE._cnnSize);
-  ENGINE.renderCnn();
-};
+  const a = setupCanvas('cnnInput');
+  if (!a) return;
+  picture(a.ctx, cells, 0, 0, a.w);
+  const cell = a.w / 16;
+  a.ctx.globalAlpha = 0.6;
+  for (let i = 1; i < 16; i++) [[[i * cell, 0], [i * cell, a.h]], [[0, i * cell], [a.w, i * cell]]].forEach(l => strokeLine(a.ctx, l, BORDER(), 1));
+  a.ctx.globalAlpha = 1;
+  frame(a.ctx, c * (pooled ? 2 : 1) * cell, r * (pooled ? 2 : 1) * cell, (pooled ? 4 : 3) * cell, undefined, RED, 2.5);
 
-ENGINE.renderCnn = function() {
-  const n = ENGINE._cnnSize;
-  const grid = ENGINE._cnnGrid;
-  const filter = ENGINE._cnnFilters[ENGINE._cnnActiveFilter];
-
-  // Input canvas
-  const ri = setupCanvas('cnnInputCanvas');
-  if (!ri) return;
-  const { ctx: ci, w: wi, h: hi } = ri;
-  const cw = wi / n, ch = hi / n;
-  ci.clearRect(0, 0, wi, hi);
-  for (let r = 0; r < n; r++) {
-    for (let c = 0; c < n; c++) {
-      const v = grid[r * n + c];
-      ci.fillStyle = v > 0 ? tint(BLUE, v) : BORDER();
-      ci.fillRect(c * cw, r * ch, cw - 1, ch - 1);
-    }
-  }
-
-  // Filter canvas
-  const rf = setupCanvas('cnnFilterCanvas');
-  if (rf) {
-    const { ctx: cf, w: wf, h: hf } = rf;
-    const fw = wf / 3, fh = hf / 3;
-    cf.clearRect(0, 0, wf, hf);
-    let fmin = Infinity, fmax = -Infinity;
-    filter.forEach(row => row.forEach(v => { fmin = Math.min(fmin, v); fmax = Math.max(fmax, v); }));
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 3; c++) {
-        const v = filter[r][c];
-        const t = fmax === fmin ? 0.5 : (v - fmin) / (fmax - fmin);
-        cf.fillStyle = tint(BLUE, 0.08 + t * 0.4);
-        cf.fillRect(c * fw, r * fh, fw - 1, fh - 1);
-        cf.fillStyle = TEXT();
-        cf.font = `bold ${Math.round(fw * 0.3)}px ${SANS()}`;
-        cf.textAlign = 'center';
-        cf.textBaseline = 'middle';
-        cf.fillText(v.toFixed(1), c * fw + fw / 2, r * fh + fh / 2);
-      }
-    }
-  }
-
-  // Convolve
-  const out = new Float32Array((n - 2) * (n - 2));
-  let omin = Infinity, omax = -Infinity;
-  for (let r = 0; r < n - 2; r++) {
-    for (let c = 0; c < n - 2; c++) {
-      let sum = 0;
-      for (let fr = 0; fr < 3; fr++)
-        for (let fc = 0; fc < 3; fc++)
-          sum += filter[fr][fc] * grid[(r + fr) * n + (c + fc)];
-      out[r * (n - 2) + c] = sum;
-      omin = Math.min(omin, sum);
-      omax = Math.max(omax, sum);
-    }
-  }
-  const on = n - 2;
-  const ro = setupCanvas('cnnOutputCanvas');
-  if (ro) {
-    const { ctx: co, w: wo, h: ho } = ro;
-    const ocw = wo / on, och = ho / on;
-    co.clearRect(0, 0, wo, ho);
-    for (let r = 0; r < on; r++) {
-      for (let c = 0; c < on; c++) {
-        const v = out[r * on + c];
-        const t = omax === omin ? 0 : (v - omin) / (omax - omin);
-        co.fillStyle = tint(BLUE, 0.06 + t * 0.94);
-        co.fillRect(c * ocw, r * och, ocw - 1, och - 1);
-      }
-    }
-  }
-};
-
-ENGINE.teachCnn = function() { showNarration('cnn-filter', 0); };
-
-/* ────────────────────────────────────────────────────────────────
-   D2 — Self-Attention
-   ──────────────────────────────────────────────────────────────── */
-ENGINE._attnSentences = [
-  ['The','cat','sat','on','the','mat'],
-  ['She','sells','sea','shells'],
-  ['The','bank','by','the','river','bank'],
-  ['Time','flies','like','an','arrow'],
-];
-ENGINE._attnIdx = 0;
-ENGINE._attnSel = 0;
-// Pre-baked attention weight seeds (query-key affinities)
-ENGINE._attnSeeds = [
-  // Sentence 0: The cat sat on the mat
-  [[0.1,0.7,0.4,0.2,0.8,0.5],[0.6,0.1,0.5,0.3,0.4,0.7],
-   [0.3,0.6,0.1,0.5,0.2,0.4],[0.2,0.3,0.6,0.1,0.5,0.3],
-   [0.8,0.3,0.2,0.4,0.1,0.9],[0.4,0.8,0.5,0.2,0.7,0.1]],
-  // Sentence 1
-  [[0.1,0.5,0.3,0.2],[0.4,0.1,0.7,0.6],[0.3,0.8,0.1,0.5],[0.2,0.6,0.4,0.1]],
-  // Sentence 2
-  [[0.1,0.8,0.3,0.7,0.2,0.9],[0.7,0.1,0.2,0.5,0.6,0.4],
-   [0.3,0.2,0.1,0.4,0.3,0.2],[0.6,0.5,0.4,0.1,0.8,0.5],
-   [0.2,0.7,0.3,0.9,0.1,0.3],[0.8,0.3,0.2,0.4,0.3,0.1]],
-  // Sentence 3
-  [[0.1,0.6,0.3,0.2,0.5],[0.5,0.1,0.4,0.7,0.3],
-   [0.3,0.4,0.1,0.5,0.6],[0.2,0.6,0.5,0.1,0.4],[0.4,0.3,0.7,0.5,0.1]],
-];
-
-ENGINE.setAttnSentence = function(v) {
-  ENGINE._attnIdx = parseInt(v);
-  ENGINE._attnSel = 0;
-  ENGINE.drawAttention();
-};
-
-ENGINE.drawAttention = function() {
-  const r = setupCanvas('attnCanvas');
-  if (!r) return;
-  const { c, ctx, w, h } = r;
-  const tokens = ENGINE._attnSentences[ENGINE._attnIdx];
-  const seeds = ENGINE._attnSeeds[ENGINE._attnIdx];
-  const n = tokens.length;
-  const temp = parseFloat(document.getElementById('attnTemp')?.value || 5) / 10;
-  const sel = ENGINE._attnSel;
-
-  // Softmax with temperature
-  const rawWeights = seeds[sel];
-  const scaled = rawWeights.map(v => v / temp);
-  const maxS = Math.max(...scaled);
-  const exps = scaled.map(v => Math.exp(v - maxS));
-  const sumE = exps.reduce((a, b) => a + b, 0);
-  const weights = exps.map(v => v / sumE);
-
-  ctx.clearRect(0, 0, w, h);
-
-  const step = Math.min(72, (w - 12) / n), tokenW = step - (step < 72 ? 6 : 12);
-  const tokenH = 36;
-  const totalW = n * step;
-  const startX = (w - totalW) / 2;
-  const tokY = h / 2;
-
-  // Attention arcs above tokens
-  for (let j = 0; j < n; j++) {
-    const alpha = weights[j];
-    if (j === sel) continue;
-    const x1 = startX + sel * step + tokenW / 2;
-    const x2 = startX + j * step + tokenW / 2;
-    const cy = tokY - 20 - Math.abs(x2 - x1) * 0.35;
-    ctx.beginPath();
-    ctx.moveTo(x1, tokY - tokenH / 2);
-    ctx.quadraticCurveTo((x1 + x2) / 2, cy, x2, tokY - tokenH / 2);
-    ctx.strokeStyle = tint(BLUE, alpha * 0.9);
-    ctx.lineWidth = 1 + alpha * 3;
-    ctx.stroke();
-  }
-
-  // Tokens
-  for (let i = 0; i < n; i++) {
-    const tx = startX + i * step;
-    const isSelected = i === sel;
-    const attnW = weights[i];
-
-    // Background glow for attention weight
-    if (!isSelected) {
-      ctx.fillStyle = tint(BLUE, attnW * 0.25);
-      ctx.beginPath();
-      ctx.roundRect(tx, tokY - tokenH / 2, tokenW, tokenH, 6);
-      ctx.fill();
-    }
-
-    ctx.strokeStyle = isSelected ? BLUE : tint(BLUE, 0.2 + attnW * 0.6);
-    ctx.lineWidth = isSelected ? 2 : 1;
-    ctx.fillStyle = isSelected ? tint(BLUE, 0.15) : tint(BLUE, 0.05);
-    ctx.beginPath();
-    ctx.roundRect(tx, tokY - tokenH / 2, tokenW, tokenH, 6);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = isSelected ? BLUE : TEXT();
-    ctx.font = `${isSelected ? 'bold' : 'normal'} 13px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(tokens[i], tx + tokenW / 2, tokY);
-
-    // Weight label below
-    if (!isSelected) {
-      ctx.fillStyle = tint(BLUE, 0.7);
-      ctx.font = `12px ${SANS()}`;
-      ctx.fillText(attnW.toFixed(2), tx + tokenW / 2, tokY + tokenH / 2 + 12);
-    }
-  }
-
-  // Legend
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'left';
-  ctx.fillText('Click a token to select it as the query', 10, h - 12);
-
-  // Register click handler once; the word widths follow the last drawing
-  c._words = { startX, step, n };
-  if (!c._attnInit) {
-    c._attnInit = true;
-    c.addEventListener('click', (e) => {
-      const { startX, step, n } = c._words;
-      const i = Math.floor((e.clientX - c.getBoundingClientRect().left - startX) / step);
-      if (i >= 0 && i < n) { ENGINE._attnSel = i; ENGINE.drawAttention(); }
-    });
-  }
-};
-
-ENGINE.teachAttention = function() { showNarration('self-attention', 0); };
-
-/* ────────────────────────────────────────────────────────────────
-   D3 — Autoencoder
-   ──────────────────────────────────────────────────────────────── */
-ENGINE._aeGrid = null;
-ENGINE._aeSize = 14;
-ENGINE._aePainting = false;
-
-ENGINE.initAutoencoder = function() {
-  const n = ENGINE._aeSize;
-  ENGINE._aeGrid = new Float32Array(n * n);
-  // Default circle
-  const cx = n / 2, cy = n / 2, r = n * 0.35;
-  for (let row = 0; row < n; row++)
-    for (let col = 0; col < n; col++) {
-      const d = Math.hypot(col - cx, row - cy);
-      if (d < r && d > r - 2.5) ENGINE._aeGrid[row * n + col] = 1;
-    }
-  ENGINE.runAutoencoder();
-
-  const ic = document.getElementById('aeInputCanvas');
-  if (!ic || ic._aeInit) return;
-  ic._aeInit = true;
-  const getPos = (e) => {
-    const rect = ic.getBoundingClientRect();
-    const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
-    const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
-    return { col: Math.floor(x / rect.width * n), row: Math.floor(y / rect.height * n) };
-  };
-  const paint = (e) => {
-    if (!ENGINE._aePainting) return;
-    e.preventDefault();
-    const { col, row } = getPos(e);
-    if (col >= 0 && col < n && row >= 0 && row < n) ENGINE._aeGrid[row * n + col] = 1;
-    ENGINE.runAutoencoder();
-  };
-  ic.addEventListener('mousedown', (e) => { ENGINE._aePainting = true; paint(e); });
-  ic.addEventListener('mousemove', paint);
-  ic.addEventListener('mouseup', () => { ENGINE._aePainting = false; });
-  ic.addEventListener('mouseleave', () => { ENGINE._aePainting = false; });
-  ic.addEventListener('touchstart', (e) => { ENGINE._aePainting = true; paint(e); }, { passive: false });
-  ic.addEventListener('touchmove', paint, { passive: false });
-  ic.addEventListener('touchend', () => { ENGINE._aePainting = false; });
-};
-
-ENGINE.aeClear = function() {
-  ENGINE._aeGrid = new Float32Array(ENGINE._aeSize * ENGINE._aeSize);
-  ENGINE.runAutoencoder();
-};
-
-ENGINE.runAutoencoder = function() {
-  const n = ENGINE._aeSize;
-  const grid = ENGINE._aeGrid;
-  const bottleneck = parseInt(document.getElementById('aeBottleneck')?.value || 8);
-
-  // Simulate compression via DCT-like: keep only the N lowest-frequency components
-  // Simple approach: use a grid-frequency basis
-  const flat = Array.from(grid);
-  const W = n, H = n;
-
-  // DCT-II approximation
-  const dct = new Float32Array(W * H);
-  for (let u = 0; u < W; u++) {
-    for (let v = 0; v < H; v++) {
-      let sum = 0;
-      for (let x = 0; x < W; x++)
-        for (let y = 0; y < H; y++)
-          sum += flat[y * W + x] * Math.cos(Math.PI * u * (2 * x + 1) / (2 * W)) * Math.cos(Math.PI * v * (2 * y + 1) / (2 * H));
-      dct[v * W + u] = sum;
-    }
-  }
-
-  // Keep only 'bottleneck' lowest-frequency coefficients (zigzag order approximation)
-  // Build list of (u,v) sorted by u+v (spatial frequency proxy)
-  const freqs = [];
-  for (let u = 0; u < W; u++)
-    for (let v = 0; v < H; v++)
-      freqs.push({ u, v, freq: u + v });
-  freqs.sort((a, b) => a.freq - b.freq);
-
-  const kept = new Float32Array(W * H);
-  const maxKeep = Math.max(1, bottleneck);
-  for (let i = 0; i < Math.min(maxKeep, freqs.length); i++) {
-    const { u, v } = freqs[i];
-    kept[v * W + u] = dct[v * W + u];
-  }
-
-  // IDCT
-  const recon = new Float32Array(W * H);
-  const norm = 4 / (W * H);
-  for (let x = 0; x < W; x++) {
-    for (let y = 0; y < H; y++) {
-      let sum = 0;
-      for (let u = 0; u < W; u++)
-        for (let v = 0; v < H; v++) {
-          const cu = u === 0 ? 1 / Math.sqrt(2) : 1;
-          const cv = v === 0 ? 1 / Math.sqrt(2) : 1;
-          sum += cu * cv * kept[v * W + u] * Math.cos(Math.PI * u * (2 * x + 1) / (2 * W)) * Math.cos(Math.PI * v * (2 * y + 1) / (2 * H));
-        }
-      recon[y * W + x] = sum * norm;
-    }
-  }
-
-  // Render input
-  const ri = setupCanvas('aeInputCanvas');
-  if (!ri) return;
-  const { ctx: ci, w: wi, h: hi } = ri;
-  const cw = wi / n, ch = hi / n;
-  ci.clearRect(0, 0, wi, hi);
-  for (let row = 0; row < n; row++)
-    for (let col = 0; col < n; col++) {
-      ci.fillStyle = grid[row * n + col] > 0.5 ? BLUE : BORDER();
-      ci.fillRect(col * cw, row * ch, cw - 1, ch - 1);
-    }
-
-  // Render bottleneck bar
-  const rb = setupCanvas('aeCodeCanvas');
-  if (rb) {
-    const { ctx: cb, w: wb, h: hb } = rb;
-    cb.clearRect(0, 0, wb, hb);
-    const cellH = hb / 32;
-    for (let i = 0; i < 32; i++) {
-      const active = i < bottleneck;
-      const brightness = active ? (freqs[i] ? Math.abs(dct[freqs[i].v * W + freqs[i].u]) : 0.5) : 0;
-      const t = Math.min(1, brightness * 2);
-      cb.fillStyle = active ? tint(BLUE, 0.3 + t * 0.7) : BORDER();
-      cb.fillRect(0, i * cellH, wb, cellH - 1);
-    }
-  }
-
-  // Render reconstruction
-  const ro = setupCanvas('aeOutputCanvas');
-  if (!ro) return;
-  const { ctx: co, w: wo, h: ho } = ro;
-  const ocw = wo / n, och = ho / n;
-  co.clearRect(0, 0, wo, ho);
-  let rmin = Infinity, rmax = -Infinity;
-  recon.forEach(v => { rmin = Math.min(rmin, v); rmax = Math.max(rmax, v); });
-  for (let row = 0; row < n; row++)
-    for (let col = 0; col < n; col++) {
-      const t = rmax > rmin ? (recon[row * n + col] - rmin) / (rmax - rmin) : 0;
-      co.fillStyle = tint(BLUE, t.toFixed(3));
-      co.fillRect(col * ocw, row * och, ocw - 1, och - 1);
-    }
-};
-
-ENGINE.teachAutoencoder = function() { showNarration('autoencoder', 0); };
-
-/* ────────────────────────────────────────────────────────────────
-   D4 — Variational Autoencoder
-   ──────────────────────────────────────────────────────────────── */
-ENGINE._vaeClick = null;
-ENGINE._vaeRegions = [
-  // [x, y, shape] in normalised [-1,1] latent space coords
-  { z: [-0.7, -0.6], label: 'circle',    draw: (ctx, cx, cy, s) => { ctx.beginPath(); ctx.arc(cx, cy, s * 0.4, 0, Math.PI * 2); ctx.stroke(); } },
-  { z: [-0.2, -0.7], label: 'triangle',  draw: (ctx, cx, cy, s) => { ctx.beginPath(); ctx.moveTo(cx, cy - s * 0.45); ctx.lineTo(cx + s * 0.4, cy + s * 0.35); ctx.lineTo(cx - s * 0.4, cy + s * 0.35); ctx.closePath(); ctx.stroke(); } },
-  { z: [0.6, -0.5],  label: 'square',    draw: (ctx, cx, cy, s) => { ctx.strokeRect(cx - s * 0.35, cy - s * 0.35, s * 0.7, s * 0.7); } },
-  { z: [0.8, 0.4],   label: 'diamond',   draw: (ctx, cx, cy, s) => { ctx.beginPath(); ctx.moveTo(cx, cy - s * 0.45); ctx.lineTo(cx + s * 0.4, cy, ); ctx.lineTo(cx, cy + s * 0.45); ctx.lineTo(cx - s * 0.4, cy); ctx.closePath(); ctx.stroke(); } },
-  { z: [0.1, 0.7],   label: 'cross',     draw: (ctx, cx, cy, s) => { ctx.beginPath(); ctx.moveTo(cx - s * 0.4, cy); ctx.lineTo(cx + s * 0.4, cy); ctx.moveTo(cx, cy - s * 0.4); ctx.lineTo(cx, cy + s * 0.4); ctx.stroke(); } },
-  { z: [-0.6, 0.6],  label: 'star',      draw: (ctx, cx, cy, s) => {
-    ctx.beginPath();
-    for (let i = 0; i < 5; i++) {
-      const a = (i * 4 * Math.PI / 5) - Math.PI / 2;
-      const b = a + 2 * Math.PI / 5;
-      ctx.lineTo(cx + Math.cos(a) * s * 0.4, cy + Math.sin(a) * s * 0.4);
-      ctx.lineTo(cx + Math.cos(b) * s * 0.18, cy + Math.sin(b) * s * 0.18);
-    }
-    ctx.closePath(); ctx.stroke();
-  }},
-  { z: [0.0, 0.0],   label: 'avg shape', draw: (ctx, cx, cy, s) => {
-    ctx.beginPath(); ctx.arc(cx, cy, s * 0.3, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeRect(cx - s * 0.15, cy - s * 0.15, s * 0.3, s * 0.3);
-  }},
-];
-
-ENGINE.drawVaeLatent = function() {
-  const r = setupCanvas('vaeLatentCanvas');
-  if (!r) return;
-  const { c, ctx, w, h } = r;
-  const sigma = parseFloat(document.getElementById('vaeSigma')?.value || 5) / 10;
-
-  ctx.clearRect(0, 0, w, h);
-
-  ctx.fillStyle = SURFACE();
-  ctx.fillRect(0, 0, w, h);
-
-  const toCanvas = (z) => ({
-    x: (z[0] + 1) / 2 * w * 0.85 + w * 0.075,
-    y: (z[1] + 1) / 2 * h * 0.85 + h * 0.075,
+  const b = setupCanvas('cnnFilterPic'), side = b.w / 3;
+  filter.forEach((w, k) => {
+    const x = k % 3 * side, y = Math.floor(k / 3) * side;
+    b.ctx.fillStyle = signColor(w / Math.max(...filter.map(Math.abs)) * 0.45);
+    b.ctx.fillRect(x, y, side, side);
+    frame(b.ctx, x + 0.5, y + 0.5, side - 1);
+    write(b.ctx, Number.isInteger(w) ? number(w, 0) : '1/9', x + side / 2, y + side / 2 + 4, TEXT(), 'center', 600);
   });
 
-  // Draw Gaussian blobs for each region
-  ENGINE._vaeRegions.forEach(reg => {
-    const { x, y } = toCanvas(reg.z);
-    const g = ctx.createRadialGradient(x, y, 0, x, y, sigma * w * 0.25);
-    g.addColorStop(0, tint(BLUE, 0.18));
-    g.addColorStop(1, tint(BLUE, 0));
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(x, y, sigma * w * 0.25, 0, Math.PI * 2);
-    ctx.fill();
+  const o = setupCanvas('cnnOutput');
+  picture(o.ctx, map, 0, 0, o.w, v => signColor(v / most));
+  frame(o.ctx, c * o.w / n, r * o.w / n, o.w / n, undefined, RED, 2.5);
 
-    // Label dot
-    ctx.fillStyle = tint(BLUE, 0.5);
-    ctx.beginPath();
-    ctx.arc(x, y, 4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = MUTED();
-    ctx.font = `12px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(reg.label, x, y - 8);
+  const value = map[r * n + c], raw = out[r * 14 + c], digits = filter.every(Number.isInteger) ? 0 : 2;
+  const under = filter.filter((w, k) => cells[(r + Math.floor(k / 3)) * 16 + c + k % 3] && w);
+  setText('cnnNote', pooled
+    ? `The marked cell is ${number(value, digits)}, the largest of its four: ${four(r, c).map(v => number(v, digits)).join(', ')}. The map is now 7 × 7.`
+    : `The marked cell is ${number(value, digits)}. ` + (under.length
+      ? `The weights that lie over ink: ${under.map((w, i) => (w < 0 ? '−' : i ? '+' : '') + ' ' + number(Math.abs(w), digits)).join(' ').trim()} = ${number(raw, digits)}.${raw !== value ? ' ReLU turns it into 0.' : ''}`
+      : 'There is no ink under the filter.'));
+  onTap('cnnOutput', (x, y) => {
+    const size = o.w / Math.sqrt(control('cnnThen') === 'pool' ? 49 : 196);
+    CNN.mark = [Math.floor(y / size), Math.floor(x / size)];
+    drawCNN();
   });
+}
+ENGINE.cnnHouse = () => { cnnHouse(); drawCNN(); };
+ENGINE.cnnClear = () => { CNN.cells.fill(0); drawCNN(); };
 
-  // Axes
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
-  ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
-  ctx.stroke();
 
-  // Start on the star, so there is something decoded to compare with
-  once('vae', () => {
-    const z = ENGINE._vaeRegions[0].z;
-    ENGINE._vaeClick = { x: ((z[0] + 1) / 2 * 0.85 + 0.075) * w, y: ((z[1] + 1) / 2 * 0.85 + 0.075) * h };
-    ENGINE.decodeVae(z[0], z[1]);
-  });
+/* ═══ Self-attention ═══ */
 
-  // Click point
-  if (ENGINE._vaeClick) {
-    const { x, y } = ENGINE._vaeClick;
-    ctx.strokeStyle = TEXT();
-    ctx.lineWidth = 2;
+/* Each word's meaning as six numbers, written by hand so that they can be read. */
+const SIDES = ['water', 'money', 'animal', 'computer', 'action'];
+const MEANINGS = {
+  boat: { water: 0.8 }, river: { water: 1 }, bank: { water: 0.7, money: 0.7 }, reached: { action: 0.9 },
+  raised: { action: 0.8, money: 0.2 }, interest: { money: 0.9 }, rate: { money: 0.8 },
+  cat: { animal: 1 }, chased: { action: 0.8, animal: 0.4 }, mouse: { animal: 0.7, computer: 0.7 },
+  click: { computer: 0.7, action: 0.6 }, button: { computer: 0.9 },
+};
+const SENTENCES = ['The boat reached the river bank', 'The bank raised the interest rate', 'The cat chased the mouse', 'Click the left mouse button'];
+const ATT = { chosen: 5 };
+
+function attend(words, heat) {
+  const x = words.map(w => SIDES.map(s => (MEANINGS[w.toLowerCase()] || {})[s] || 0));
+  const weights = x.map(q => softmax(x.map(k => dotted(q, k) / heat)));
+  return { x, weights, out: weights.map(row => SIDES.map((_, s) => row.reduce((t, w, j) => t + w * x[j][s], 0))) };
+}
+function drawATT() {
+  const s = setupCanvas('attCanvas');
+  if (!s) return;
+  const { ctx, w } = s, words = SENTENCES[control('attSentence')].split(' '), i = ATT.chosen;
+  const { x, weights, out } = attend(words, control('attHeat'));
+  const X = j => (j + 0.5) * w / words.length, row = weights[i], base = 118;
+  row.forEach((share, j) => {
+    if (j === i) return;
+    ctx.strokeStyle = tint(BLUE, 0.2 + 0.8 * share);
+    ctx.lineWidth = 1 + share * 26;
     ctx.beginPath();
-    ctx.arc(x, y, 6, 0, Math.PI * 2);
+    ctx.ellipse((X(i) + X(j)) / 2, base, Math.abs(X(j) - X(i)) / 2, 24 + 70 * Math.abs(j - i) / words.length, 0, Math.PI, 0);
     ctx.stroke();
-  }
+  });
+  words.forEach((word, j) => {
+    write(ctx, word, X(j), base + 20, j === i ? BLUE : TEXT(), 'center', j === i ? 700 : 500);
+    ctx.fillStyle = tint(BLUE, 0.7);
+    ctx.fillRect(X(j) - 14, base + 32, 28, row[j] * 60);
+    write(ctx, percent(row[j]), X(j), base + 46 + row[j] * 60, MUTED(), 'center');
+  });
+  const top = 262, wide = w - 110 - 60;
+  write(ctx, `What “${words[i]}” means`, 12, top - 12, TEXT(), 'left', 600);
+  SIDES.forEach((name, k) => {
+    const y = top + k * 34;
+    write(ctx, name, 12, y + 18, MUTED());
+    [[x[i][k], tint(MUTED(), 0.45), 4], [out[i][k], BLUE, 15]].forEach(([v, color, dy]) => { ctx.fillStyle = color; ctx.fillRect(90, y + dy, v * wide, 9); });
+    if (x[i][k] || out[i][k] > 0.005) write(ctx, `${number(x[i][k])} → ${number(out[i][k])}`, 98 + Math.max(x[i][k], out[i][k]) * wide, y + 18, MUTED());
+  });
+  drawLegend(ctx, 12, top + 5 * 34 + 14, [['before', tint(MUTED(), 0.45)], ['after attention', BLUE]]);
 
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  ctx.fillText('latent z₁', w / 2, h - 4);
-  ctx.save();
-  ctx.translate(10, h / 2);
-  ctx.rotate(-Math.PI / 2);
-  ctx.fillText('latent z₂', 0, 0);
-  ctx.restore();
+  const word = words[i], sum = v => v.reduce((a, b) => a + b, 0), most = row.map((v, j) => j === i ? 0 : v), to = most.indexOf(Math.max(...most));
+  const share = (v, k) => sum(v) ? v[k] / sum(v) : 0;
+  const gain = SIDES.map((_, k) => share(out[i], k) - share(x[i], k)), up = gain.indexOf(Math.max(...gain));
+  setText('attNote', sum(x[i])
+    ? `“${word}” takes ${percent(row[i])} from itself and most of the rest from “${words[to]}”. ` + (x[i][up]
+      ? `Its ${SIDES[up]} side grows from ${percent(share(x[i], up))} to ${percent(share(out[i], up))} of its meaning.`
+      : `It picks up some ${SIDES[up]}, which it did not have.`)
+    : `“${word}” carries no meaning of its own here, so it listens to every word alike.`);
+  onTap('attCanvas', (px, py) => { if (py < 230) { ATT.chosen = clamp(Math.floor(px / w * SENTENCES[control('attSentence')].split(' ').length), 0, 5); drawATT(); } });
+}
+function attSentence() { // open each sentence at the word with two meanings
+  ATT.chosen = SENTENCES[control('attSentence')].toLowerCase().split(' ').findIndex(w => w === 'bank' || w === 'mouse');
+  drawATT();
+}
 
-  if (!c._vaeInit) {
-    c._vaeInit = true;
-    c.addEventListener('click', (e) => {
-      const rect = c.getBoundingClientRect();
-      const cx = e.clientX - rect.left;
-      const cy = e.clientY - rect.top;
-      ENGINE._vaeClick = { x: cx, y: cy };
-      const z1 = (cx / rect.width - 0.075) / 0.85 * 2 - 1;
-      const z2 = (cy / rect.height - 0.075) / 0.85 * 2 - 1;
-      ENGINE.drawVaeLatent();
-      ENGINE.decodeVae(z1, z2);
-    });
-  }
+
+/* ═══ Autoencoder ═══ */
+
+const AE = { cells: new Float32Array(196), next: 0 };
+function aeExample() {
+  AE.cells.set(unpack(MODELS.pca.examples).subarray(AE.next * 196, AE.next * 196 + 196).map(v => Math.max(0, v)));
+  AE.next = (AE.next + 1) % 20;
+}
+/* The code is n numbers: how much of each of the n best patterns the picture
+   holds. The decoder adds the patterns up again. */
+function aeThrough(cells, n) {
+  const middle = unpack(MODELS.pca.mean), patterns = unpack(MODELS.pca.basis);
+  const code = Array.from({ length: n }, (_, k) => cells.reduce((s, v, i) => s + (v - middle[i]) * patterns[k * 196 + i], 0));
+  return { code, back: middle.map((m, i) => code.reduce((s, c, k) => s + c * patterns[k * 196 + i], m)) };
+}
+function drawAE() {
+  const n = control('aeSize'), { code, back } = aeThrough(AE.cells, n);
+  const a = setupCanvas('aeInput');
+  if (!a) return;
+  picture(a.ctx, AE.cells, 0, 0, a.w);
+  const c = setupCanvas('aeCode'), tall = Math.min(14, c.h / n);
+  code.forEach((v, k) => {
+    const long = clamp(v / MODELS.pca.spread[k] / 2.5, -1, 1) * c.w / 2, y = (c.h - tall * n) / 2 + k * tall;
+    c.ctx.fillStyle = v < 0 ? ORANGE : BLUE;
+    c.ctx.fillRect(c.w / 2 + Math.min(0, long), y, Math.abs(long), tall - 1);
+  });
+  strokeLine(c.ctx, [[c.w / 2, 0], [c.w / 2, c.h]], MUTED(), 1);
+  const o = setupCanvas('aeOutput');
+  picture(o.ctx, back, 0, 0, o.w);
+  const miss = AE.cells.reduce((s, v, i) => s + (v - clamp(back[i], 0, 1)) ** 2, 0);
+  const all = AE.cells.reduce((s, v) => s + v * v, 0);
+  setText('aeKept', all ? percent(clamp(1 - miss / all, 0, 1)) : '—');
+  setText('aeRatio', `196 → ${n}`);
+  paintable('aeInput', AE.cells, 0.75, drawAE);
+}
+ENGINE.aeNext = () => { aeExample(); drawAE(); };
+ENGINE.aeClear = () => { AE.cells.fill(0); drawAE(); };
+
+
+/* ═══ Variational autoencoder ═══ */
+
+const VAE = { z: [0.2, -0.6], luck: Array.from({ length: 4 }, () => [gauss(), gauss()]), reach: 2.2 };
+const vaeDecode = z => {
+  const [a, b, c] = MODELS.vae.layers;
+  return layer(c, layer(b, layer(a, z).map(Math.tanh)).map(Math.tanh)).map(squash);
 };
-
-ENGINE.decodeVae = function(z1, z2) {
-  // Find nearest region, blend between two closest
-  const sigma = parseFloat(document.getElementById('vaeSigma')?.value || 5) / 10;
-  const regs = ENGINE._vaeRegions;
-  const dists = regs.map(r => Math.hypot(r.z[0] - z1, r.z[1] - z2));
-  const sorted = dists.map((d, i) => ({ d, i })).sort((a, b) => a.d - b.d);
-
-  const r = setupCanvas('vaeOutputCanvas');
-  if (!r) return;
-  const { ctx, w, h } = r;
-  ctx.clearRect(0, 0, w, h);
-
-  // Blend two nearest
-  const i1 = sorted[0].i, i2 = sorted[1].i;
-  const d1 = sorted[0].d, d2 = sorted[1].d;
-  const blend = d1 + d2 > 0 ? d2 / (d1 + d2) : 0.5; // weight toward nearer
-  const cx = w / 2, cy = h / 2, s = Math.min(w, h) * 0.9;
-  const noise = sigma * 0.3;
-
-  ctx.strokeStyle = tint(BLUE, 0.5 + blend * 0.4);
-  ctx.lineWidth = 2;
-  ctx.save();
-  ctx.translate((0 + noise * w * 0.05 * gauss()), (0 + noise * h * 0.05 * gauss()));
-  regs[i1].draw(ctx, cx, cy, s);
-  ctx.restore();
-
-  if (blend < 0.7) {
-    ctx.strokeStyle = tint(BLUE, (1 - blend) * 0.5);
-    ctx.lineWidth = 1;
-    ctx.save();
-    ctx.translate((0 + noise * w * 0.08 * gauss()), (0 + noise * h * 0.08 * gauss()));
-    regs[i2].draw(ctx, cx, cy, s * (0.7 + blend * 0.3));
-    ctx.restore();
-  }
-
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  ctx.fillText(`z = (${z1.toFixed(2)}, ${z2.toFixed(2)})`, w / 2, h - 6);
-};
-
-ENGINE.teachVae = function() { showNarration('vae', 0); };
-
-/* ────────────────────────────────────────────────────────────────
-   D5 — U-Net Architecture Animation
-   ──────────────────────────────────────────────────────────────── */
-ENGINE._unetFrame = 0;
-ENGINE._unetPlaying = false;
-ENGINE._unetRAF = null;
-ENGINE._unetLastTime = 0;
-ENGINE._unetFPS = 0.8; // steps per second
-
-ENGINE.toggleUnet = function() {
-  ENGINE._unetPlaying = !ENGINE._unetPlaying;
-  const btn = document.getElementById('unetPlayBtn');
-  if (btn) btn.textContent = ENGINE._unetPlaying ? 'Pause' : 'Play';
-  if (ENGINE._unetPlaying) ENGINE._unetAnimate();
-};
-
-ENGINE.restartUnet = function() {
-  ENGINE._unetFrame = 0;
-  ENGINE._unetPlaying = false;
-  const btn = document.getElementById('unetPlayBtn');
-  if (btn) btn.textContent = 'Play';
-  ENGINE.drawUnetFrame();
-};
-
-ENGINE._unetAnimate = function() {
-  if (!ENGINE._unetPlaying) return;
-  ENGINE._unetFrame = (ENGINE._unetFrame + 1) % 16;
-  ENGINE.drawUnetFrame();
-  ENGINE._unetRAF = setTimeout(ENGINE._unetAnimate, 1000 / ENGINE._unetFPS);
-};
-
-ENGINE.drawUnetFrame = function() {
-  const r = setupCanvas('unetCanvas');
-  if (!r) return;
-  const { ctx, w, h } = r;
-  const showSkip = document.getElementById('unetSkipToggle')?.checked !== false;
-  const frame = ENGINE._unetFrame;
-
-  ctx.clearRect(0, 0, w, h);
-
-  // U-Net has 4 encoder levels + bottleneck + 4 decoder levels
-  // Levels: enc0,enc1,enc2,enc3,bot,dec3,dec2,dec1,dec0
-  const levels = 4;
-  const totalBlocks = levels * 2 + 1; // 9
-  const blockW = Math.min(56, w / (totalBlocks + 2));
-  const spacing = (w - totalBlocks * blockW) / (totalBlocks + 1);
-
-  const blockX = (i) => spacing + i * (blockW + spacing);
-
-  // Heights: encoder shrinks, decoder grows (mirrored)
-  const baseH = h * 0.52;
-  const blockH = (i) => {
-    const enc = i < levels ? levels - i : i < levels + 1 ? 0 : i - levels;
-    const d = i <= levels ? i : totalBlocks - 1 - i;
-    return baseH * (0.3 + 0.7 * d / levels);
+function drawVAE() {
+  // The map, and beside it (below it on a phone) what the chosen point becomes
+  const c = document.getElementById('vaeCanvas'), narrow = c.parentElement.clientWidth < 560;
+  c.logicalHeight = narrow ? c.parentElement.clientWidth + 140 : 430;
+  const s = setupCanvas('vaeCanvas');
+  if (!s) return;
+  const { ctx, w, h } = s, side = narrow ? w - 2 : h - 34, n = 11, one = side / n;
+  const map = VAE.map = { x: 1, y: narrow ? 1 : 24, side };
+  VAE.pictures ||= Array.from({ length: n * n }, (_, i) => vaeDecode([lerp(-1, 1, (i % n + 0.5) / n) * VAE.reach, lerp(1, -1, (Math.floor(i / n) + 0.5) / n) * VAE.reach]));
+  VAE.pictures.forEach((p, i) => picture(ctx, p, map.x + i % n * one, map.y + Math.floor(i / n) * one, one));
+  const at = z => [map.x + clamp((z[0] / VAE.reach + 1) / 2, 0, 1) * side, map.y + clamp((1 - z[1] / VAE.reach) / 2, 0, 1) * side];
+  const draws = VAE.luck.map(e => VAE.z.map((v, i) => v + e[i] * control('vaeSigma')));
+  draws.forEach(z => dot(ctx, ...at(z), ORANGE, 5));
+  dot(ctx, ...at(VAE.z), RED, 7);
+  frame(ctx, map.x, map.y, side);
+  const big = narrow ? 104 : Math.min(230, w - side - 40), x = narrow ? 1 : side + 40, y = narrow ? side + 26 : 24;
+  if (!narrow) write(ctx, 'Two numbers in, a digit out', 1, 14, TEXT(), 'left', 600);
+  write(ctx, narrow ? 'Red point' : 'The red point', x, y - 10, RED, 'left', 600);
+  picture(ctx, vaeDecode(VAE.z), x, y, big);
+  frame(ctx, x, y, big);
+  const small = narrow ? Math.min(62, (w - big - 24) / 4 - 6) : (big - 18) / 4, left = narrow ? big + 16 : x, down = narrow ? y : y + big + 40;
+  write(ctx, 'Draws around it', left, down - 10, ORANGE, 'left', 600);
+  draws.forEach((z, i) => { picture(ctx, vaeDecode(z), left + i * (small + 6), down, small); frame(ctx, left + i * (small + 6), down, small); });
+  if (c.bound) return;
+  c.bound = true;
+  const move = e => {
+    const box = c.getBoundingClientRect(), m = VAE.map, u = (e.clientX - box.left - m.x) / m.side, v = (e.clientY - box.top - m.y) / m.side;
+    if (e.type === 'pointerdown') { VAE.held = u <= 1 && v <= 1 && v >= 0; if (VAE.held) c.setPointerCapture(e.pointerId); }
+    if (!VAE.held) return;
+    VAE.z = [clamp(u * 2 - 1, -1, 1) * VAE.reach, clamp(1 - v * 2, -1, 1) * VAE.reach];
+    drawVAE();
   };
+  ['pointerdown', 'pointermove'].forEach(name => c.addEventListener(name, move));
+  ['pointerup', 'pointercancel'].forEach(name => c.addEventListener(name, () => { VAE.held = false; }));
+}
+ENGINE.vaeDraw = () => { VAE.luck = VAE.luck.map(() => [gauss(), gauss()]); drawVAE(); };
+function vaeWalk(from, to) { // the point walks across the map, and the digit changes on the way
+  let t = 0;
+  run('vae', () => { t = Math.min(1, t + (still() ? 1 : 0.012)); VAE.z = [lerp(from[0], to[0], t), lerp(from[1], to[1], t)]; drawVAE(); return t < 1; });
+}
 
-  const labels = ['256ch','128ch','64ch','32ch','16ch\n(bottle)','32ch','64ch','128ch','256ch'];
-  const names = ['Enc 1','Enc 2','Enc 3','Enc 4','Bottleneck','Dec 4','Dec 3','Dec 2','Dec 1'];
 
-  // Draw skip connections first (behind blocks)
-  if (showSkip) {
-    for (let i = 0; i < levels; i++) {
-      const ex = blockX(i) + blockW / 2;
-      const dx = blockX(totalBlocks - 1 - i) + blockW / 2;
-      const eh = blockH(i);
-      const dh = blockH(totalBlocks - 1 - i);
-      const ey = h * 0.15 + (baseH - eh) / 2;
-      const dy = h * 0.15 + (baseH - dh) / 2;
-      const skipY = ey - 18 - i * 10;
+/* ═══ U-Net ═══ */
 
-      const active = frame >= i && frame <= totalBlocks - 1 - i;
-      ctx.strokeStyle = active ? tint(BLUE, 0.7) : tint(BLUE, 0.15);
-      ctx.lineWidth = active ? 2 : 1;
-      ctx.setLineDash([4, 3]);
-      ctx.beginPath();
-      ctx.moveTo(ex, ey);
-      ctx.lineTo(ex, skipY);
-      ctx.lineTo(dx, skipY);
-      ctx.lineTo(dx, dy);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      if (active) {
-        ctx.fillStyle = tint(BLUE, 0.7);
-        ctx.font = `bold 12px ${SANS()}`;
-        ctx.textAlign = 'center';
-        ctx.fillText('skip', (ex + dx) / 2, skipY - 3);
-      }
-    }
-  }
-
-  // Draw blocks
-  for (let i = 0; i < totalBlocks; i++) {
-    const x = blockX(i);
-    const bh = blockH(i);
-    const y = h * 0.15 + (baseH - bh) / 2;
-    const isBottleneck = i === levels;
-    const active = i === frame % totalBlocks;
-    const past = i < frame % totalBlocks;
-
-    const alpha = active ? 1 : past ? 0.7 : 0.3;
-    ctx.fillStyle = isBottleneck
-      ? tint(PURPLE, alpha * 0.3)
-      : i < levels
-        ? tint(BLUE, alpha * 0.25)
-        : tint(GREEN, alpha * 0.25);
-    ctx.strokeStyle = isBottleneck
-      ? tint(PURPLE, alpha)
-      : i < levels
-        ? tint(BLUE, alpha)
-        : tint(GREEN, alpha);
-    ctx.lineWidth = active ? 2 : 1;
-    ctx.beginPath();
-    ctx.roundRect(x, y, blockW, bh, 4);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = active || past ? TEXT() : MUTED();
-    ctx.font = `${active ? 'bold' : 'normal'} 12px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(names[i], x + blockW / 2, y + bh + 14);
-
-    // Animated data particle
-    if (active) {
-      ctx.fillStyle = TEXT();
-      ctx.beginPath();
-      ctx.arc(x + blockW / 2, y + bh / 2, 5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  // Flow arrows
-  for (let i = 0; i < totalBlocks - 1; i++) {
-    const x1 = blockX(i) + blockW;
-    const x2 = blockX(i + 1);
-    const y1 = h * 0.15 + (baseH - blockH(i)) / 2 + blockH(i) / 2;
-    const y2 = h * 0.15 + (baseH - blockH(i + 1)) / 2 + blockH(i + 1) / 2;
-    const active = i < frame % totalBlocks;
-    ctx.strokeStyle = active ? MUTED() : BORDER();
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  ctx.fillText('Step ' + (frame % totalBlocks + 1) + ' / ' + totalBlocks, w / 2, h - 6);
-};
-
-ENGINE.teachUnet = function() { showNarration('unet', 0); };
-
-/* ────────────────────────────────────────────────────────────────
-   D6 — Seq2Seq + Attention
-   ──────────────────────────────────────────────────────────────── */
-ENGINE._s2sExamples = [
-  {
-    enc: ['1','2','3','4','5'],
-    dec: ['1','3','6','10','15'],
-    attn: [[0.9,0.1,0,0,0],[0.5,0.5,0,0,0],[0.3,0.3,0.4,0,0],[0.2,0.2,0.3,0.3,0],[0.15,0.15,0.2,0.25,0.25]],
-    label: 'Cumulative sums'
+/* The picture is halved a number of times by averaging, and enlarged again. A
+   skip hands over what the averaging lost, and the enlarged picture gets it back. */
+const UN = { cut: new Set() };
+const UN_PICTURES = {
+  cells: (x, y) => { // round cells with a thin wall and a kernel
+    const near = [[0.3, 0.32, 0.24], [0.74, 0.27, 0.17], [0.66, 0.72, 0.25], [0.2, 0.78, 0.15]];
+    return Math.max(...near.map(([cx, cy, r]) => { const d = Math.hypot(x - cx, y - cy); return Math.abs(d - r) < 0.022 ? 1 : d < r * 0.3 ? 0.8 : d < r ? 0.25 : 0; }));
   },
-  {
-    enc: ['Je','suis','heureux'],
-    dec: ['I','am','happy'],
-    attn: [[0.85,0.1,0.05],[0.05,0.85,0.1],[0.05,0.1,0.85]],
-    label: 'Translation'
-  },
-  {
-    enc: ['A','B','C','D'],
-    dec: ['D','C','B','A'],
-    attn: [[0.05,0.1,0.15,0.7],[0.1,0.1,0.7,0.1],[0.1,0.7,0.1,0.1],[0.7,0.1,0.1,0.1]],
-    label: 'Reverse sequence'
-  },
-  {
-    enc: ['3','1','4','2'],
-    dec: ['1','2','3','4'],
-    attn: [[0.1,0.8,0.05,0.05],[0.05,0.05,0.05,0.85],[0.8,0.05,0.1,0.05],[0.05,0.05,0.8,0.1]],
-    label: 'Sort ascending'
-  },
-];
-ENGINE._s2sIdx = 0;
-
-ENGINE.setS2SExample = function(idx) {
-  ENGINE._s2sIdx = idx;
-  ENGINE.drawS2S();
+  lines: (x, y) => [Math.abs(x - y), Math.abs(x + y - 1), Math.abs(Math.hypot(x - 0.5, y - 0.5) - 0.36), Math.abs(x - 0.5)].some(d => d < 0.02) ? 1 : 0,
+  blocks: (x, y) => x > 0.12 && x < 0.55 && y > 0.12 && y < 0.62 ? 0.9 : x > 0.45 && x < 0.88 && y > 0.5 && y < 0.88 ? 0.5 : 0,
 };
-
-ENGINE.drawS2S = function() {
-  const r = setupCanvas('s2sCanvas');
-  if (!r) return;
-  const { ctx, w, h } = r;
-  const ex = ENGINE._s2sExamples[ENGINE._s2sIdx];
-  const showAttn = document.getElementById('s2sAttnToggle')?.checked !== false;
-
-  ctx.clearRect(0, 0, w, h);
-
-  const enc = ex.enc, dec = ex.dec;
-  const ne = enc.length, nd = dec.length;
-  const cellSize = Math.min(36, (w * 0.4) / Math.max(ne, nd));
-  const pad = 6;
-
-  // Layout: encoder row top, decoder row right, attention matrix middle-right
-  const encY = 40;
-  const decY = h - 50;
-  const encStartX = w * 0.05;
-  const decStartX = w * 0.05;
-
-  // Encoder tokens
-  ctx.font = `bold 12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  for (let i = 0; i < ne; i++) {
-    const x = encStartX + i * (cellSize + pad);
-    ctx.fillStyle = tint(BLUE, 0.2);
-    ctx.beginPath(); ctx.roundRect(x, encY - cellSize / 2, cellSize, cellSize, 4); ctx.fill();
-    ctx.strokeStyle = tint(BLUE, 0.7); ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.fillStyle = BLUE;
-    ctx.fillText(enc[i], x + cellSize / 2, encY + 4);
-  }
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`; ctx.textAlign = 'left';
-  ctx.fillText('ENCODER', encStartX, encY - cellSize / 2 - 6);
-
-  // Decoder tokens
-  ctx.font = `bold 12px ${SANS()}`; ctx.textAlign = 'center';
-  for (let i = 0; i < nd; i++) {
-    const x = decStartX + i * (cellSize + pad);
-    ctx.fillStyle = tint(GREEN, 0.2);
-    ctx.beginPath(); ctx.roundRect(x, decY - cellSize / 2, cellSize, cellSize, 4); ctx.fill();
-    ctx.strokeStyle = tint(GREEN, 0.7); ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.fillStyle = GREEN;
-    ctx.fillText(dec[i], x + cellSize / 2, decY + 4);
-  }
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`; ctx.textAlign = 'left';
-  ctx.fillText('DECODER', decStartX, decY + cellSize / 2 + 14);
-
-  if (!showAttn) return;
-
-  // Attention matrix
-  const matLeft = w * 0.55;
-  const matTop = h * 0.12;
-  const matCellW = Math.min(30, (w * 0.42) / ne);
-  const matCellH = Math.min(30, (h * 0.7) / nd);
-
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`; ctx.textAlign = 'center';
-  ctx.fillText('Attention', matLeft + ne * matCellW / 2, matTop - 24);
-
-  for (let di = 0; di < nd; di++) {
-    for (let ei = 0; ei < ne; ei++) {
-      const a = ex.attn[di] ? (ex.attn[di][ei] || 0) : 0;
-      const x = matLeft + ei * matCellW;
-      const y = matTop + di * matCellH;
-      ctx.fillStyle = tint(BLUE, a * 0.9 + 0.02);
-      ctx.fillRect(x, y, matCellW - 1, matCellH - 1);
-    }
-  }
-
-  // Encoder labels on matrix
-  ctx.font = `12px ${SANS()}`; ctx.textAlign = 'center';
-  ctx.fillStyle = tint(BLUE, 0.7);
-  for (let i = 0; i < ne; i++)
-    ctx.fillText(enc[i], matLeft + i * matCellW + matCellW / 2, matTop - 14);
-
-  // Decoder labels on matrix
-  ctx.textAlign = 'right';
-  ctx.fillStyle = tint(GREEN, 0.7);
-  for (let i = 0; i < nd; i++)
-    ctx.fillText(dec[i], matLeft - 4, matTop + i * matCellH + matCellH / 2 + 3);
-
-  // Context vector arrow
-  const encMidX = encStartX + (ne - 1) * (cellSize + pad) / 2 + cellSize / 2;
-  ctx.strokeStyle = MUTED();
-  ctx.lineWidth = 2;
-  ctx.setLineDash([5, 4]);
-  ctx.beginPath();
-  ctx.moveTo(encMidX, encY + cellSize / 2 + 4);
-  ctx.lineTo(encMidX, h / 2 - 10);
-  ctx.lineTo(decStartX + (nd - 1) * (cellSize + pad) / 2 + cellSize / 2, decY - cellSize / 2 - 4);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.font = `12px ${SANS()}`; ctx.textAlign = 'center'; ctx.fillStyle = MUTED();
-  ctx.fillText('context', encMidX + 20, h / 2 + 4);
-};
-
-ENGINE.teachSeq2Seq = function() { showNarration('seq2seq', 0); };
-
-/* ────────────────────────────────────────────────────────────────
-   D7 — GAN Training
-   ──────────────────────────────────────────────────────────────── */
-ENGINE._ganSteps = 0;
-ENGINE._ganGenMu = 0.2;
-ENGINE._ganGenSigma = 0.3;
-
-ENGINE.resetGan = function() {
-  ENGINE._ganSteps = 0;
-  ENGINE._ganGenMu = 0.2;
-  ENGINE._ganGenSigma = 0.3;
-  const steps = document.getElementById('ganSteps');
-  const acc = document.getElementById('ganAcc');
-  if (steps) steps.textContent = '0';
-  if (acc) acc.textContent = '—';
-  ENGINE.drawGan();
-};
-
-ENGINE.ganStep = function(n) {
-  const dist = document.getElementById('ganDistSel')?.value || 'gaussian';
-  for (let i = 0; i < n; i++) {
-    // Generator tries to match real distribution
-    const [realMu, realSigma] = ENGINE._ganRealParams(dist);
-    const lr = 0.003 / (1 + ENGINE._ganSteps * 0.001);
-    ENGINE._ganGenMu += lr * (realMu - ENGINE._ganGenMu) * (1 + Math.random() * 0.5);
-    ENGINE._ganGenSigma += lr * (realSigma - ENGINE._ganGenSigma) * (1 + Math.random() * 0.3);
-    ENGINE._ganGenSigma = Math.max(0.03, ENGINE._ganGenSigma);
-    ENGINE._ganSteps++;
-  }
-  const steps = document.getElementById('ganSteps');
-  const acc = document.getElementById('ganAcc');
-  if (steps) steps.textContent = ENGINE._ganSteps;
-  if (acc) {
-    const [realMu, realSigma] = ENGINE._ganRealParams(document.getElementById('ganDistSel')?.value || 'gaussian');
-    const overlap = Math.max(0, 1 - Math.abs(ENGINE._ganGenMu - realMu) - Math.abs(ENGINE._ganGenSigma - realSigma));
-    const dAcc = 50 + overlap * 50;
-    acc.textContent = dAcc.toFixed(0) + '%';
-  }
-  ENGINE.drawGan();
-};
-
-ENGINE._ganRealParams = function(dist) {
-  if (dist === 'bimodal') return [0.55, 0.12];
-  if (dist === 'uniform') return [0.5, 0.18];
-  return [0.6, 0.1]; // gaussian
-};
-
-ENGINE.drawGan = function() {
-  const r = setupCanvas('ganCanvas');
-  if (!r) return;
-  const { ctx, w, h } = r;
-  const dist = document.getElementById('ganDistSel')?.value || 'gaussian';
-  const [realMu, realSigma] = ENGINE._ganRealParams(dist);
-  ctx.clearRect(0, 0, w, h);
-
-  const margin = { l: 40, r: 20, t: 30, b: 40 };
-  const pw = w - margin.l - margin.r;
-  const ph = h - margin.t - margin.b;
-
-  // Draw real distribution
-  const pdf = (x, mu, sigma, dist2) => {
-    if (dist2 === 'bimodal') return (
-      Math.exp(-0.5 * ((x - (mu - 0.12)) / 0.09) ** 2) / (0.09 * Math.sqrt(2 * Math.PI)) * 0.5 +
-      Math.exp(-0.5 * ((x - (mu + 0.12)) / 0.09) ** 2) / (0.09 * Math.sqrt(2 * Math.PI)) * 0.5
-    );
-    if (dist2 === 'uniform') return (x >= 0.2 && x <= 0.8) ? 1 / 0.6 : 0;
-    return Math.exp(-0.5 * ((x - mu) / sigma) ** 2) / (sigma * Math.sqrt(2 * Math.PI));
-  };
-
-  const xs = Array.from({ length: 200 }, (_, i) => i / 199);
-  const realY = xs.map(x => pdf(x, realMu, realSigma, dist));
-  const genY = xs.map(x => pdf(x, ENGINE._ganGenMu, ENGINE._ganGenSigma, 'gaussian'));
-  const maxY = Math.max(...realY, ...genY, 1);
-
-  const toX = (v) => margin.l + v * pw;
-  const toY = (v) => margin.t + ph - (v / maxY) * ph;
-
-  // Real distribution (blue fill)
-  ctx.beginPath();
-  xs.forEach((x, i) => i === 0 ? ctx.moveTo(toX(x), toY(realY[i])) : ctx.lineTo(toX(x), toY(realY[i])));
-  ctx.lineTo(toX(1), toY(0)); ctx.lineTo(toX(0), toY(0)); ctx.closePath();
-  ctx.fillStyle = tint(BLUE, 0.2);
-  ctx.fill();
-  ctx.strokeStyle = tint(BLUE, 0.8);
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  // Generator distribution (orange)
-  ctx.beginPath();
-  xs.forEach((x, i) => i === 0 ? ctx.moveTo(toX(x), toY(genY[i])) : ctx.lineTo(toX(x), toY(genY[i])));
-  ctx.lineTo(toX(1), toY(0)); ctx.lineTo(toX(0), toY(0)); ctx.closePath();
-  ctx.fillStyle = tint(ORANGE, 0.15);
-  ctx.fill();
-  ctx.strokeStyle = tint(ORANGE, 0.8);
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  // Axes
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(margin.l, margin.t); ctx.lineTo(margin.l, margin.t + ph);
-  ctx.lineTo(margin.l + pw, margin.t + ph);
-  ctx.stroke();
-
-  // Legend
-  ctx.font = `12px ${SANS()}`; ctx.textAlign = 'left';
-  ctx.fillStyle = tint(BLUE, 0.9);
-  ctx.fillText('● Real', margin.l + 8, margin.t + 16);
-  ctx.fillStyle = tint(ORANGE, 0.9);
-  ctx.fillText('● Generator', margin.l + 70, margin.t + 16);
-
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  ctx.fillText('sample value', w / 2, h - 6);
-};
-
-ENGINE.teachGan = function() { showNarration('gan', 0); };
-
-/* ────────────────────────────────────────────────────────────────
-   D8 — Diffusion Process
-   ──────────────────────────────────────────────────────────────── */
-ENGINE._diffPoints = null;
-ENGINE._diffT = 60;
-
-ENGINE._diffPatterns = {
-  'two-moons': () => {
-    const pts = [];
-    for (let i = 0; i < 120; i++) {
-      const t = (i / 60) * Math.PI;
-      const noise = () => (Math.random() - 0.5) * 0.08;
-      if (i < 60) pts.push([Math.cos(t) * 0.7 + noise(), Math.sin(t) * 0.4 + 0.2 + noise()]);
-      else pts.push([Math.cos(t) * 0.7 + noise(), -Math.sin(t) * 0.4 - 0.2 + noise()]);
-    }
-    return pts;
-  },
-  'spiral': () => {
-    const pts = [];
-    for (let i = 0; i < 120; i++) {
-      const t = (i / 120) * 4 * Math.PI;
-      const r = 0.15 + (i / 120) * 0.7;
-      const noise = () => (Math.random() - 0.5) * 0.05;
-      pts.push([Math.cos(t) * r + noise(), Math.sin(t) * r + noise()]);
-    }
-    return pts;
-  },
-  'grid': () => {
-    const pts = [];
-    for (let r = -2; r <= 2; r++)
-      for (let c = -2; c <= 2; c++)
-        pts.push([c * 0.35 + (Math.random() - 0.5) * 0.04, r * 0.35 + (Math.random() - 0.5) * 0.04]);
-    return pts;
-  },
-  'ring': () => {
-    const pts = [];
-    for (let i = 0; i < 120; i++) {
-      const a = (i / 120) * 2 * Math.PI;
-      const r = 0.65 + (Math.random() - 0.5) * 0.08;
-      pts.push([Math.cos(a) * r, Math.sin(a) * r]);
-    }
-    return pts;
-  },
-};
-
-ENGINE.resetDiffusion = function() {
-  const pat = document.getElementById('diffPatSel')?.value || 'two-moons';
-  ENGINE._diffPoints = ENGINE._diffPatterns[pat]();
-  document.getElementById('diffT').value = 0;
-  document.getElementById('diffTV').textContent = '0';
-  ENGINE.drawDiffusion();
-};
-
-ENGINE.drawDiffusion = function() {
-  const r = setupCanvas('diffCanvas');
-  if (!r) return;
-  if (!ENGINE._diffPoints) ENGINE.resetDiffusion();
-  const { ctx, w, h } = r;
-  const t = parseInt(document.getElementById('diffT')?.value || 0);
-  const T = 60;
-  const noiseLevel = t / T;
-
-  ctx.clearRect(0, 0, w, h);
-
-  const cx = w / 2, cy = h / 2;
-  const scale = Math.min(w, h) * 0.42;
-
-  // Add noise to original points proportional to t
-  const beta = noiseLevel * noiseLevel; // quadratic schedule
-  ENGINE._diffPoints.forEach(([x0, y0]) => {
-    const nx = x0 * (1 - beta) + (0 + beta * 0.5 * gauss());
-    const ny = y0 * (1 - beta) + (0 + beta * 0.5 * gauss());
-    const px = cx + nx * scale;
-    const py = cy + ny * scale;
-    const alpha = Math.max(0.1, 1 - noiseLevel * 0.7);
-    ctx.fillStyle = tint(BLUE, alpha);
-    ctx.beginPath();
-    ctx.arc(px, py, 3, 0, Math.PI * 2);
-    ctx.fill();
+const halved = p => { const n = Math.sqrt(p.length), m = n / 2; return Float32Array.from({ length: m * m }, (_, i) => { const at = Math.floor(i / m) * 2 * n + i % m * 2; return (p[at] + p[at + 1] + p[at + n] + p[at + n + 1]) / 4; }); };
+const doubled = p => { // smoothly, between the four nearest cells
+  const n = Math.sqrt(p.length), at = (r, c) => p[clamp(r, 0, n - 1) * n + clamp(c, 0, n - 1)];
+  return Float32Array.from({ length: 4 * n * n }, (_, i) => {
+    const y = (Math.floor(i / 2 / n) + 0.5) / 2 - 0.5, x = (i % (2 * n) + 0.5) / 2 - 0.5, r = Math.floor(y), c = Math.floor(x);
+    return lerp(lerp(at(r, c), at(r, c + 1), x - c), lerp(at(r + 1, c), at(r + 1, c + 1), x - c), y - r);
   });
-
-  // Noise label
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  const labels = ['clean data', 'slight noise', 'noisy', 'very noisy', 'pure noise'];
-  const li = Math.floor(noiseLevel * (labels.length - 1));
-  ctx.fillText(`t = ${t} — ${labels[Math.min(li, labels.length - 1)]}`, w / 2, h - 8);
 };
-
-ENGINE.teachDiffusion = function() { showNarration('diffusion', 0); };
-
-/* ────────────────────────────────────────────────────────────────
-   D9 — Residual Networks
-   ──────────────────────────────────────────────────────────────── */
-ENGINE.drawResidual = function() {
-  const r = setupCanvas('resCanvas');
-  if (!r) return;
-  const { ctx, w, h } = r;
-  const skip = document.getElementById('resSkipToggle')?.checked || false;
-  const depth = parseInt(document.getElementById('resDepth')?.value || 10);
-
-  ctx.clearRect(0, 0, w, h);
-
-  // Show gradient magnitude at each layer (1 = full signal, 0 = vanished)
-  const gradients = [];
-  for (let i = 0; i < depth; i++) {
-    // Without skip: gradient ~ 0.85^i (each layer multiplies by ~0.85)
-    // With skip: gradient ~ 1 (highway)
-    if (skip) {
-      gradients.push(Math.max(0.05, 1 - i * 0.01));
+function drawUN() {
+  const c = document.getElementById('unetCanvas'), deep = control('unetDepth'), f = UN_PICTURES[control('unetPicture')], room = 30;
+  const first = clamp(c.parentElement.clientWidth * 0.3, 96, 122), size = l => first * 0.74 ** l;
+  c.logicalHeight = 30;
+  for (let l = 0; l <= deep; l++) c.logicalHeight += size(l) + room;
+  const { ctx, w } = setupCanvas('unetCanvas');
+  const down = [Float32Array.from({ length: 1024 }, (_, i) => f((i % 32 + 0.5) / 32, (Math.floor(i / 32) + 0.5) / 32))];
+  for (let l = 0; l < deep; l++) down.push(halved(down[l]));
+  const up = [];
+  up[deep] = down[deep];
+  for (let l = deep - 1; l >= 0; l--) {
+    const blurred = doubled(down[l + 1]), skip = !UN.cut.has(l);
+    up[l] = doubled(up[l + 1]).map((v, i) => clamp(v + (skip ? down[l][i] - blurred[i] : 0), 0, 1));
+  }
+  const left = 12 + first / 2, right = w - 12 - first / 2;
+  let y = 30;
+  UN.rows = [];
+  write(ctx, 'In', left, 18, TEXT(), 'center', 600);
+  write(ctx, 'Out', right, 18, TEXT(), 'center', 600);
+  const arrow = (points, color, dash) => {
+    strokeLine(ctx, points, color, 2, dash);
+    const [[ax, ay], [bx, by]] = points.slice(-2), a = Math.atan2(by - ay, bx - ax);
+    strokeLine(ctx, [[bx - 8 * Math.cos(a - 0.5), by - 8 * Math.sin(a - 0.5)], [bx, by], [bx - 8 * Math.cos(a + 0.5), by - 8 * Math.sin(a + 0.5)]], color);
+  };
+  for (let l = 0; l <= deep; l++) {
+    const d = size(l), n = 32 / 2 ** l, last = l === deep, mid = y + d / 2;
+    if (last) {
+      picture(ctx, down[l], w / 2 - d / 2, y, d);
+      frame(ctx, w / 2 - d / 2, y, d);
+      write(ctx, `${n} × ${n}`, w / 2, y + d + 16, MUTED(), 'center');
+      const from = UN.rows[l - 1].bottom + 4;
+      arrow([[left, from], [left, mid], [w / 2 - d / 2 - 6, mid]], MUTED());
+      arrow([[w / 2 + d / 2 + 6, mid], [right, mid], [right, from + 16]], MUTED());
     } else {
-      gradients.push(Math.pow(0.82, i));
-    }
-  }
-
-  const margin = { l: 60, r: 20, t: 30, b: 50 };
-  const pw = w - margin.l - margin.r;
-  const ph = h - margin.t - margin.b;
-
-  const layerW = pw / depth;
-  const maxG = 1;
-
-  // Draw layers as rectangles coloured by gradient magnitude
-  for (let i = 0; i < depth; i++) {
-    const g = gradients[i];
-    const x = margin.l + i * layerW + layerW * 0.1;
-    const barH = (g / maxG) * ph;
-    const y = margin.t + ph - barH;
-    const bw = layerW * 0.8;
-
-    // Strong gradients are green, vanished ones red.
-    const color = mix(RED, GREEN, g);
-    ctx.fillStyle = tint(color, 0.7);
-    ctx.fillRect(x, y, bw, barH);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x, y, bw, barH);
-  }
-
-  // Skip connection arc (when enabled)
-  if (skip) {
-    for (let i = 0; i < depth - 1; i += 2) {
-      const x1 = margin.l + i * layerW + layerW / 2;
-      const x2 = margin.l + (i + 2) * layerW + layerW / 2;
-      const arcY = margin.t - 18 - (i % 4) * 6;
-      ctx.strokeStyle = tint(BLUE, 0.5);
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(x1, margin.t);
-      ctx.quadraticCurveTo((x1 + x2) / 2, arcY, x2, margin.t);
-      ctx.stroke();
-    }
-    ctx.fillStyle = tint(BLUE, 0.6);
-    ctx.font = `12px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('skip connections', w / 2, 12);
-  }
-
-  // Axes
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(margin.l, margin.t); ctx.lineTo(margin.l, margin.t + ph);
-  ctx.lineTo(margin.l + pw, margin.t + ph);
-  ctx.stroke();
-
-  // Y axis labels
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'right';
-  ctx.fillText('1.0', margin.l - 4, margin.t + 4);
-  ctx.fillText('0.5', margin.l - 4, margin.t + ph / 2 + 4);
-  ctx.fillText('0.0', margin.l - 4, margin.t + ph + 4);
-
-  // X axis label
-  ctx.textAlign = 'center';
-  ctx.fillText('layer (from output → input)', margin.l + pw / 2, margin.t + ph + 18);
-  ctx.save(); ctx.translate(14, margin.t + ph / 2);
-  ctx.rotate(-Math.PI / 2);
-  ctx.fillText('gradient magnitude', 0, 0);
-  ctx.restore();
-
-  // Status text
-  const finalGrad = gradients[depth - 1];
-  ctx.fillStyle = finalGrad < 0.01 ? RED : GREEN;
-  ctx.font = `bold 12px ${SANS()}`;
-  ctx.textAlign = 'right';
-  ctx.fillText(
-    `Gradient at layer 1: ${finalGrad.toExponential(2)}` + (finalGrad < 0.01 ? ': vanished' : ': healthy'),
-    w - margin.r, margin.t + ph + 40
-  );
-};
-
-ENGINE.teachResidual = function() { showNarration('residual', 0); };
-
-/* ────────────────────────────────────────────────────────────────
-   D10 — Embedding Space
-   ──────────────────────────────────────────────────────────────── */
-ENGINE._embPoints = [
-  // Animals cluster
-  { label: 'dog',    x: 0.18, y: 0.22, cluster: 0 },
-  { label: 'cat',    x: 0.22, y: 0.17, cluster: 0 },
-  { label: 'puppy',  x: 0.15, y: 0.28, cluster: 0 },
-  { label: 'kitten', x: 0.28, y: 0.14, cluster: 0 },
-  { label: 'wolf',   x: 0.10, y: 0.35, cluster: 0 },
-  { label: 'lion',   x: 0.08, y: 0.25, cluster: 0 },
-  // Colours cluster
-  { label: 'red',    x: 0.72, y: 0.18, cluster: 1 },
-  { label: 'blue',   x: 0.78, y: 0.14, cluster: 1 },
-  { label: 'green',  x: 0.75, y: 0.22, cluster: 1 },
-  { label: 'yellow', x: 0.82, y: 0.19, cluster: 1 },
-  { label: 'purple', x: 0.70, y: 0.12, cluster: 1 },
-  // Royals cluster (for king-queen demo)
-  { label: 'king',   x: 0.45, y: 0.72, cluster: 2 },
-  { label: 'queen',  x: 0.55, y: 0.68, cluster: 2 },
-  { label: 'prince', x: 0.42, y: 0.80, cluster: 2 },
-  { label: 'duke',   x: 0.38, y: 0.74, cluster: 2 },
-  // Verbs cluster
-  { label: 'run',    x: 0.62, y: 0.55, cluster: 3 },
-  { label: 'walk',   x: 0.68, y: 0.50, cluster: 3 },
-  { label: 'jump',   x: 0.72, y: 0.58, cluster: 3 },
-  { label: 'swim',   x: 0.58, y: 0.62, cluster: 3 },
-  // Food cluster
-  { label: 'apple',  x: 0.28, y: 0.58, cluster: 4 },
-  { label: 'banana', x: 0.22, y: 0.64, cluster: 4 },
-  { label: 'bread',  x: 0.35, y: 0.52, cluster: 4 },
-  { label: 'rice',   x: 0.30, y: 0.70, cluster: 4 },
-];
-ENGINE._embSel = null;
-ENGINE._embHover = null;
-/* Read at draw time, so they follow the theme. */
-Object.defineProperty(ENGINE, '_embClusterColors', { get: () => COLORS });
-ENGINE._embClusterNames = ['Animals','Colours','Royals','Verbs','Food'];
-
-ENGINE.drawEmbeddings = function() {
-  const r = setupCanvas('embCanvas');
-  if (!r) return;
-  const { c, ctx, w, h } = r;
-  const k = parseInt(document.getElementById('embK')?.value || 3);
-  const showClusters = document.getElementById('embClusters')?.checked !== false;
-  const pts = ENGINE._embPoints;
-
-  ctx.clearRect(0, 0, w, h);
-  const pad = 30;
-
-  const px = (x) => pad + x * (w - 2 * pad);
-  const py = (y) => pad + y * (h - 2 * pad);
-
-  // Cluster hulls
-  if (showClusters) {
-    for (let ci = 0; ci < 5; ci++) {
-      const clusterPts = pts.filter(p => p.cluster === ci);
-      const xs = clusterPts.map(p => px(p.x));
-      const ys = clusterPts.map(p => py(p.y));
-      const mx = xs.reduce((a, b) => a + b) / xs.length;
-      const my = ys.reduce((a, b) => a + b) / ys.length;
-      const rx = (Math.max(...xs) - Math.min(...xs)) / 2 + 22;
-      const ry = (Math.max(...ys) - Math.min(...ys)) / 2 + 22;
-      ctx.fillStyle = ENGINE._embClusterColors[ci] + '18';
-      ctx.strokeStyle = ENGINE._embClusterColors[ci] + '40';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.ellipse(mx, my, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = ENGINE._embClusterColors[ci];
-      ctx.font = `12px ${SANS()}`; ctx.textAlign = 'center';
-      ctx.fillText(ENGINE._embClusterNames[ci], mx, my + ry + 12);
-    }
-  }
-
-  // K-NN lines from selected
-  if (ENGINE._embSel !== null) {
-    const sel = pts[ENGINE._embSel];
-    const dists = pts.map((p, i) => ({ i, d: Math.hypot(p.x - sel.x, p.y - sel.y) }))
-      .filter(d => d.i !== ENGINE._embSel)
-      .sort((a, b) => a.d - b.d);
-    for (let i = 0; i < Math.min(k, dists.length); i++) {
-      const p = pts[dists[i].i];
-      ctx.strokeStyle = tint(TEXT(), 0.7 - i * 0.15);
-      ctx.lineWidth = 2 - i * 0.3;
-      ctx.beginPath();
-      ctx.moveTo(px(sel.x), py(sel.y));
-      ctx.lineTo(px(p.x), py(p.y));
-      ctx.stroke();
-    }
-  }
-
-  // Points
-  pts.forEach((p, i) => {
-    const x = px(p.x), y = py(p.y);
-    const isSelected = i === ENGINE._embSel;
-    const isHovered = i === ENGINE._embHover;
-    const col = ENGINE._embClusterColors[p.cluster];
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.arc(x, y, isSelected ? 8 : isHovered ? 6 : 5, 0, Math.PI * 2);
-    ctx.fill();
-    if (isSelected || isHovered) {
-      ctx.strokeStyle = TEXT();
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = TEXT();
-      ctx.font = `bold 12px ${SANS()}`;
-      ctx.textAlign = 'center';
-      ctx.fillText(p.label, x, y - 10);
-    }
-  });
-
-  if (!c._embInit) {
-    c._embInit = true;
-    c.addEventListener('click', (e) => {
-      const rect = c.getBoundingClientRect();
-      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-      let closest = null, minD = Infinity;
-      ENGINE._embPoints.forEach((p, i) => {
-        const d = Math.hypot(px(p.x) - mx, py(p.y) - my);
-        if (d < minD) { minD = d; closest = i; }
-      });
-      ENGINE._embSel = minD < 20 ? closest : null;
-      ENGINE.drawEmbeddings();
-    });
-    c.addEventListener('mousemove', (e) => {
-      const rect = c.getBoundingClientRect();
-      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-      let closest = null, minD = Infinity;
-      ENGINE._embPoints.forEach((p, i) => {
-        const d = Math.hypot(px(p.x) - mx, py(p.y) - my);
-        if (d < minD) { minD = d; closest = i; }
-      });
-      const newHover = minD < 20 ? closest : null;
-      if (newHover !== ENGINE._embHover) { ENGINE._embHover = newHover; ENGINE.drawEmbeddings(); }
-    });
-    c.addEventListener('mouseleave', () => { if (ENGINE._embHover !== null) { ENGINE._embHover = null; ENGINE.drawEmbeddings(); } });
-  }
-};
-
-ENGINE.teachEmbeddings = function() { showNarration('embeddings', 0); };
-
-/* ────────────────────────────────────────────────────────────────
-   D11 — Discrete Kalman Filter (Theory · Univariate · Multivariate)
-   ──────────────────────────────────────────────────────────────── */
-
-/* Colour roles shared across the three parts */
-const KAL_C = {
-  get truth() { return GREEN; },    // true state
-  get meas() { return ORANGE; },    // noisy measurement
-  get est() { return BLUE; },       // filter estimate
-  get predict() { return PURPLE; }, // predict phase
-};
-
-/* ── 2×2 matrix helpers (row-major [a,b,c,d]) ── */
-const M = {
-  I:  () => [1, 0, 0, 1],
-  add:(A, B) => [A[0]+B[0], A[1]+B[1], A[2]+B[2], A[3]+B[3]],
-  sub:(A, B) => [A[0]-B[0], A[1]-B[1], A[2]-B[2], A[3]-B[3]],
-  mul:(A, B) => [
-    A[0]*B[0]+A[1]*B[2], A[0]*B[1]+A[1]*B[3],
-    A[2]*B[0]+A[3]*B[2], A[2]*B[1]+A[3]*B[3],
-  ],
-  T:  (A) => [A[0], A[2], A[1], A[3]],
-  inv:(A) => { const det = A[0]*A[3] - A[1]*A[2] || 1e-9; return [A[3]/det, -A[1]/det, -A[2]/det, A[0]/det]; },
-};
-
-/* ════ Part 1 — Theory: Kalman gain emitter line ════ */
-ENGINE._kalK = 0.5;
-ENGINE._kalPred = 4.2;   // prediction value (on a 0..12 line)
-ENGINE._kalMeas = 9.4;   // measurement value
-
-ENGINE.setKalGain = function(k) {
-  ENGINE._kalK = Math.max(0, Math.min(1, k));
-  ENGINE.drawKalGain();
-};
-
-ENGINE.drawKalGain = function() {
-  const r = setupCanvas('kalGainCanvas');
-  if (!r) return;
-  const { c, ctx, w, h } = r;
-  const K = ENGINE._kalK, pred = ENGINE._kalPred, meas = ENGINE._kalMeas;
-  const est = pred + K * (meas - pred);
-  ctx.clearRect(0, 0, w, h);
-
-  const ml = 40, mr = 40, lineY = h * 0.52;
-  const lo = 0, hi = 12;
-  const toX = (v) => ml + (v - lo) / (hi - lo) * (w - ml - mr);
-
-  // base emitter line
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(toX(lo), lineY); ctx.lineTo(toX(hi), lineY); ctx.stroke();
-
-  // span between prediction and measurement (the "trust" interval)
-  ctx.strokeStyle = BORDER();
-  ctx.setLineDash([3, 4]);
-  ctx.beginPath(); ctx.moveTo(toX(pred), lineY); ctx.lineTo(toX(meas), lineY); ctx.stroke();
-  ctx.setLineDash([]);
-
-  const marker = (v, colBase, label, sub, up) => {
-    const x = toX(v), dir = up ? -1 : 1;
-    ctx.strokeStyle = colBase;
-    ctx.fillStyle = colBase;
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(x, lineY); ctx.lineTo(x, lineY + dir * 26); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x, lineY, 5, 0, Math.PI * 2); ctx.fill();
-    ctx.font = `bold 12px ${SANS()}`; ctx.textAlign = 'center';
-    ctx.fillText(label, x, lineY + dir * 40);
-    ctx.font = `12px ${SANS()}`; ctx.fillStyle = MUTED();
-    ctx.fillText(sub, x, lineY + dir * 53);
-  };
-
-  marker(pred, KAL_C.predict, 'prediction x̂⁻', pred.toFixed(1), true);
-  marker(meas, KAL_C.meas, 'measurement z', meas.toFixed(1), true);
-
-  // estimate marker (animated position by K)
-  const ex = toX(est);
-  ctx.fillStyle = KAL_C.est;
-  ctx.strokeStyle = TEXT();
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(ex, lineY, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = KAL_C.est;
-  ctx.font = `bold 12px ${SANS()}`; ctx.textAlign = 'center';
-  ctx.fillText('estimate x̂ = ' + est.toFixed(2), ex, lineY + 28);
-
-  // gain readout + interpretation
-  let msg;
-  if (K <= 0.02) msg = 'K = 0 → trust the model completely, ignore the sensor.';
-  else if (K >= 0.98) msg = 'K = 1 → trust the sensor completely, ignore the model.';
-  else if (Math.abs(K - 0.5) < 0.03) msg = 'K = 0.5 → weight model and sensor equally.';
-  else msg = 'K = ' + K.toFixed(2) + ' → blend ' + Math.round((1-K)*100) + '% model / ' + Math.round(K*100) + '% sensor.';
-  ctx.fillStyle = TEXT();
-  ctx.font = `12px ${SANS()}`; ctx.textAlign = 'center';
-  ctx.fillText('x̂ = x̂⁻ + K (z − x̂⁻)', w / 2, 24);
-  ctx.fillStyle = KAL_C.est;
-  ctx.font = `12px ${SANS()}`;
-  ctx.fillText(msg, w / 2, h - 10);
-
-  // click / drag the line to set K continuously
-  if (!c._kalGainInit) {
-    c._kalGainInit = true;
-    const setFromX = (clientX) => {
-      const rect = c.getBoundingClientRect();
-      const v = lo + (clientX - rect.left - ml) / (rect.width - ml - mr) * (hi - lo);
-      const k = (v - pred) / (meas - pred);
-      ENGINE.setKalGain(k);
-    };
-    let dragging = false;
-    c.addEventListener('mousedown', (e) => { dragging = true; setFromX(e.clientX); });
-    c.addEventListener('mousemove', (e) => { if (dragging) setFromX(e.clientX); });
-    window.addEventListener('mouseup', () => { dragging = false; });
-    c.addEventListener('touchstart', (e) => { setFromX(e.touches[0].clientX); }, { passive: true });
-    c.addEventListener('touchmove', (e) => { setFromX(e.touches[0].clientX); }, { passive: true });
-  }
-};
-
-ENGINE.teachKalman = function() { showNarration('kalman', 0); };
-
-/* ════ Part 2 — Univariate sandbox ════ */
-ENGINE._kalUni = null;   // { truth:[], noise:[], N }
-
-ENGINE.genKalUni = function() {
-  const N = 140;
-  const truth = [], noise = [];
-  for (let t = 0; t < N; t++) {
-    // smooth true state: slow sine + a step partway through
-    let v = 4 * Math.sin(t / 22) + (t > 80 ? 3 : 0) + 0.5 * Math.sin(t / 5);
-    truth.push(v);
-    noise.push((0 + 1 * gauss()));   // unit noise, scaled by sensor std at draw time
-  }
-  ENGINE._kalUni = { truth, noise, N };
-};
-
-ENGINE.runKalUni = function() {
-  if (!ENGINE._kalUni) ENGINE.genKalUni();
-  const { truth, noise, N } = ENGINE._kalUni;
-  const Q = parseFloat(document.getElementById('kalUniQ')?.value || 50) / 100;   // process noise
-  const R = parseFloat(document.getElementById('kalUniR')?.value || 200) / 100;  // measurement noise (assumed)
-  const sensorStd = 2.2;   // the *real* sensor std (fixed) — measurements use this
-
-  const meas = truth.map((v, i) => v + noise[i] * sensorStd);
-
-  // 1-D Kalman filter (random-walk model: A=1, H=1)
-  let x = meas[0], P = 1;
-  const est = [], Karr = [], Parr = [];
-  for (let t = 0; t < N; t++) {
-    // predict
-    const Pm = P + Q;
-    // update
-    const K = Pm / (Pm + R);
-    x = x + K * (meas[t] - x);
-    P = (1 - K) * Pm;
-    est.push(x); Karr.push(K); Parr.push(P);
-  }
-
-  ENGINE._kalUniRun = { truth, meas, est, Karr, Parr, N };
-  ENGINE.drawKalUni();
-};
-
-ENGINE._kalAxes = function(ctx, w, h, m, ymin, ymax, label) {
-  ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(m.l, m.t); ctx.lineTo(m.l, h - m.b); ctx.lineTo(w - m.r, h - m.b);
-  ctx.stroke();
-  ctx.fillStyle = MUTED(); ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'left';
-  if (label) ctx.fillText(label, m.l, m.t - 4);
-};
-
-ENGINE.drawKalUni = function() {
-  const run = ENGINE._kalUniRun;
-  if (!run) return;
-  const { truth, meas, est, N } = run;
-
-  const r = setupCanvas('kalUniCanvas');
-  if (!r) return;
-  const { ctx, w, h } = r;
-  ctx.clearRect(0, 0, w, h);
-  const m = { l: 34, r: 14, t: 22, b: 22 };
-
-  let ymin = Infinity, ymax = -Infinity;
-  meas.forEach(v => { ymin = Math.min(ymin, v); ymax = Math.max(ymax, v); });
-  ymin -= 1; ymax += 1;
-  const toX = (i) => m.l + i / (N - 1) * (w - m.l - m.r);
-  const toY = (v) => m.t + (1 - (v - ymin) / (ymax - ymin)) * (h - m.t - m.b);
-
-  ENGINE._kalAxes(ctx, w, h, m, ymin, ymax, '');
-
-  // measurements (orange dots)
-  ctx.fillStyle = tint(KAL_C.meas, 0.55);
-  meas.forEach((v, i) => { ctx.beginPath(); ctx.arc(toX(i), toY(v), 1.8, 0, Math.PI * 2); ctx.fill(); });
-
-  // true state (green)
-  ctx.strokeStyle = KAL_C.truth; ctx.lineWidth = 2;
-  ctx.beginPath();
-  truth.forEach((v, i) => i ? ctx.lineTo(toX(i), toY(v)) : ctx.moveTo(toX(i), toY(v)));
-  ctx.stroke();
-
-  // estimate
-  ctx.strokeStyle = KAL_C.est; ctx.lineWidth = 2;
-  ctx.beginPath();
-  est.forEach((v, i) => i ? ctx.lineTo(toX(i), toY(v)) : ctx.moveTo(toX(i), toY(v)));
-  ctx.stroke();
-
-  // legend
-  const leg = [['true state', KAL_C.truth], ['measurements', KAL_C.meas], ['DKF estimate', KAL_C.est]];
-  ctx.font = `12px ${SANS()}`; ctx.textAlign = 'left';
-  let lx = m.l + 4;
-  leg.forEach(([t, col]) => {
-    ctx.fillStyle = col;
-    ctx.fillRect(lx, m.t + 2, 10, 3);
-    ctx.fillText(t, lx + 14, m.t + 6);
-    lx += 14 + t.length * 6.2 + 16;
-  });
-
-  // sub-graphs: K(t) and P(t)
-  ENGINE._kalSubPlot('kalKCanvas', run.Karr, KAL_C.est, 'Kalman gain K(t)', 0, 1);
-  ENGINE._kalSubPlot('kalPCanvas', run.Parr, KAL_C.predict, 'Covariance P(t)', 0, null);
-};
-
-ENGINE._kalSubPlot = function(id, arr, colBase, label, fmin, fmax) {
-  const r = setupCanvas(id);
-  if (!r) return;
-  const { ctx, w, h } = r;
-  ctx.clearRect(0, 0, w, h);
-  const m = { l: 30, r: 10, t: 18, b: 14 };
-  const N = arr.length;
-  let ymin = fmin != null ? fmin : Math.min(...arr);
-  let ymax = fmax != null ? fmax : Math.max(...arr) * 1.05 || 1;
-  if (ymax === ymin) ymax = ymin + 1;
-  const toX = (i) => m.l + i / (N - 1) * (w - m.l - m.r);
-  const toY = (v) => m.t + (1 - (v - ymin) / (ymax - ymin)) * (h - m.t - m.b);
-
-  ENGINE._kalAxes(ctx, w, h, m, ymin, ymax, label);
-  // y ticks
-  ctx.fillStyle = MUTED(); ctx.font = `12px ${SANS()}`; ctx.textAlign = 'right';
-  ctx.fillText(ymax.toFixed(2), m.l - 3, m.t + 4);
-  ctx.fillText(ymin.toFixed(2), m.l - 3, h - m.b);
-
-  ctx.strokeStyle = colBase; ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  arr.forEach((v, i) => i ? ctx.lineTo(toX(i), toY(v)) : ctx.moveTo(toX(i), toY(v)));
-  ctx.stroke();
-  // fill under
-  ctx.lineTo(toX(N - 1), h - m.b); ctx.lineTo(toX(0), h - m.b); ctx.closePath();
-  ctx.fillStyle = tint(colBase, 0.1); ctx.fill();
-};
-
-/* ════ Part 3 — Multivariate sandbox (2-state thermal) ════ */
-ENGINE.runKalMulti = function() {
-  const q = parseFloat(document.getElementById('kalMultiQ')?.value || 20) / 1000;
-  const rr = parseFloat(document.getElementById('kalMultiR')?.value || 200) / 1000;
-  const c = parseFloat(document.getElementById('kalMultiC')?.value || 15) / 100;   // thermal coupling 0..0.5
-
-  // state transition: two coupled temperatures (core, surface)
-  const A = [1 - c, c, c, 1 - c];
-  const Q = [q, 0, 0, q];
-  const R = [rr, 0, 0, rr];
-  const H = M.I();
-
-  // iterate Riccati recursion to steady state
-  let P = M.I();
-  let K = [0, 0, 0, 0];
-  for (let it = 0; it < 300; it++) {
-    const Pm = M.add(M.mul(M.mul(A, P), M.T(A)), Q);       // P⁻ = A P Aᵀ + Q
-    const S = M.add(M.mul(M.mul(H, Pm), M.T(H)), R);       // S = H P⁻ Hᵀ + R
-    K = M.mul(M.mul(Pm, M.T(H)), M.inv(S));                // K = P⁻ Hᵀ S⁻¹
-    P = M.mul(M.sub(M.I(), M.mul(K, H)), Pm);             // P = (I − K H) P⁻
-  }
-
-  ENGINE._kalHeat('kalAHeat', A, 'A — state transition', ['core', 'surf'], 0, 1);
-  ENGINE._kalHeat('kalKHeat', K, 'K — Kalman gain (steady state)', ['core', 'surf'], 0, 1);
-};
-
-ENGINE._kalHeat = function(id, Mx, label, names, vmin, vmax) {
-  const r = setupCanvas(id);
-  if (!r) return;
-  const { ctx, w, h } = r;
-  ctx.clearRect(0, 0, w, h);
-  const pad = 40, top = 48;
-  const cell = Math.min((w - pad - 10) / 2, (h - top - 10) / 2);
-  const gx = (w + 30 - 2 * cell) / 2, gy = top;
-
-  ctx.fillStyle = TEXT(); ctx.font = `12px ${SANS()}`; ctx.textAlign = 'left';
-  ctx.fillText(label, 12, 20);
-
-  for (let row = 0; row < 2; row++) {
-    for (let col = 0; col < 2; col++) {
-      const v = Mx[row * 2 + col];
-      const t = Math.max(0, Math.min(1, (v - vmin) / (vmax - vmin || 1)));
-      ctx.fillStyle = tint(BLUE, 0.06 + t * 0.34);
-      ctx.fillRect(gx + col * cell, gy + row * cell, cell - 2, cell - 2);
-      ctx.fillStyle = TEXT();
-      ctx.font = `bold 13px ${SANS()}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(v.toFixed(2), gx + col * cell + cell / 2 - 1, gy + row * cell + cell / 2 - 1);
-      ctx.textBaseline = 'alphabetic';
-    }
-  }
-  // labels
-  ctx.fillStyle = MUTED(); ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  names.forEach((nm, i) => ctx.fillText(nm, gx + i * cell + cell / 2, gy - 6));
-  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  names.forEach((nm, i) => ctx.fillText(nm, gx - 4, gy + i * cell + cell / 2));
-  ctx.textBaseline = 'alphabetic';
-};
-
-/* ────────────────────────────────────────────────────────────────
-   D12 — Neural Network: Deep Dive (emitter level)
-   A real, trainable 2-H-1 MLP. Forward pass + full backprop in vanilla
-   JS. Click any neuron to inspect what it emits; click the boundary to
-   set the input probe.
-   ──────────────────────────────────────────────────────────────── */
-ENGINE._nn        = null;          // { H, W1, b1, W2, b2 }
-ENGINE._nnH       = 4;
-ENGINE._nnAct     = 'tanh';
-ENGINE._nnData    = [];
-ENGINE._nnEpoch   = 0;
-ENGINE._nnLoss    = 0;
-ENGINE._nnTraining= false;
-ENGINE._nnRAF     = null;
-ENGINE._nnProbe   = [0.45, 0.45];  // the input point the diagram forward-passes
-ENGINE._nnSel     = { layer: 1, idx: 0 };  // layer 1 = hidden, 2 = output
-ENGINE._nnNodes   = [];            // {x,y,r,layer,idx} for click hit-testing
-ENGINE._nnGrad    = null;          // last-batch |∂L/∂w| for the gradient overlay
-ENGINE._nnShowGrad= false;
-
-ENGINE._nnSig = z => 1 / (1 + Math.exp(-z));
-ENGINE._nnActFns = {
-  tanh:    { f: z => Math.tanh(z),          d: (a)    => 1 - a * a, label: 'tanh' },
-  sigmoid: { f: z => 1 / (1 + Math.exp(-z)),d: (a)    => a * (1 - a), label: 'σ (sigmoid)' },
-  relu:    { f: z => Math.max(0, z),        d: (a, z) => (z > 0 ? 1 : 0), label: 'ReLU' },
-};
-
-ENGINE._nnEl = id => document.getElementById(id);
-
-ENGINE.genNnData = function(preset, n) {
-  const data = [];
-  const jit = () => (Math.random() - 0.5) * 0.08;
-  for (let i = 0; i < n; i++) {
-    const x1 = Math.random() * 2 - 1, x2 = Math.random() * 2 - 1;
-    let y;
-    if (preset === 'xor')        y = (x1 * x2 > 0) ? 1 : 0;
-    else if (preset === 'linear')y = (0.8 * x1 + x2 > 0) ? 1 : 0;
-    else if (preset === 'spiral') {
-      const r = Math.hypot(x1, x2), th = Math.atan2(x2, x1);
-      y = (Math.sin(3.2 * r * Math.PI + th) > 0) ? 1 : 0;
-    } else { // circle (concentric) — the classic non-linearly-separable case
-      y = (x1 * x1 + x2 * x2 < 0.5) ? 1 : 0;
-    }
-    data.push({ x: [x1 + jit(), x2 + jit()], y });
-  }
-  return data;
-};
-
-ENGINE._nnInitWeights = function() {
-  const H = ENGINE._nnH;
-  const r = (s) => (Math.random() * 2 - 1) * s;
-  ENGINE._nn = {
-    H,
-    W1: Array.from({ length: H }, () => [r(1.4), r(1.4)]),
-    b1: Array.from({ length: H }, () => r(0.3)),
-    W2: Array.from({ length: H }, () => r(1.4)),
-    b2: r(0.3),
-  };
-  ENGINE._nnEpoch = 0;
-  ENGINE._nnLoss = 0;
-  ENGINE._nnGrad = null;
-};
-
-ENGINE._nnForward = function(x) {
-  const nn = ENGINE._nn, act = ENGINE._nnActFns[ENGINE._nnAct];
-  const z1 = new Array(nn.H), a1 = new Array(nn.H);
-  for (let h = 0; h < nn.H; h++) {
-    z1[h] = nn.b1[h] + nn.W1[h][0] * x[0] + nn.W1[h][1] * x[1];
-    a1[h] = act.f(z1[h]);
-  }
-  let z2 = nn.b2;
-  for (let h = 0; h < nn.H; h++) z2 += nn.W2[h] * a1[h];
-  return { a0: x, z1, a1, z2, a2: ENGINE._nnSig(z2) };
-};
-
-ENGINE.trainNnEpoch = function() {
-  const nn = ENGINE._nn, act = ENGINE._nnActFns[ENGINE._nnAct], data = ENGINE._nnData;
-  const lr = (parseInt(ENGINE._nnEl('nnLR')?.value || 10)) / 20;
-  const H = nn.H, N = data.length;
-  const gW1 = Array.from({ length: H }, () => [0, 0]);
-  const gb1 = new Array(H).fill(0);
-  const gW2 = new Array(H).fill(0);
-  let gb2 = 0, loss = 0;
-  for (const s of data) {
-    const fp = ENGINE._nnForward(s.x);
-    const p = Math.min(1 - 1e-7, Math.max(1e-7, fp.a2));
-    loss += -(s.y * Math.log(p) + (1 - s.y) * Math.log(1 - p));
-    const dz2 = fp.a2 - s.y;                 // ∂BCE/∂z2 for a sigmoid output
-    gb2 += dz2;
-    for (let h = 0; h < H; h++) {
-      gW2[h] += dz2 * fp.a1[h];
-      const da1 = dz2 * nn.W2[h];
-      const dz1 = da1 * act.d(fp.a1[h], fp.z1[h]);
-      gW1[h][0] += dz1 * s.x[0];
-      gW1[h][1] += dz1 * s.x[1];
-      gb1[h]    += dz1;
-    }
-  }
-  nn.b2 -= lr * gb2 / N;
-  for (let h = 0; h < H; h++) {
-    nn.W2[h]    -= lr * gW2[h] / N;
-    nn.W1[h][0] -= lr * gW1[h][0] / N;
-    nn.W1[h][1] -= lr * gW1[h][1] / N;
-    nn.b1[h]    -= lr * gb1[h] / N;
-  }
-  ENGINE._nnGrad = {
-    W2: gW2.map(g => Math.abs(g / N)),
-    W1: gW1.map(row => row.map(g => Math.abs(g / N))),
-  };
-  ENGINE._nnLoss = loss / N;
-  ENGINE._nnEpoch++;
-};
-
-ENGINE._nnAccuracy = function() {
-  let ok = 0;
-  for (const s of ENGINE._nnData) if ((ENGINE._nnForward(s.x).a2 > 0.5 ? 1 : 0) === s.y) ok++;
-  return ok / ENGINE._nnData.length;
-};
-
-ENGINE.initNn = function() {
-  ENGINE._nnH   = parseInt(ENGINE._nnEl('nnHidden')?.value || 4);
-  ENGINE._nnAct = ENGINE._nnEl('nnAct')?.value || 'tanh';
-  const preset  = ENGINE._nnEl('nnData')?.value || 'circle';
-  ENGINE._nnData = ENGINE.genNnData(preset, 130);
-  ENGINE._nnInitWeights();
-  ENGINE._nnProbe = [0.45, 0.45];
-  if (ENGINE._nnSel.layer === 1 && ENGINE._nnSel.idx >= ENGINE._nnH) ENGINE._nnSel = { layer: 1, idx: 0 };
-  ENGINE.drawNnAll();
-};
-
-ENGINE.drawNnAll = function() {
-  ENGINE.drawNn();
-  ENGINE.drawNnBoundary();
-  ENGINE.updateNnInspector();
-  ENGINE.updateNnStats();
-};
-
-ENGINE.resetNn = function() {
-  if (ENGINE._nnTraining) ENGINE.toggleNnTrain();
-  ENGINE._nnInitWeights();
-  ENGINE.drawNnAll();
-};
-
-ENGINE.stepNn = function(n) {
-  for (let i = 0; i < n; i++) ENGINE.trainNnEpoch();
-  ENGINE.drawNnAll();
-};
-
-ENGINE.toggleNnTrain = function() {
-  ENGINE._nnTraining = !ENGINE._nnTraining;
-  const btn = ENGINE._nnEl('nnTrainBtn');
-  if (btn) btn.textContent = ENGINE._nnTraining ? 'Pause' : 'Train';
-  if (ENGINE._nnTraining) ENGINE._nnLoop();
-  else if (ENGINE._nnRAF) cancelAnimationFrame(ENGINE._nnRAF);
-};
-
-ENGINE._nnLoop = function() {
-  if (!ENGINE._nnTraining) return;
-  // Stop the loop if the user has navigated away from this activity.
-  if (typeof currentTopic !== 'undefined' && currentTopic !== 'mlp-deep') {
-    ENGINE._nnTraining = false;
-    const btn = ENGINE._nnEl('nnTrainBtn'); if (btn) btn.textContent = 'Train';
-    return;
-  }
-  for (let i = 0; i < 6; i++) ENGINE.trainNnEpoch();
-  ENGINE.drawNnAll();
-  ENGINE._nnRAF = requestAnimationFrame(ENGINE._nnLoop);
-};
-
-ENGINE.toggleNnGrad = function() {
-  ENGINE._nnShowGrad = ENGINE._nnEl('nnGradToggle')?.checked || false;
-  ENGINE.drawNn();
-};
-
-// signed activation → colour: blue for positive, orange for negative
-ENGINE._nnColor = function(v, max) {
-  const m = max || 1;
-  const t = Math.min(1, Math.abs(v) / m);
-  return v >= 0 ? tint(BLUE, 0.12 + 0.78 * t) : tint(ORANGE, 0.12 + 0.78 * t);
-};
-
-ENGINE.drawNn = function() {
-  const r = setupCanvas('nnNetCanvas');
-  if (!r) return;
-  const { c, ctx, w, h } = r;
-  const nn = ENGINE._nn; if (!nn) return;
-  ctx.clearRect(0, 0, w, h);
-
-  const fp = ENGINE._nnForward(ENGINE._nnProbe);
-  const H = nn.H;
-  const colX = [w * 0.13, w * 0.5, w * 0.87];
-  const nr = 17;
-  const colY = (count, i) => {
-    const top = 66, bot = h - 60, span = bot - top;
-    return count === 1 ? top + span / 2 : top + span * i / (count - 1);
-  };
-
-  // node positions
-  const inN  = [0, 1].map(i => ({ x: colX[0], y: colY(2, i), r: nr, layer: 0, idx: i }));
-  const hidN = Array.from({ length: H }, (_, i) => ({ x: colX[1], y: colY(H, i), r: nr, layer: 1, idx: i }));
-  const outN = { x: colX[2], y: colY(1, 0), r: nr, layer: 2, idx: 0 };
-  ENGINE._nnNodes = [...hidN, outN]; // only weighted neurons are inspectable
-
-  const wWidth = aw => Math.min(5, 0.4 + Math.abs(aw) * 1.8);
-
-  // ── connections: input → hidden ──
-  for (let i = 0; i < 2; i++) for (let hh = 0; hh < H; hh++) {
-    const wv = nn.W1[hh][i];
-    ctx.beginPath();
-    ctx.moveTo(inN[i].x + nr, inN[i].y);
-    ctx.lineTo(hidN[hh].x - nr, hidN[hh].y);
-    ctx.strokeStyle = ENGINE._nnColor(wv, 2);
-    ctx.lineWidth = wWidth(wv);
-    ctx.stroke();
-  }
-  // ── connections: hidden → output ──
-  for (let hh = 0; hh < H; hh++) {
-    const wv = nn.W2[hh];
-    ctx.beginPath();
-    ctx.moveTo(hidN[hh].x + nr, hidN[hh].y);
-    ctx.lineTo(outN.x - nr, outN.y);
-    ctx.strokeStyle = ENGINE._nnColor(wv, 2);
-    ctx.lineWidth = wWidth(wv);
-    ctx.stroke();
-  }
-
-  // ── gradient overlay (dashed purple, width ∝ |∂L/∂w|) ──
-  if (ENGINE._nnShowGrad && ENGINE._nnGrad) {
-    const g = ENGINE._nnGrad;
-    let gmax = 1e-6;
-    g.W1.forEach(row => row.forEach(v => gmax = Math.max(gmax, v)));
-    g.W2.forEach(v => gmax = Math.max(gmax, v));
-    ctx.setLineDash([4, 4]);
-    for (let i = 0; i < 2; i++) for (let hh = 0; hh < H; hh++) {
-      const t = g.W1[hh][i] / gmax;
-      ctx.beginPath();
-      ctx.moveTo(hidN[hh].x - nr, hidN[hh].y);
-      ctx.lineTo(inN[i].x + nr, inN[i].y);
-      ctx.strokeStyle = tint(PURPLE, 0.25 + 0.65 * t);
-      ctx.lineWidth = 0.5 + 3.5 * t;
-      ctx.stroke();
-    }
-    for (let hh = 0; hh < H; hh++) {
-      const t = g.W2[hh] / gmax;
-      ctx.beginPath();
-      ctx.moveTo(outN.x - nr, outN.y);
-      ctx.lineTo(hidN[hh].x + nr, hidN[hh].y);
-      ctx.strokeStyle = tint(PURPLE, 0.25 + 0.65 * t);
-      ctx.lineWidth = 0.5 + 3.5 * t;
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-  }
-
-  const sel = ENGINE._nnSel;
-  const drawNode = (n, val, max, label, sub) => {
-    const isSel = sel.layer === n.layer && sel.idx === n.idx;
-    ctx.beginPath();
-    ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-    ctx.fillStyle = ENGINE._nnColor(val, max);
-    ctx.fill();
-    ctx.lineWidth = isSel ? 3 : 1.2;
-    ctx.strokeStyle = isSel ? BLUE : MUTED();
-    ctx.stroke();
-    ctx.fillStyle = TEXT();
-    ctx.font = `12px ${SANS()}`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(val.toFixed(2), n.x, n.y);
-    ctx.fillStyle = MUTED();
-    ctx.font = `12px ${SANS()}`;
-    if (label) ctx.fillText(label, n.x, n.y - n.r - 9);
-    if (sub) { ctx.fillStyle = MUTED(); ctx.font = `12px ${SANS()}`; ctx.fillText(sub, n.x, n.y + n.r + 11); }
-  };
-
-  inN.forEach((n, i)  => drawNode(n, ENGINE._nnProbe[i], 1, 'x' + (i + 1)));
-  hidN.forEach((n, i) => drawNode(n, fp.a1[i], ENGINE._nnAct === 'relu' ? 2 : 1, 'h' + (i + 1)));
-  drawNode(outN, fp.a2, 1, 'ŷ', fp.a2 > 0.5 ? 'class 1' : 'class 0');
-
-  // column captions
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.fillText('Input', colX[0], 16);
-  ctx.fillText(`Hidden · ${ENGINE._nnActFns[ENGINE._nnAct].label}`, colX[1], 16);
-  ctx.fillText('Output · σ', colX[2], 16);
-  ctx.fillStyle = MUTED();
-  ctx.fillText('Blue: positive weight · Orange: negative · Click a neuron', w / 2, h - 8);
-
-  if (!c._nnInit) {
-    c._nnInit = true;
-    c.addEventListener('click', (e) => {
-      const rect = c.getBoundingClientRect();
-      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-      for (const n of ENGINE._nnNodes) {
-        if (Math.hypot(mx - n.x, my - n.y) <= n.r + 4) {
-          ENGINE._nnSel = { layer: n.layer, idx: n.idx };
-          ENGINE.drawNn(); ENGINE.updateNnInspector();
-          break;
-        }
+      [[left, down[l]], [right, up[l]]].forEach(([x, p]) => { picture(ctx, p, x - d / 2, y, d); frame(ctx, x - d / 2, y, d); });
+      const on = !UN.cut.has(l), color = on ? GREEN : MUTED(), a = left + d / 2 + 6, b = right - d / 2 - 6;
+      arrow([[a, mid], [b, mid]], color, on ? [] : [4, 5]);
+      write(ctx, on ? 'skip' : 'cut', (a + b) / 2, mid - 8, color, 'center', 600);
+      write(ctx, `${n} × ${n}`, (a + b) / 2, mid + 18, MUTED(), 'center');
+      if (l) { // from the level above, and back up to it
+        const above = UN.rows[l - 1].bottom + 4;
+        arrow([[left, above], [left, y - 4]], MUTED());
+        arrow([[right, y - 4], [right, above]], MUTED());
       }
+      UN.rows.push({ l, top: y, bottom: y + d });
+    }
+    y += d + room;
+  }
+  const flat = mean([...down[0]]), miss = down[0].reduce((t, v, i) => t + (v - up[0][i]) ** 2, 0), all = down[0].reduce((t, v) => t + (v - flat) ** 2, 0);
+  setText('unetKept', percent(clamp(1 - miss / all, 0, 1)));
+  setText('unetSmall', `${4 ** (5 - deep)} of 1,024`);
+  document.getElementById('unetSkips').checked = !Array.from({ length: deep }, (_, l) => UN.cut.has(l)).some(Boolean);
+  onTap('unetCanvas', (px, py) => {
+    const row = UN.rows.find(r => py > r.top && py < r.bottom);
+    if (!row) return;
+    if (!UN.cut.delete(row.l)) UN.cut.add(row.l);
+    drawUN();
+  });
+}
+ENGINE.unetSkips = on => { UN.cut = new Set(on ? [] : [0, 1, 2, 3]); drawUN(); };
+
+
+/* ═══ Sequence to sequence ═══ */
+
+const SQ = { digits: [5, 2, 8, 1, 9, 3, 7] };
+const hot = i => Float32Array.from({ length: 14 }, (_, k) => k === i ? 1 : 0); // 0–9, the end mark, a start mark for each task
+const joined = (a, b) => Float32Array.of(...a, ...b);
+/* One step of the recurrent network: two gates decide what to keep and what to take in. */
+function recur(w, state, input) {
+  const a = layer(w, joined(input, state)), n = state.length;
+  return state.map((v, i) => { const z = squash(a[i]); return (1 - z) * v + z * Math.tanh(a[2 * n + i] * squash(a[n + i])); });
+}
+function translate(net, digits, task) {
+  const size = MODELS.seq.hidden, states = [];
+  let state = new Float32Array(size), context = new Float32Array(size), last = 11 + task;
+  digits.forEach(d => states.push(state = recur(net.enc, state, hot(d))));
+  const keys = net.look && states.map(s => layer(net.look, s)), said = [], looks = [];
+  while (said.length <= MODELS.seq.longest) {
+    state = recur(net.dec, state, joined(hot(last), context));
+    if (keys) {
+      const weights = softmax(keys.map(k => dotted(k, state)));
+      context = context.map((_, i) => weights.reduce((s, v, j) => s + v * states[j][i], 0));
+      looks.push(weights);
+    }
+    const out = layer(net.out, joined(state, context));
+    last = out.indexOf(Math.max(...out));
+    if (last === 10) break;
+    said.push(last);
+  }
+  return { said, looks };
+}
+function drawSQ() {
+  const c = document.getElementById('seqCanvas');
+  c.logicalHeight = c.parentElement.clientWidth < 620 ? 590 : 410;
+  const { ctx, w, h } = setupCanvas('seqCanvas'), task = control('seqTask'), { digits } = SQ, which = MODELS.seq.tasks.indexOf(task);
+  const right = task === 'reverse' ? [...digits].reverse() : task === 'sort' ? [...digits].sort((a, b) => a - b) : digits;
+  const { said, looks } = translate(MODELS.seq.with, digits, which), without = translate(MODELS.seq.without, digits, which).said;
+  const wide = w >= 620, box = wide ? w * 0.5 : w, n = Math.max(1, digits.length), one = Math.min(34, (box - 70) / n), left = 56, top = 52;
+  write(ctx, 'Where it looks for each digit it writes', 12, 16, TEXT(), 'left', 600);
+  write(ctx, 'reads', left - 10, top - 10, MUTED(), 'right');
+  digits.forEach((d, j) => write(ctx, d, left + (j + 0.5) * one, top - 10, TEXT(), 'center', 700));
+  if (said.length) write(ctx, 'writes', 2, top + 0.5 * one + 4, MUTED());
+  said.forEach((d, i) => {
+    write(ctx, d, left - 6, top + (i + 0.5) * one + 4, d === right[i] ? GREEN : RED, 'right', 700);
+    digits.forEach((_, j) => { ctx.fillStyle = tint(BLUE, 0.05 + 0.95 * looks[i][j]); ctx.fillRect(left + j * one, top + i * one, one - 2, one - 2); });
+  });
+  const chart = wide ? { left: w * 0.5 + 44, top: 52, width: w * 0.5 - 60, tall: 300 } : { left: 44, top: h - 178, width: w - 60, tall: 130 };
+  const p = panel(ctx, chart, [2, MODELS.seq.longest], [0, 1], { title: 'Whole answer right', yTicks: v => percent(v), xName: 'Digits in the sequence' });
+  const lines = [['with', BLUE], ['without', ORANGE]];
+  lines.forEach(([name, color]) => strokeLine(ctx, MODELS.seq.right[name][which].map((v, i) => [p.X(i + 2), p.Y(v)]), color, 2.5));
+  drawLegend(ctx, chart.left + chart.width - 142, chart.top - 12, [['attention', BLUE], ['none', ORANGE]]);
+  const mark = said => said.join(' ') + (said.join() === right.join() ? ' ✓' : ' ✗');
+  setText('seqWith', mark(said));
+  setText('seqWithout', mark(without));
+}
+function sqRead() { // the digits typed, ten at most
+  const typed = control('seqDigits').replace(/\D/g, '').slice(0, 10);
+  if (!typed) return;
+  SQ.digits = [...typed].map(Number);
+  drawSQ();
+}
+function sqShow(digits, task) {
+  SQ.digits = digits;
+  setControl('seqDigits', digits.join(' '));
+  if (task) setControl('seqTask', task);
+  drawSQ();
+}
+ENGINE.newSeq = () => sqShow(Array.from({ length: 5 + Math.floor(Math.random() * 6) }, () => Math.floor(Math.random() * 10)));
+
+
+/* ═══ GAN ═══ */
+
+/* Two small networks with one number in and one out, trained against each other. */
+const GAN = { rounds: 0, most: 1600 };
+const REAL = {
+  one: { draw: () => 1.2 + 0.5 * gauss(), shape: x => Math.exp(-0.5 * ((x - 1.2) / 0.5) ** 2) / 1.2533 },
+  two: { draw: () => (Math.random() < 0.5 ? -1.5 : 1.5) + 0.4 * gauss(), shape: x => (Math.exp(-0.5 * ((x + 1.5) / 0.4) ** 2) + Math.exp(-0.5 * ((x - 1.5) / 0.4) ** 2)) / 2.0053 },
+  flat: { draw: () => -2 + 4 * Math.random(), shape: x => Math.abs(x) <= 2 ? 0.25 : 0 },
+};
+/* Layers of tanh units and a plain one at the end; each weight keeps its slope
+   and the two running averages that Adam steers by. */
+function smallNet(...sizes) {
+  return { steps: 0, layers: sizes.slice(1).map((n, l) => {
+    const m = sizes[l] + 1, w = Float64Array.from({ length: n * m }, (_, i) => gauss() * (i % m === m - 1 ? 1 : 1.2 / Math.sqrt(m - 1)));
+    return { n, m, w, slope: new Float64Array(n * m), drift: new Float64Array(n * m), size: new Float64Array(n * m) };
+  }) };
+}
+function forward(net, x) {
+  return net.layers.reduce((seen, { n, m, w }, l) => {
+    const a = seen[l], out = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      let s = w[i * m + m - 1];
+      for (let j = 0; j < m - 1; j++) s += w[i * m + j] * a[j];
+      out[i] = l < net.layers.length - 1 ? Math.tanh(s) : s;
+    }
+    seen.push(out);
+    return seen;
+  }, [[x]]);
+}
+const answer = (net, x) => forward(net, x)[net.layers.length][0];
+/* Back through the net from the slope at its output; gives the slope at its input. */
+function backward(net, seen, slope, learn = true) {
+  let d = [slope];
+  for (let l = net.layers.length - 1; l >= 0; l--) {
+    const { n, m, w, slope: total } = net.layers[l], a = seen[l], out = seen[l + 1], before = new Float64Array(m - 1);
+    for (let i = 0; i < n; i++) {
+      const di = l < net.layers.length - 1 ? d[i] * (1 - out[i] * out[i]) : d[i];
+      for (let j = 0; j < m - 1; j++) { before[j] += di * w[i * m + j]; if (learn) total[i * m + j] += di * a[j]; }
+      if (learn) total[i * m + m - 1] += di;
+    }
+    d = before;
+  }
+  return d[0];
+}
+function adamStep(net, rate, batch) {
+  net.steps++;
+  const a = 1 - 0.5 ** net.steps, b = 1 - 0.99 ** net.steps;
+  net.layers.forEach(({ w, slope, drift, size }) => {
+    for (let i = 0; i < w.length; i++) {
+      const g = slope[i] / batch;
+      slope[i] = 0;
+      drift[i] = 0.5 * drift[i] + 0.5 * g;
+      size[i] = 0.99 * size[i] + 0.01 * g * g;
+      w[i] -= rate * drift[i] / a / (Math.sqrt(size[i] / b) + 1e-8);
+    }
+  });
+}
+/* One round: the discriminator learns from 64 real and 64 made-up numbers, then
+   the generator from what the discriminator says of 64 more. Both see a little
+   blur at first, and both slow down in the second half, or they never settle. */
+function ganRound() {
+  const { maker, judge } = GAN, real = REAL[control('ganReal')].draw, batch = 64, part = Math.min(1, ++GAN.rounds / GAN.most);
+  const blur = 0.4 * (1 - part), pace = Math.min(1, 1 - 0.9 * (2 * part - 1));
+  for (let i = 0; i < batch; i++) {
+    [[real(), 1], [answer(maker, gauss()), 0]].forEach(([x, truth]) => {
+      const seen = forward(judge, x + blur * gauss());
+      backward(judge, seen, squash(seen[3][0]) - truth);
     });
   }
-};
-
-ENGINE.drawNnBoundary = function() {
-  const r = setupCanvas('nnBoundaryCanvas');
-  if (!r) return;
-  const { c, ctx, w, h } = r;
-  if (!ENGINE._nn) return;
-  ctx.clearRect(0, 0, w, h);
-
-  const res = 40;
-  const cw = w / res, ch = h / res;
-  const toData = (px, py) => [(px / w) * 2 - 1, (py / h) * 2 - 1];
-  for (let i = 0; i < res; i++) for (let j = 0; j < res; j++) {
-    const [dx, dy] = toData((i + 0.5) * cw, (j + 0.5) * ch);
-    const p = ENGINE._nnForward([dx, dy]).a2;
-    ctx.fillStyle = tint(mix(ORANGE, BLUE, p), 0.35);
-    // whole pixels: see-through squares that overlap would show as a grid
-    const left = Math.round(i * cw), top = Math.round(j * ch);
-    ctx.fillRect(left, top, Math.round((i + 1) * cw) - left, Math.round((j + 1) * ch) - top);
+  adamStep(judge, 0.005 * pace, 2 * batch);
+  for (let i = 0; i < batch; i++) {
+    const made = forward(maker, gauss()), seen = forward(judge, made[3][0] + blur * gauss());
+    backward(maker, made, backward(judge, seen, squash(seen[3][0]) - 1, false));
   }
-  // data points
-  for (const s of ENGINE._nnData) {
-    const px = (s.x[0] + 1) / 2 * w, py = (s.x[1] + 1) / 2 * h;
-    ctx.beginPath();
-    ctx.arc(px, py, 3, 0, Math.PI * 2);
-    ctx.fillStyle = s.y === 1 ? tint(BLUE, 0.95) : tint(ORANGE, 0.95);
-    ctx.fill();
-    ctx.lineWidth = 1; ctx.strokeStyle = SURFACE(); ctx.stroke();
-  }
-  // probe point
-  const ppx = (ENGINE._nnProbe[0] + 1) / 2 * w, ppy = (ENGINE._nnProbe[1] + 1) / 2 * h;
-  ctx.beginPath(); ctx.arc(ppx, ppy, 7, 0, Math.PI * 2);
-  ctx.lineWidth = 2.5; ctx.strokeStyle = TEXT(); ctx.stroke();
-  ctx.beginPath(); ctx.arc(ppx, ppy, 2.5, 0, Math.PI * 2);
-  ctx.fillStyle = TEXT(); ctx.fill();
-
-  if (!c._nnbInit) {
-    c._nnbInit = true;
-    const setProbe = (e) => {
-      const rect = c.getBoundingClientRect();
-      const px = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
-      const py = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
-      ENGINE._nnProbe = [
-        Math.max(-1, Math.min(1, (px / rect.width) * 2 - 1)),
-        Math.max(-1, Math.min(1, (py / rect.height) * 2 - 1)),
-      ];
-      ENGINE.drawNn(); ENGINE.drawNnBoundary(); ENGINE.updateNnInspector();
-    };
-    c.addEventListener('click', setProbe);
-    c.addEventListener('touchstart', (e) => { e.preventDefault(); setProbe(e); }, { passive: false });
-  }
+  adamStep(maker, 0.0015 * pace, batch);
+}
+function ganMeasure() {
+  const { maker, judge } = GAN, real = REAL[control('ganReal')].draw, n = 1500;
+  GAN.made = Array.from({ length: n }, () => answer(maker, gauss()));
+  GAN.right = (GAN.made.filter(x => answer(judge, x) < 0).length + Array.from({ length: n }, real).filter(x => answer(judge, x) > 0).length) / (2 * n);
+  GAN.past.push([GAN.rounds, GAN.right]);
+}
+ENGINE.newGan = () => {
+  GAN.maker = smallNet(1, 12, 12, 1);
+  GAN.judge = smallNet(1, 12, 12, 1);
+  const last = GAN.maker.layers[2]; // starts far from the real numbers, in a narrow heap
+  last.w.forEach((v, i) => { last.w[i] = i === last.m - 1 ? -3 : v * 0.3; });
+  Object.assign(GAN, { rounds: 0, past: [] });
+  ganMeasure();
+  drawGAN();
+  ganTrain();
 };
+function ganTrain() {
+  const go = n => { for (let i = 0; i < n && GAN.rounds < GAN.most; i++) ganRound(); ganMeasure(); drawGAN(); return GAN.rounds < GAN.most; };
+  if (still()) go(GAN.most); else run('gan', () => go(8));
+}
+function drawGAN() {
+  const s = setupCanvas('ganCanvas');
+  if (!s) return;
+  const { ctx, w, h } = s, real = REAL[control('ganReal')], lo = -4, hi = 4, bins = 64, step = (hi - lo) / bins, tall = h - 236;
+  const heap = new Array(bins).fill(0);
+  GAN.made.forEach(x => { const i = Math.floor((x - lo) / step); if (i >= 0 && i < bins) heap[i] += 1 / GAN.made.length / step; });
+  const p = panel(ctx, { left: 12, top: 40, width: w - 24, tall }, [lo, hi], [0, 1.05]);
+  drawLegend(ctx, 12, 18, [['made up', PURPLE], ['real', GREEN], ['called real', ORANGE]]);
+  ctx.fillStyle = tint(PURPLE, 0.55);
+  heap.forEach((v, i) => { const y = p.Y(Math.min(v, 1.05)); ctx.fillRect(p.X(lo + i * step), y, p.X(lo + step) - p.left - 1, p.bottom - y); });
+  curve(p, real.shape, GREEN, { width: 2.5 });
+  curve(p, x => squash(answer(GAN.judge, x)), ORANGE, { dash: [5, 4] });
+  const q = panel(ctx, { left: 46, top: h - 130, width: w - 62, tall: 84 }, [0, GAN.most], [0.4, 1], { title: 'How often the discriminator is right', yTicks: v => percent(v), xName: 'Rounds' });
+  strokeLine(ctx, [[q.left, q.Y(0.5)], [q.left + q.width, q.Y(0.5)]], RED, 1.5, [4, 4]);
+  strokeLine(ctx, GAN.past.map(([r, v]) => [q.X(r), q.Y(Math.max(v, 0.4))]), ORANGE, 2);
+  setText('ganRounds', GAN.rounds.toLocaleString('en-US'));
+  setText('ganRight', percent(GAN.right));
+  const left = GAN.made.filter(x => x < 0).length / GAN.made.length, done = GAN.rounds >= GAN.most;
+  setText('ganNote', control('ganReal') === 'two' && done && Math.min(left, 1 - left) < 0.05
+    ? 'The generator has settled on one of the two hills and left the other out. That is called mode collapse. The discriminator knows the empty hill, so it is still right about three times in four.'
+    : done && GAN.right < 0.6 ? 'The made-up numbers now fall where the real ones do, and the discriminator does little better than a coin toss.' : '');
+}
 
-ENGINE.updateNnStats = function() {
-  const ep = ENGINE._nnEl('nnEpoch'), ls = ENGINE._nnEl('nnLossV'), ac = ENGINE._nnEl('nnAcc');
-  if (ep) ep.textContent = ENGINE._nnEpoch;
-  if (ls) ls.textContent = ENGINE._nnLoss.toFixed(4);
-  if (ac) ac.textContent = (ENGINE._nnAccuracy() * 100).toFixed(1) + '%';
+
+/* ═══ Diffusion ═══ */
+
+/* The data are 300 points, so the best possible answer to "where did this noisy
+   point come from?" can be written down: an average of the points, each counted
+   by how likely it is. No network has to learn it. */
+const DF = { steps: 60, points: 300, playing: false };
+const DF_SHAPES = {
+  moons: u => { const a = Math.PI * u * 2; return u < 0.5 ? [Math.cos(a) - 0.5, Math.sin(a) - 0.25] : [0.5 - Math.cos(a - Math.PI), 0.25 - Math.sin(a - Math.PI)]; },
+  spiral: u => { const a = 1 + 10 * Math.sqrt(u); return [a / 9 * Math.cos(a), a / 9 * Math.sin(a)]; },
+  grid: u => { const k = Math.floor(u * 9); return [k % 3 - 1, Math.floor(k / 3) - 1]; },
+  ring: u => [1.1 * Math.cos(2 * Math.PI * u), 1.1 * Math.sin(2 * Math.PI * u)],
 };
-
-ENGINE.updateNnInspector = function() {
-  const box = ENGINE._nnEl('nnInspector');
-  if (!box || !ENGINE._nn) return;
-  const nn = ENGINE._nn, act = ENGINE._nnActFns[ENGINE._nnAct];
-  const fp = ENGINE._nnForward(ENGINE._nnProbe);
-  const sel = ENGINE._nnSel;
-  const fmt = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(3);
-  const wbar = (v) => {
-    const t = Math.min(1, Math.abs(v) / 2);
-    const col = v >= 0 ? BLUE : ORANGE;
-    return `<span style="display:inline-block;width:${Math.round(t * 70)}px;height:8px;background:${col};border-radius:2px;vertical-align:middle;"></span>`;
+const dfKept = t => Math.cos(t / DF.steps * Math.PI / 2 * 0.985) ** 2; // the share of the picture left at step t
+ENGINE.newDiff = () => {
+  const width = 0.05;
+  DF.data = Array.from({ length: DF.points }, (_, i) => DF_SHAPES[control('diffShape')]((i + 0.5) / DF.points).map(v => v + width * gauss()));
+  DF.noise = DF.data.map(() => [gauss(), gauss()]);
+  let now = DF.data.map(() => [gauss(), gauss()]);
+  DF.back = [];
+  for (let t = DF.steps; t >= 0; t--) { // from pure noise, one step at a time
+    DF.back[t] = now;
+    if (!t) break;
+    const kept = dfKept(t), next = dfKept(t - 1), a = Math.sqrt(kept), spread = kept * width ** 2 + 1 - kept, pull = a * width ** 2 / spread;
+    now = now.map(([x, y]) => {
+      let sum = 0, gx = 0, gy = 0, near = Infinity;
+      const far = DF.data.map(([dx, dy]) => { const d = (x - a * dx) ** 2 + (y - a * dy) ** 2; near = Math.min(near, d); return d; });
+      far.forEach((d, i) => {
+        const v = Math.exp(-(d - near) / 2 / spread), [dx, dy] = DF.data[i];
+        sum += v; gx += v * (dx + pull * (x - a * dx)); gy += v * (dy + pull * (y - a * dy));
+      });
+      return [[x, gx / sum], [y, gy / sum]].map(([v, guess]) => Math.sqrt(next) * guess + Math.sqrt(1 - next) * (v - a * guess) / Math.sqrt(1 - kept));
+    });
+  }
+  drawDF();
+};
+function drawDF() {
+  const c = document.getElementById('diffCanvas'), room = c.parentElement.clientWidth, wide = room >= 560;
+  const side = wide ? Math.min(380, (room - 20) / 2) : 210;
+  c.logicalHeight = wide ? side + 26 : side * 2 + 60;
+  const { ctx, w } = setupCanvas('diffCanvas'), t = control('diffT'), kept = dfKept(t);
+  const scatter = (points, x, y, title, color) => {
+    write(ctx, title, x + 10, y - 10, TEXT(), 'left', 600);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, wide ? (w - 20) / 2 : w - 2, side); ctx.clip();
+    const cx = x + (wide ? (w - 20) / 4 : w / 2), one = side / 5.4;
+    points.forEach(([a, b]) => dot(ctx, cx + a * one, y + side / 2 - b * one, tint(color, 0.75), 3));
+    ctx.restore();
+    frame(ctx, x, y, wide ? (w - 20) / 2 : w - 2, side);
   };
-
-  let html = '', zParts, z, a, emit;
-  if (sel.layer === 2) {
-    const ins = fp.a1;
-    zParts = ins.map((ai, h) => `<tr><td>h${h + 1}</td><td>${ai.toFixed(3)}</td><td>${fmt(nn.W2[h])}</td><td>${wbar(nn.W2[h])}</td><td>${(ai * nn.W2[h]).toFixed(3)}</td></tr>`).join('');
-    z = fp.z2; a = fp.a2; emit = a;
-    html = `<div class="nn-insp-title">Output neuron <em>ŷ</em></div>
-      <table class="nn-insp-tbl"><thead><tr><th>from</th><th>aᵢ</th><th>wᵢ</th><th></th><th>wᵢ·aᵢ</th></tr></thead><tbody>${zParts}</tbody></table>
-      <div class="exp-formula">z = Σ wᵢ·aᵢ + b = <strong>${z.toFixed(3)}</strong> &nbsp;(b = ${fmt(nn.b2)})</div>
-      <div class="exp-formula">ŷ = σ(z) = <strong>${a.toFixed(3)}</strong> → predicts <strong>class ${a > 0.5 ? 1 : 0}</strong></div>`;
-  } else {
-    const h = Math.min(sel.idx, nn.H - 1);
-    const ins = ENGINE._nnProbe;
-    zParts = [0, 1].map(i => `<tr><td>x${i + 1}</td><td>${ins[i].toFixed(3)}</td><td>${fmt(nn.W1[h][i])}</td><td>${wbar(nn.W1[h][i])}</td><td>${(ins[i] * nn.W1[h][i]).toFixed(3)}</td></tr>`).join('');
-    z = fp.z1[h]; a = fp.a1[h]; emit = a;
-    html = `<div class="nn-insp-title">Hidden neuron <em>h${h + 1}</em></div>
-      <table class="nn-insp-tbl"><thead><tr><th>from</th><th>xᵢ</th><th>wᵢ</th><th></th><th>wᵢ·xᵢ</th></tr></thead><tbody>${zParts}</tbody></table>
-      <div class="exp-formula">z = Σ wᵢ·xᵢ + b = <strong>${z.toFixed(3)}</strong> &nbsp;(b = ${fmt(nn.b1[h])})</div>
-      <div class="exp-formula">a = ${act.label}(z) = <strong>${a.toFixed(3)}</strong></div>`;
-  }
-  html += `<div class="nn-emit">This neuron <strong>emits ${emit.toFixed(3)}</strong> downstream</div>
-    <canvas id="nnActCanvas" role="img" aria-label="Activation function curve for the selected neuron" height="120" style="width:100%;margin-top:10px;"></canvas>`;
-  box.innerHTML = html;
-  ENGINE.drawNnActCurve(z, a);
+  scatter(DF.data.map((d, i) => d.map((v, k) => Math.sqrt(kept) * v + Math.sqrt(1 - kept) * DF.noise[i][k])), 1, 24, 'Data, with noise added', BLUE);
+  scatter(DF.back[t], wide ? w / 2 + 9 : 1, wide ? 24 : side + 54, 'Pure noise, with noise removed', PURPLE);
+  setText('diffKept', percent(kept));
+  setText('diffNoise', percent(1 - kept));
+}
+ENGINE.playDiff = () => {
+  let t = DF.steps;
+  run('diffusion', () => { setControl('diffT', Math.round(t)); drawDF(); t -= still() ? DF.steps : 0.4; return t > -0.4; });
 };
 
-ENGINE.drawNnActCurve = function(z0, a0) {
-  const r = setupCanvas('nnActCanvas');
-  if (!r) return;
-  const { ctx, w, h } = r;
-  const act = ENGINE._nnActFns[ENGINE._nnAct];
-  const isOut = ENGINE._nnSel.layer === 2;
-  const fn = isOut ? ENGINE._nnSig : act.f;
-  const label = isOut ? 'σ (sigmoid)' : act.label;
-  ctx.clearRect(0, 0, w, h);
-  const m = { l: 28, r: 10, t: 14, b: 18 };
-  const pw = w - m.l - m.r, ph = h - m.t - m.b;
-  const zMin = -6, zMax = 6;
-  // y-range: relu unbounded → clamp to view of operating point
-  const yMin = (act === ENGINE._nnActFns.relu && !isOut) ? 0 : (isOut ? 0 : -1.1);
-  const yMax = (act === ENGINE._nnActFns.relu && !isOut) ? Math.max(2, Math.abs(a0) * 1.2 + 0.5) : 1.1;
-  const toX = z => m.l + (z - zMin) / (zMax - zMin) * pw;
-  const toY = v => m.t + ph - (v - yMin) / (yMax - yMin) * ph;
-  // axes
-  ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(m.l, toY(0)); ctx.lineTo(m.l + pw, toY(0)); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(toX(0), m.t); ctx.lineTo(toX(0), m.t + ph); ctx.stroke();
-  // curve
-  ctx.beginPath();
-  for (let i = 0; i <= 120; i++) {
-    const z = zMin + (zMax - zMin) * i / 120;
-    const v = Math.max(yMin, Math.min(yMax, fn(z)));
-    i === 0 ? ctx.moveTo(toX(z), toY(v)) : ctx.lineTo(toX(z), toY(v));
-  }
-  ctx.strokeStyle = BLUE; ctx.lineWidth = 2; ctx.stroke();
-  // operating point
-  const zc = Math.max(zMin, Math.min(zMax, z0));
-  ctx.beginPath(); ctx.moveTo(toX(zc), m.t); ctx.lineTo(toX(zc), m.t + ph);
-  ctx.strokeStyle = tint(ORANGE, 0.45); ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
-  ctx.beginPath(); ctx.arc(toX(zc), toY(Math.max(yMin, Math.min(yMax, a0))), 4, 0, Math.PI * 2);
-  ctx.fillStyle = ORANGE; ctx.fill();
-  ctx.fillStyle = MUTED(); ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'left'; ctx.fillText(label, m.l + 2, m.t + 8);
-  ctx.textAlign = 'center'; ctx.fillText('z', m.l + pw, toY(0) + 14);
+
+/* ═══ Residual networks ═══ */
+
+/* A network of random weights, as before training: 24 units in each layer. The
+   slope of the output is sent back through it, with and without skips. */
+const RN = { size: 24, most: 60 };
+ENGINE.newRes = () => {
+  const n = RN.size;
+  RN.weights = Array.from({ length: RN.most }, () => Float64Array.from({ length: n * n }, () => gauss() / Math.sqrt(n)));
+  RN.inputs = Array.from({ length: 6 }, () => Float64Array.from({ length: n }, gauss));
+  RN.end = RN.inputs.map(() => { const g = Float64Array.from({ length: n }, gauss), size = Math.hypot(...g); return g.map(v => v / size); });
+  drawRN();
 };
+function resSlopes(deep, gain, bend, skip) { // how large the slope still is at each layer, on average
+  const n = RN.size, f = bend === 'relu' ? v => Math.max(0, v) : Math.tanh, slopeOf = bend === 'relu' ? a => a > 0 ? 1 : 0 : a => 1 - a * a;
+  const sizes = new Array(deep + 1).fill(0);
+  RN.inputs.forEach((input, k) => {
+    let h = input;
+    const outs = [];
+    for (let l = 0; l < deep; l++) {
+      const W = RN.weights[l], a = new Float64Array(n);
+      for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < n; j++) s += W[i * n + j] * h[j]; a[i] = f(s * gain); }
+      outs.push(a);
+      h = skip ? a.map((v, i) => v + h[i]) : a;
+    }
+    let g = RN.end[k];
+    sizes[deep] += 1 / RN.inputs.length;
+    for (let l = deep - 1; l >= 0; l--) {
+      const W = RN.weights[l], back = new Float64Array(n);
+      for (let i = 0; i < n; i++) { const d = g[i] * slopeOf(outs[l][i]) * gain; if (d) for (let j = 0; j < n; j++) back[j] += d * W[i * n + j]; }
+      g = skip ? back.map((v, i) => v + g[i]) : back;
+      sizes[l] += Math.hypot(...g) / RN.inputs.length;
+    }
+  });
+  return sizes;
+}
+const raised = n => `10${n < 0 ? '⁻' : ''}${[...String(Math.abs(n))].map(d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join('')}`;
+const times = v => v >= 1e6 || v <= 1e-6 ? `about ${raised(Math.round(Math.log10(v)))}` : v >= 0.095 ? v.toLocaleString('en-US', { maximumFractionDigits: v < 10 ? 1 : 0 }) : `1/${Math.round(1 / v).toLocaleString('en-US')}`;
+function drawRN() {
+  const s = setupCanvas('resCanvas');
+  if (!s) return;
+  const { ctx, w, h } = s, deep = control('resDepth'), gain = control('resGain'), bend = control('resBend');
+  const plain = resSlopes(deep, gain, bend, false), skip = resSlopes(deep, gain, bend, true);
+  const logs = [...plain, ...skip].map(v => Math.log10(Math.max(v, 1e-90))), lo = Math.min(-2, Math.floor(Math.min(...logs))), hi = Math.max(2, Math.ceil(Math.max(...logs)));
+  const name = v => !Number.isInteger(v) ? '' : Math.abs(v) > 3 ? raised(v) : v >= 0 ? (10 ** v).toLocaleString('en-US') : `1/${(10 ** -v).toLocaleString('en-US')}`;
+  const p = panel(ctx, { left: 58, top: 44, width: w - 76, tall: h - 100 }, [0, deep], [lo, hi], { yTicks: name, xName: 'Layer: input on the left, output on the right' });
+  drawLegend(ctx, 58, 20, [['with skips', GREEN], ['without', RED]]);
+  [[plain, RED], [skip, GREEN]].forEach(([v, color]) => strokeLine(ctx, v.map((g, l) => [p.X(l), p.Y(Math.log10(Math.max(g, 1e-90)))]), color, 2.5));
+  setText('resPlain', times(plain[0]));
+  setText('resSkip', times(skip[0]));
+}
 
-ENGINE.teachNn = function() { showNarration('mlp-deep', 0); };
 
-/* ════════════════════════════════════════════════════════════════
-   DRAWS — called when an activity is opened, and again when the theme or the
-   width changes
-   ════════════════════════════════════════════════════════════════ */
+/* ═══ Embeddings ═══ */
+
+const EM = { chosen: 'volatility' };
+const PARTS = ['Machine learning', 'Language models', 'Statistics', 'Markets', 'Time series', 'MLOps'];
+function emNear() { // how alike two words' numbers are: the cosine of the angle between them
+  if (EM.near) return EM.near;
+  const n = MODELS.words.words.length, list = unpack(MODELS.words.near), near = Array.from({ length: n }, () => new Array(n).fill(1));
+  let k = 0;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) near[i][j] = near[j][i] = list[k++];
+  return EM.near = near;
+}
+function drawEM() {
+  const s = setupCanvas('embCanvas');
+  if (!s) return;
+  const { ctx, w, h } = s, { words, at, home } = MODELS.words, i = words.indexOf(EM.chosen), row = emNear()[i], short = w < 560;
+  const spot = EM.spot = at.map(([x, y]) => [34 + x * (w - 68), 26 + y * (h - (short ? 96 : 70))]);
+  const near = row.map((v, j) => [v, j]).filter(([, j]) => j !== i).sort((a, b) => b[0] - a[0]).slice(0, control('embK'));
+  near.forEach(([v, j]) => strokeLine(ctx, [spot[i], spot[j]], tint(TEXT(), 0.25 + v / 2), 1 + 3 * v));
+  spot.forEach(([x, y], j) => dot(ctx, x, y, COLORS[home[j]], j === i ? 7 : 4.5));
+  // Names where there is room: the chosen word and its neighbours first
+  const taken = [], order = [i, ...near.map(q => q[1]), ...words.keys()];
+  new Set(order).forEach(j => {
+    const [x, y] = spot[j], first = j === i || near.some(q => q[1] === j);
+    ctx.font = `${first ? 700 : 400} 12px ${SANS()}`;
+    const wide = ctx.measureText(words[j]).width, box = [clamp(x - wide / 2, 2, w - wide - 2), y - 21, wide, 14];
+    const below = [box[0], y + 7, wide, 14], free = b => !taken.some(o => b[0] < o[0] + o[2] + 4 && o[0] < b[0] + b[2] + 4 && b[1] < o[1] + o[3] && o[1] < b[1] + b[3]);
+    const place = [box, below].find(b => free(b) && (first || !spot.some(([a, c]) => a > b[0] - 4 && a < b[0] + b[2] + 4 && c > b[1] - 1 && c < b[1] + b[3] + 1)));
+    if (!place) return;
+    taken.push(place);
+    write(ctx, words[j], place[0], place[1] + 11, first ? TEXT() : MUTED(), 'left', first ? 700 : 400);
+  });
+  let x = 4, y = h - (short ? 26 : 10);
+  PARTS.forEach((name, k) => {
+    ctx.font = `12px ${SANS()}`;
+    const wide = ctx.measureText(name).width + 30;
+    if (x + wide > w) { x = 4; y += 17; }
+    dot(ctx, x + 5, y - 4, COLORS[k], 4.5);
+    write(ctx, name, x + 14, y, MUTED());
+    x += wide;
+  });
+  setText('embNote', `Nearest to “${words[i]}”: ${near.map(([v, j]) => `${words[j]} ${number(v)}`).join(', ')}.`);
+  onTap('embCanvas', (px, py) => {
+    const far = EM.spot.map(([a, b]) => Math.hypot(a - px, b - py)), best = Math.min(...far);
+    if (best < 40) { EM.chosen = words[far.indexOf(best)]; drawEM(); }
+  });
+}
+const emPick = (word, k) => () => { EM.chosen = word; if (k) setControl('embK', k); drawEM(); };
+
+
+/* ═══ Kalman filter ═══ */
+
+const KF = { days: 140 };
+KF.truth = Array.from({ length: KF.days }, (_, t) => 4 * Math.sin(t / 22) + (t > 80 ? 3 : 0) + 0.5 * Math.sin(t / 5));
+KF.sensor = 2; // the sensor's real spread: its variance is 4
+ENGINE.newKal = () => { KF.luck = KF.truth.map(gauss); drawKF(); };
+function kalmanTrack(measured, Q, R) { // the state is expected to stay where it is, give or take Q
+  let x = measured[0], P = R;
+  return measured.map(z => {
+    P += Q;
+    const K = P / (P + R);
+    x += K * (z - x);
+    P *= 1 - K;
+    return { x, K, P };
+  });
+}
+const offBy = (a, b) => Math.sqrt(mean(a.map((v, i) => (v - b[i]) ** 2)));
+function drawKF() {
+  const s = setupCanvas('kalTrack');
+  if (!s) return;
+  const { ctx, w, h } = s, measured = KF.truth.map((v, i) => v + KF.sensor * KF.luck[i]);
+  const run = kalmanTrack(measured, control('kalQ'), control('kalR')), xs = run.map(r => r.x);
+  const p = panel(ctx, { left: 34, top: 40, width: w - 46, tall: h - 230 }, [0, KF.days], [Math.min(...measured) - 0.5, Math.max(...measured) + 0.5], { yTicks: true, xName: 'Step' });
+  drawLegend(ctx, 34, 18, [['truth', GREEN], ['sensor', ORANGE], ['filter', BLUE]]);
+  measured.forEach((v, i) => dot(ctx, p.X(i), p.Y(v), tint(ORANGE, 0.75), 2.2));
+  strokeLine(ctx, KF.truth.map((v, i) => [p.X(i), p.Y(v)]), GREEN, 2);
+  strokeLine(ctx, xs.map((v, i) => [p.X(i), p.Y(v)]), BLUE, 2.5);
+  const half = (w - 24) / 2, first = 30;
+  [['K', 'Gain (K)', 1, BLUE, 0], ['P', 'Uncertainty (P)', Math.max(...run.map(r => r.P)) * 1.1, PURPLE, half]].forEach(([key, title, most, color, dx]) => {
+    const q = panel(ctx, { left: 42 + dx, top: h - 116, width: half - 42, tall: 84 }, [0, first], [0, most], { title, yTicks: true });
+    strokeLine(ctx, run.slice(0, first + 1).map((r, i) => [q.X(i), q.Y(r[key])]), color, 2.5);
+  });
+  setText('kalSensor', number(offBy(measured, KF.truth)));
+  setText('kalFilter', number(offBy(xs, KF.truth)));
+  setText('kalGain', number(run.at(-1).K));
+}
+function drawKG() {
+  const s = setupCanvas('kalGainPic');
+  if (!s) return;
+  const { ctx, w } = s, K = control('kalK'), guess = 4.2, z = 9.4, x = guess + K * (z - guess), y = 74;
+  const p = panel(ctx, { left: 24, top: y, width: w - 48, tall: 1 }, [2, 12], [0, 1]);
+  strokeLine(ctx, [[p.X(guess), y], [p.X(z), y]], tint(BLUE, 0.35), 6);
+  [[guess, 'predicted', PURPLE], [z, 'measured', ORANGE]].forEach(([v, name, color]) => {
+    strokeLine(ctx, [[p.X(v), y], [p.X(v), y - 26]], color);
+    dot(ctx, p.X(v), y, color, 5);
+    write(ctx, `${name} ${number(v, 1)}`, p.X(v), y - 34, color, 'center', 600);
+  });
+  dot(ctx, p.X(x), y, BLUE, 8);
+  write(ctx, `new estimate ${number(x, 1)}`, p.X(x), y + 44, BLUE, 'center', 600);
+}
+function drawKM2() { // two temperatures that pull at each other: the gain once it has settled
+  const s = setupCanvas('kalTwo');
+  if (!s) return;
+  const { ctx, w } = s, c = control('kalCouple'), q = control('kalQ2'), r = control('kalR2');
+  const times2 = (a, b) => [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3]];
+  const A = [1 - c, c, c, 1 - c]; // its own mirror image, so A P Aᵀ = A P A
+  let P = [1, 0, 0, 1], K = P;
+  for (let i = 0; i < 400; i++) {
+    const M = times2(times2(A, P), A).map((v, k) => v + (k % 3 ? 0 : q)), S = M.map((v, k) => v + (k % 3 ? 0 : r)), det = S[0] * S[3] - S[1] * S[2];
+    K = times2(M, [S[3] / det, -S[1] / det, -S[2] / det, S[0] / det]);
+    P = times2([1 - K[0], -K[1], -K[2], 1 - K[3]], M);
+  }
+  const side = Math.min(74, (w / 2 - 84) / 2), names = ['core', 'surface'];
+  [[A, 'A: next from now', 0], [K, 'K: estimate from sensor', w / 2]].forEach(([m, title, x]) => {
+    write(ctx, title, x + 2, 16, TEXT(), 'left', 600);
+    names.forEach((name, i) => {
+      write(ctx, name, x + 62 + (i + 0.5) * side, 42, MUTED(), 'center');
+      write(ctx, name, x + 54, 50 + (i + 0.5) * side + 4, MUTED(), 'right');
+    });
+    m.forEach((v, k) => {
+      const left = x + 62 + k % 2 * side, top = 50 + Math.floor(k / 2) * side;
+      ctx.fillStyle = tint(BLUE, 0.05 + 0.45 * v);
+      ctx.fillRect(left, top, side - 2, side - 2);
+      write(ctx, number(v), left + side / 2 - 1, top + side / 2 + 4, TEXT(), 'center', 600);
+    });
+  });
+}
+
+
+/* ═══ Neural network, neuron by neuron ═══ */
+
+const NN = { probe: [0.45, 0.45], chosen: 0, epochs: 0 }; // chosen: a hidden neuron, or −1 for the output
+const BENDS = {
+  tanh: { f: Math.tanh, slope: a => 1 - a * a, name: 'tanh' },
+  sigmoid: { f: squash, slope: a => a * (1 - a), name: 'σ' },
+  relu: { f: z => Math.max(0, z), slope: a => a > 0 ? 1 : 0, name: 'ReLU' },
+};
+const NN_DATA = {
+  circle: (x, y) => x * x + y * y < 0.5,
+  xor: (x, y) => x * y > 0,
+  spiral: (x, y) => Math.sin(3.2 * Math.PI * Math.hypot(x, y) + Math.atan2(y, x)) > 0,
+  linear: (x, y) => 0.8 * x + y > 0,
+};
+function nnStart() { // the points and the first weights: kept while the sliders move
+  const places = NN.places ||= Array.from({ length: 160 }, () => [Math.random() * 2 - 1, Math.random() * 2 - 1]);
+  NN.luck ||= Array.from({ length: 6 }, () => Array.from({ length: 4 }, () => Math.random() * 2 - 1));
+  NN.data = places.map(x => ({ x, y: NN_DATA[control('nnData')](...x) ? 1 : 0 }));
+  NN.hidden = NN.luck.slice(0, control('nnHidden')).map(([a, b, bias, out]) => ({ w: [1.4 * a, 1.4 * b], b: 0.4 * bias, out: 1.4 * out }));
+  Object.assign(NN, { bias: 0, epochs: 0, chosen: Math.min(NN.chosen, NN.hidden.length - 1) });
+  nnSlopes();
+}
+function nnThrough(x) {
+  const { f } = BENDS[control('nnBend')];
+  let z = NN.bias;
+  const units = NN.hidden.map(u => { const sum = u.w[0] * x[0] + u.w[1] * x[1] + u.b, a = f(sum); z += u.out * a; return { z: sum, a }; });
+  return { units, z, p: squash(z) };
+}
+function nnSlopes() { // the slope of the loss for every weight, and the loss itself
+  const { f, slope } = BENDS[control('nnBend')], units = NN.hidden, count = NN.data.length, sent = new Float64Array(units.length);
+  const g = units.map(() => ({ w: [0, 0], b: 0, out: 0 }));
+  let bias = 0, loss = 0, right = 0;
+  for (const { x, y } of NN.data) {
+    let z = NN.bias;
+    for (let i = 0; i < units.length; i++) { const u = units[i]; sent[i] = f(u.w[0] * x[0] + u.w[1] * x[1] + u.b); z += u.out * sent[i]; }
+    const p = squash(z), d = (p - y) / count;
+    loss -= Math.log(clamp(y ? p : 1 - p, 1e-9, 1)) / count;
+    if ((p > 0.5) === !!y) right++;
+    bias += d;
+    for (let i = 0; i < units.length; i++) {
+      const back = d * units[i].out * slope(sent[i]);
+      g[i].out += d * sent[i]; g[i].b += back; g[i].w[0] += back * x[0]; g[i].w[1] += back * x[1];
+    }
+  }
+  Object.assign(NN, { slopes: g, slopeBias: bias, loss, right: right / count });
+}
+function nnTrain(epochs) {
+  const rate = control('nnRate');
+  for (let e = 0; e < epochs; e++) {
+    NN.hidden.forEach((u, i) => { const g = NN.slopes[i]; u.w[0] -= rate * g.w[0]; u.w[1] -= rate * g.w[1]; u.b -= rate * g.b; u.out -= rate * g.out; });
+    NN.bias -= rate * NN.slopeBias;
+    NN.epochs++;
+    nnSlopes();
+  }
+}
+function nnAgain() { nnStart(); nnTrain(1000); drawNN(); }
+function drawNN() {
+  drawNNNet();
+  drawNNMap();
+  nnInspect();
+  setText('nnEpochs', NN.epochs.toLocaleString('en-US'));
+  setText('nnLoss', number(NN.loss, 3));
+  setText('nnRight', percent(NN.right));
+}
+function drawNNNet() {
+  const s = setupCanvas('nnNet');
+  if (!s) return;
+  const { ctx, w, h } = s, seen = nnThrough(NN.probe), r = 18, showSlopes = document.getElementById('nnSlopes').checked;
+  const X = [40, w / 2, w - 44], n = NN.hidden.length, Y = (i, of) => 66 + (h - 110) * (of === 1 ? 0.5 : i / (of - 1));
+  const steepest = Math.max(1e-12, ...NN.slopes.flatMap(g => [...g.w, g.out]).map(Math.abs));
+  const link = (x0, y0, x1, y1, weight, slope) => {
+    if (showSlopes) strokeLine(ctx, [[x0, y0], [x1, y1]], tint(PURPLE, 0.15 + 0.85 * Math.abs(slope) / steepest), 0.5 + 6 * Math.abs(slope) / steepest, [5, 4]);
+    else strokeLine(ctx, [[x0, y0], [x1, y1]], signColor(Math.sign(weight) * clamp(0.25 + Math.abs(weight) / 4, 0, 1)), clamp(Math.abs(weight) * 1.2, 0.5, 7));
+  };
+  NN.hidden.forEach((u, i) => {
+    [0, 1].forEach(k => link(X[0], Y(k, 2), X[1], Y(i, n), u.w[k], NN.slopes[i].w[k]));
+    link(X[1], Y(i, n), X[2], Y(0, 1), u.out, NN.slopes[i].out);
+  });
+  const node = (x, y, value, name, on) => {
+    dot(ctx, x, y, SURFACE(), r);
+    dot(ctx, x, y, signColor(clamp(value, -1, 1) * 0.4), r);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.strokeStyle = on ? RED : MUTED(); ctx.lineWidth = on ? 3 : 1; ctx.stroke();
+    write(ctx, number(value), x, y + 4, TEXT(), 'center', 600);
+    if (name) write(ctx, name, x, y - r - 6, MUTED(), 'center');
+  };
+  [0, 1].forEach(k => node(X[0], Y(k, 2), NN.probe[k], `x${'₁₂'[k]}`));
+  seen.units.forEach((u, i) => node(X[1], Y(i, n), u.a, '', i === NN.chosen));
+  node(X[2], Y(0, 1), seen.p, 'output', NN.chosen === -1);
+  write(ctx, showSlopes ? 'Purple: the slope of each weight' : 'Blue: positive weight. Orange: negative.', w / 2, 16, MUTED(), 'center');
+  onTap('nnNet', (px, py) => {
+    const m = NN.hidden.length, i = NN.hidden.findIndex((_, k) => Math.hypot(px - X[1], py - Y(k, m)) < r + 6);
+    if (i < 0 && Math.hypot(px - (w - 44), py - Y(0, 1)) > r + 8) return;
+    NN.chosen = i;
+    drawNN();
+  });
+}
+function drawNNMap() {
+  const s = setupCanvas('nnMap');
+  if (!s) return;
+  const { ctx, w, h } = s, X = v => (v + 1) / 2 * w, Y = v => (1 - v) / 2 * h;
+  paintField(ctx, 0, 0, w, h, (u, v) => tint(mix(ORANGE, BLUE, nnThrough([u * 2 - 1, 1 - v * 2]).p), 0.38), 7);
+  NN.data.forEach(({ x, y }) => { dot(ctx, X(x[0]), Y(x[1]), SURFACE(), 4.5); dot(ctx, X(x[0]), Y(x[1]), y ? BLUE : ORANGE, 3.5); });
+  dot(ctx, X(NN.probe[0]), Y(NN.probe[1]), SURFACE(), 9);
+  dot(ctx, X(NN.probe[0]), Y(NN.probe[1]), RED, 7);
+  onTap('nnMap', (px, py) => { const box = document.getElementById('nnMap').getBoundingClientRect(); NN.probe = [px / box.width * 2 - 1, 1 - py / box.height * 2]; drawNN(); });
+}
+function nnInspect() {
+  const seen = nnThrough(NN.probe), i = NN.chosen, out = i < 0, u = NN.hidden[i], bend = BENDS[control('nnBend')];
+  const rows = out ? seen.units.map((q, k) => [`hidden ${k + 1}`, q.a, NN.hidden[k].out]) : NN.probe.map((v, k) => [`x${'₁₂'[k]}`, v, u.w[k]]);
+  const z = out ? seen.z : seen.units[i].z, a = out ? seen.p : seen.units[i].a, bias = out ? NN.bias : u.b;
+  document.getElementById('nnInspector').innerHTML = `<table class="lab-table"><thead><tr><th>From</th><th>Value</th><th>Weight</th><th>Value × weight</th></tr></thead><tbody>` +
+    rows.map(([name, v, weight]) => `<tr><td>${name}</td><td>${number(v)}</td><td>${number(weight)}</td><td>${number(v * weight)}</td></tr>`).join('') +
+    `<tr><td>bias</td><td></td><td></td><td>${number(bias)}</td></tr><tr class="is-chosen"><td>Sum (z)</td><td></td><td></td><td><strong>${number(z)}</strong></td></tr></tbody></table>`;
+  setText('nnTitle', out ? 'The output neuron' : `Hidden neuron ${i + 1}`);
+  setText('nnSends', out
+    ? `σ squeezes ${number(z)} into ${number(a)}: the network says “blue” with ${percent(a)}.`
+    : `${bend.name} turns ${number(z)} into ${number(a)}. That is all this neuron sends on.`);
+  const s = setupCanvas('nnCurve');
+  if (!s) return;
+  const f = out ? squash : bend.f, most = f(0) === 0 && f(4) === 4 ? 4 : 1.15;
+  const p = panel(s.ctx, { left: 34, top: 14, width: s.w - 46, tall: s.h - 54 }, [-4, 4], [f(-9) < -0.5 ? -1.15 : -0.1, most], { yTicks: true, xName: 'Sum (z)' });
+  curve(p, f, MUTED(), { width: 2.5 });
+  const x = clamp(z, -4, 4);
+  strokeLine(s.ctx, [[p.X(x), p.bottom], [p.X(x), p.Y(f(x))]], RED, 1.5, [4, 4]);
+  dot(s.ctx, p.X(x), p.Y(f(x)), RED, 6);
+}
+ENGINE.newNN = () => { NN.luck = null; NN.places = null; nnAgain(); };
+ENGINE.watchNN = () => {
+  nnStart();
+  if (still()) nnTrain(1000);
+  else run('mlp-deep', () => { nnTrain(NN.epochs < 60 ? 1 : 5); drawNN(); return NN.epochs < 1000; });
+  drawNN();
+};
+ENGINE.moreNN = () => { nnTrain(1000); drawNN(); };
+
+
+/* ── Opening an activity ── */
 const DRAWS = {
-  'cnn-filter':    () => { once('cnn', ENGINE.initCnn); ENGINE.renderCnn(); },
-  'self-attention':() => ENGINE.drawAttention(),
-  'autoencoder':   () => { once('ae', ENGINE.initAutoencoder); ENGINE.runAutoencoder(); },
-  'vae':           () => { ENGINE.drawVaeLatent(); },
-  'unet':          () => ENGINE.drawUnetFrame(),
-  'seq2seq':       () => ENGINE.drawS2S(),
-  'gan':           () => { ENGINE._ganSteps === 0 ? ENGINE.resetGan() : ENGINE.drawGan(); },
-  'diffusion':     () => { if (!ENGINE._diffPoints) ENGINE.resetDiffusion(); else ENGINE.drawDiffusion(); },
-  'residual':      () => ENGINE.drawResidual(),
-  'embeddings':    () => ENGINE.drawEmbeddings(),
-  'kalman':        () => { ENGINE.drawKalGain(); ENGINE.runKalUni(); ENGINE.runKalMulti(); },
-  'mlp-deep':      () => { if (!ENGINE._nn) ENGINE.initNn(); else ENGINE.drawNnAll(); },
+  'cnn-filter'() { once('cnn', cnnHouse); drawCNN(); live(drawCNN, 'cnnFilter', 'cnnThen'); paintable('cnnInput', CNN.cells, 0, drawCNN); },
+  'self-attention'() { drawATT(); onControl('attSentence', attSentence); live(drawATT, 'attHeat'); },
+  autoencoder() { once('ae', aeExample); drawAE(); live(drawAE, 'aeSize'); },
+  vae() { drawVAE(); live(drawVAE, 'vaeSigma'); },
+  unet() { drawUN(); live(drawUN, 'unetPicture', 'unetDepth'); },
+  seq2seq() { drawSQ(); live(drawSQ, 'seqTask'); onControl('seqDigits', sqRead); },
+  gan() { once('gan', ENGINE.newGan); drawGAN(); if (GAN.rounds < GAN.most) ganTrain(); onControl('ganReal', ENGINE.newGan); },
+  diffusion() { once('diff', ENGINE.newDiff); drawDF(); live(drawDF, 'diffT'); onControl('diffShape', ENGINE.newDiff); },
+  residual() { once('res', ENGINE.newRes); drawRN(); live(drawRN, 'resDepth', 'resGain', 'resBend'); },
+  embeddings() { drawEM(); live(drawEM, 'embK'); },
+  kalman() {
+    once('kal', ENGINE.newKal);
+    drawKF(); drawKG(); drawKM2();
+    live(drawKF, 'kalQ', 'kalR'); live(drawKG, 'kalK'); live(drawKM2, 'kalCouple', 'kalQ2', 'kalR2');
+  },
+  'mlp-deep'() { once('nn', nnAgain); drawNN(); live(nnAgain, 'nnData', 'nnBend', 'nnHidden', 'nnRate'); },
 };
 
+/* ── "Teach me" ── one act for each step in NARRATIONS. */
+ENGINE.teachCNN = () => tour('cnn-filter', [
+  () => { cnnHouse(); CNN.mark = [6, 1]; put({ cnnFilter: 'edge-v', cnnThen: 'all' }, drawCNN)(); },
+  () => { CNN.mark = [8, 6]; drawCNN(); },
+  put({ cnnFilter: 'edge-h' }, drawCNN),
+  put({ cnnThen: 'relu' }, drawCNN),
+  () => { CNN.mark = [4, 3]; put({ cnnThen: 'pool' }, drawCNN)(); },
+]);
+ENGINE.teachATT = () => tour('self-attention', [
+  put({ attSentence: '0', attHeat: 0.3 }, attSentence), null,
+  put({ attSentence: '1' }, attSentence),
+  put({ attHeat: 2 }, attSentence),
+  put({ attSentence: '2', attHeat: 0.3 }, attSentence),
+]);
+ENGINE.teachAE = () => tour('autoencoder', [
+  () => { AE.next = 13; aeExample(); put({ aeSize: 16 }, drawAE)(); }, null,
+  put({ aeSize: 3 }, drawAE), put({ aeSize: 32 }, drawAE),
+  () => { AE.cells.fill(0); [2, 11].forEach(k => { for (let i = 2; i < 12; i++) AE.cells[k * 14 + i] = AE.cells[i * 14 + k] = 1; }); drawAE(); },
+]);
+ENGINE.teachVAE = () => tour('vae', [
+  put({ vaeSigma: 0.1 }, drawVAE), () => vaeWalk([-1.6, 1.4], [1.6, -1.2]), null,
+  put({ vaeSigma: 0.8 }, drawVAE), put({ vaeSigma: 0.1 }, drawVAE),
+], 4500);
+ENGINE.teachUN = () => tour('unet', [
+  () => { UN.cut = new Set([0, 1, 2, 3]); put({ unetPicture: 'cells', unetDepth: 3 }, drawUN)(); }, null,
+  () => { UN.cut.delete(0); drawUN(); }, () => { UN.cut.clear(); drawUN(); }, null,
+]);
+ENGINE.teachSQ = () => tour('seq2seq', [
+  () => sqShow([5, 2, 8, 1, 9, 3, 7], 'reverse'), () => sqShow([5, 2, 8, 1, 9, 3, 7], 'copy'),
+  () => sqShow([5, 2, 8, 1, 9, 3, 7], 'sort'), () => sqShow([4, 7, 1, 1, 8, 0, 3, 6, 2, 9], 'reverse'), null,
+]);
+ENGINE.teachGAN = () => tour('gan', [put({ ganReal: 'one' }, ENGINE.newGan), null, null, put({ ganReal: 'two' }, ENGINE.newGan), null], 5000);
+ENGINE.teachDF = () => tour('diffusion', [
+  put({ diffShape: 'moons', diffT: 0 }, ENGINE.newDiff), put({ diffT: 5 }, drawDF), put({ diffT: 60 }, drawDF), ENGINE.playDiff, null,
+], 4500);
+ENGINE.teachRN = () => tour('residual', [
+  put({ resDepth: 30, resGain: 0.7, resBend: 'tanh' }, drawRN), put({ resDepth: 60 }, drawRN),
+  put({ resDepth: 30, resGain: 1.4, resBend: 'relu' }, drawRN), null, put({ resGain: 0.2 }, drawRN),
+]);
+ENGINE.teachEM = () => tour('embeddings', [emPick('volatility', 3), emPick('attention'), emPick('p-value'), emPick('prior', 5), emPick('clusters')]);
+ENGINE.teachKF = () => tour('kalman', [
+  put({ kalQ: 0.3, kalR: 4 }, drawKF), put({ kalR: 30 }, drawKF), put({ kalQ: 4, kalR: 1 }, drawKF), put({ kalQ: 0.3, kalR: 4 }, drawKF),
+  put({ kalK: 0.2 }, drawKG), put({ kalCouple: 0.4 }, drawKM2),
+]);
+ENGINE.teachNN = () => tour('mlp-deep', [
+  () => { setControl('nnData', 'circle'); setControl('nnHidden', 4); document.getElementById('nnSlopes').checked = false; ENGINE.watchNN(); },
+  null, () => { NN.chosen = 1; drawNN(); }, () => { NN.probe = [-0.8, 0.8]; drawNN(); },
+  () => { document.getElementById('nnSlopes').checked = true; ENGINE.watchNN(); },
+], 5000);
