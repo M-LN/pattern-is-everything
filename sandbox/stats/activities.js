@@ -1,937 +1,1006 @@
-/* ═══════════════════════════════════════════════════════════════
-   Stats Lab — Activities Data & Content Builder
-   Interactive statistics sandbox activities
-   ═══════════════════════════════════════════════════════════════ */
+/* ── Statistics lab ── the activities: their text and their controls.
+   What they compute and draw is in engines.js. */
 
-/* ── Formula Decoder helper ─────────────────────────────────── */
-/* ── Narrator ────────────────────────────────────────────────── */
+/* ── "Teach me" ── one text for each step of the tour in engines.js. */
 const NARRATIONS = {
   'distribution-explorer': [
-    'A probability distribution describes all possible outcomes of a random experiment and how likely each one is.',
-    'The normal distribution is the famous bell curve. It appears everywhere in nature: heights, test scores, measurement errors. Mean (μ) sets the centre; standard deviation (σ) controls the width.',
-    'The exponential distribution models wait times: how long until the next bus, the next earthquake. Most waits are short; a few are very long.',
-    'The CDF (Cumulative Distribution Function) answers: "What is the probability of getting a value less than or equal to x?" It always starts at 0 and climbs to 1.',
+    'The bell curve. The mean μ says where its middle is. Blue bars are 1,000 random draws, the orange line is the exact curve.',
+    'A larger standard deviation σ makes it wider. Read the axis on the left: the curve is lower too, because the area under it is always 1.',
+    'The exponential distribution describes waiting for something that can happen at any moment. Most waits are short, and a few are very long.',
+    'The Poisson distribution counts how many such things happen in a given time: 0, 1, 2 and so on. Only whole numbers, so it is dots and not a line.',
+    'The same information summed up: at each value, the share of draws at or below it. Such a curve always climbs from 0% to 100%, and is steepest where the values are most common.',
   ],
   'hypothesis-testing': [
-    'Hypothesis testing answers the question: "Could this result just be random chance?" We start by assuming nothing is happening — the null hypothesis (H₀).',
-    'We collect data and calculate a p-value: the probability of seeing a result this extreme if H₀ were actually true. A small p-value means the data is hard to explain by chance.',
-    'If p < 0.05 (alpha), the result is "statistically significant". We reject H₀, but significance does not mean importance.',
-    'Power is the probability of detecting a real effect when it exists. To increase power: collect more data, look for larger effects, or raise alpha.',
+    'A test starts from the dull idea that there is no effect. Then a sample\'s average should land near 0, along the blue curve. Each dot below is one sample of 30 people.',
+    'The red lines are where a result counts as significant. With α at 5%, about 5 of 100 samples land beyond them although there is nothing to find: false alarms.',
+    'Now there is an effect of half a standard deviation. The averages follow the purple curve, and the green ones are found. The rest are missed, though the effect is just as real for them.',
+    'With 100 people in each sample instead of 30, both curves get narrower and hardly overlap. Nearly every sample finds the effect.',
+    'A small effect of 0.1 stays hard to find even with 200 people. And the samples that do find it all overstate it: only the lucky ones got past the line.',
   ],
   'correlation-playground': [
-    'Correlation measures how two variables move together. Pearson r ranges from −1 (perfect opposite) through 0 (no pattern) to +1 (perfect together).',
-    'Place points in a diagonal line: r climbs toward 1. Add points going the other way: r drops. Scatter them randomly: r approaches 0.',
-    'One outlier can dramatically change r. A single extreme point can swing a 0.2 correlation to 0.7.',
-    'Important reminder: correlation does not equal causation. High r means the variables move together, not that one causes the other.',
+    'The points climb together along a line, so r is close to +1. Had they fallen along a line, it would be close to −1.',
+    'No connection at all. Yet r is seldom exactly 0: with only 15 points, chance alone often gives 0.2 or 0.3.',
+    'Here y follows x closely, along a bend. But r is near 0, because it only looks for a straight line. Always look at the picture as well.',
+    'Twelve points without any pattern, and one far away. That one gives a high r. Its ring marks the point r depends on most.',
+    'Without that point r falls to what stands under the chart. And even a solid correlation does not say why: x may drive y, y may drive x, or a third thing may drive both.',
   ],
   'central-limit-theorem': [
-    'The Central Limit Theorem (CLT) is one of statistics\' greatest surprises: no matter how weird your population looks, the distribution of sample means always becomes normal.',
-    'Draw samples from a skewed or uniform population. Record each sample\'s mean. After enough samples, the histogram of those means becomes a bell curve.',
-    'Larger sample sizes make the bell narrower and taller. The standard error (σ/√n) tells you how tight the bell will be.',
-    'This is why averages are so reliable in science and engineering: the CLT is working behind the scenes every time we compute a mean.',
+    'A lopsided population: many small values and a few large ones. With one value in each sample, the averages below simply look the same.',
+    'Now five values are averaged each time. The blue dots are one such sample, and the red mark is its average. The pile of averages is already rounder.',
+    'With 30 in each sample the averages follow the orange bell curve closely, though nothing about the population has changed.',
+    'It works for two separate humps as well. The averages gather around 5, where the population has hardly any values at all.',
+    'The width follows a rule: the population\'s spread divided by √n. Four times as many values make the averages twice as precise.',
   ],
   'bayesian-updater': [
-    'Bayesian reasoning starts with a belief (prior), collects evidence, and updates to a new belief (posterior). It formalises how we learn from experience.',
-    'We\'re estimating whether a coin is fair. Our starting distribution: equal belief in all fairness values from 0 to 1. We know nothing yet.',
-    'Each coin flip is evidence. Heads nudges the distribution toward "probably heads-biased"; tails nudges it toward "probably tails-biased".',
-    'After many flips, the distribution peaks near the true probability and the uncertainty shrinks. More data = sharper, more confident beliefs.',
+    'A coin with an unknown chance of heads. Before the first flip every chance from 0 to 1 is equally believable, so the curve is flat.',
+    'Five flips later some chances are already hard to believe. The curve is still wide: five flips do not say much.',
+    'After 100 flips the belief has gathered near the coin\'s real chance, the green line. Below you can see how the band narrowed along the way.',
+    'Now start out convinced that the coin is about fair. After 20 flips that conviction still pulls the curve towards 0.5: it counts like 20 flips made beforehand.',
+    'After 500 flips it hardly matters what you believed at first. Two people who disagreed have been brought together by the same evidence.',
   ],
   'regression-diagnostics': [
-    'Fitting a regression line is step one. Step two, just as important, is checking whether the model\'s assumptions actually hold.',
-    'Residuals vs fitted: the gap between each prediction and the real value. Random scatter = good. A curve = the relationship is not linear.',
-    'The Q-Q plot checks if residuals are normally distributed. Points on the diagonal = good. Bends at the ends = heavy tails or skew.',
-    'R² tells you the fraction of variance explained. High R² is good, but always inspect the diagnostic plots too. A high R² can mask serious problems.',
+    'A straight line through data that really are a line. Look at the other three charts: no shape anywhere. This is how it should look.',
+    'Now the data bend. R² is still high, but the misses in the second chart form an arch. That shape is what the line has left out.',
+    'Here the misses fan out: small to the left, large to the right. The line is right on average, but a single error size does not fit all of it.',
+    'A few wild misses. They leave the line at both ends of the Q-Q plot, and because misses count squared, each pulls hard at the fitted line.',
+    'Here each miss resembles the one before it, so the last chart slopes and Durbin-Watson is far below 2. Common when the data were collected over time.',
   ],
   'probability-calculator': [
-    'Bayes\' Theorem calculates the probability of a cause, given observed evidence. Classic question: if a test is positive, what\'s the actual chance of having the condition?',
-    'P(A) is the prior: how common is the condition in the general population? Even a 99%-accurate test can mislead if the condition is rare.',
-    'P(B|A) is the true positive rate: how often does the test detect the condition correctly? P(B|¬A) is the false positive rate: how often does it fire when there is no condition?',
-    'The result P(A|B) is often surprising. A 1-in-1000 condition can yield only a 1-in-50 true positive rate even with a highly accurate test. This is the base rate fallacy.',
+    'A thousand people, and 10 of them are ill. The test finds 90% of the ill, and gives a false alarm for 9% of the healthy.',
+    'So 9 ill people test positive, and 89 healthy ones as well. Of everyone who tests positive, only about 1 in 11 is ill.',
+    'A better test: it finds 99%, with 5% false alarms. Still only about 1 in 6. The healthy are so many that a few per cent of them outnumber the ill.',
+    'If the illness is rarer still, 1 in 1,000, about 1 positive test in 50 is right. The test is the same. What changed is who is being tested.',
+    'Test people who already have symptoms, where 200 in 1,000 are ill, and more than 8 in 10 positive tests are right. This is why doctors ask before they test.',
   ],
   'anova-visualizer': [
-    'ANOVA tests whether multiple groups have the same mean. For example: does fertiliser A, B, or C produce different crop yields?',
-    'The F-statistic compares two things: between-group variance (how much group means differ) vs within-group variance (how spread out points are inside each group).',
-    'Large F means the group differences are big relative to the noise. Small F means any observed differences could easily be random.',
-    'p < 0.05 means at least one group differs significantly from the others. But ANOVA doesn\'t tell you which group: you need follow-up tests for that.',
+    'Three groups with exactly the same real average. Their lines still differ a little, by chance. F compares that with the spread inside the groups, and is around 1.',
+    'Now the groups really are 1 apart. F is far out where chance hardly ever reaches, so p is small.',
+    'The same distance, but three times the spread inside each group. The difference drowns, and F falls back.',
+    'Three times as many points bring it out again. Averages of 60 points jump around less than averages of 20.',
+    'A small p says that the groups are not all alike. It does not say which one differs, nor by how much. For that you compare them two by two, and correct for making several tries.',
   ],
   'confidence-intervals': [
-    'A 95% confidence interval is a range calculated from sample data. If you repeated the experiment many times, 95% of these intervals would contain the true population mean.',
-    'Watch intervals appear one by one. Blue = the interval captured the true mean (μ). Red = it missed.',
-    'After many intervals, about 95% should be blue. This is the frequentist guarantee, not about one specific interval, but about the method over the long run.',
-    'Larger samples → narrower intervals. Higher confidence level (99%) → wider intervals. There is always a tradeoff between precision and certainty.',
+    'A hundred samples of 25, each with its own 95% interval. Blue ones contain the real mean, the black line. Red ones miss it.',
+    'About 5 of 100 miss. In real life you have one sample and no black line, so you cannot know whether yours is a red one.',
+    'Four times as many people make every interval half as wide. But just as many miss: the 95% are about the method, not about how much data you have.',
+    'With 99% confidence the intervals are wider and fewer miss. Being surer costs precision, unless you collect more data.',
+    'A thousand samples. The share that catch the mean settles near 95%. That is what the number promises, and all it promises.',
   ],
   'chi-square-test': [
-    'The chi-square test asks: do the observed counts differ meaningfully from what we would expect by chance? For example: is this die fair?',
-    'Expected counts come from theory (or a null model). The χ² statistic measures total deviation: larger deviations → larger χ².',
-    'Small χ² means the data fits the expected pattern well. Large χ² means something is probably off. We compare to a critical value to decide.',
-    'Standardised residuals pinpoint which categories are most unusual. A residual beyond ±2 is the usual flag for "something odd here".',
+    'A fair die, thrown 120 times. A fair one gives 20 of each face on average, the orange line. Chance gives a little more of some and less of others.',
+    'χ² adds up how far the faces are from that, each distance squared. The grey curve shows what χ² is for fair dice. Beyond the red line are the most uneven 5% of them.',
+    'Now the die is loaded: in 10% of the throws it lands on its last face no matter what. With 120 throws that can be hard to tell from chance.',
+    'After 600 throws it is not in doubt. The die is the same, but the evidence has grown.',
+    'Under each face is how unusual its count is. Beyond ±2 is rare for a fair die. But with six faces, one of them is that far off fairly often, which is why the test looks at all of them together.',
   ],
   'survival-curves': [
-    'Survival analysis models "how long until an event occurs?" The event might be equipment failure, disease recovery, or customer churn.',
-    'The Kaplan-Meier curve is a staircase that drops each time an event occurs. It estimates the probability of still "surviving" beyond any given point in time.',
-    'Censored observations (+ marks) are subjects who left the study before the event: we know they survived at least this long, but not beyond.',
-    'Compare two groups: do their survival curves separate? A wide gap means meaningfully different event rates between the groups.',
+    'Two groups of patients. Each curve starts at 100% and takes a step down every time something happens to one of them. In group B it happens twice as often.',
+    'The small upright marks are patients who left the study before anything happened. We know they made it that far, and no more.',
+    'Leaving them out, or counting them as survivors, would both be wrong. Kaplan-Meier uses them for as long as they were followed. The dashed lines are the real curves, and the steps stay near them.',
+    'Now both groups have the same risk. The curves still part ways here and there. The log-rank test asks whether they do so more than chance would.',
+    'With 200 patients in all, the steps get smaller and the curves follow the real ones closely. A difference in risk is now easy to see.',
   ],
   'bootstrap-resampler': [
-    'Bootstrap resampling answers: how reliable is our estimate? The key insight: treat your own sample as if it were the whole population.',
-    'Each bootstrap resample draws n values with replacement from your original data. Some points appear twice; some not at all.',
-    'Compute the sample mean for each resample and plot all the means. This histogram approximates the true sampling distribution: without any formulas.',
-    'The 2.5th and 97.5th percentiles of the histogram form a 95% confidence interval. It works for any statistic and any population shape.',
+    'One sample of 30 values. How far might its average be from the real one? There is only this sample, so let it stand in for the population.',
+    'Draw 30 values from it, putting each one back. Some are picked twice or three times, stacked above, and some not at all. The average becomes a little different.',
+    'Do that 2,000 times. The pile below shows how much the average varies from sample to sample, without any formula for it.',
+    'Cut off the outer 2.5% on each side, and what is left is a 95% interval, in green. The orange line is the real average, which the bootstrap never sees.',
+    'Ten values from a lopsided population. The interval still says 95%, but such intervals catch the real average clearly less often. A small sample does not know what it is missing.',
   ],
 };
 
-const SECTIONS = [
-  { id:'sec-stats-lab', title:'Stats Lab', topics:['distribution-explorer','hypothesis-testing','correlation-playground','central-limit-theorem','bayesian-updater','regression-diagnostics','probability-calculator','anova-visualizer','confidence-intervals','chi-square-test','survival-curves','bootstrap-resampler'] },
+const TOPICS = [
+  'distribution-explorer',
+  'hypothesis-testing',
+  'correlation-playground',
+  'central-limit-theorem',
+  'bayesian-updater',
+  'regression-diagnostics',
+  'probability-calculator',
+  'anova-visualizer',
+  'confidence-intervals',
+  'chi-square-test',
+  'survival-curves',
+  'bootstrap-resampler',
 ];
-
-const TOPICS = SECTIONS.flatMap(s => s.topics);
 
 const TOPIC_NAMES = {
-  'distribution-explorer':    'Distribution Explorer',
-  'hypothesis-testing':       'Hypothesis Testing',
-  'correlation-playground':   'Correlation Playground',
-  'central-limit-theorem':    'Central Limit Theorem',
-  'bayesian-updater':         'Bayesian Updater',
-  'regression-diagnostics':   'Regression Diagnostics',
-  'probability-calculator':   'Probability Calculator',
-  'anova-visualizer':         'ANOVA Visualizer',
-  'confidence-intervals':     'Confidence Intervals',
-  'chi-square-test':          'Chi-Square Test',
-  'survival-curves':          'Survival Curves',
-  'bootstrap-resampler':      'Bootstrap Resampler',
+  'distribution-explorer': 'Distribution Explorer',
+  'hypothesis-testing': 'Hypothesis Testing',
+  'correlation-playground': 'Correlation Playground',
+  'central-limit-theorem': 'Central Limit Theorem',
+  'bayesian-updater': 'Bayesian Updater',
+  'regression-diagnostics': 'Regression Diagnostics',
+  'probability-calculator': 'Probability Calculator',
+  'anova-visualizer': 'ANOVA Visualizer',
+  'confidence-intervals': 'Confidence Intervals',
+  'chi-square-test': 'Chi-Square Test',
+  'survival-curves': 'Survival Curves',
+  'bootstrap-resampler': 'Bootstrap Resampler',
 };
 
-/* ── Full activity data for search ── */
+/* ── For the search ── */
 const TOPIC_DATA = [
-  { id:'distribution-explorer', num:'01', title:'Distribution Explorer', category:'Stats Lab', keywords:['normal','uniform','exponential','poisson','distribution','probability','histogram','PDF','CDF','mean','variance','standard deviation','bell curve','skew'], content:'Explore different probability distributions: adjust parameters and see how the shape, mean, and variance change in real-time.' },
-  { id:'hypothesis-testing', num:'02', title:'Hypothesis Testing', category:'Stats Lab', keywords:['hypothesis','p-value','significance','null','alternative','type I','type II','alpha','beta','power','t-test','z-test','rejection region'], content:'Simulate hypothesis tests: see how sample size, effect size, and significance level affect p-values and error rates.' },
-  { id:'correlation-playground', num:'03', title:'Correlation Playground', category:'Stats Lab', keywords:['correlation','scatter plot','r-value','Pearson','regression','linear','relationship','positive','negative','outlier'], content:'Place points on a scatter plot and watch the correlation coefficient update live. Discover how outliers and patterns affect r.' },
-  { id:'central-limit-theorem', num:'04', title:'Central Limit Theorem', category:'Stats Lab', keywords:['CLT','central limit','sampling','sample mean','normal approximation','population','sample size','distribution of means'], content:'Draw samples from any population shape and watch the distribution of sample means converge to a normal distribution.' },
-  { id:'bayesian-updater', num:'05', title:'Bayesian Updater', category:'Stats Lab', keywords:['Bayes','posterior','prior','beta','binomial','coin flip','Bernoulli','updating','belief'], content:'Start with a Beta prior, flip coins, and watch the posterior distribution update in real time: see Bayesian inference in action.' },
-  { id:'regression-diagnostics', num:'06', title:'Regression Diagnostics', category:'Stats Lab', keywords:['regression','residuals','OLS','R-squared','Q-Q plot','diagnostics','heteroscedasticity','fitted','RMSE','Durbin-Watson'], content:'Generate data, fit a regression, and inspect 4-panel diagnostic plots: residuals, Q-Q, and more.' },
-  { id:'probability-calculator', num:'07', title:'Probability Calculator', category:'Stats Lab', keywords:['Bayes theorem','probability tree','conditional','prior','posterior','likelihood','base rate','P(A|B)'], content:'Visualize Bayes\' theorem with an interactive probability tree: adjust priors and likelihoods to see how evidence updates beliefs.' },
-  { id:'anova-visualizer', num:'08', title:'ANOVA Visualizer', category:'Stats Lab', keywords:['ANOVA','F-test','group comparison','between-group','within-group','variance','one-way','mean comparison','effect size','sum of squares'], content:'Compare means across multiple groups with one-way ANOVA: see jittered data, group means, and the F-statistic update live.' },
-  { id:'confidence-intervals', num:'09', title:'Confidence Intervals', category:'Stats Lab', keywords:['confidence interval','CI','coverage','sampling','margin of error','95%','99%','capture rate','standard error'], content:'Generate confidence intervals one by one and watch coverage converge: see how sample size and confidence level affect interval width.' },
-  { id:'chi-square-test', num:'10', title:'Chi-Square Test', category:'Stats Lab', keywords:['chi-square','goodness of fit','observed','expected','residuals','categorical','contingency','degrees of freedom'], content:'Test whether observed frequencies differ from expected: side-by-side bars with standardized residuals and the χ² statistic.' },
-  { id:'survival-curves', num:'11', title:'Survival Curves', category:'Stats Lab', keywords:['Kaplan-Meier','survival analysis','hazard rate','censoring','median survival','time-to-event','step function'], content:'Generate Kaplan-Meier survival curves for two groups: see how hazard rates shape the step function, with censoring marks.' },
-  { id:'bootstrap-resampler', num:'12', title:'Bootstrap Resampler', category:'Stats Lab', keywords:['bootstrap','resampling','confidence interval','percentile','sample mean','non-parametric','distribution-free','standard error'], content:'Build a bootstrap distribution of sample means: resample with replacement and watch the histogram and percentile CI grow.' },
+  { id:'distribution-explorer', num:'01', title:'Distribution Explorer', category:'Stats Lab', keywords:['normal','uniform','exponential','poisson','distribution','probability','histogram','PDF','CDF','mean','variance','standard deviation','bell curve','skew'], content:'Four probability distributions: move their parameters, and compare a thousand draws with the exact curve.' },
+  { id:'hypothesis-testing', num:'02', title:'Hypothesis Testing', category:'Stats Lab', keywords:['hypothesis','p-value','significance','null','alternative','type I','type II','alpha','beta','power','t-test','z-test','rejection region'], content:'A hundred samples tested at once: how effect, sample size and significance level decide what a test finds and what it misses.' },
+  { id:'correlation-playground', num:'03', title:'Correlation Playground', category:'Stats Lab', keywords:['correlation','scatter plot','r-value','Pearson','regression','linear','relationship','positive','negative','outlier'], content:'Place points and watch the correlation follow. See which single point it leans on most, and which patterns it cannot see.' },
+  { id:'central-limit-theorem', num:'04', title:'Central Limit Theorem', category:'Stats Lab', keywords:['CLT','central limit','sampling','sample mean','normal approximation','population','sample size','distribution of means'], content:'Averages of samples form a bell curve, even when the values themselves do not. Try it on three populations, or draw your own.' },
+  { id:'bayesian-updater', num:'05', title:'Bayesian Updater', category:'Stats Lab', keywords:['Bayes','posterior','prior','beta','binomial','coin flip','Bernoulli','updating','belief'], content:'Start with a belief about a coin, flip it, and watch the belief move and narrow with every flip.' },
+  { id:'regression-diagnostics', num:'06', title:'Regression Diagnostics', category:'Stats Lab', keywords:['regression','residuals','OLS','R-squared','Q-Q plot','diagnostics','heteroscedasticity','fitted','RMSE','Durbin-Watson','autocorrelation'], content:'Fit a line and check it. Four kinds of trouble, and the plot that gives each of them away.' },
+  { id:'probability-calculator', num:'07', title:'Probability Calculator', category:'Stats Lab', keywords:['Bayes theorem','conditional probability','prior','posterior','likelihood','base rate','false positive','P(A|B)','medical test'], content:'A positive test: how likely is it that you are ill? Bayes\' theorem shown with a thousand people.' },
+  { id:'anova-visualizer', num:'08', title:'ANOVA Visualizer', category:'Stats Lab', keywords:['ANOVA','F-test','group comparison','between-group','within-group','variance','one-way','mean comparison','effect size','sum of squares'], content:'Do several groups differ, or is it chance? See the F-statistic follow the distance between the groups and the spread inside them.' },
+  { id:'confidence-intervals', num:'09', title:'Confidence Intervals', category:'Stats Lab', keywords:['confidence interval','CI','coverage','sampling','margin of error','95%','99%','capture rate','standard error'], content:'A hundred samples, a hundred intervals: see how many catch the real mean, and what makes them narrower.' },
+  { id:'chi-square-test', num:'10', title:'Chi-Square Test', category:'Stats Lab', keywords:['chi-square','goodness of fit','observed','expected','residuals','categorical','degrees of freedom','fair die','p-hacking'], content:'Is this die fair? Throw it, compare with what a fair one would give, and see how often chance fools you.' },
+  { id:'survival-curves', num:'11', title:'Survival Curves', category:'Stats Lab', keywords:['Kaplan-Meier','survival analysis','hazard rate','censoring','median survival','time-to-event','step function','log-rank'], content:'How long until something happens, when some leave before it does? Kaplan-Meier curves for two groups, and a test of whether they differ.' },
+  { id:'bootstrap-resampler', num:'12', title:'Bootstrap Resampler', category:'Stats Lab', keywords:['bootstrap','resampling','confidence interval','percentile','sample mean','median','non-parametric','standard error'], content:'How sure can you be of an average or a median from one sample? Draw from the sample again and again, and check whether the interval keeps its promise.' },
 ];
 
-/* ── Hints system ── */
+/* ── Tips ── */
 const HINTS = {
   'distribution-explorer': [
-    { id:'de-normal',       trigger:'distNormal',       message:'The normal distribution (bell curve) is defined by its mean μ and standard deviation σ.' },
-    { id:'de-uniform',      trigger:'distUniform',      message:'The uniform distribution gives equal probability to all values in the range.' },
-    { id:'de-exp',          trigger:'distExponential',   message:'The exponential distribution models wait times: it has a long right tail.' },
-    { id:'de-high-sd',      trigger:'sdHigh',           message:'A larger standard deviation spreads the distribution wider: more uncertainty.' },
-    { id:'de-cdf',          trigger:'showCDF',          message:'The CDF shows the probability of getting a value ≤ x. It always goes from 0 to 1.' },
+    { id:'de-uniform', trigger:'uniform', message:'Every value between a and b is equally likely, so the curve is flat and nothing falls outside it.' },
+    { id:'de-exp', trigger:'exponential', message:'For the exponential distribution, the mean and the standard deviation are the same number: 1/λ.' },
+    { id:'de-poisson', trigger:'poisson', message:'For the Poisson distribution, the variance equals the mean. Counts that vary much more than that are not independent of each other.' },
+    { id:'de-cdf', trigger:'summed', message:'Read it the other way round too: go across from 50% to the curve and then down, and you have the median.' },
+    { id:'de-few', trigger:'fewDraws', message:'With few draws the bars are ragged, though nothing is wrong with the distribution. That is chance.' },
   ],
   'hypothesis-testing': [
-    { id:'ht-low-p',        trigger:'pLow',             message:'A low p-value (< α) means the data is unlikely under H₀: we reject the null hypothesis.' },
-    { id:'ht-high-p',       trigger:'pHigh',            message:'A high p-value means we don\'t have enough evidence to reject H₀. This is NOT proof that H₀ is true.' },
-    { id:'ht-small-n',      trigger:'nSmall',           message:'With a small sample size, random variation is large: harder to detect a real effect.' },
-    { id:'ht-type1',        trigger:'type1Risk',        message:'Type I error: rejecting H₀ when it\'s actually true. The rate equals α (significance level).' },
-    { id:'ht-power',        trigger:'highPower',        message:'High power means you\'re unlikely to miss a real effect. Increase n or effect size to boost power.' },
+    { id:'ht-none', trigger:'noEffect', message:'Without an effect every significant result is a false alarm. The share of them is α, however large the samples are.' },
+    { id:'ht-miss', trigger:'missed', message:'The ringed sample is not significant. That does not show there is no effect. It only failed to find one.' },
+    { id:'ht-p', trigger:'ringed', message:'A p-value is how often chance alone gives a result this far from 0 or further. It is not the chance that there is no effect.' },
+    { id:'ht-small', trigger:'small', message:'With so few people the average jumps around, so the line for significance is far out. Only large effects get past it.' },
+    { id:'ht-power', trigger:'strong', message:'A power above 90%: a study like this seldom misses an effect of this size.' },
   ],
   'correlation-playground': [
-    { id:'cp-first',        trigger:'pointCount>=3',    message:'Add more points to get a reliable correlation estimate. With few points, r is unstable.' },
-    { id:'cp-strong',       trigger:'rStrong',          message:'|r| close to 1 means a strong linear relationship, but not necessarily causation!' },
-    { id:'cp-weak',         trigger:'rWeak',            message:'|r| close to 0 means no linear relationship, but there could be a nonlinear one.' },
-    { id:'cp-outlier',      trigger:'hasOutlier',       message:'A single outlier can dramatically change the correlation. Try removing it to see the effect.' },
-    { id:'cp-negative',     trigger:'rNegative',        message:'Negative r means as one variable increases, the other tends to decrease.' },
+    { id:'cp-lean', trigger:'leansOnOne', message:'r leans heavily on the ringed point. Click it to take it out, and see what is left.' },
+    { id:'cp-shape', trigger:'patternNoLine', message:'A clear pattern and r near 0. Correlation only measures how well a straight line fits.' },
+    { id:'cp-negative', trigger:'negative', message:'A negative r: when one goes up, the other tends to go down. The strength is in the size, not the sign.' },
+    { id:'cp-strong', trigger:'strong', message:'A strong correlation says that the two move together. It does not say that one causes the other.' },
+    { id:'cp-few', trigger:'few', message:'With this few points r jumps with every click. Two points always give exactly +1 or −1.' },
   ],
   'central-limit-theorem': [
-    { id:'clt-first',       trigger:'sampleCount>=5',   message:'Keep drawing samples! The magic of CLT appears as sample count grows.' },
-    { id:'clt-small-n',     trigger:'sampleSizeSmall',  message:'With a small sample size (n), the sampling distribution may still look like the population.' },
-    { id:'clt-big-n',       trigger:'sampleSizeBig',    message:'With n ≥ 30, the sampling distribution is nearly normal: regardless of the population shape!' },
-    { id:'clt-converged',   trigger:'looksNormal',      message:'The sampling distribution is becoming bell-shaped: that\'s the Central Limit Theorem in action!' },
-    { id:'clt-sem',         trigger:'showSEM',          message:'Standard Error = σ/√n. Larger samples → smaller standard error → tighter distribution of means.' },
+    { id:'clt-one', trigger:'one', message:'With n = 1 the average is the value itself, so the lower chart copies the upper one.' },
+    { id:'clt-few', trigger:'few', message:'Still lopsided: a longer tail to the right than the bell curve has. The more lopsided the population, the larger n has to be.' },
+    { id:'clt-many', trigger:'many', message:'From here the bell curve is a good description for these populations. With rare but enormous values it would take far more, and in extreme cases it never comes.' },
+    { id:'clt-own', trigger:'own', message:'Drag across the upper chart to draw a population of your own.' },
   ],
   'bayesian-updater': [
-    { id:'bay-update',      trigger:'flips>=1',         message:'Each coin flip is a new piece of evidence: the posterior moves toward the data.' },
-    { id:'bay-flat',        trigger:'flatPrior',        message:'A flat prior (α=β=1) means you start with no strong belief: the data speaks for itself.' },
-    { id:'bay-strong',      trigger:'strongPrior',      message:'A strong prior (α or β > 5) resists early data: you need more evidence to shift it.' },
-    { id:'bay-converge',    trigger:'converging',       message:'The posterior is converging: with enough data, the prior becomes irrelevant!' },
-    { id:'bay-mean',        trigger:'meanClose',        message:'The posterior mean is approaching the true coin probability: Bayes at work!' },
+    { id:'bay-few', trigger:'few', message:'Each heads adds 1 to α and each tails adds 1 to β. That is all the updating there is.' },
+    { id:'bay-strong', trigger:'strong', message:'A strong starting belief. It counts as if you had already seen α heads and β tails.' },
+    { id:'bay-close', trigger:'close', message:'The belief has settled near the real chance. The band shrinks with the square root of the flips: four times as many halve it.' },
+    { id:'bay-flat', trigger:'flat', message:'α = β = 1 is a flat start: every chance is equally believable.' },
   ],
   'regression-diagnostics': [
-    { id:'rd-residual',     trigger:'hasResidualPattern', message:'A pattern in the residuals suggests the model is missing something: maybe a nonlinear term.' },
-    { id:'rd-qq',           trigger:'qqDeviation',       message:'Deviations from the Q-Q line suggest residuals aren\'t normally distributed.' },
-    { id:'rd-hetero',       trigger:'heteroscedastic',   message:'Residuals fanning out? That\'s heteroscedasticity: variance isn\'t constant across fitted values.' },
-    { id:'rd-highr2',       trigger:'r2High',            message:'High R²: the model explains most of the variance. But always check residuals too!' },
-    { id:'rd-autocorr',     trigger:'autocorrelated',    message:'Durbin-Watson far from 2 suggests autocorrelation in residuals.' },
+    { id:'rd-high', trigger:'highButWrong', message:'R² above 90%, and still the wrong model. R² says how close the points are to the line, not whether a line is right.' },
+    { id:'rd-linked', trigger:'linked', message:'Durbin-Watson is near 2 when the misses are unrelated, and falls towards 0 when each one resembles the one before.' },
+    { id:'rd-low', trigger:'low', message:'A low R² with nothing wrong: the line is right, and there is simply a lot of noise.' },
+    { id:'rd-few', trigger:'few', message:'With this few points, chance makes shapes too. Choose New data a few times before you trust one.' },
   ],
   'probability-calculator': [
-    { id:'pc-baserate',     trigger:'baseRateTrap',      message:'The base rate fallacy: even with a good test, rare events keep P(A|B) low!' },
-    { id:'pc-lr',           trigger:'highLR',            message:'A high likelihood ratio means the evidence strongly favors A over ¬A.' },
-    { id:'pc-prior',        trigger:'priorMatters',      message:'The prior P(A) is crucial: it\'s your starting belief before seeing evidence.' },
-    { id:'pc-complement',   trigger:'complementShown',   message:'P(A|B) + P(¬A|B) = 1: the evidence either supports A or ¬A, nothing else.' },
-    { id:'pc-rare',         trigger:'rareEvent',         message:'When P(A) is very small, even strong evidence may not make P(A|B) large.' },
+    { id:'pc-trap', trigger:'trap', message:'The test is good, and most positive results are still wrong. Forgetting how rare the illness is, is called the base rate fallacy.' },
+    { id:'pc-lr', trigger:'strong', message:'A positive test multiplies the odds by the likelihood ratio. From 1 to 99 against, a ratio of 20 makes it 20 to 99.' },
+    { id:'pc-common', trigger:'common', message:'When the illness is common among those tested, a positive test is usually right.' },
+    { id:'pc-useless', trigger:'useless', message:'The test is positive as often for the healthy as for the ill, or more often. A positive result tells you nothing.' },
   ],
   'anova-visualizer': [
-    { id:'av-fhigh',       trigger:'fHigh',              message:'A large F-statistic means between-group variance dominates within-group variance: groups likely differ.' },
-    { id:'av-plow',        trigger:'pLow',               message:'p < 0.05: we reject H₀ that all group means are equal. At least one group is different.' },
-    { id:'av-groups',      trigger:'manyGroups',         message:'More groups increases degrees of freedom: you need a larger F to reach significance.' },
-    { id:'av-spread',      trigger:'lowSpread',          message:'Low within-group spread makes group differences easier to detect: F goes up.' },
-    { id:'av-effect',      trigger:'highEffect',         message:'A large effect size separates group means: making the F-test more powerful.' },
+    { id:'av-fluke', trigger:'fluke', message:'The groups are alike, and still p is below 0.05. It happens in 5% of such cases.' },
+    { id:'av-missed', trigger:'missed', message:'The groups really differ, but the test does not see it here. More points or less spread would help.' },
+    { id:'av-tight', trigger:'tight', message:'Little spread inside the groups: even small differences stand out, and F grows.' },
+    { id:'av-two', trigger:'two', message:'With two groups ANOVA gives exactly the same p as a t-test. F is then t squared.' },
+    { id:'av-clear', trigger:'clear', message:'Far beyond the red line. Chance alone would give an F like this less than once in a thousand times.' },
   ],
   'confidence-intervals': [
-    { id:'ci-first',       trigger:'firstSample',        message:'Each interval either captures μ or misses it: the confidence level is a long-run property.' },
-    { id:'ci-many',        trigger:'manySamples',        message:'With many intervals, coverage should converge to the confidence level (e.g. 95%).' },
-    { id:'ci-coverage',    trigger:'highCoverage',       message:'Coverage matching the confidence level? That\'s the frequentist guarantee in action!' },
-    { id:'ci-miss',        trigger:'missedOne',          message:'A red interval missed μ. This is expected: 5% of 95% CIs will miss by design.' },
-    { id:'ci-narrow',      trigger:'narrowCI',           message:'Narrow CI means high precision. Increase n to make intervals even tighter.' },
+    { id:'ci-large', trigger:'large', message:'Narrower, and no fewer misses. More data improve the precision, not the hit rate.' },
+    { id:'ci-wide', trigger:'wide', message:'99% intervals are about a third wider than 95% ones.' },
+    { id:'ci-small', trigger:'small', message:'The spread is known here. If it had to be guessed from so small a sample, the interval would need Student\'s t to keep its promise.' },
+    { id:'ci-many', trigger:'many', message:'The more intervals, the closer the share comes to the level you chose.' },
   ],
   'chi-square-test': [
-    { id:'chi-sig',        trigger:'significant',        message:'χ² is significant: observed counts deviate meaningfully from expected.' },
-    { id:'chi-nosig',      trigger:'notSignificant',     message:'Not significant: the data is consistent with the expected distribution.' },
-    { id:'chi-resid',      trigger:'highResidual',       message:'A large standardized residual (|r| > 2) pinpoints which category deviates most.' },
-    { id:'chi-cats',       trigger:'manyCategories',     message:'More categories means more degrees of freedom: the test becomes more nuanced.' },
-    { id:'chi-skew',       trigger:'lowSkew',            message:'Low skew generates near-uniform counts: harder to reject H₀.' },
+    { id:'chi-fluke', trigger:'fluke', message:'The die is fair, and it still looks loaded. That happens to 5% of all fair dice.' },
+    { id:'chi-missed', trigger:'missed', message:'The die is loaded, but the test does not see it. That is not proof that it is fair.' },
+    { id:'chi-face', trigger:'face', message:'The red face came up unusually often or seldom. This is where to look.' },
+    { id:'chi-small', trigger:'small', message:'Fewer than 10 expected of each. Below 5 the curve is no longer a good guide, and an exact test is better.' },
+    { id:'chi-large', trigger:'large', message:'With this many throws even a slightly loaded die is found. Significant is not the same as important.' },
   ],
   'survival-curves': [
-    { id:'surv-sep',       trigger:'separation',         message:'The curves are well separated: groups have meaningfully different survival trajectories.' },
-    { id:'surv-censor',    trigger:'censorHeavy',        message:'Heavy censoring (+ marks) means many subjects were still alive at observation end.' },
-    { id:'surv-lowh',      trigger:'lowHazard',          message:'A low hazard rate means events are rare: the survival curve drops slowly.' },
-    { id:'surv-highh',     trigger:'highHazard',         message:'A high hazard rate causes rapid decline: median survival falls sharply.' },
-    { id:'surv-many',      trigger:'manyPatients',       message:'More patients smooth the step function and give tighter estimates.' },
+    { id:'surv-fluke', trigger:'fluke', message:'The risks are the same, and still p is below 0.05. It happens in about 1 study in 20.' },
+    { id:'surv-missed', trigger:'missed', message:'The risks do differ, but this study is too small, or the difference too slight, to show it.' },
+    { id:'surv-rare', trigger:'rare', message:'When little happens, few steps carry the whole curve. It is the number of events that counts, not the number of patients.' },
+    { id:'surv-many', trigger:'many', message:'More patients, smaller steps, and a curve closer to the real one.' },
+    { id:'surv-clear', trigger:'clear', message:'A clear difference: chance would part two equal groups this far less than once in a thousand times.' },
   ],
   'bootstrap-resampler': [
-    { id:'boot-first',     trigger:'firstBoot',          message:'Each resample draws n values with replacement from your original data: some points repeat, some are skipped.' },
-    { id:'boot-many',      trigger:'manyBoot',           message:'500+ resamples gives a smooth bootstrap distribution: the shape reveals sampling variability.' },
-    { id:'boot-bell',      trigger:'bellShaped',         message:'The bootstrap distribution is bell-shaped: the CLT in action, even for non-normal data!' },
-    { id:'boot-narrow',    trigger:'narrowCI',           message:'A narrow CI means the sample mean is estimated precisely. Larger n → narrower CI.' },
-    { id:'boot-skew',      trigger:'skewedPop',          message:'Bootstrapping a skewed population: the distribution of means still tends toward normal!' },
+    { id:'boot-sure', trigger:'tooSure', message:'The intervals keep less than they promise. With few values from a lopsided population, the sample seldom contains the rare large ones.' },
+    { id:'boot-miss', trigger:'missedIt', message:'The real value is outside this interval. That is meant to happen now and then.' },
+    { id:'boot-median', trigger:'median', message:'A median can only land on, or halfway between, values in the sample. So the pile is jagged.' },
+    { id:'boot-large', trigger:'large', message:'A larger sample gives a narrower interval, and one that keeps its promise better.' },
   ],
 };
 
 /* ── Challenges ── */
 const CHALLENGES = {
   'distribution-explorer': [
-    { id:'de-c1', title:'Shape Shifter',     objective:'View all 4 distribution types',                    checkFn:'seenAll' },
-    { id:'de-c2', title:'Tight Fit',         objective:'Create a normal distribution with σ < 0.5',        checkFn:'tightNormal' },
+    { id:'de-c1', title:'All four', objective:'Look at all four distributions', checkFn:'seen>=4' },
+    { id:'de-c2', title:'Longer waits', objective:'Make an exponential distribution with a standard deviation of exactly 2', checkFn:'waits&&sd==2' },
   ],
   'hypothesis-testing': [
-    { id:'ht-c1', title:'Significant!',      objective:'Get a p-value below 0.05',                         checkFn:'pBelow05' },
-    { id:'ht-c2', title:'Power Up',          objective:'Achieve 90%+ power with n ≤ 50',                   checkFn:'highPowerSmallN' },
+    { id:'ht-c1', title:'Small effect', objective:'Find an effect of 0.2 at least 80% of the time', checkFn:'power>=0.8&&effect<=0.2&&effect>0' },
+    { id:'ht-c2', title:'Few people', objective:'Reach 90% power with at most 50 people', checkFn:'power>=0.9&&n<=50&&effect>0' },
   ],
   'correlation-playground': [
-    { id:'cp-c1', title:'Perfect Line',      objective:'Create a near-perfect correlation (|r| > 0.95)',    checkFn:'nearPerfect' },
-    { id:'cp-c2', title:'Zero Zone',         objective:'Place 10+ points with |r| < 0.1',                  checkFn:'zeroCorrelation' },
+    { id:'cp-c1', title:'One is enough', objective:'Start from the cloud (|r| below 0.2) and add a single point that brings |r| to at least 0.3', checkFn:'pulled' },
+    { id:'cp-c2', title:'By hand', objective:'Clear the points and place at least 10 yourself with |r| below 0.1', checkFn:'own&&n>=10&&size<0.1' },
   ],
   'central-limit-theorem': [
-    { id:'clt-c1', title:'Bell Builder',     objective:'Make the sampling distribution look normal (50+ samples)', checkFn:'bellShaped' },
-    { id:'clt-c2', title:'Precision Machine', objective:'Get standard error below 1.0 with n ≥ 30',        checkFn:'lowSE' },
+    { id:'clt-c1', title:'Your own shape', objective:'Draw a population, and still get a bell curve: 65–71% within one σ/√n, with at least 10 in each sample', checkFn:'bell&&n>=10' },
+    { id:'clt-c2', title:'Precise', objective:'With two humps, bring the spread of the averages below 0.5', checkFn:'humps&&se<0.5' },
   ],
   'bayesian-updater': [
-    { id:'bay-c1', title:'Flat Start',       objective:'Start with α=β=1 and flip 50+ coins',              checkFn:'flatStart&&flips>=50' },
-    { id:'bay-c2', title:'True Believer',    objective:'Posterior mean within 0.05 of true prob (100+ flips)', checkFn:'trueBeliever&&flips>=100' },
+    { id:'bay-c1', title:'Convinced', objective:'Flip at least 100 times and have the belief within 0.05 of the real chance', checkFn:'flips>=100&&off<0.05' },
+    { id:'bay-c2', title:'Stubborn', objective:'Start with α = 10 and β = 1 and a coin that seldom shows heads (0.3 or less). Get the belief within 0.05', checkFn:'stubborn&&off<0.05' },
   ],
   'regression-diagnostics': [
-    { id:'rd-c1', title:'Perfect Fit',       objective:'Achieve R² > 0.95 with linear relationship',       checkFn:'perfectFit' },
-    { id:'rd-c2', title:'Pattern Hunter',    objective:'Use quadratic relationship to reveal residual pattern', checkFn:'patternHunter' },
+    { id:'rd-c1', title:'High and wrong', objective:'Get R² above 90% with data that bend', checkFn:'bend&&r2>0.9' },
+    { id:'rd-c2', title:'Low and right', objective:'Get R² below 40% with data that really are a line', checkFn:'line&&r2<0.4' },
   ],
   'probability-calculator': [
-    { id:'pc-c1', title:'Base Rate Trap',    objective:'Set rare P(A)=0.01, P(B|A)=0.99, P(B|¬A)=0.05 and see P(A|B) < 0.2', checkFn:'baseRateChallenge' },
-    { id:'pc-c2', title:'Certainty',         objective:'Get P(A|B) > 0.95',                               checkFn:'certaintyCh' },
+    { id:'pc-c1', title:'The trap', objective:'A test that finds 99% of the ill, an illness that at most 10 in 1,000 have, and still less than 20% of the positive tests right', checkFn:'trap' },
+    { id:'pc-c2', title:'Trustworthy', objective:'Make more than 95% of the positive tests right, for an illness that at most 100 in 1,000 have', checkFn:'ill<=100&&pAB>0.95' },
   ],
   'anova-visualizer': [
-    { id:'av-c1', title:'Significant Split',  objective:'Reject H₀ with p < 0.05',                          checkFn:'rejectNull' },
-    { id:'av-c2', title:'Five-Way Split',     objective:'Get a significant result with all 5 groups',        checkFn:'fiveGroups' },
+    { id:'av-c1', title:'Hard to see', objective:'Get p below 0.05 with groups only 0.3 apart', checkFn:'p<0.05&&apart<=0.3&&apart>0' },
+    { id:'av-c2', title:'False alarm', objective:'Set the distance to 0 and choose New data until p is below 0.05 all the same', checkFn:'alike&&p<0.05' },
   ],
   'confidence-intervals': [
-    { id:'ci-c1', title:'Coverage Check',     objective:'Generate 50+ intervals with coverage within 5% of nominal', checkFn:'coverage90' },
-    { id:'ci-c2', title:'Narrow Band',        objective:'Create a CI narrower than 0.5 units',               checkFn:'narrowBand' },
+    { id:'ci-c1', title:'In the long run', objective:'Count at least 1,000 intervals', checkFn:'total>=1000' },
+    { id:'ci-c2', title:'Sure and precise', objective:'Make 99% intervals narrower than 0.5', checkFn:'level>=0.99&&width<0.5' },
   ],
   'chi-square-test': [
-    { id:'chi-c1', title:'Reject χ²',         objective:'Reject the null with p < 0.05',                     checkFn:'rejectChi' },
-    { id:'chi-c2', title:'Perfect Fit',        objective:'Get χ² < 1 with 4+ categories',                    checkFn:'perfectFit' },
+    { id:'chi-c1', title:'Barely loaded', objective:'Catch a die that is loaded by at most 5%: p below 0.05', checkFn:'slightly&&p<0.05' },
+    { id:'chi-c2', title:'Try again', objective:'Take a fair die and choose New throws until it looks loaded. This is what happens when you test until something turns up', checkFn:'fair&&p<0.05' },
   ],
   'survival-curves': [
-    { id:'surv-c1', title:'Double Survival',   objective:'Make Group A median survival 2× Group B',           checkFn:'doubleSurvival' },
-    { id:'surv-c2', title:'Event Rich',        objective:'Get 80%+ event rate across both groups',            checkFn:'allEvents' },
+    { id:'surv-c1', title:'A small study', objective:'Get p below 0.01 with at most 40 patients', checkFn:'p<0.01&&patients<=40' },
+    { id:'surv-c2', title:'No difference', objective:'Give both groups the same risk and choose New patients until p is below 0.05', checkFn:'same&&p<0.05' },
   ],
   'bootstrap-resampler': [
-    { id:'boot-c1', title:'Thousand Boots',    objective:'Run 1000+ bootstrap resamples',                     checkFn:'thousandBoots' },
-    { id:'boot-c2', title:'Tight Estimate',    objective:'Achieve a CI width < 0.5 with 500+ resamples',      checkFn:'tightCI' },
+    { id:'boot-c1', title:'Too sure', objective:'Find a setting where 95% intervals catch the real value less than 90% of the time', checkFn:'tooSure' },
+    { id:'boot-c2', title:'Narrow', objective:'Make an interval narrower than 1 with at least 95% confidence', checkFn:'width<1&&sure' },
   ],
 };
 
-/* ── How-it-Works explainer panels ── */
-const EXPLAINERS = {
-  'distribution-explorer': `
-    <details class="sandbox-explainer">
-      <summary>How it works</summary>
-      <h3>Probability Distributions</h3>
-      <p>A probability distribution describes how likely each outcome is. The <strong>PDF</strong> (probability density function) shows the shape; the <strong>CDF</strong> shows the cumulative probability up to a value. Different distributions model different real-world processes.</p>
-      <div class="exp-formula">Normal ${T('PDF','Probability Density Function: shows the shape of the distribution. The height tells you how likely values near that point are.')}: ${T('f(x)','The density at value x — proportional to the probability of being near x.')} = (1 / ${T('σ','Sigma — the standard deviation: how spread out the distribution is.')}√2π) ${T('e','Euler\'s number (≈2.718) — the base of natural exponentials.')}^(−(${T('x','A value on the x-axis.')}−${T('μ','Mu — the mean: the centre of the bell curve.')})² / 2σ²)</div>
-      <p>Parameters control everything: &mu; shifts the centre, &sigma; controls the spread. Uniform gives equal probability; Exponential models wait times; Poisson counts rare events.</p>
-      <h3>What to look for</h3>
-      <ul>
-        <li>Increasing &sigma; flattens and widens the bell curve \u2014 more uncertainty.</li>
-        <li>The exponential distribution has a long right tail; increasing &lambda; compresses it.</li>
-        <li>Switch to CDF view \u2014 it always rises from 0 to 1, regardless of shape.</li>
-        <li>More samples make the histogram converge toward the theoretical PDF.</li>
-      </ul>
-    </details>`,
-
-  'hypothesis-testing': `
-    <details class="sandbox-explainer">
-      <summary>How it works</summary>
-      <h3>Hypothesis Testing &amp; p-Values</h3>
-      <p>Hypothesis testing asks: "Is the observed effect real or just random noise?" We start with a null hypothesis H\u2080 (no effect), collect data, and compute a <strong>p-value</strong> \u2014 the probability of seeing data this extreme if H\u2080 were true.</p>
-      <div class="exp-formula">Reject ${T('H\u2080','Null hypothesis \u2014 the assumption that nothing is happening, no effect, no difference.')} when ${T('p-value','The probability of seeing a result this extreme if H\u2080 were actually true. Smaller = stronger evidence against H\u2080.')} &lt; ${T('\u03b1','Alpha \u2014 the significance level. Typically 0.05. If p < \u03b1, we call the result statistically significant.')} (typically 0.05)</div>
-      <p><strong>Type I error</strong> rejects a true H\u2080 (false positive, rate = &alpha;). <strong>Type II error</strong> fails to reject a false H\u2080 (false negative). Power = 1 &minus; &beta; is the chance of detecting a real effect.</p>
-      <h3>What to look for</h3>
-      <ul>
-        <li>Larger sample sizes make the test more sensitive \u2014 it can detect smaller effects.</li>
-        <li>A larger effect size makes the two distributions less overlapping.</li>
-        <li>Lowering &alpha; makes it harder to reject H\u2080 but reduces false positives.</li>
-        <li>Running 100 tests shows that ~5% falsely reject even when H\u2080 is true.</li>
-      </ul>
-    </details>`,
-
-  'correlation-playground': `
-    <details class="sandbox-explainer">
-      <summary>How it works</summary>
-      <h3>Pearson Correlation</h3>
-      <p>The Pearson correlation coefficient <strong>r</strong> measures the strength and direction of the linear relationship between two variables, ranging from &minus;1 (perfect negative) through 0 (no linear relationship) to +1 (perfect positive).</p>
-      <div class="exp-formula">r = &Sigma;(x&#x1D62; &minus; x\u0304)(y&#x1D62; &minus; y\u0304) / &radic;[&Sigma;(x&#x1D62; &minus; x\u0304)&sup2; &Sigma;(y&#x1D62; &minus; y\u0304)&sup2;]</div>
-      <p>R&sup2; is the square of r \u2014 it tells you what fraction of the variance in y is explained by x. A single outlier can dramatically change r.</p>
-      <h3>What to look for</h3>
-      <ul>
-        <li>Points along a straight line give |r| close to 1; scattered points give r near 0.</li>
-        <li>A circle or quadratic pattern can have r &asymp; 0 despite a clear relationship.</li>
-        <li>Moving a single outlier far from the cluster can flip the sign of r.</li>
-        <li>The regression line slope is proportional to r &times; (SD_y / SD_x).</li>
-      </ul>
-    </details>`,
-
-  'central-limit-theorem': `
-    <details class="sandbox-explainer">
-      <summary>How it works</summary>
-      <h3>The Central Limit Theorem</h3>
-      <p>No matter what the population looks like \u2014 uniform, skewed, bimodal \u2014 the distribution of <strong>sample means</strong> approaches a normal distribution as the sample size n grows. This is arguably the most important result in statistics.</p>
-      <div class="exp-formula">${T('SE','Standard Error \u2014 how spread out the sample means are. Smaller SE = more precise estimates.')} = ${T('\u03c3','Sigma \u2014 the population standard deviation.')} / \u221a${T('n','The sample size. Larger n gives a smaller SE \u2014 averages become more reliable.')} &emsp;\u2014&emsp; sampling distribution \u2192 ${T('N(\u03bc, SE\u00b2)','Normal distribution centred at the true mean \u03bc, with spread equal to SE.')}</div>
-      <p>The standard error (SE) shrinks with larger n, meaning sample means cluster more tightly around the true mean. With n &ge; 30, the approximation is usually excellent.</p>
-      <h3>What to look for</h3>
-      <ul>
-        <li>Start with a skewed or bimodal population and watch sample means form a bell curve.</li>
-        <li>Increasing n from 1 to 30 dramatically changes the sampling distribution shape.</li>
-        <li>The SE shrinks \u2014 larger samples give more precise estimates of the true mean.</li>
-        <li>With n = 1 the sampling distribution mirrors the population; with n = 50 it is nearly Gaussian.</li>
-      </ul>
-    </details>`,
-
-  'bayesian-updater': `
-    <details class="sandbox-explainer">
-      <summary>How it works</summary>
-      <h3>Bayesian Inference</h3>
-      <p>Bayesian inference updates a <strong>prior</strong> belief about a parameter (here, coin fairness) with observed data to produce a <strong>posterior</strong> belief. The Beta distribution is the conjugate prior for Bernoulli data, making updates elegant: each head adds 1 to &alpha;, each tail adds 1 to &beta;.</p>
-      <div class="exp-formula">Posterior: Beta(&alpha; + heads, &beta; + tails) &emsp;\u2014&emsp; Mean = &alpha; / (&alpha; + &beta;)</div>
-      <p>A flat prior (&alpha; = &beta; = 1) lets the data speak; a strong prior resists early observations. With enough flips, the posterior converges regardless of the prior.</p>
-      <h3>What to look for</h3>
-      <ul>
-        <li>The prior curve shifts and narrows with each flip \u2014 uncertainty decreases as data accumulates.</li>
-        <li>A strong prior (high &alpha; or &beta;) takes many flips to overcome.</li>
-        <li>The posterior mean converges toward the true probability as flips increase.</li>
-        <li>With 100+ flips, the prior becomes negligible \u2014 the data dominates.</li>
-      </ul>
-    </details>`,
-
-  'regression-diagnostics': `
-    <details class="sandbox-explainer">
-      <summary>How it works</summary>
-      <h3>Regression Diagnostics</h3>
-      <p>Fitting a regression is only half the job \u2014 the other half is checking that the model assumptions hold. The four diagnostic plots reveal <strong>non-linearity</strong>, <strong>non-normality</strong>, <strong>heteroscedasticity</strong>, and <strong>autocorrelation</strong> in the residuals.</p>
-      <div class="exp-formula">R&sup2; = 1 &minus; SS<sub>res</sub> / SS<sub>tot</sub> &emsp;|&emsp; Durbin-Watson &asymp; 2 means no autocorrelation</div>
-      <p>High R&sup2; does not guarantee a good model \u2014 always inspect residuals. A curved pattern in the residual plot signals a missing nonlinear term.</p>
-      <h3>What to look for</h3>
-      <ul>
-        <li>Linear data produces randomly scattered residuals \u2014 no visible pattern.</li>
-        <li>Quadratic or sine data creates a clear U-shape or wave in the residuals.</li>
-        <li>Points deviating from the Q-Q line indicate non-normal residuals.</li>
-        <li>Durbin-Watson far from 2 signals autocorrelation \u2014 the residuals are not independent.</li>
-      </ul>
-    </details>`,
-
-  'probability-calculator': `
-    <details class="sandbox-explainer">
-      <summary>How it works</summary>
-      <h3>Bayes\u2019 Theorem</h3>
-      <p>Bayes\u2019 theorem calculates the probability of an event given evidence. The classic example: even with a 99%-accurate test, a rare disease (low base rate) means most positive results are <strong>false positives</strong>.</p>
-      <div class="exp-formula">${T('P(A|B)','The probability of A given that B has occurred: this is what we want to know. Example: given a positive test, what is the chance of having the disease?')} = ${T('P(B|A)','Likelihood — how probable is the evidence B if A is true? Example: how often does the test fire when the disease is present?')} · ${T('P(A)','Prior — the base rate. How common is A in the general population before seeing any evidence?')} / ${T('P(B)','The total probability of observing B, across all possible causes.')}</div>
-      <p>The prior P(A) is your starting belief. The likelihood P(B|A) is how likely the evidence is if A is true. P(B) normalises everything. The likelihood ratio P(B|A) / P(B|&not;A) captures the diagnostic strength of the evidence.</p>
-      <h3>What to look for</h3>
-      <ul>
-        <li>Set a rare prior P(A) = 0.01 and watch how even strong evidence keeps P(A|B) surprisingly low.</li>
-        <li>A high likelihood ratio dramatically shifts the posterior toward A.</li>
-        <li>The tree diagram shows how the total probability P(B) splits across the A and &not;A branches.</li>
-        <li>P(A|B) + P(&not;A|B) always equals 1 \u2014 the evidence supports one or the other.</li>
-      </ul>
-    </details>`,
-
-  'anova-visualizer': `
-    <details class="sandbox-explainer">
-      <summary>How it works</summary>
-      <h3>One-Way ANOVA</h3>
-      <p>ANOVA (Analysis of Variance) tests whether the means of multiple groups are all equal. It compares the <strong>between-group variance</strong> (how much group means differ) to the <strong>within-group variance</strong> (how much points scatter within each group).</p>
-      <div class="exp-formula">F = MS<sub>between</sub> / MS<sub>within</sub> &emsp;\u2014&emsp; large F &rArr; groups likely differ</div>
-      <p>A large F-statistic means the group differences are big relative to random scatter. If p &lt; 0.05, at least one group mean is significantly different.</p>
-      <h3>What to look for</h3>
-      <ul>
-        <li>Increasing the effect size separates group means and drives F upward.</li>
-        <li>Higher within-group spread obscures differences \u2014 F drops.</li>
-        <li>More points per group increase statistical power and tighten error bars.</li>
-        <li>More groups increase degrees of freedom but require a larger F for significance.</li>
-      </ul>
-    </details>`,
-
-  'confidence-intervals': `
-    <details class="sandbox-explainer">
-      <summary>How it works</summary>
-      <h3>Confidence Intervals</h3>
-      <p>A confidence interval gives a range of plausible values for the true population mean (&mu;). A 95% CI means that if you repeated sampling many times, about 95% of the intervals would capture the true &mu;.</p>
-      <div class="exp-formula">CI = x\u0304 &plusmn; z* &middot; (&sigma; / &radic;n)</div>
-      <p>Width depends on confidence level, sample size, and population spread. Larger n or lower confidence level produces narrower intervals. Each interval either captures &mu; or misses it \u2014 the percentage is a long-run property.</p>
-      <h3>What to look for</h3>
-      <ul>
-        <li>Blue intervals captured the true mean; red ones missed it.</li>
-        <li>Coverage should hover around the nominal level (e.g. 95%) as you add samples.</li>
-        <li>Increasing n makes intervals narrower \u2014 higher precision.</li>
-        <li>Switching from 95% to 99% widens every interval but reduces the miss rate.</li>
-      </ul>
-    </details>`,
-
-  'chi-square-test': `
-    <details class="sandbox-explainer">
-      <summary>How it works</summary>
-      <h3>Chi-Square Goodness of Fit</h3>
-      <p>The chi-square test checks if observed frequencies differ significantly from expected frequencies. It is used for categorical data \u2014 how well do observed counts match a theoretical distribution?</p>
-      <div class="exp-formula">${T('χ²','Chi-squared: the total deviation between observed and expected counts. Larger = bigger discrepancy.')} = ${T('Σ','Sum over all categories.')} (${T('Oᵢ','Observed count for category i, what we actually measured.')} − ${T('Eᵢ','Expected count for category i, what we\'d predict under the null hypothesis.')})² / ${T('Eᵢ','Dividing by the expected count normalises the squared gap: categories with more data contribute proportionally.')}</div>
-      <p>Large &chi;&sup2; means a big discrepancy between observed and expected. Standardised residuals pinpoint which categories deviate most. The degrees of freedom = number of categories &minus; 1.</p>
-      <h3>What to look for</h3>
-      <ul>
-        <li>High skew pushes counts away from uniform, making &chi;&sup2; large and rejection likely.</li>
-        <li>Standardised residuals above |2| flag the category driving the significance.</li>
-        <li>More categories add nuance but require more observations for reliable results.</li>
-        <li>With low skew and many observations, the test often fails to reject \u2014 counts look uniform.</li>
-      </ul>
-    </details>`,
-
-  'survival-curves': `
-    <details class="sandbox-explainer">
-      <summary>How it works</summary>
-      <h3>Kaplan-Meier Survival Analysis</h3>
-      <p>Survival analysis models time-to-event data \u2014 how long until an event (death, failure, churn) occurs. The <strong>Kaplan-Meier estimator</strong> produces a step function that drops at each observed event, accounting for censored subjects (still alive at observation end).</p>
-      <div class="exp-formula">S(t) = &Pi;<sub>t&#x1D62;&le;t</sub> (1 &minus; d&#x1D62; / n&#x1D62;)</div>
-      <p>The hazard rate &lambda; controls how quickly events occur. Higher hazard means steeper decline. The median survival time is where S(t) = 0.5.</p>
-      <h3>What to look for</h3>
-      <ul>
-        <li>Well-separated curves indicate meaningfully different survival between groups.</li>
-        <li>The + marks are censored subjects \u2014 they were still event-free when observation ended.</li>
-        <li>A low hazard rate produces a gentle decline; a high rate causes rapid drops.</li>
-        <li>More patients produce smoother step functions with tighter confidence.</li>
-      </ul>
-    </details>`,
-
-  'bootstrap-resampler': `
-    <details class="sandbox-explainer">
-      <summary>How it works</summary>
-      <h3>Bootstrap Resampling</h3>
-      <p>Bootstrapping estimates the sampling distribution of a statistic (e.g. the mean) by repeatedly resampling <strong>with replacement</strong> from the observed data. Each resample has the same size as the original but different composition \u2014 some points repeat, others are omitted.</p>
-      <div class="exp-formula">95% CI = [percentile 2.5%, percentile 97.5%] of bootstrap means</div>
-      <p>The beauty of bootstrap is that it requires no distributional assumptions \u2014 it works for any statistic and any population shape. With enough resamples, the bootstrap distribution approximates the true sampling distribution.</p>
-      <h3>What to look for</h3>
-      <ul>
-        <li>The histogram of bootstrap means converges to a bell shape \u2014 the CLT in action.</li>
-        <li>More resamples smooth the distribution and stabilise the CI bounds.</li>
-        <li>Larger sample size n produces a narrower bootstrap distribution.</li>
-        <li>Even for skewed populations, the distribution of means is nearly Gaussian with enough data.</li>
-      </ul>
-    </details>`,
-};
-
-/* ═══════════════════════════════════════════════════════════════
-   BUILD CONTENT — generates sidebar + main HTML for all activities
-   ═══════════════════════════════════════════════════════════════ */
-
-const intro = id => `<p class="lab-intro">${TOPIC_DATA.find(d => d.id === id).content}</p>`;
-
+/* ── The activities ── */
 const BUILDERS = {
-  'distribution-explorer':  buildDistributionExplorer,
-  'hypothesis-testing':     buildHypothesisTesting,
+  'distribution-explorer': buildDistributionExplorer,
+  'hypothesis-testing': buildHypothesisTesting,
   'correlation-playground': buildCorrelationPlayground,
-  'central-limit-theorem':  buildCentralLimitTheorem,
-  'bayesian-updater':       buildBayesianUpdater,
+  'central-limit-theorem': buildCentralLimitTheorem,
+  'bayesian-updater': buildBayesianUpdater,
   'regression-diagnostics': buildRegressionDiagnostics,
   'probability-calculator': buildProbabilityCalculator,
-  'anova-visualizer':       buildAnovaVisualizer,
-  'confidence-intervals':   buildConfidenceIntervals,
-  'chi-square-test':        buildChiSquareTest,
-  'survival-curves':        buildSurvivalCurves,
-  'bootstrap-resampler':    buildBootstrapResampler,
+  'anova-visualizer': buildAnovaVisualizer,
+  'confidence-intervals': buildConfidenceIntervals,
+  'chi-square-test': buildChiSquareTest,
+  'survival-curves': buildSurvivalCurves,
+  'bootstrap-resampler': buildBootstrapResampler,
 };
 
-/* ── Distribution Explorer ── */
 function buildDistributionExplorer() {
-  return `${intro('distribution-explorer')}
-    <div class="sandbox-canvas-wrap"><canvas id="deCanvas" role="img" aria-label="Distribution Explorer — visualization" height="400"></canvas></div>
+  return `
+    <p class="lab-intro">
+      Choose a distribution and move its parameters. The bars are random draws, and the line is the exact curve they come from.
+    </p>
+
+    <div class="sandbox-canvas-wrap">
+      <canvas id="deCanvas" role="img" aria-label="Bars of random draws with the exact curve of the chosen distribution" height="380"></canvas>
+    </div>
+
     <div class="sandbox-controls">
       <div class="ctrl-row">
-        <span class="ctrl-label">Distribution</span>
-        <select aria-label="Distribution" id="deDist" class="sb-select" onchange="ENGINE.setDist(this.value)">
+        <label class="ctrl-label">Distribution</label>
+        <select aria-label="Distribution" id="deDist" class="sb-select">
           <option value="normal">Normal</option>
           <option value="uniform">Uniform</option>
           <option value="exponential">Exponential</option>
           <option value="poisson">Poisson</option>
         </select>
       </div>
-      <div class="ctrl-row">
-        <span class="ctrl-label">Param 1 (μ / a / λ)</span>
-        <input aria-label="Param 1 (μ / a / λ)" type="range" id="deParam1" min="-5" max="5" step="0.1" value="0" oninput="ENGINE.setParam1(+this.value);document.getElementById('deP1V').textContent=this.value">
-        <span class="ctrl-val" id="deP1V">0</span>
+      <div class="ctrl-row" id="deRow1">
+        <label class="ctrl-label" id="deName1">Mean (μ)</label>
+        <input aria-label="Mean (μ)" type="range" id="deParam1" min="-5" max="5" step="0.1" value="0">
+        <span class="ctrl-val">0.0</span>
+      </div>
+      <div class="ctrl-row" id="deRow2">
+        <label class="ctrl-label" id="deName2">Standard deviation (σ)</label>
+        <input aria-label="Standard deviation (σ)" type="range" id="deParam2" min="0.2" max="3" step="0.1" value="1">
+        <span class="ctrl-val">1.0</span>
       </div>
       <div class="ctrl-row">
-        <span class="ctrl-label">Param 2 (σ / b)</span>
-        <input aria-label="Param 2 (σ / b)" type="range" id="deParam2" min="0.1" max="5" step="0.1" value="1" oninput="ENGINE.setParam2(+this.value);document.getElementById('deP2V').textContent=this.value">
-        <span class="ctrl-val" id="deP2V">1</span>
+        <label class="ctrl-label">Draws</label>
+        <input aria-label="Draws" type="range" id="deSamples" min="100" max="5000" step="100" value="1000">
+        <span class="ctrl-val">1000</span>
       </div>
       <div class="ctrl-row">
-        <span class="ctrl-label">Samples</span>
-        <input aria-label="Samples" type="range" id="deSamples" min="100" max="5000" step="100" value="1000" oninput="ENGINE.setSamples(+this.value);document.getElementById('deSampV').textContent=this.value">
-        <span class="ctrl-val" id="deSampV">1000</span>
+        <label class="ctrl-label">Show</label>
+        <select aria-label="Show" id="deShow" class="sb-select">
+          <option value="shape">How common each value is</option>
+          <option value="below">Share at or below each value</option>
+        </select>
       </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.generateDE()">Generate</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.toggleCDF()">Show CDF</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetDE()">Reset</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.newDE()">New draws</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachDistribution()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('distribution-explorer')">Challenges</button>
       </div>
     </div>
-    <div class="sandbox-metrics">
-      <div class="metric"><div class="metric-label">Mean (μ)</div><div class="metric-val" id="deMean">0.00</div></div>
-      <div class="metric"><div class="metric-label">Std Dev (σ)</div><div class="metric-val" id="deSD">1.00</div></div>
-      <div class="metric"><div class="metric-label">Variance</div><div class="metric-val" id="deVar">1.00</div></div>
-      <div class="metric"><div class="metric-label">Skewness</div><div class="metric-val" id="deSkew">0.00</div></div>
-    </div>`;
+
+    <table class="lab-table">
+      <thead><tr><th></th><th>These draws</th><th>Exact</th></tr></thead>
+      <tbody>
+        <tr><td>Mean</td><td id="deMean">—</td><td id="deMeanX">—</td></tr>
+        <tr><td>Standard deviation</td><td id="deSD">—</td><td id="deSDX">—</td></tr>
+        <tr><td>Variance</td><td id="deVar">—</td><td id="deVarX">—</td></tr>
+        <tr><td>Skewness</td><td id="deSkew">—</td><td id="deSkewX">—</td></tr>
+      </tbody>
+    </table>
+
+    <details class="sandbox-explainer">
+      <summary>How it works</summary>
+      <h3>Probability distributions</h3>
+      <p>A distribution says how likely each value is. For values that can be anything, such as a height, the curve is a <strong>density</strong>: its height means little by itself, and the area between two values is the chance of landing between them. Added up from the left it becomes the <strong>cumulative</strong> distribution (CDF).</p>
+      <div class="exp-formula">Normal: ${T('f(x)','The height of the curve at x.')} = 1 / (${T('σ','Sigma, the standard deviation: how wide the curve is.')}√2π) · ${T('e','Euler\'s number, about 2.718.')}^(−(${T('x','Any value on the axis.')} − ${T('μ','Mu, the mean: where the middle of the curve is.')})² / 2σ²)</div>
+      <p>The normal distribution turns up where many small, independent things add up. The exponential is the wait between events that come at a steady rate, and the Poisson is how many of them there are.</p>
+      <h3>What to look for</h3>
+      <ul>
+        <li>Move the number of draws. The bars come closer to the curve, but slowly: four times the draws halves the raggedness.</li>
+        <li>Skewness is 0 for a curve that is the same on both sides, and 2 for every exponential, whatever its rate.</li>
+        <li>Raise the Poisson average. The larger it is, the more the dots look like a bell curve.</li>
+      </ul>
+    </details>
+  `;
 }
 
-/* ── Hypothesis Testing ── */
 function buildHypothesisTesting() {
-  return `${intro('hypothesis-testing')}
-    <div class="sandbox-canvas-wrap"><canvas id="htCanvas" role="img" aria-label="Hypothesis Testing — visualization" height="400"></canvas></div>
+  return `
+    <p class="lab-intro">
+      Is there an effect, or is it chance? Here you decide how large the effect really is, and a hundred samples are tested for it. See how many find it.
+    </p>
+
+    <div class="sandbox-canvas-wrap">
+      <canvas id="htCanvas" role="img" aria-label="Where sample averages land with and without an effect, and one dot for each of 100 samples" height="440"></canvas>
+    </div>
+
     <div class="sandbox-controls">
       <div class="ctrl-row">
-        <span class="ctrl-label">Effect Size (d)</span>
-        <input aria-label="Effect Size (d)" type="range" id="htEffect" min="0" max="2" step="0.05" value="0.5" oninput="ENGINE.setHTEffect(+this.value);document.getElementById('htEffV').textContent=this.value">
-        <span class="ctrl-val" id="htEffV">0.5</span>
+        <label class="ctrl-label">Real effect (d)</label>
+        <input aria-label="Real effect (d)" type="range" id="htEffect" min="0" max="2" step="0.05" value="0.5">
+        <span class="ctrl-val">0.50</span>
       </div>
       <div class="ctrl-row">
-        <span class="ctrl-label">Sample Size (n)</span>
-        <input aria-label="Sample Size (n)" type="range" id="htN" min="5" max="200" step="1" value="30" oninput="ENGINE.setHTN(+this.value);document.getElementById('htNV').textContent=this.value">
-        <span class="ctrl-val" id="htNV">30</span>
+        <label class="ctrl-label">People in each sample (n)</label>
+        <input aria-label="People in each sample (n)" type="range" id="htN" min="5" max="200" step="1" value="30">
+        <span class="ctrl-val">30</span>
       </div>
       <div class="ctrl-row">
-        <span class="ctrl-label">Alpha (α)</span>
-        <input aria-label="Alpha (α)" type="range" id="htAlpha" min="0.01" max="0.2" step="0.01" value="0.05" oninput="ENGINE.setHTAlpha(+this.value);document.getElementById('htAlphaV').textContent=this.value">
-        <span class="ctrl-val" id="htAlphaV">0.05</span>
+        <label class="ctrl-label">Significance level (α)</label>
+        <input aria-label="Significance level (α)" type="range" id="htAlpha" min="0.01" max="0.2" step="0.01" value="0.05">
+        <span class="ctrl-val">0.05</span>
       </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.runTest()">Run test</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.runMany()">Run 100 tests</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetHT()">Reset</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.newHT()">New samples</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachHypothesis()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('hypothesis-testing')">Challenges</button>
       </div>
     </div>
+
     <div class="sandbox-metrics">
-      <div class="metric"><div class="metric-label">p-value</div><div class="metric-val" id="htPVal">—</div></div>
-      <div class="metric"><div class="metric-label">Test Statistic</div><div class="metric-val" id="htStat">—</div></div>
-      <div class="metric"><div class="metric-label">Power</div><div class="metric-val" id="htPower">—</div></div>
-      <div class="metric"><div class="metric-label">Decision</div><div class="metric-val" id="htDecision">—</div></div>
-    </div>`;
+      <div class="metric"><span class="metric-label" id="htPowerL">Chance of finding it (power)</span><span class="metric-val" id="htPower">—</span></div>
+      <div class="metric"><span class="metric-label">Significant samples</span><span class="metric-val" id="htFound">—</span></div>
+      <div class="metric"><span class="metric-label">p-value of the ringed one</span><span class="metric-val" id="htPVal">—</span></div>
+      <div class="metric"><span class="metric-label">Significant beyond</span><span class="metric-val" id="htLimit">—</span></div>
+    </div>
+
+    <details class="sandbox-explainer">
+      <summary>How it works</summary>
+      <h3>Hypothesis testing and p-values</h3>
+      <p>Assume there is no effect: that is the ${T('null hypothesis','H₀: the assumption that nothing is going on.')}. Then work out how often chance alone would give a result at least as far from 0 as yours. That share is the ${T('p-value','A small one means the result would be rare if there were no effect. It is not the chance that there is no effect.')}, and below ${T('α','Alpha, the significance level: how many false alarms you accept. Often 5%.')} it is called significant.</p>
+      <div class="exp-formula">z = ${T('average','Of the sample. Each value has a standard deviation of 1 here.')} · √${T('n','People in the sample.')} &emsp;|&emsp; significant when p &lt; α</div>
+      <p>There are two ways to be wrong. A <strong>false alarm</strong> (type I error) finds an effect that is not there, and happens in a share α of such cases. A <strong>miss</strong> (type II error) overlooks a real one. Power is the chance of not missing it.</p>
+      <h3>What to look for</h3>
+      <ul>
+        <li>Set the effect to 0. About 5 of 100 samples are still significant.</li>
+        <li>Four times as many people make the curves half as wide.</li>
+        <li>Lower α: fewer false alarms, but more misses. Only more data improves both.</li>
+      </ul>
+    </details>
+  `;
 }
 
-/* ── Correlation Playground ── */
 function buildCorrelationPlayground() {
-  return `${intro('correlation-playground')}
-    <div class="sandbox-canvas-wrap"><canvas id="cpCanvas" role="img" aria-label="Correlation Playground — visualization" height="400"></canvas></div>
+  return `
+    <p class="lab-intro">
+      Click on the chart to add a point, and click a point to remove it. The correlation r follows at once. The ring marks the point it depends on most.
+    </p>
+
+    <div class="sandbox-canvas-wrap">
+      <canvas id="cpCanvas" role="img" aria-label="Points with the line that fits them best" height="400" class="is-clickable"></canvas>
+    </div>
+
     <div class="sandbox-controls">
       <div class="ctrl-row">
-        <span class="ctrl-label">Preset</span>
-        <select aria-label="Preset" id="cpPreset" class="sb-select" onchange="ENGINE.cpPreset(this.value)">
-          <option value="none">Free draw</option>
-          <option value="positive" selected>Strong positive</option>
-          <option value="negative">Strong negative</option>
-          <option value="circle">Circle (no linear)</option>
-          <option value="quadratic">Quadratic</option>
+        <label class="ctrl-label">Points</label>
+        <select aria-label="Points" id="cpPreset" class="sb-select">
+          <option value="up">Rising together</option>
+          <option value="down">One up, the other down</option>
+          <option value="cloud">No connection</option>
+          <option value="circle">A circle</option>
+          <option value="bend">A bend</option>
+          <option value="far">One far-off point</option>
         </select>
       </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn" onclick="ENGINE.cpToggleLine()">Regression line</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.cpClear()">Clear</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.newCP()">New points</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.clearCP()">Clear points</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachCorrelation()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('correlation-playground')">Challenges</button>
       </div>
-      <p class="ctrl-note">Click to place points · Shift+click to remove nearest point</p>
     </div>
+
     <div class="sandbox-metrics">
-      <div class="metric"><div class="metric-label">Pearson r</div><div class="metric-val" id="cpR">—</div></div>
-      <div class="metric"><div class="metric-label">R²</div><div class="metric-val" id="cpR2">—</div></div>
-      <div class="metric"><div class="metric-label">Points</div><div class="metric-val" id="cpCount">0</div></div>
-      <div class="metric"><div class="metric-label">Slope</div><div class="metric-val" id="cpSlope">—</div></div>
-    </div>`;
+      <div class="metric"><span class="metric-label">Correlation (r)</span><span class="metric-val" id="cpR">—</span></div>
+      <div class="metric"><span class="metric-label">Explained by the line (r²)</span><span class="metric-val" id="cpR2">—</span></div>
+      <div class="metric"><span class="metric-label">r without the ringed point</span><span class="metric-val" id="cpWithout">—</span></div>
+      <div class="metric"><span class="metric-label">Points</span><span class="metric-val" id="cpCount">—</span></div>
+    </div>
+
+    <details class="sandbox-explainer">
+      <summary>How it works</summary>
+      <h3>Pearson's correlation</h3>
+      <p>The correlation ${T('r','From −1 (all points on a falling line) through 0 (no line) to +1 (all on a rising line).')} says how closely the points follow a straight line. For each point, multiply how far it is from the average in x by how far it is in y. Points that are high in both or low in both pull r up, and the others pull it down.</p>
+      <div class="exp-formula">r = ${T('Σ','Add up over all points.')}(xᵢ − ${T('x̄','The average of all x.')})(yᵢ − ${T('ȳ','The average of all y.')}) / √[Σ(xᵢ − x̄)² · Σ(yᵢ − ȳ)²]</div>
+      <p>The square, r², is the share of the variation in y that the line accounts for. So r = 0.5 sounds like half, but it is a quarter.</p>
+      <h3>What to look for</h3>
+      <ul>
+        <li>A far-off point counts for more, because its two distances are multiplied.</li>
+        <li>A circle or a bend can have r near 0 although the pattern is plain to see.</li>
+        <li>Choose <strong>New points</strong> a few times for the cloud: this is how much r can vary by chance.</li>
+      </ul>
+    </details>
+  `;
 }
 
-/* ── Central Limit Theorem ── */
 function buildCentralLimitTheorem() {
-  return `${intro('central-limit-theorem')}
-    <div class="sandbox-canvas-wrap"><canvas id="cltCanvas" role="img" aria-label="Central Limit Theorem — visualization" height="500"></canvas></div>
+  return `
+    <p class="lab-intro">
+      Above is a population. Take a sample from it, note the average, and do that 2,000 times. Below is how those averages spread out. Move n and see them turn into a bell curve.
+    </p>
+
+    <div class="sandbox-canvas-wrap">
+      <canvas id="cltCanvas" role="img" aria-label="The population above, and the averages of 2,000 samples below" height="500"></canvas>
+    </div>
+
     <div class="sandbox-controls">
       <div class="ctrl-row">
-        <span class="ctrl-label">Population</span>
-        <select aria-label="Population" id="cltPop" class="sb-select" onchange="ENGINE.setCLTPop(this.value)">
-          <option value="uniform">Uniform</option>
-          <option value="skewed">Right-Skewed</option>
-          <option value="bimodal">Bimodal</option>
-          <option value="custom">Custom (click to draw)</option>
+        <label class="ctrl-label">Population</label>
+        <select aria-label="Population" id="cltPop" class="sb-select">
+          <option value="uniform">Flat</option>
+          <option value="skewed" selected>Lopsided</option>
+          <option value="humps">Two humps</option>
+          <option value="own">Draw your own</option>
         </select>
       </div>
       <div class="ctrl-row">
-        <span class="ctrl-label">Sample Size (n)</span>
-        <input aria-label="Sample Size (n)" type="range" id="cltN" min="1" max="100" step="1" value="5" oninput="ENGINE.setCLTN(+this.value);document.getElementById('cltNV').textContent=this.value">
-        <span class="ctrl-val" id="cltNV">5</span>
+        <label class="ctrl-label">Values in each sample (n)</label>
+        <input aria-label="Values in each sample (n)" type="range" id="cltN" min="1" max="100" step="1" value="5">
+        <span class="ctrl-val">5</span>
       </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.drawSample()">Draw 1 sample</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.drawMany(50)">Draw 50</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.drawMany(500)">Draw 500</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetCLT()">Reset</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.nextCLT()">Next sample</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachCLT()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('central-limit-theorem')">Challenges</button>
       </div>
     </div>
+
     <div class="sandbox-metrics">
-      <div class="metric"><div class="metric-label">Samples Drawn</div><div class="metric-val" id="cltCount">0</div></div>
-      <div class="metric"><div class="metric-label">Mean of Means</div><div class="metric-val" id="cltMeanMeans">—</div></div>
-      <div class="metric"><div class="metric-label">Std Error</div><div class="metric-val" id="cltSE">—</div></div>
-      <div class="metric"><div class="metric-label">Population Shape</div><div class="metric-val" id="cltShape">Uniform</div></div>
-    </div>`;
+      <div class="metric"><span class="metric-label">Average of the averages (population)</span><span class="metric-val" id="cltMean">—</span></div>
+      <div class="metric"><span class="metric-label">Spread of the averages</span><span class="metric-val" id="cltSpread">—</span></div>
+      <div class="metric"><span class="metric-label">σ / √n</span><span class="metric-val" id="cltSE">—</span></div>
+      <div class="metric"><span class="metric-label">Within one σ/√n (bell curve: 68%)</span><span class="metric-val" id="cltInside">—</span></div>
+    </div>
+
+    <details class="sandbox-explainer">
+      <summary>How it works</summary>
+      <h3>The central limit theorem</h3>
+      <p>Add up many independent values, and the result is close to normally distributed, whatever the values themselves look like. The high and the low ones even each other out, and there are many more ways to land near the middle than far from it.</p>
+      <div class="exp-formula">averages ≈ N(${T('μ','The average of the population.')}, ${T('σ','The standard deviation of the population.')}² / ${T('n','How many values each average is made of.')}) &emsp;|&emsp; ${T('standard error','How far an average typically is from the real one.')} = σ / √n</div>
+      <p>It takes one thing: a population whose spread is finite. Where single values can be larger than all the others together, as with some losses and fortunes, averages settle slowly or never.</p>
+      <h3>What to look for</h3>
+      <ul>
+        <li>n = 30 is often called enough. For the flat population even 5 is; for a very lopsided one 30 can be too few.</li>
+        <li>The averages always gather around the population's own average, for every n.</li>
+        <li>Going from 1 to 25 makes the spread five times smaller. The next 75 only halve it.</li>
+      </ul>
+    </details>
+  `;
 }
 
-/* ── Bayesian Updater ── */
 function buildBayesianUpdater() {
-  return `${intro('bayesian-updater')}
-    <div class="sandbox-canvas-wrap"><canvas id="bayCanvas" role="img" aria-label="Bayesian Updater — visualization" height="400"></canvas></div>
+  return `
+    <p class="lab-intro">
+      How often does this coin show heads? Start with a belief, flip, and watch it move. The purple curve is what you should believe after the flips so far.
+    </p>
+
+    <div class="sandbox-canvas-wrap">
+      <canvas id="bayCanvas" role="img" aria-label="Belief about the coin before and after the flips, and how it narrowed" height="470"></canvas>
+    </div>
+
     <div class="sandbox-controls">
       <div class="ctrl-row">
-        <span class="ctrl-label">Prior α</span>
-        <input aria-label="Prior α" type="range" id="bayAlpha" min="0.5" max="10" step="0.5" value="1" oninput="ENGINE.setPriorA(+this.value);document.getElementById('bayAV').textContent=this.value">
-        <span class="ctrl-val" id="bayAV">1</span>
+        <label class="ctrl-label">Heads you start with (α)</label>
+        <input aria-label="Heads you start with (α)" type="range" id="bayAlpha" min="0.5" max="10" step="0.5" value="1">
+        <span class="ctrl-val">1.0</span>
       </div>
       <div class="ctrl-row">
-        <span class="ctrl-label">Prior β</span>
-        <input aria-label="Prior β" type="range" id="bayBeta" min="0.5" max="10" step="0.5" value="1" oninput="ENGINE.setPriorB(+this.value);document.getElementById('bayBV').textContent=this.value">
-        <span class="ctrl-val" id="bayBV">1</span>
+        <label class="ctrl-label">Tails you start with (β)</label>
+        <input aria-label="Tails you start with (β)" type="range" id="bayBeta" min="0.5" max="10" step="0.5" value="1">
+        <span class="ctrl-val">1.0</span>
       </div>
       <div class="ctrl-row">
-        <span class="ctrl-label">True Probability</span>
-        <input aria-label="True Probability" type="range" id="bayProb" min="0.1" max="0.9" step="0.05" value="0.5" oninput="ENGINE.setTrueProb(+this.value);document.getElementById('bayProbV').textContent=this.value">
-        <span class="ctrl-val" id="bayProbV">0.5</span>
+        <label class="ctrl-label">The coin's real chance of heads</label>
+        <input aria-label="The coin's real chance of heads" type="range" id="bayProb" min="0.1" max="0.9" step="0.05" value="0.7">
+        <span class="ctrl-val">0.70</span>
       </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.flipBayes(1)">Flip 1</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.flipBayes(1)">Flip once</button>
         <button type="button" class="sb-btn" onclick="ENGINE.flipBayes(10)">Flip 10</button>
         <button type="button" class="sb-btn" onclick="ENGINE.flipBayes(100)">Flip 100</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetBayes()">Reset</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.newBayes()">Start over</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachBayes()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('bayesian-updater')">Challenges</button>
       </div>
     </div>
+
     <div class="sandbox-metrics">
-      <div class="metric"><div class="metric-label">Prior α</div><div class="metric-val" id="bayPriorA">1.00</div></div>
-      <div class="metric"><div class="metric-label">Prior β</div><div class="metric-val" id="bayPriorB">1.00</div></div>
-      <div class="metric"><div class="metric-label">Posterior α</div><div class="metric-val" id="bayPostA">1.00</div></div>
-      <div class="metric"><div class="metric-label">Posterior β</div><div class="metric-val" id="bayPostB">1.00</div></div>
-      <div class="metric"><div class="metric-label">Flips</div><div class="metric-val" id="bayFlips">0</div></div>
-      <div class="metric"><div class="metric-label">Heads</div><div class="metric-val" id="bayHeads">0</div></div>
-      <div class="metric"><div class="metric-label">Posterior Mean</div><div class="metric-val" id="bayMean">0.50</div></div>
-    </div>`;
+      <div class="metric"><span class="metric-label">Flips</span><span class="metric-val" id="bayFlips">—</span></div>
+      <div class="metric"><span class="metric-label">Heads</span><span class="metric-val" id="bayHeads">—</span></div>
+      <div class="metric"><span class="metric-label">Best guess</span><span class="metric-val" id="bayMean">—</span></div>
+      <div class="metric"><span class="metric-label">95% of the belief</span><span class="metric-val" id="bayRange">—</span></div>
+    </div>
+
+    <details class="sandbox-explainer">
+      <summary>How it works</summary>
+      <h3>Bayesian updating</h3>
+      <p>A belief is a curve over everything that could be true. New evidence makes each possibility more or less believable by how well it predicted what happened. For coin flips there is a curve that makes this simple: the Beta distribution.</p>
+      <div class="exp-formula">${T('posterior','What to believe after seeing the flips.')}: Beta(${T('α','Alpha: heads you start with.')} + heads, ${T('β','Beta: tails you start with.')} + tails) &emsp;|&emsp; best guess = α′ / (α′ + β′), with α′ and β′ after the flips</div>
+      <p>The starting belief, the ${T('prior','What you believe before seeing any evidence.')}, is worth α + β flips. That is why it matters with little evidence and fades with much.</p>
+      <h3>What to look for</h3>
+      <ul>
+        <li>The curve moves a lot at first, and less and less with each flip.</li>
+        <li>Change the coin after the flips: the same luck with another coin, and the belief moves along.</li>
+        <li>The band is a statement about this coin: given your start and the flips, its real chance is in there with 95% probability.</li>
+      </ul>
+    </details>
+  `;
 }
 
-/* ── Regression Diagnostics ── */
 function buildRegressionDiagnostics() {
-  return `${intro('regression-diagnostics')}
-    <div class="sandbox-canvas-wrap"><canvas id="rdCanvas" role="img" aria-label="Regression Diagnostics — visualization" height="500"></canvas></div>
+  return `
+    <p class="lab-intro">
+      A line can be fitted to anything. Whether it should be shows in what it misses. Choose what is wrong with the data, and find the chart that gives it away.
+    </p>
+
+    <div class="sandbox-canvas-wrap">
+      <canvas id="rdCanvas" role="img" aria-label="Four charts: data and line, misses, Q-Q plot, and each miss against the one before" height="560"></canvas>
+    </div>
+
     <div class="sandbox-controls">
       <div class="ctrl-row">
-        <span class="ctrl-label">Sample Size</span>
-        <input aria-label="Sample Size" type="range" id="rdN" min="10" max="200" step="5" value="50" oninput="ENGINE.setRDN(+this.value);document.getElementById('rdNV').textContent=this.value">
-        <span class="ctrl-val" id="rdNV">50</span>
-      </div>
-      <div class="ctrl-row">
-        <span class="ctrl-label">Noise</span>
-        <input aria-label="Noise" type="range" id="rdNoise" min="0.1" max="5" step="0.1" value="1" oninput="ENGINE.setRDNoise(+this.value);document.getElementById('rdNoiseV').textContent=this.value">
-        <span class="ctrl-val" id="rdNoiseV">1</span>
-      </div>
-      <div class="ctrl-row">
-        <span class="ctrl-label">Relationship</span>
-        <select aria-label="Relationship" id="rdRel" class="sb-select" onchange="ENGINE.setRDRel(this.value)">
-          <option value="linear">Linear</option>
-          <option value="quadratic">Quadratic</option>
-          <option value="sine">Sine</option>
+        <label class="ctrl-label">The data</label>
+        <select aria-label="The data" id="rdRel" class="sb-select">
+          <option value="line">Really a line</option>
+          <option value="bend" selected>A bend</option>
+          <option value="fan">Noise that grows</option>
+          <option value="wild">A few wild values</option>
+          <option value="linked">Misses that follow each other</option>
         </select>
       </div>
+      <div class="ctrl-row">
+        <label class="ctrl-label">Points</label>
+        <input aria-label="Points" type="range" id="rdN" min="10" max="200" step="5" value="80">
+        <span class="ctrl-val">80</span>
+      </div>
+      <div class="ctrl-row">
+        <label class="ctrl-label">Noise</label>
+        <input aria-label="Noise" type="range" id="rdNoise" min="0.1" max="3" step="0.1" value="1">
+        <span class="ctrl-val">1.0</span>
+      </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.generateRD()">Generate</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetRD()">Reset</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.newRD()">New data</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachRegDiag()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('regression-diagnostics')">Challenges</button>
       </div>
     </div>
+
     <div class="sandbox-metrics">
-      <div class="metric"><div class="metric-label">R²</div><div class="metric-val" id="rdR2">—</div></div>
-      <div class="metric"><div class="metric-label">Adj. R²</div><div class="metric-val" id="rdAdjR2">—</div></div>
-      <div class="metric"><div class="metric-label">RMSE</div><div class="metric-val" id="rdRMSE">—</div></div>
-      <div class="metric"><div class="metric-label">Durbin-Watson</div><div class="metric-val" id="rdDW">—</div></div>
-    </div>`;
+      <div class="metric"><span class="metric-label">R²</span><span class="metric-val" id="rdR2">—</span></div>
+      <div class="metric"><span class="metric-label">Adjusted R²</span><span class="metric-val" id="rdAdj">—</span></div>
+      <div class="metric"><span class="metric-label">Typical miss</span><span class="metric-val" id="rdRMSE">—</span></div>
+      <div class="metric"><span class="metric-label">Durbin-Watson</span><span class="metric-val" id="rdDW">—</span></div>
+    </div>
+
+    <p class="lab-note" id="rdNote" role="status"></p>
+
+    <details class="sandbox-explainer">
+      <summary>How it works</summary>
+      <h3>Checking a regression</h3>
+      <p>The usual formulas for how sure a fitted line is assume four things about the ${T('residuals','The misses: how far each point is above or below the line.')}: no pattern left in them, the same size everywhere, roughly a bell curve, and no link between one and the next. Each chart checks some of it.</p>
+      <div class="exp-formula">${T('R²','The share of the variation in y that the line accounts for.')} = 1 − Σ miss² / Σ(y − ȳ)² &emsp;|&emsp; ${T('Durbin-Watson','Compares each miss with the one before. About 2 when they are unrelated.')} = Σ(missᵢ − missᵢ₋₁)² / Σ miss²</div>
+      <p>In a ${T('Q-Q plot','Quantile against quantile.')} the misses are sorted and set against what a bell curve would give. Along the line they agree. Ends that bend away mean larger extremes than a bell curve has.</p>
+      <h3>What to look for</h3>
+      <ul>
+        <li>With the bend, lower the noise: R² rises towards 94%, and the arch only gets clearer.</li>
+        <li>With ten points nothing can be told from the charts. With 200 the shapes stand out.</li>
+        <li>What to do: a bend needs a curved term, a fan often a logarithm, wild values a second look at each, linked misses a time series model.</li>
+      </ul>
+    </details>
+  `;
 }
 
-/* ── Probability Calculator ── */
 function buildProbabilityCalculator() {
-  return `${intro('probability-calculator')}
-    <div class="sandbox-canvas-wrap"><canvas id="pcCanvas" role="img" aria-label="Probability Calculator — visualization" height="400"></canvas></div>
+  return `
+    <p class="lab-intro">
+      You have tested positive. How likely is it that you are ill? Bayes\' theorem answers it, and it is easiest to see with a thousand people.
+    </p>
+
+    <div class="sandbox-canvas-wrap">
+      <canvas id="pcCanvas" role="img" aria-label="A thousand people by illness and test result, and the share of positive tests that are right" height="430"></canvas>
+    </div>
+
     <div class="sandbox-controls">
       <div class="ctrl-row">
-        <span class="ctrl-label">P(A)</span>
-        <input aria-label="P(A)" type="range" id="pcPA" min="0.01" max="0.99" step="0.01" value="0.3" oninput="ENGINE.setPCA(+this.value);document.getElementById('pcPAV').textContent=this.value">
-        <span class="ctrl-val" id="pcPAV">0.3</span>
+        <label class="ctrl-label">Ill, of 1,000 people: P(A)</label>
+        <input aria-label="Ill, of 1,000 people: P(A)" type="range" id="pcPA" min="1" max="500" step="1" value="10">
+        <span class="ctrl-val">10</span>
       </div>
       <div class="ctrl-row">
-        <span class="ctrl-label">P(B|A)</span>
-        <input aria-label="P(B|A)" type="range" id="pcPBA" min="0.01" max="0.99" step="0.01" value="0.8" oninput="ENGINE.setPCBA(+this.value);document.getElementById('pcPBAV').textContent=this.value">
-        <span class="ctrl-val" id="pcPBAV">0.8</span>
+        <label class="ctrl-label">The test finds, %: P(B|A)</label>
+        <input aria-label="The test finds, %: P(B|A)" type="range" id="pcPBA" min="50" max="99" step="1" value="90">
+        <span class="ctrl-val">90</span>
       </div>
       <div class="ctrl-row">
-        <span class="ctrl-label">P(B|¬A)</span>
-        <input aria-label="P(B|¬A)" type="range" id="pcPBNA" min="0.01" max="0.99" step="0.01" value="0.1" oninput="ENGINE.setPCBNotA(+this.value);document.getElementById('pcPBNAV').textContent=this.value">
-        <span class="ctrl-val" id="pcPBNAV">0.1</span>
+        <label class="ctrl-label">False alarms, %: P(B|not A)</label>
+        <input aria-label="False alarms, %: P(B|not A)" type="range" id="pcPBNA" min="0.5" max="50" step="0.5" value="9">
+        <span class="ctrl-val">9.0</span>
       </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.calcPC()">Calculate</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetPC()">Reset</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachBayesTheorem()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('probability-calculator')">Challenges</button>
       </div>
     </div>
+
     <div class="sandbox-metrics">
-      <div class="metric"><div class="metric-label">P(B)</div><div class="metric-val" id="pcPB">—</div></div>
-      <div class="metric"><div class="metric-label">P(A|B)</div><div class="metric-val" id="pcPAB">—</div></div>
-      <div class="metric"><div class="metric-label">P(¬A|B)</div><div class="metric-val" id="pcPNotAB">—</div></div>
-      <div class="metric"><div class="metric-label">Likelihood Ratio</div><div class="metric-val" id="pcLR">—</div></div>
-    </div>`;
+      <div class="metric"><span class="metric-label">Ill, given a positive test</span><span class="metric-val" id="pcPAB">—</span></div>
+      <div class="metric"><span class="metric-label">Test positive in all</span><span class="metric-val" id="pcPB">—</span></div>
+      <div class="metric"><span class="metric-label">Ill, given a negative test</span><span class="metric-val" id="pcMiss">—</span></div>
+      <div class="metric"><span class="metric-label">A positive test multiplies the odds</span><span class="metric-val" id="pcLR">—</span></div>
+    </div>
+
+    <details class="sandbox-explainer">
+      <summary>How it works</summary>
+      <h3>Bayes' theorem</h3>
+      <p>The test tells you how often the ill test positive. What you want is the opposite: how often those who test positive are ill. To turn it around you need one more number, how common the illness is.</p>
+      <div class="exp-formula">${T('P(A|B)','The chance of being ill, given a positive test.')} = ${T('P(B|A)','How often the test is positive for someone who is ill.')} · ${T('P(A)','How common the illness is: the base rate.')} / ${T('P(B)','How often the test is positive in all: the ill who are found plus the false alarms.')}</div>
+      <p>In odds it is one multiplication: the odds before, times ${T('the likelihood ratio','P(B|A) divided by P(B|not A): how much more often the ill test positive.')}, are the odds after. A second, independent test multiplies them again.</p>
+      <h3>What to look for</h3>
+      <ul>
+        <li>Halve the false alarms, and then compare with a test that finds more of the ill. For a rare illness the false alarms matter far more.</li>
+        <li>A negative test is very reassuring when the illness is rare.</li>
+        <li>The same sum decides how to read a spam filter, an alarm, or a fingerprint match.</li>
+      </ul>
+    </details>
+  `;
 }
 
-/* ── ANOVA Visualizer ── */
 function buildAnovaVisualizer() {
-  return `${intro('anova-visualizer')}
-    <div class="sandbox-canvas-wrap"><canvas id="anovaCanvas" role="img" aria-label="ANOVA Visualizer — visualization" height="400"></canvas></div>
+  return `
+    <p class="lab-intro">
+      Do the groups differ, or is it chance? You decide how far apart they really are. F weighs the distance between their averages against the spread inside each of them.
+    </p>
+
+    <div class="sandbox-canvas-wrap">
+      <canvas id="anovaCanvas" role="img" aria-label="The groups with their averages, and where F lands among what chance would give" height="440"></canvas>
+    </div>
+
     <div class="sandbox-controls">
       <div class="ctrl-row">
-        <span class="ctrl-label">Groups</span>
-        <input aria-label="Groups" type="range" id="anovaGroups" min="2" max="5" step="1" value="3" oninput="ENGINE.setAnovaGroups(+this.value);document.getElementById('anovaGroupsV').textContent=this.value">
-        <span class="ctrl-val" id="anovaGroupsV">3</span>
+        <label class="ctrl-label">Groups</label>
+        <input aria-label="Groups" type="range" id="anovaGroups" min="2" max="5" step="1" value="3">
+        <span class="ctrl-val">3</span>
       </div>
       <div class="ctrl-row">
-        <span class="ctrl-label">Points per Group</span>
-        <input aria-label="Points per Group" type="range" id="anovaN" min="5" max="60" step="1" value="20" oninput="ENGINE.setAnovaN(+this.value);document.getElementById('anovaNV').textContent=this.value">
-        <span class="ctrl-val" id="anovaNV">20</span>
+        <label class="ctrl-label">Points in each group</label>
+        <input aria-label="Points in each group" type="range" id="anovaN" min="5" max="60" step="1" value="20">
+        <span class="ctrl-val">20</span>
       </div>
       <div class="ctrl-row">
-        <span class="ctrl-label">Within-Group Spread</span>
-        <input aria-label="Within-Group Spread" type="range" id="anovaSpread" min="0.2" max="3" step="0.1" value="1" oninput="ENGINE.setAnovaSpread(+this.value);document.getElementById('anovaSpreadV').textContent=this.value">
-        <span class="ctrl-val" id="anovaSpreadV">1</span>
+        <label class="ctrl-label">Spread inside each group</label>
+        <input aria-label="Spread inside each group" type="range" id="anovaSpread" min="0.2" max="3" step="0.1" value="1">
+        <span class="ctrl-val">1.0</span>
       </div>
       <div class="ctrl-row">
-        <span class="ctrl-label">Effect Size</span>
-        <input aria-label="Effect Size" type="range" id="anovaEffect" min="0" max="4" step="0.1" value="1.5" oninput="ENGINE.setAnovaEffect(+this.value);document.getElementById('anovaEffectV').textContent=this.value">
-        <span class="ctrl-val" id="anovaEffectV">1.5</span>
+        <label class="ctrl-label">Real distance between groups</label>
+        <input aria-label="Real distance between groups" type="range" id="anovaEffect" min="0" max="2" step="0.1" value="0.5">
+        <span class="ctrl-val">0.5</span>
       </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.generateAnova()">Generate</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetAnova()">Reset</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.newAnova()">New data</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachAnova()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('anova-visualizer')">Challenges</button>
       </div>
     </div>
+
     <div class="sandbox-metrics">
-      <div class="metric"><div class="metric-label">F-statistic</div><div class="metric-val" id="anovaF">—</div></div>
-      <div class="metric"><div class="metric-label">p-value</div><div class="metric-val" id="anovaP">—</div></div>
-      <div class="metric"><div class="metric-label">SS Between</div><div class="metric-val" id="anovaSSB">—</div></div>
-      <div class="metric"><div class="metric-label">SS Within</div><div class="metric-val" id="anovaSSW">—</div></div>
-      <div class="metric"><div class="metric-label">Decision</div><div class="metric-val" id="anovaDecision">—</div></div>
-    </div>`;
+      <div class="metric"><span class="metric-label">Variance between groups</span><span class="metric-val" id="anovaBetween">—</span></div>
+      <div class="metric"><span class="metric-label">Variance inside groups</span><span class="metric-val" id="anovaWithin">—</span></div>
+      <div class="metric"><span class="metric-label">F, their ratio</span><span class="metric-val" id="anovaF">—</span></div>
+      <div class="metric"><span class="metric-label">p-value</span><span class="metric-val" id="anovaP">—</span></div>
+    </div>
+
+    <details class="sandbox-explainer">
+      <summary>How it works</summary>
+      <h3>One-way ANOVA</h3>
+      <p>Compute the variance in two ways: from how much the group averages differ, and from how much the points differ inside each group. If the groups are really alike, both estimate the same thing and their ratio is around 1.</p>
+      <div class="exp-formula">${T('F','The ratio of the two. Large when the groups differ more than chance explains.')} = ${T('between','n · Σ(group average − overall average)² / (groups − 1)')} / ${T('within','Σ(point − its group average)² / (points − groups)')}</div>
+      <p>The grey curve is what F would be if the groups were alike. The p-value is the share of that curve beyond your F.</p>
+      <h3>What to look for</h3>
+      <ul>
+        <li>Double the distance between the groups: the variance between them grows about four times.</li>
+        <li>F needs to be smaller to count when there are more points inside the groups. The red line moves.</li>
+        <li>Why not simply compare the groups two by two? With five groups that is ten tests, and with ten tries at 5% a false alarm is no surprise.</li>
+      </ul>
+    </details>
+  `;
 }
 
-/* ── Confidence Intervals ── */
 function buildConfidenceIntervals() {
-  return `${intro('confidence-intervals')}
-    <div class="sandbox-canvas-wrap"><canvas id="ciCanvas" role="img" aria-label="Confidence Intervals — visualization" height="400"></canvas></div>
+  return `
+    <p class="lab-intro">
+      Each line is one sample\'s 95% interval for a mean that only you can see. Most catch it, and some do not. Change the sample size and see what gets better and what does not.
+    </p>
+
+    <div class="sandbox-canvas-wrap">
+      <canvas id="ciCanvas" role="img" aria-label="A hundred confidence intervals around the real mean" height="440"></canvas>
+    </div>
+
     <div class="sandbox-controls">
       <div class="ctrl-row">
-        <span class="ctrl-label">True Mean (μ)</span>
-        <input aria-label="True Mean (μ)" type="range" id="ciMean" min="-5" max="5" step="0.5" value="0" oninput="ENGINE.setCIMean(+this.value);document.getElementById('ciMeanV').textContent=this.value">
-        <span class="ctrl-val" id="ciMeanV">0</span>
-      </div>
-      <div class="ctrl-row">
-        <span class="ctrl-label">True SD (σ)</span>
-        <input aria-label="True SD (σ)" type="range" id="ciSD" min="0.5" max="5" step="0.5" value="2" oninput="ENGINE.setCISD(+this.value);document.getElementById('ciSDV').textContent=this.value">
-        <span class="ctrl-val" id="ciSDV">2</span>
-      </div>
-      <div class="ctrl-row">
-        <span class="ctrl-label">Sample Size (n)</span>
-        <input aria-label="Sample Size (n)" type="range" id="ciN" min="5" max="200" step="5" value="25" oninput="ENGINE.setCIN(+this.value);document.getElementById('ciNV').textContent=this.value">
-        <span class="ctrl-val" id="ciNV">25</span>
-      </div>
-      <div class="ctrl-row">
-        <span class="ctrl-label">Confidence Level</span>
-        <select aria-label="Confidence Level" id="ciConf" class="sb-select" onchange="ENGINE.setCIConf(+this.value)">
+        <label class="ctrl-label">Confidence level</label>
+        <select aria-label="Confidence level" id="ciConf" class="sb-select">
           <option value="0.90">90%</option>
           <option value="0.95" selected>95%</option>
           <option value="0.99">99%</option>
         </select>
       </div>
+      <div class="ctrl-row">
+        <label class="ctrl-label">People in each sample (n)</label>
+        <input aria-label="People in each sample (n)" type="range" id="ciN" min="5" max="200" step="5" value="25">
+        <span class="ctrl-val">25</span>
+      </div>
+      <div class="ctrl-row">
+        <label class="ctrl-label">Spread of the values (σ)</label>
+        <input aria-label="Spread of the values (σ)" type="range" id="ciSD" min="0.5" max="3" step="0.5" value="2">
+        <span class="ctrl-val">2.0</span>
+      </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.sampleCI(1)">Sample 1</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.sampleCI(10)">Sample 10</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.sampleCI(50)">Sample 50</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetCI()">Reset</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.newCI()">New samples</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.moreCI()">100 more</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachCI()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('confidence-intervals')">Challenges</button>
       </div>
     </div>
+
     <div class="sandbox-metrics">
-      <div class="metric"><div class="metric-label">Intervals</div><div class="metric-val" id="ciTotal">0</div></div>
-      <div class="metric"><div class="metric-label">Captured μ</div><div class="metric-val" id="ciCaptured">0</div></div>
-      <div class="metric"><div class="metric-label">Coverage</div><div class="metric-val" id="ciCoverage">—</div></div>
-      <div class="metric"><div class="metric-label">Last Width</div><div class="metric-val" id="ciWidth">—</div></div>
-    </div>`;
+      <div class="metric"><span class="metric-label">Caught the mean</span><span class="metric-val" id="ciCaught">—</span></div>
+      <div class="metric"><span class="metric-label">Share so far</span><span class="metric-val" id="ciShare">—</span></div>
+      <div class="metric"><span class="metric-label">Promised</span><span class="metric-val" id="ciLevel">—</span></div>
+      <div class="metric"><span class="metric-label">Width of each</span><span class="metric-val" id="ciWidth">—</span></div>
+    </div>
+
+    <details class="sandbox-explainer">
+      <summary>How it works</summary>
+      <h3>Confidence intervals</h3>
+      <p>A sample's average is rarely exactly right. The interval adds the distance it may well be off by. That distance is chosen so that the interval contains the real mean in 95% of all samples.</p>
+      <div class="exp-formula">${T('x̄','The average of the sample.')} ± ${T('z','1.645 for 90%, 1.960 for 95%, 2.576 for 99%.')} · ${T('σ','The spread of the values.')} / √${T('n','How many there are in the sample.')}</div>
+      <p>Strictly speaking the 95% belong to the method. One finished interval either contains the mean or it does not. What you know is that you used a method that is right 95% of the time.</p>
+      <h3>What to look for</h3>
+      <ul>
+        <li>Move n: all intervals shrink towards the line, and the same ones miss.</li>
+        <li>Go from 90% to 99%: the intervals widen, and some of the red ones turn blue.</li>
+        <li>To halve the width takes four times the data.</li>
+      </ul>
+    </details>
+  `;
 }
 
-/* ── Chi-Square Test ── */
 function buildChiSquareTest() {
-  return `${intro('chi-square-test')}
-    <div class="sandbox-canvas-wrap"><canvas id="chiCanvas" role="img" aria-label="Chi-Square Test — visualization" height="400"></canvas></div>
+  return `
+    <p class="lab-intro">
+      Is the die fair? You decide how loaded it is, and the test only sees the throws. It compares them with what a fair die would give.
+    </p>
+
+    <div class="sandbox-canvas-wrap">
+      <canvas id="chiCanvas" role="img" aria-label="How often each face came up, and where chi-square lands among fair dice" height="500"></canvas>
+    </div>
+
     <div class="sandbox-controls">
       <div class="ctrl-row">
-        <span class="ctrl-label">Categories</span>
-        <input aria-label="Categories" type="range" id="chiCats" min="2" max="6" step="1" value="4" oninput="ENGINE.setChiCategories(+this.value);document.getElementById('chiCatsV').textContent=this.value">
-        <span class="ctrl-val" id="chiCatsV">4</span>
+        <label class="ctrl-label">Loaded, % of the throws</label>
+        <input aria-label="Loaded, % of the throws" type="range" id="chiSkew" min="0" max="50" step="1" value="10">
+        <span class="ctrl-val">10</span>
       </div>
       <div class="ctrl-row">
-        <span class="ctrl-label">Total Observations</span>
-        <input aria-label="Total Observations" type="range" id="chiTotal" min="50" max="500" step="10" value="200" oninput="ENGINE.setChiTotal(+this.value);document.getElementById('chiTotalV').textContent=this.value">
-        <span class="ctrl-val" id="chiTotalV">200</span>
+        <label class="ctrl-label">Throws</label>
+        <input aria-label="Throws" type="range" id="chiTotal" min="30" max="600" step="10" value="120">
+        <span class="ctrl-val">120</span>
       </div>
       <div class="ctrl-row">
-        <span class="ctrl-label">Skew</span>
-        <input aria-label="Skew" type="range" id="chiSkew" min="0" max="1" step="0.05" value="0.5" oninput="ENGINE.setChiSkew(+this.value);document.getElementById('chiSkewV').textContent=this.value">
-        <span class="ctrl-val" id="chiSkewV">0.5</span>
+        <label class="ctrl-label">Faces</label>
+        <input aria-label="Faces" type="range" id="chiCats" min="2" max="6" step="1" value="6">
+        <span class="ctrl-val">6</span>
       </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.generateChi()">Generate</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetChi()">Reset</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.newChi()">New throws</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachChiSquare()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('chi-square-test')">Challenges</button>
       </div>
     </div>
+
     <div class="sandbox-metrics">
-      <div class="metric"><div class="metric-label">χ²</div><div class="metric-val" id="chiSq">—</div></div>
-      <div class="metric"><div class="metric-label">p-value</div><div class="metric-val" id="chiP">—</div></div>
-      <div class="metric"><div class="metric-label">df</div><div class="metric-val" id="chiDF">—</div></div>
-      <div class="metric"><div class="metric-label">Decision</div><div class="metric-val" id="chiDecision">—</div></div>
-    </div>`;
+      <div class="metric"><span class="metric-label">χ²</span><span class="metric-val" id="chiSq">—</span></div>
+      <div class="metric"><span class="metric-label">Degrees of freedom</span><span class="metric-val" id="chiDF">—</span></div>
+      <div class="metric"><span class="metric-label">p-value</span><span class="metric-val" id="chiP">—</span></div>
+      <div class="metric"><span class="metric-label">At the 5% level</span><span class="metric-val" id="chiVerdict">—</span></div>
+    </div>
+
+    <details class="sandbox-explainer">
+      <summary>How it works</summary>
+      <h3>The chi-square test</h3>
+      <p>For counts in categories: compare what you saw with what you would expect. A gap of 5 means more when 10 were expected than when 100 were, so each squared gap is divided by the expected count.</p>
+      <div class="exp-formula">${T('χ²','Chi-square: the total distance between what was seen and what was expected.')} = ${T('Σ','Add up over all categories.')} (${T('O','Observed: how often it came up.')} − ${T('E','Expected: how often a fair die would show it.')})² / E</div>
+      <p>For a fair die χ² is around the number of ${T('degrees of freedom','Faces minus one: when you know all counts but one, the last is given.')}. The p-value is the share of fair dice that would be at least as uneven as this one.</p>
+      <h3>What to look for</h3>
+      <ul>
+        <li>Set the loading to 0 and choose <strong>New throws</strong> repeatedly. About 1 in 20 fair dice looks loaded.</li>
+        <li>Double the throws of a loaded die: χ² grows about in proportion. For a fair one it does not.</li>
+        <li>The same test checks whether survey answers, blood types or web traffic match what was expected.</li>
+      </ul>
+    </details>
+  `;
 }
 
-/* ── Survival Curves ── */
 function buildSurvivalCurves() {
-  return `${intro('survival-curves')}
-    <div class="sandbox-canvas-wrap"><canvas id="survCanvas" role="img" aria-label="Survival Curves — visualization" height="400"></canvas></div>
+  return `
+    <p class="lab-intro">
+      How long until something happens, when some patients leave before it does? Change the risk in the two groups, and see whether the study can tell them apart.
+    </p>
+
+    <div class="sandbox-canvas-wrap">
+      <canvas id="survCanvas" role="img" aria-label="Kaplan-Meier curves for two groups with the real curves behind them" height="400"></canvas>
+    </div>
+
     <div class="sandbox-controls">
       <div class="ctrl-row">
-        <span class="ctrl-label">Total Patients</span>
-        <input aria-label="Total Patients" type="range" id="survN" min="20" max="120" step="2" value="60" oninput="ENGINE.setSurvN(+this.value);document.getElementById('survNV').textContent=this.value">
-        <span class="ctrl-val" id="survNV">60</span>
+        <label class="ctrl-label">Monthly risk in group A (λ)</label>
+        <input aria-label="Monthly risk in group A (λ)" type="range" id="survHA" min="0.01" max="0.1" step="0.005" value="0.03">
+        <span class="ctrl-val">0.030</span>
       </div>
       <div class="ctrl-row">
-        <span class="ctrl-label">Hazard A (λ)</span>
-        <input aria-label="Hazard A (λ)" type="range" id="survHA" min="0.01" max="0.1" step="0.005" value="0.03" oninput="ENGINE.setSurvHazardA(+this.value);document.getElementById('survHAV').textContent=this.value">
-        <span class="ctrl-val" id="survHAV">0.03</span>
+        <label class="ctrl-label">Monthly risk in group B (λ)</label>
+        <input aria-label="Monthly risk in group B (λ)" type="range" id="survHB" min="0.01" max="0.15" step="0.005" value="0.06">
+        <span class="ctrl-val">0.060</span>
       </div>
       <div class="ctrl-row">
-        <span class="ctrl-label">Hazard B (λ)</span>
-        <input aria-label="Hazard B (λ)" type="range" id="survHB" min="0.01" max="0.15" step="0.005" value="0.06" oninput="ENGINE.setSurvHazardB(+this.value);document.getElementById('survHBV').textContent=this.value">
-        <span class="ctrl-val" id="survHBV">0.06</span>
+        <label class="ctrl-label">Patients in all</label>
+        <input aria-label="Patients in all" type="range" id="survN" min="20" max="200" step="2" value="60">
+        <span class="ctrl-val">60</span>
       </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.generateSurv()">Generate</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetSurv()">Reset</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.newSurv()">New patients</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachSurvival()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('survival-curves')">Challenges</button>
       </div>
     </div>
+
     <div class="sandbox-metrics">
-      <div class="metric"><div class="metric-label">Median A</div><div class="metric-val" id="survMedianA">—</div></div>
-      <div class="metric"><div class="metric-label">Median B</div><div class="metric-val" id="survMedianB">—</div></div>
-      <div class="metric"><div class="metric-label">Events A</div><div class="metric-val" id="survEventsA">—</div></div>
-      <div class="metric"><div class="metric-label">Events B</div><div class="metric-val" id="survEventsB">—</div></div>
-    </div>`;
+      <div class="metric"><span class="metric-label">Half of A within, months (really)</span><span class="metric-val" id="survMedianA">—</span></div>
+      <div class="metric"><span class="metric-label">Half of B within, months (really)</span><span class="metric-val" id="survMedianB">—</span></div>
+      <div class="metric"><span class="metric-label">Events in A and B</span><span class="metric-val" id="survEvents">—</span></div>
+      <div class="metric"><span class="metric-label">p-value (log-rank)</span><span class="metric-val" id="survP">—</span></div>
+    </div>
+
+    <details class="sandbox-explainer">
+      <summary>How it works</summary>
+      <h3>Kaplan-Meier curves</h3>
+      <p>Each time something happens, the curve is multiplied by the share of those still followed who got through it. Patients who leave (${T('censored','Followed until they left. What happened afterwards is unknown.')}) make that number smaller without a step.</p>
+      <div class="exp-formula">${T('S(t)','The share still without an event after t months.')} = ${T('Π','Multiply together, for every event up to t.')} (1 − ${T('d','Events at that moment.')} / ${T('n','Patients still followed just before it.')})</div>
+      <p>The ${T('hazard rate λ','The risk per month among those still without an event.')} is the same all the time here, so the real curve is e^(−λt) and half have had an event after 0.69/λ months. Real risks usually change over time, and Kaplan-Meier does not need them to be constant.</p>
+      <h3>What to look for</h3>
+      <ul>
+        <li>Steps get larger towards the right, where few are left. The end of the curve is the least certain part.</li>
+        <li>The median can be missing: if fewer than half have an event while they are followed, the curve never reaches 50%.</li>
+        <li>It assumes that those who leave are no different from those who stay. If the sickest leave, the curve is too bright.</li>
+      </ul>
+    </details>
+  `;
 }
 
-/* ── Bootstrap Resampler ── */
 function buildBootstrapResampler() {
-  return `${intro('bootstrap-resampler')}
-    <div class="sandbox-canvas-wrap"><canvas id="bootCanvas" role="img" aria-label="Bootstrap Resampler — visualization" height="450"></canvas></div>
+  return `
+    <p class="lab-intro">
+      You have one sample and want to know how far off its average may be. Draw from the sample itself, again and again, and see how much the average moves.
+    </p>
+
+    <div class="sandbox-canvas-wrap">
+      <canvas id="bootCanvas" role="img" aria-label="A sample with one resample above, and the averages of 2,000 resamples below" height="470"></canvas>
+    </div>
+
     <div class="sandbox-controls">
       <div class="ctrl-row">
-        <span class="ctrl-label">Population</span>
-        <select aria-label="Population" id="bootPop" class="sb-select" onchange="ENGINE.setBootPop(this.value)">
-          <option value="normal">Normal</option>
-          <option value="skewed">Right-Skewed</option>
-          <option value="bimodal">Bimodal</option>
-          <option value="uniform">Uniform</option>
+        <label class="ctrl-label">Population</label>
+        <select aria-label="Population" id="bootPop" class="sb-select">
+          <option value="normal">Bell curve</option>
+          <option value="skewed">Lopsided</option>
+          <option value="humps">Two humps</option>
+          <option value="uniform">Flat</option>
         </select>
       </div>
       <div class="ctrl-row">
-        <span class="ctrl-label">Sample Size (n)</span>
-        <input aria-label="Sample Size (n)" type="range" id="bootSampleN" min="10" max="100" step="5" value="30" oninput="ENGINE.setBootN(+this.value);document.getElementById('bootSampleNV').textContent=this.value">
-        <span class="ctrl-val" id="bootSampleNV">30</span>
+        <label class="ctrl-label">What to estimate</label>
+        <select aria-label="What to estimate" id="bootStat" class="sb-select">
+          <option value="mean">The average</option>
+          <option value="median">The median</option>
+        </select>
       </div>
       <div class="ctrl-row">
-        <span class="ctrl-label">Confidence Level</span>
-        <select aria-label="Confidence Level" id="bootConf" class="sb-select" onchange="ENGINE.setBootConf(+this.value)">
+        <label class="ctrl-label">Values in the sample (n)</label>
+        <input aria-label="Values in the sample (n)" type="range" id="bootSampleN" min="10" max="100" step="5" value="30">
+        <span class="ctrl-val">30</span>
+      </div>
+      <div class="ctrl-row">
+        <label class="ctrl-label">Confidence level</label>
+        <select aria-label="Confidence level" id="bootConf" class="sb-select">
           <option value="0.90">90%</option>
           <option value="0.95" selected>95%</option>
           <option value="0.99">99%</option>
         </select>
       </div>
       <div class="ctrl-buttons">
-        <button type="button" class="sb-btn primary" onclick="ENGINE.resampleBoot(1)">Resample 1</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resampleBoot(100)">Resample 100</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resampleBoot(500)">Resample 500</button>
-        <button type="button" class="sb-btn" onclick="ENGINE.resetBoot()">Reset</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.nextBoot()">Next resample</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.newBoot()">New sample</button>
         <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachBootstrap()">Teach me</button>
         <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('bootstrap-resampler')">Challenges</button>
       </div>
     </div>
-    <div class="sandbox-metrics">
-      <div class="metric"><div class="metric-label">Resamples</div><div class="metric-val" id="bootCount">0</div></div>
-      <div class="metric"><div class="metric-label">Boot SE</div><div class="metric-val" id="bootSE">—</div></div>
-      <div class="metric"><div class="metric-label">CI Lower</div><div class="metric-val" id="bootCILo">—</div></div>
-      <div class="metric"><div class="metric-label">CI Upper</div><div class="metric-val" id="bootCIHi">—</div></div>
-    </div>`;
-}
 
-/* ── Challenge toggle helper ── */
+    <div class="sandbox-metrics">
+      <div class="metric"><span class="metric-label">In the sample</span><span class="metric-val" id="bootOwn">—</span></div>
+      <div class="metric"><span class="metric-label">Interval</span><span class="metric-val" id="bootRange">—</span></div>
+      <div class="metric"><span class="metric-label">Really</span><span class="metric-val" id="bootReal">—</span></div>
+      <div class="metric"><span class="metric-label" id="bootCatchL">Such intervals catch it</span><span class="metric-val" id="bootCatch">—</span></div>
+    </div>
+
+    <details class="sandbox-explainer">
+      <summary>How it works</summary>
+      <h3>The bootstrap</h3>
+      <p>To know how much an average varies, you would need many samples. You have one. The trick is to draw new samples from that one, <strong>with replacement</strong>, and see how much the result varies between them.</p>
+      <div class="exp-formula">95% interval = from the ${T('2.5th percentile','2.5% of the resamples gave less than this.')} to the ${T('97.5th percentile','2.5% of the resamples gave more than this.')} of the resamples</div>
+      <p>It works for almost anything you can compute, including things without a formula for their uncertainty, such as the median. But it cannot know about values that are missing from the sample. The last number above tests that: it takes 500 fresh samples of the same kind and counts how many of their intervals contain the real value.</p>
+      <h3>What to look for</h3>
+      <ul>
+        <li>Compare 10 and 100 values from the lopsided population. The interval gets narrower, and it also becomes honest.</li>
+        <li>About a third of the values are left out of each resample.</li>
+        <li>More resamples make the pile smoother, but not the answer better. Only more data do that.</li>
+      </ul>
+    </details>
+  `;
+}

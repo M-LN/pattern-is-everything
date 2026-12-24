@@ -1,2411 +1,997 @@
-/* ═══════════════════════════════════════════════════════════════
-   Stats Lab — Interactive Engines
-   Canvas-based statistics sandbox activities
-   ═══════════════════════════════════════════════════════════════ */
+/* ── Statistics lab ── what each activity computes and draws.
+   ENGINE holds what the page calls, DRAWS draws an activity when it opens.
+   Every activity opens with a result, and every control acts as it moves.
+
+   The luck is kept: an activity rolls its random numbers once, and a slider only
+   changes what is made of them. So what moves on screen is the setting, not a new
+   roll of the dice. The "New …" buttons roll again. */
 
 const ENGINE = {};
+const mean = list => list.reduce((a, b) => a + b, 0) / list.length;
+const percent = (share, digits = 0) => (share * 100).toFixed(digits) + '%';
+const number = (v, digits = 2) => v.toFixed(digits).replace('-', '−');
+const pText = p => p < 0.0001 ? '< 0.0001' : p.toFixed(p < 0.01 ? 4 : 3);
+const uniforms = n => Float64Array.from({ length: n }, Math.random);
+const normals = n => Float64Array.from({ length: n }, gauss);
 
-/* ═══════════════════════════════════════════════════════════════
-   1. DISTRIBUTION EXPLORER
-   ═══════════════════════════════════════════════════════════════ */
 
-let deState = {
-  dist: 'normal',
-  param1: 0,    // mean / a / lambda
-  param2: 1,    // sd / b
-  nSamples: 1000,
-  samples: [],
-  showCDF: false,
-  seenDists: new Set(['normal']),
-};
+/* ── Probabilities ── */
 
-function deGenerate() {
-  const s = deState;
-  const arr = [];
-  for (let i = 0; i < s.nSamples; i++) {
-    switch (s.dist) {
-      case 'normal':
-        arr.push(s.param1 + s.param2 * gauss());
-        break;
-      case 'uniform':
-        arr.push(s.param1 + Math.random() * s.param2);
-        break;
-      case 'exponential': {
-        const lam = Math.max(0.01, s.param1 || 1);
-        arr.push(-Math.log(1 - Math.random()) / lam);
-        break;
-      }
-      case 'poisson': {
-        const lam = Math.max(0.1, s.param1 || 3);
-        let L = Math.exp(-lam), k = 0, p = 1;
-        do { k++; p *= Math.random(); } while (p > L);
-        arr.push(k - 1);
-        break;
-      }
-    }
+/* The logarithm of the gamma function (Lanczos). */
+function lnGamma(z) {
+  if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lnGamma(1 - z);
+  const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+    -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  const t = z + 6.5;
+  const sum = c.slice(1).reduce((s, v, i) => s + v / (z + i), c[0]);
+  return 0.5 * Math.log(2 * Math.PI) + (z - 0.5) * Math.log(t) - t + Math.log(sum);
+}
+/* A continued fraction (Lentz): term(k) gives its k-th pair of numbers. */
+function fraction(first, term) {
+  const tiny = 1e-300;
+  let f = first || tiny, c = f, d = 0;
+  for (let k = 1; k < 5000; k++) {
+    const [a, b] = term(k);
+    d = 1 / (b + a * d || tiny);
+    c = b + a / c || tiny;
+    f *= c * d;
+    if (Math.abs(c * d - 1) < 1e-14) break;
   }
-  s.samples = arr;
+  return f;
 }
-
-function deStats() {
-  const s = deState.samples;
-  if (s.length === 0) return { mean: 0, sd: 0, variance: 0, skew: 0 };
-  const n = s.length;
-  const mean = s.reduce((a, b) => a + b, 0) / n;
-  const variance = s.reduce((a, b) => a + (b - mean) ** 2, 0) / n;
-  const sd = Math.sqrt(variance);
-  const skew = sd === 0 ? 0 : s.reduce((a, b) => a + ((b - mean) / sd) ** 3, 0) / n;
-  return { mean, sd, variance, skew };
+/* The upper tail of the gamma distribution. Half a chi-square is one of these. */
+function gammaTail(a, x) {
+  if (x <= 0) return 1;
+  const front = Math.exp(a * Math.log(x) - x - lnGamma(a));
+  if (x > a + 1) return front / fraction(x + 1 - a, k => [k * (a - k), x + 2 * k + 1 - a]);
+  let term = 1 / a, sum = term;
+  for (let k = 1; term > sum * 1e-16; k++) { term *= x / (a + k); sum += term; }
+  return 1 - front * sum;
 }
-
-function drawDE() {
-  const r = setupCanvas('deCanvas');
-  if (!r) return;
-  const { ctx, w, h } = r;
-
-  if (deState.samples.length === 0) deGenerate();
-
-  const st = deStats();
-  document.getElementById('deMean').textContent = st.mean.toFixed(2);
-  document.getElementById('deSD').textContent = st.sd.toFixed(2);
-  document.getElementById('deVar').textContent = st.variance.toFixed(2);
-  document.getElementById('deSkew').textContent = st.skew.toFixed(2);
-
-  ctx.fillStyle = BG();
-  ctx.fillRect(0, 0, w, h);
-
-  const pad = { top: 30, right: 30, bottom: 50, left: 60 };
-  const pw = w - pad.left - pad.right;
-  const ph = h - pad.top - pad.bottom;
-
-  // Histogram bins
-  const samples = deState.samples;
-  const minV = Math.min(...samples);
-  const maxV = Math.max(...samples);
-  const range = maxV - minV || 1;
-  const nBins = Math.min(50, Math.max(10, Math.ceil(Math.sqrt(samples.length))));
-  const binW = range / nBins;
-  const bins = new Array(nBins).fill(0);
-  samples.forEach(v => {
-    const idx = Math.min(nBins - 1, Math.floor((v - minV) / binW));
-    bins[idx]++;
+/* The share of a Beta(a, b) distribution below x. */
+function betaBelow(x, a, b) {
+  if (x <= 0 || x >= 1) return x <= 0 ? 0 : 1;
+  if (x > (a + 1) / (a + b + 2)) return 1 - betaBelow(1 - x, b, a);
+  const front = Math.exp(lnGamma(a + b) - lnGamma(a) - lnGamma(b) + a * Math.log(x) + b * Math.log(1 - x)) / a;
+  return front / fraction(1, k => {
+    const m = k >> 1;
+    return [k % 2 ? -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1)) : m * (b - m) * x / ((a + 2 * m - 1) * (a + 2 * m)), 1];
   });
-  const maxBin = Math.max(...bins);
+}
+const chiTail = (x, df) => gammaTail(df / 2, x / 2);
+const fTail = (f, df1, df2) => betaBelow(df2 / (df2 + df1 * f), df2 / 2, df1 / 2);
+const normalBelow = z => z < 0 ? gammaTail(0.5, z * z / 2) / 2 : 1 - gammaTail(0.5, z * z / 2) / 2;
+const twoSided = z => gammaTail(0.5, z * z / 2); // as far from 0 as z, on either side
 
-  if (deState.showCDF) {
-    // CDF
-    const sorted = [...samples].sort((a, b) => a - b);
-    ctx.strokeStyle = PURPLE;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    sorted.forEach((v, i) => {
-      const x = pad.left + ((v - minV) / range) * pw;
-      const y = pad.top + ph - (i / (sorted.length - 1)) * ph;
-      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-    });
-    ctx.stroke();
+const normalShape = (x, m, s) => Math.exp(-0.5 * ((x - m) / s) ** 2) / (s * Math.sqrt(2 * Math.PI));
+const betaShape = (x, a, b) => Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log(1 - x) + lnGamma(a + b) - lnGamma(a) - lnGamma(b));
+const chiShape = (x, df) => Math.exp((df / 2 - 1) * Math.log(x) - x / 2 - df / 2 * Math.LN2 - lnGamma(df / 2));
+const fShape = (x, df1, df2) => Math.exp(0.5 * (df1 * Math.log(df1 * x) + df2 * Math.log(df2) - (df1 + df2) * Math.log(df1 * x + df2)) -
+  Math.log(x) + lnGamma((df1 + df2) / 2) - lnGamma(df1 / 2) - lnGamma(df2 / 2));
 
-    // CDF label
-    ctx.fillStyle = MUTED();
-    ctx.font = `12px ${SANS()}`;
-    ctx.textAlign = 'right';
-    ctx.fillText('1.0', pad.left - 8, pad.top + 4);
-    ctx.fillText('0.0', pad.left - 8, pad.top + ph + 4);
-    ctx.fillText('CDF', pad.left + pw, pad.top - 8);
+/* The value a rising function reaches at p, by halving. */
+function solve(f, p, lo, hi) {
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (f(mid) < p) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+/* The z with a share p of the normal curve below it (Acklam, one step polished). */
+function normalAt(p) {
+  if (p > 0.5) return -normalAt(1 - p);
+  let z;
+  if (p < 0.02425) {
+    const q = Math.sqrt(-2 * Math.log(p));
+    z = (((((-7.784894002430293e-3 * q - 0.3223964580411365) * q - 2.400758277161838) * q - 2.549732539343734) * q + 4.374664141464968) * q + 2.938163982698783) /
+      ((((7.784695709041462e-3 * q + 0.3224671290700398) * q + 2.445134137142996) * q + 3.754408661907416) * q + 1);
   } else {
-    // Histogram bars
-    const barPx = pw / nBins;
-    bins.forEach((count, i) => {
-      const x = pad.left + i * barPx;
-      const barH = maxBin === 0 ? 0 : (count / maxBin) * ph;
-      ctx.fillStyle = PURPLE + '44';
-      ctx.fillRect(x + 1, pad.top + ph - barH, barPx - 2, barH);
-      ctx.strokeStyle = PURPLE;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x + 1, pad.top + ph - barH, barPx - 2, barH);
-    });
-
-    // Mean line
-    const meanX = pad.left + ((st.mean - minV) / range) * pw;
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = RED;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(meanX, pad.top);
-    ctx.lineTo(meanX, pad.top + ph);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = RED;
-    ctx.font = `bold 12px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('μ', meanX, pad.top - 8);
-
-    // ±σ lines
-    if (st.sd > 0) {
-      [-1, 1].forEach(sign => {
-        const sx = pad.left + ((st.mean + sign * st.sd - minV) / range) * pw;
-        if (sx >= pad.left && sx <= pad.left + pw) {
-          ctx.setLineDash([2, 4]);
-          ctx.strokeStyle = ORANGE + '88';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(sx, pad.top);
-          ctx.lineTo(sx, pad.top + ph);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.fillStyle = ORANGE;
-          ctx.font = `12px ${SANS()}`;
-          ctx.textAlign = 'center';
-          ctx.fillText(sign === -1 ? '-σ' : '+σ', sx, pad.top + ph + 16);
-        }
-      });
-    }
+    const q = p - 0.5, r = q * q;
+    z = (((((-39.69683028665376 * r + 220.9460984245205) * r - 275.9285104469687) * r + 138.3577518672690) * r - 30.66479806614716) * r + 2.506628277459239) * q /
+      (((((-54.47609879822406 * r + 161.5858368580409) * r - 155.6989798598866) * r + 66.80131188771972) * r - 13.28068155288572) * r + 1);
   }
+  return z - (normalBelow(z) - p) / normalShape(z, 0, 1);
+}
 
-  // Axes
-  ctx.strokeStyle = BORDER();
+
+/* ── Charts ── */
+
+/* A chart in a box of the canvas; gives back where a value goes. */
+function panel(ctx, { left, top, width, tall }, [x0, x1], [y0, y1], { title, xName, xTicks = true, yTicks = false } = {}) {
+  const p = {
+    ctx, left, top, width, tall, x0, x1, bottom: top + tall,
+    X: v => left + (v - x0) / (x1 - x0) * width, Y: v => top + (y1 - v) / (y1 - y0) * tall,
+  };
+  if (title) write(ctx, title, left, top - 12, TEXT(), 'left', 600);
   ctx.lineWidth = 1;
+  if (yTicks) {
+    const at = ticks(y0, y1, Math.max(2, tall / 55));
+    at.forEach(v => {
+      strokeLine(ctx, [[left, p.Y(v)], [left + width, p.Y(v)]], BORDER(), 1);
+      write(ctx, yTicks === true ? number(v, at.decimals) : yTicks(v), left - 8, p.Y(v) + 4, MUTED(), 'right');
+    });
+  }
+  strokeLine(ctx, [[left, p.bottom], [left + width, p.bottom]], MUTED(), 1);
+  if (xTicks) {
+    const at = ticks(x0, x1, Math.max(2, width / (width < 200 ? 45 : 70)));
+    at.forEach(v => write(ctx, number(v, at.decimals), p.X(v), p.bottom + 18, MUTED(), 'center'));
+  }
+  if (xName) write(ctx, xName, left + width / 2, p.bottom + (xTicks ? 36 : 18), MUTED(), 'center');
+  return p;
+}
+function write(ctx, text, x, y, color, align = 'left', weight = 400) {
+  ctx.fillStyle = color;
+  ctx.font = `${weight} 12px ${SANS()}`;
+  ctx.textAlign = align;
+  ctx.fillText(text, x, y);
+}
+function strokeLine(ctx, points, color, width = 2, dash = []) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.setLineDash(dash);
   ctx.beginPath();
-  ctx.moveTo(pad.left, pad.top);
-  ctx.lineTo(pad.left, pad.top + ph);
-  ctx.lineTo(pad.left + pw, pad.top + ph);
+  points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
   ctx.stroke();
-
-  // X-axis labels
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  for (let i = 0; i <= 5; i++) {
-    const v = minV + (range / 5) * i;
-    const x = pad.left + (pw / 5) * i;
-    ctx.fillText(v.toFixed(1), x, pad.top + ph + 32);
-  }
-
-  // Title
-  ctx.fillStyle = TEXT();
-  ctx.font = `bold 13px ${SANS()}`;
-  ctx.textAlign = 'left';
-  const distLabel = { normal: 'Normal', uniform: 'Uniform', exponential: 'Exponential', poisson: 'Poisson' };
-  ctx.fillText(distLabel[deState.dist] + ' Distribution' + (deState.showCDF ? ' (CDF)' : ''), pad.left, pad.top - 8);
-
-  // Hints
-  checkHints('distribution-explorer', {
-    distNormal: deState.dist === 'normal',
-    distUniform: deState.dist === 'uniform',
-    distExponential: deState.dist === 'exponential',
-    sdHigh: deState.param2 > 3,
-    showCDF: deState.showCDF,
+  ctx.setLineDash([]);
+}
+const across = (p, f, from, to) => {
+  const steps = Math.max(2, Math.ceil((p.X(to) - p.X(from)) / 1.5));
+  return Array.from({ length: steps + 1 }, (_, i) => { const x = lerp(from, to, i / steps); return [p.X(x), p.Y(f(x))]; });
+};
+const curve = (p, f, color, { width = 2, dash, from = p.x0, to = p.x1 } = {}) => strokeLine(p.ctx, across(p, f, from, to), color, width, dash);
+/* The area under f between two values. */
+function area(p, f, color, from = p.x0, to = p.x1) {
+  from = clamp(from, p.x0, p.x1); to = clamp(to, p.x0, p.x1);
+  if (from >= to) return;
+  p.ctx.fillStyle = color;
+  p.ctx.beginPath();
+  p.ctx.moveTo(p.X(from), p.Y(0));
+  across(p, f, from, to).forEach(([x, y]) => p.ctx.lineTo(x, y));
+  p.ctx.lineTo(p.X(to), p.Y(0));
+  p.ctx.fill();
+}
+const upright = (p, x, color, dash = [4, 4], width = 1.5) => strokeLine(p.ctx, [[p.X(x), p.top], [p.X(x), p.bottom]], color, width, dash);
+function dot(ctx, x, y, color, r = 4, hollow) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  if (hollow) { ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke(); }
+  else { ctx.fillStyle = color; ctx.fill(); }
+}
+function pointer(ctx, x, y, color) { // a small triangle standing on (x, y)
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 6, y - 11); ctx.lineTo(x + 6, y - 11); ctx.closePath(); ctx.fill();
+}
+/* Bars as high as each bin's share of the values, divided by the bin's width,
+   so that they can be compared with a density curve. */
+function shares(values, lo, step, bins) {
+  const out = new Array(bins).fill(0);
+  values.forEach(v => { const i = Math.floor((v - lo) / step + 1e-9); if (i >= 0 && i < bins) out[i] += 1 / values.length / step; });
+  return out;
+}
+function drawBars(p, heights, lo, step, color) {
+  p.ctx.fillStyle = color;
+  heights.forEach((v, i) => {
+    const left = p.X(lo + i * step), right = p.X(lo + (i + 1) * step), gap = right - left > 5 ? 1 : 0;
+    if (v) p.ctx.fillRect(left, p.Y(v), right - left - gap, p.bottom - p.Y(v));
   });
+}
+/* What a test statistic would be by chance alone, what it was, and the share of
+   chance results at least as large: the p-value. */
+function drawTail(ctx, box, { shape, tail, value, name, title }) {
+  const limit = solve(x => 1 - tail(x), 0.95, 0, 1000), hi = limit * 2;
+  const top = Math.max(...Array.from({ length: 200 }, (_, i) => shape((i + 1) / 200 * hi)).filter((v, i) => i > 5));
+  const p = panel(ctx, box, [0, hi], [0, top * 1.12], { title, xName: name });
+  const f = x => Math.min(shape(Math.max(x, hi / 1000)), top * 1.12);
+  area(p, f, tint(PURPLE, 0.35), value);
+  curve(p, f, MUTED());
+  upright(p, limit, RED);
+  write(ctx, '5% beyond', p.X(limit) + 5, p.top + 10, RED);
+  const x = Math.min(p.X(value), p.left + p.width);
+  strokeLine(ctx, [[x, p.bottom], [x, p.top + 24]], PURPLE, 2.5);
+  // Away from the red line, where there is room
+  const before = value < limit ? x - p.left > 80 : p.left + p.width - x < 80;
+  write(ctx, `${name} = ${number(value)}${value > hi ? ' →' : ''}`, x + (before ? -7 : 7), p.top + 34, PURPLE, before ? 'right' : 'left', 600);
+}
 
-  // Challenges
-  checkChallenges('distribution-explorer', {
-    seenAll: deState.seenDists.size >= 4,
-    tightNormal: deState.dist === 'normal' && st.sd < 0.5,
+
+/* ═══ Distribution explorer ═══ */
+
+const DE = { u: [], seen: new Set() };
+/* first and second: name, lowest, highest, step and start of each parameter.
+   at(u) turns an even random number into a draw; facts: mean, spread, skewness. */
+const DISTS = {
+  normal: {
+    first: ['Mean (μ)', -5, 5, 0.1, 0], second: ['Standard deviation (σ)', 0.2, 3, 0.1, 1], range: [-10, 10],
+    shape: normalShape, below: (x, m, s) => normalBelow((x - m) / s), at: (u, m, s) => m + s * normalAt(u), facts: (m, s) => [m, s, 0],
+  },
+  uniform: {
+    first: ['Lowest value (a)', -5, 5, 0.5, 0], second: ['Width (b − a)', 1, 10, 0.5, 5], range: [-6, 16],
+    shape: (x, a, w) => x >= a && x <= a + w ? 1 / w : 0, below: (x, a, w) => clamp((x - a) / w, 0, 1), at: (u, a, w) => a + u * w, facts: (a, w) => [a + w / 2, w / Math.sqrt(12), 0],
+  },
+  exponential: {
+    first: ['Rate (λ)', 0.2, 3, 0.1, 1], range: [0, 12],
+    shape: (x, rate) => rate * Math.exp(-rate * x), below: (x, rate) => 1 - Math.exp(-rate * x), at: (u, rate) => -Math.log(1 - u) / rate, facts: rate => [1 / rate, 1 / rate, 2],
+  },
+  poisson: {
+    first: ['Average count (λ)', 0.5, 20, 0.5, 3], range: [-0.5, 35.5], whole: true,
+    shape: (k, rate) => Math.exp(k * Math.log(rate) - rate - lnGamma(k + 1)), below: (k, rate) => k < 0 ? 0 : gammaTail(Math.floor(k) + 1, rate),
+    at: (u, rate) => { let k = 0, p = Math.exp(-rate), sum = p; while (sum < u && k < 100) { p *= rate / ++k; sum += p; } return k; },
+    facts: rate => [rate, Math.sqrt(rate), 1 / Math.sqrt(rate)],
+  },
+};
+
+function deSetUp() { // the sliders of the chosen distribution
+  const dist = DISTS[control('deDist')];
+  [dist.first, dist.second].forEach((spec, i) => {
+    document.getElementById(`deRow${i + 1}`).hidden = !spec;
+    if (!spec) return;
+    const el = document.getElementById(`deParam${i + 1}`), [name, min, max, step, start] = spec;
+    Object.assign(el, { min, max, step });
+    el.setAttribute('aria-label', name);
+    setText(`deName${i + 1}`, name);
+    setControl(el.id, start);
   });
 }
+function drawDE() {
+  const s = setupCanvas('deCanvas');
+  if (!s) return;
+  const { ctx, w, h } = s;
+  const kind = control('deDist'), dist = DISTS[kind], [lo, hi] = dist.range, summed = control('deShow') === 'below';
+  const set = [control('deParam1'), control('deParam2')];
+  const drawn = Array.from(DE.u.subarray(0, control('deSamples')), u => dist.at(u, ...set));
+  const [m, sd, skew] = dist.facts(...set);
+  const box = { left: 44, top: 44, width: w - 56, tall: h - 44 - 30 };
+  drawLegend(ctx, box.left, 18, [[`${drawn.length.toLocaleString('en-US')} draws`, BLUE], ['Exact', ORANGE]]);
 
-ENGINE.setDist = function(v) {
-  deState.dist = v;
-  deState.seenDists.add(v);
-  // Adjust slider ranges based on distribution
-  const p1 = document.getElementById('deParam1');
-  const p2 = document.getElementById('deParam2');
-  if (v === 'normal')      { p1.min = -5; p1.max = 5; p1.value = 0; p2.min = 0.1; p2.max = 5; p2.value = 1; }
-  if (v === 'uniform')     { p1.min = -5; p1.max = 5; p1.value = 0; p2.min = 0.1; p2.max = 10; p2.value = 5; }
-  if (v === 'exponential') { p1.min = 0.1; p1.max = 5; p1.value = 1; p2.min = 0.1; p2.max = 5; p2.value = 1; }
-  if (v === 'poisson')     { p1.min = 0.1; p1.max = 20; p1.value = 3; p2.min = 0.1; p2.max = 5; p2.value = 1; }
-  deState.param1 = +p1.value;
-  deState.param2 = +p2.value;
-  document.getElementById('deP1V').textContent = p1.value;
-  document.getElementById('deP2V').textContent = p2.value;
-  deGenerate();
-  drawDE();
-};
-ENGINE.setParam1 = function(v) { deState.param1 = v; deGenerate(); drawDE(); };
-ENGINE.setParam2 = function(v) { deState.param2 = v; deGenerate(); drawDE(); };
-ENGINE.setSamples = function(v) { deState.nSamples = v; deGenerate(); drawDE(); };
-ENGINE.generateDE = function() { once('drawDE', deGenerate); drawDE(); };
-ENGINE.toggleCDF = function() { deState.showCDF = !deState.showCDF; drawDE(); };
-ENGINE.resetDE = function() {
-  deState = { dist: 'normal', param1: 0, param2: 1, nSamples: 1000, samples: [], showCDF: false, seenDists: new Set(['normal']) };
-  document.getElementById('deDist').value = 'normal';
-  document.getElementById('deParam1').value = 0; document.getElementById('deP1V').textContent = '0';
-  document.getElementById('deParam2').value = 1; document.getElementById('deP2V').textContent = '1';
-  document.getElementById('deSamples').value = 1000; document.getElementById('deSampV').textContent = '1000';
-  drawDE();
-};
-
-
-/* ═══════════════════════════════════════════════════════════════
-   2. HYPOTHESIS TESTING
-   ═══════════════════════════════════════════════════════════════ */
-
-let htState = {
-  effectSize: 0.5,
-  n: 30,
-  alpha: 0.05,
-  pValue: null,
-  testStat: null,
-  power: null,
-  decision: null,
-  history: [],    // array of { p, reject }
-  nullDist: [],   // for visualization
-  altDist: [],
-};
-
-function normalCDF(z) {
-  const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741, a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
-  const sign = z < 0 ? -1 : 1;
-  const x = Math.abs(z) / Math.sqrt(2);
-  const t = 1.0 / (1.0 + p * x);
-  const y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
-  return 0.5 * (1.0 + sign * y);
-}
-
-function normalPDF(x, mu, sigma) {
-  return Math.exp(-0.5 * ((x - mu) / sigma) ** 2) / (sigma * Math.sqrt(2 * Math.PI));
-}
-
-function htRunOnce() {
-  const s = htState;
-  // Generate sample from alternative (mean = effectSize, sd = 1)
-  const sample = [];
-  for (let i = 0; i < s.n; i++) sample.push(s.effectSize + gauss());
-  const mean = sample.reduce((a, b) => a + b, 0) / s.n;
-  const se = 1 / Math.sqrt(s.n);
-  const z = mean / se;
-  const p = 2 * (1 - normalCDF(Math.abs(z)));
-  return { z, p, reject: p < s.alpha };
-}
-
-function htCalcPower() {
-  const s = htState;
-  const se = 1 / Math.sqrt(s.n);
-  const zCrit = 1.96; // For alpha=0.05 two-tailed; compute properly below
-  // Compute z-crit for actual alpha
-  let zAlpha = 0;
-  for (let z = 0; z < 5; z += 0.001) {
-    if (2 * (1 - normalCDF(z)) <= s.alpha) { zAlpha = z; break; }
+  let p;
+  if (summed) {
+    p = panel(ctx, box, [lo, hi], [0, 1.04], { yTicks: v => percent(v) });
+    const sorted = drawn.sort((a, b) => a - b).filter(v => v >= lo && v <= hi), steps = [[p.X(lo), p.Y(0)]];
+    sorted.forEach((v, i) => steps.push([p.X(v), p.Y(i / drawn.length)], [p.X(v), p.Y((i + 1) / drawn.length)]));
+    steps.push([p.X(hi), p.Y(sorted.length / drawn.length)]);
+    strokeLine(ctx, steps, tint(BLUE, 0.55), 5);
+  } else {
+    const step = dist.whole ? 1 : (hi - lo) / 80, bars = shares(drawn, lo, step, Math.round((hi - lo) / step));
+    const top = Math.max(...bars, ...bars.map((_, i) => dist.shape(lo + (i + 0.5) * step, ...set)));
+    p = panel(ctx, box, [lo, hi], [0, top * 1.08], { yTicks: true });
+    drawBars(p, bars, lo, step, tint(BLUE, 0.45));
   }
-  const ncp = s.effectSize / se; // non-centrality parameter
-  const power = 1 - normalCDF(zAlpha - ncp) + normalCDF(-zAlpha - ncp);
-  return clamp(power, 0, 1);
+  const exact = x => (summed ? dist.below : dist.shape)(x, ...set);
+  if (dist.whole) {
+    for (let k = 0; k <= hi; k++) {
+      if (summed) strokeLine(ctx, [[p.X(k), p.Y(exact(k))], [p.X(Math.min(k + 1, hi)), p.Y(exact(k))]], ORANGE);
+      else dot(ctx, p.X(k), p.Y(exact(k)), ORANGE, 3.5);
+    }
+  } else curve(p, exact, ORANGE);
+  upright(p, m, RED);
+  write(ctx, 'mean', p.X(m), p.top - 5, RED, 'center');
+
+  const dm = mean(drawn), ds = Math.sqrt(mean(drawn.map(v => (v - dm) ** 2)));
+  setText('deMean', number(dm)); setText('deMeanX', number(m));
+  setText('deSD', number(ds)); setText('deSDX', number(sd));
+  setText('deVar', number(ds * ds)); setText('deVarX', number(sd * sd));
+  setText('deSkew', number(mean(drawn.map(v => ((v - dm) / ds) ** 3)))); setText('deSkewX', number(skew));
+
+  DE.seen.add(kind);
+  checkHints('distribution-explorer', { [kind]: true, summed, fewDraws: drawn.length <= 200 });
+  checkChallenges('distribution-explorer', { seen: DE.seen.size, waits: kind === 'exponential', sd: +sd.toFixed(2) });
 }
+ENGINE.newDE = function() { DE.u = uniforms(5000); drawDE(); };
 
-ENGINE.setHTEffect = function(v) { htState.effectSize = v; drawHT(); };
-ENGINE.setHTN = function(v) { htState.n = v; drawHT(); };
-ENGINE.setHTAlpha = function(v) { htState.alpha = v; drawHT(); };
 
-ENGINE.runTest = function() {
-  const result = htRunOnce();
-  htState.pValue = result.p;
-  htState.testStat = result.z;
-  htState.decision = result.reject ? 'Reject H₀' : 'Fail to reject';
-  htState.power = htCalcPower();
-  htState.history.push(result);
-  drawHT();
-};
+/* ═══ Hypothesis testing ═══
+   A hundred samples of n people, each person's value normal with spread 1. The
+   average of such a sample is exactly normal with spread 1/√n, so one normal
+   number per sample is enough. */
 
-ENGINE.runMany = function() {
-  for (let i = 0; i < 100; i++) {
-    htState.history.push(htRunOnce());
-  }
-  htState.power = htCalcPower();
-  // Show last result
-  const last = htState.history[htState.history.length - 1];
-  htState.pValue = last.p;
-  htState.testStat = last.z;
-  htState.decision = last.reject ? 'Reject H₀' : 'Fail to reject';
-  drawHT();
-};
-
-ENGINE.resetHT = function() {
-  htState = { effectSize: 0.5, n: 30, alpha: 0.05, pValue: null, testStat: null, power: null, decision: null, history: [], nullDist: [], altDist: [] };
-  document.getElementById('htEffect').value = 0.5; document.getElementById('htEffV').textContent = '0.5';
-  document.getElementById('htN').value = 30; document.getElementById('htNV').textContent = '30';
-  document.getElementById('htAlpha').value = 0.05; document.getElementById('htAlphaV').textContent = '0.05';
-  drawHT();
-};
+const HT = { z: [] };
 
 function drawHT() {
-  const r = setupCanvas('htCanvas');
-  if (!r) return;
-  const { ctx, w, h } = r;
-  const s = htState;
+  const s = setupCanvas('htCanvas');
+  if (!s) return;
+  const { ctx, w, h } = s;
+  const effect = control('htEffect'), n = control('htN'), alpha = control('htAlpha');
+  const se = 1 / Math.sqrt(n), limit = normalAt(1 - alpha / 2) * se;
+  const averages = Array.from(HT.z, z => effect + z * se), sure = averages.map(a => Math.abs(a) > limit), found = sure.filter(Boolean).length;
+  const power = 1 - normalBelow((limit - effect) / se) + normalBelow((-limit - effect) / se);
+  const range = [-1.6, 3.4], hit = effect ? GREEN : RED;
 
-  // Update metrics
-  document.getElementById('htPVal').textContent = s.pValue !== null ? s.pValue.toFixed(4) : '—';
-  document.getElementById('htStat').textContent = s.testStat !== null ? s.testStat.toFixed(3) : '—';
-  document.getElementById('htPower').textContent = s.power !== null ? (s.power * 100).toFixed(1) + '%' : '—';
-  document.getElementById('htDecision').textContent = s.decision || '—';
-  if (s.decision === 'Reject H₀') document.getElementById('htDecision').style.color = GREEN;
-  else if (s.decision) document.getElementById('htDecision').style.color = RED;
-
-  ctx.fillStyle = BG();
-  ctx.fillRect(0, 0, w, h);
-
-  const pad = { top: 30, right: 30, bottom: 60, left: 60 };
-  const pw = w - pad.left - pad.right;
-  const ph = (h - pad.top - pad.bottom) * 0.5;
-
-  // ── Top half: Null + Alt distributions ──
-  const se = 1 / Math.sqrt(s.n);
-  const zRange = 5;
-
-  // Find z-critical
-  let zCrit = 1.96;
-  for (let z = 0; z < 5; z += 0.001) {
-    if (2 * (1 - normalCDF(z)) <= s.alpha) { zCrit = z; break; }
-  }
-
-  const ncp = s.effectSize / se;
-
-  // Draw null distribution (centered at 0)
-  ctx.fillStyle = BLUE + '22';
-  ctx.strokeStyle = BLUE;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  for (let px = 0; px <= pw; px++) {
-    const z = -zRange + (px / pw) * 2 * zRange;
-    const y = normalPDF(z, 0, 1);
-    const py = pad.top + ph - y * ph * 2.5;
-    px === 0 ? ctx.moveTo(pad.left + px, py) : ctx.lineTo(pad.left + px, py);
-  }
-  ctx.stroke();
-
-  // Shade rejection regions
-  ctx.fillStyle = RED + '33';
-  ctx.beginPath();
-  ctx.moveTo(pad.left + ((zCrit + zRange) / (2 * zRange)) * pw, pad.top + ph);
-  for (let px = Math.floor(((zCrit + zRange) / (2 * zRange)) * pw); px <= pw; px++) {
-    const z = -zRange + (px / pw) * 2 * zRange;
-    const y = normalPDF(z, 0, 1);
-    ctx.lineTo(pad.left + px, pad.top + ph - y * ph * 2.5);
-  }
-  ctx.lineTo(pad.left + pw, pad.top + ph);
-  ctx.fill();
-
-  ctx.beginPath();
-  const leftRej = Math.floor(((-zCrit + zRange) / (2 * zRange)) * pw);
-  ctx.moveTo(pad.left, pad.top + ph);
-  for (let px = 0; px <= leftRej; px++) {
-    const z = -zRange + (px / pw) * 2 * zRange;
-    const y = normalPDF(z, 0, 1);
-    ctx.lineTo(pad.left + px, pad.top + ph - y * ph * 2.5);
-  }
-  ctx.lineTo(pad.left + leftRej, pad.top + ph);
-  ctx.fill();
-
-  // Draw alternative distribution
-  ctx.strokeStyle = PURPLE;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  for (let px = 0; px <= pw; px++) {
-    const z = -zRange + (px / pw) * 2 * zRange;
-    const y = normalPDF(z, ncp, 1);
-    const py = pad.top + ph - y * ph * 2.5;
-    px === 0 ? ctx.moveTo(pad.left + px, py) : ctx.lineTo(pad.left + px, py);
-  }
-  ctx.stroke();
-
-  // Labels
-  ctx.fillStyle = BLUE;
-  ctx.font = `bold 12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  ctx.fillText('H₀ (null)', pad.left + pw * 0.5, pad.top - 8);
-
-  ctx.fillStyle = PURPLE;
-  const altX = pad.left + ((ncp + zRange) / (2 * zRange)) * pw;
-  ctx.fillText('H₁ (alt)', clamp(altX, pad.left + 30, pad.left + pw - 30), pad.top - 8);
-
-  // Z-axis
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(pad.left, pad.top + ph);
-  ctx.lineTo(pad.left + pw, pad.top + ph);
-  ctx.stroke();
-
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  for (let z = -4; z <= 4; z += 2) {
-    const x = pad.left + ((z + zRange) / (2 * zRange)) * pw;
-    ctx.fillText(z.toString(), x, pad.top + ph + 14);
-  }
-
-  // Critical value markers
-  ctx.setLineDash([3, 3]);
-  ctx.strokeStyle = RED;
-  ctx.lineWidth = 1;
-  [zCrit, -zCrit].forEach(z => {
-    const x = pad.left + ((z + zRange) / (2 * zRange)) * pw;
-    ctx.beginPath(); ctx.moveTo(x, pad.top); ctx.lineTo(x, pad.top + ph); ctx.stroke();
+  const box = { left: 12, top: 46, width: w - 24, tall: (h - 46) * 0.42 };
+  drawLegend(ctx, 12, 18, [['No effect', BLUE], ['The effect you set', PURPLE]]);
+  const peak = normalShape(0, 0, se), p = panel(ctx, box, range, [0, peak * 1.08], { xTicks: false });
+  const none = x => normalShape(x, 0, se), real = x => normalShape(x, effect, se);
+  [[range[0], -limit], [limit, range[1]]].forEach(([from, to]) => {
+    area(p, real, tint(hit, 0.3), from, to);
+    if (effect) area(p, none, tint(RED, 0.5), from, to);
   });
-  ctx.setLineDash([]);
+  curve(p, none, BLUE);
+  curve(p, real, PURPLE, { dash: effect ? [] : [6, 5] });
 
-  ctx.fillStyle = RED;
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  const zcX = pad.left + ((zCrit + zRange) / (2 * zRange)) * pw;
-  ctx.fillText('z=' + zCrit.toFixed(2), zcX, pad.top + ph + 26);
-
-  // ── Bottom half: p-value history ──
-  const histTop = pad.top + ph + 45;
-  const histH = h - histTop - 20;
-  if (s.history.length > 0 && histH > 30) {
-    ctx.fillStyle = TEXT();
-    ctx.font = `bold 12px ${SANS()}`;
-    ctx.textAlign = 'left';
-    const rejectCount = s.history.filter(h => h.reject).length;
-    const rejectRate = (rejectCount / s.history.length * 100).toFixed(1);
-    ctx.fillText(`Test History: ${s.history.length} tests, ${rejectRate}% rejected`, pad.left, histTop);
-
-    const dotR = 3;
-    const maxShow = Math.min(s.history.length, Math.floor(pw / (dotR * 2 + 2)));
-    const start = s.history.length - maxShow;
-    for (let i = start; i < s.history.length; i++) {
-      const x = pad.left + (i - start) * (dotR * 2 + 2);
-      const y = histTop + 16;
-      ctx.fillStyle = s.history[i].reject ? GREEN : RED + '66';
-      ctx.beginPath();
-      ctx.arc(x, y, dotR, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  // Hints
-  const power = htCalcPower();
-  checkHints('hypothesis-testing', {
-    pLow: s.pValue !== null && s.pValue < s.alpha,
-    pHigh: s.pValue !== null && s.pValue >= s.alpha,
-    nSmall: s.n < 15,
-    type1Risk: s.alpha > 0.1,
-    highPower: power > 0.9,
+  const below = panel(ctx, { ...box, top: box.top + box.tall + 34, tall: h - box.top - box.tall - 34 - 42 }, range, [0, 1],
+    { title: `100 samples: ${found} find an effect`, xName: 'Average of the sample' });
+  [-limit, limit].forEach(x => { upright(p, x, RED); upright(below, x, RED); });
+  // One dot per sample, piled up where they are close together
+  const wide = 7, piles = {}, places = averages.map(a => { const slot = Math.floor(below.X(a) / wide); return [slot, piles[slot] = (piles[slot] || 0) + 1]; });
+  const step = Math.min(wide, (below.tall - 8) / Math.max(...Object.values(piles)));
+  places.forEach(([slot, at], i) => {
+    const x = (slot + 0.5) * wide, y = below.bottom - 5 - (at - 1) * step;
+    if (x < 4 || x > w - 4) return;
+    dot(ctx, x, y, sure[i] ? hit : MUTED(), sure[i] ? 3.2 : 2.5, !sure[i]);
+    if (!i) { ctx.strokeStyle = TEXT(); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, Math.PI * 2); ctx.stroke(); }
   });
 
-  // Challenges
-  checkChallenges('hypothesis-testing', {
-    pBelow05: s.pValue !== null && s.pValue < 0.05,
-    highPowerSmallN: power >= 0.9 && s.n <= 50,
-  });
+  setText('htPowerL', effect ? 'Chance of finding it (power)' : 'Chance of a false alarm');
+  setText('htPower', percent(power));
+  setText('htFound', `${found} of 100`);
+  setText('htPVal', pText(twoSided(averages[0] / se)));
+  setText('htLimit', '±' + number(limit));
+
+  checkHints('hypothesis-testing', { noEffect: !effect, ringed: sure[0], missed: !sure[0], small: n < 15, strong: power > 0.9 });
+  checkChallenges('hypothesis-testing', { power, n, effect });
 }
+ENGINE.newHT = function() { HT.z = normals(100); drawHT(); };
 
 
-/* ═══════════════════════════════════════════════════════════════
-   3. CORRELATION PLAYGROUND
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══ Correlation playground ═══ */
 
-let cpState = {
-  points: [],
-  showLine: true,
+const CP = { points: [], kind: 'up', added: 0 };
+const CP_KINDS = {
+  up: { n: 30, at: t => [16 * t - 8 + gauss() * 1.5, 16 * t - 8 + gauss() * 1.5] },
+  down: { n: 30, at: t => [16 * t - 8 + gauss() * 1.5, 8 - 16 * t + gauss() * 1.5] },
+  cloud: { n: 15, at: () => [gauss() * 3, gauss() * 3] },
+  circle: { n: 30, at: (t, i) => [Math.cos(i / 30 * 2 * Math.PI) * 6 + gauss() * 0.5, Math.sin(i / 30 * 2 * Math.PI) * 6 + gauss() * 0.5] },
+  bend: { n: 30, at: t => [16 * t - 8, 0.2 * (16 * t - 8) ** 2 - 6 + gauss()] },
+  far: { n: 13, at: (t, i) => i ? [-5 + gauss() * 1.3, -5 + gauss() * 1.3] : [8, 8] },
 };
 
-function cpCalcR() {
-  const pts = cpState.points;
-  const n = pts.length;
-  if (n < 2) return { r: NaN, r2: NaN, slope: NaN, intercept: NaN };
-
-  const sx = pts.reduce((a, p) => a + p.x, 0);
-  const sy = pts.reduce((a, p) => a + p.y, 0);
-  const mx = sx / n;
-  const my = sy / n;
-
-  let sxy = 0, sxx = 0, syy = 0;
-  pts.forEach(p => {
-    const dx = p.x - mx, dy = p.y - my;
-    sxy += dx * dy;
-    sxx += dx * dx;
-    syy += dy * dy;
-  });
-
-  const r = sxx === 0 || syy === 0 ? 0 : sxy / Math.sqrt(sxx * syy);
-  const slope = sxx === 0 ? 0 : sxy / sxx;
-  const intercept = my - slope * mx;
-  return { r, r2: r * r, slope, intercept };
+function line(points) { // Pearson's r and the least-squares line
+  const mx = mean(points.map(p => p.x)), my = mean(points.map(p => p.y));
+  let xx = 0, yy = 0, xy = 0;
+  points.forEach(p => { xx += (p.x - mx) ** 2; yy += (p.y - my) ** 2; xy += (p.x - mx) * (p.y - my); });
+  return { r: xx && yy ? xy / Math.sqrt(xx * yy) : NaN, slope: xx ? xy / xx : NaN, base: my - (xx ? xy / xx : NaN) * mx };
 }
-
-function onCPClick(e) {
-  const c = document.getElementById('cpCanvas');
-  if (!c) return;
-  const rect = c.getBoundingClientRect();
-  const x = e.clientX - rect.left;
-  const y = e.clientY - rect.top;
-
-  if (e.shiftKey && cpState.points.length > 0) {
-    // Remove nearest point
-    let minD = Infinity, minI = 0;
-    cpState.points.forEach((p, i) => {
-      const d = (p.px - x) ** 2 + (p.py - y) ** 2;
-      if (d < minD) { minD = d; minI = i; }
-    });
-    if (minD < 400) cpState.points.splice(minI, 1);
-  } else {
-    cpState.points.push({ px: x, py: y });
-  }
-  drawCP();
-}
-
-function cpScreenToData(px, py, pad, pw, ph) {
-  return {
-    x: ((px - pad.left) / pw) * 20 - 10,
-    y: (1 - (py - pad.top) / ph) * 20 - 10,
-  };
-}
-
-function cpDataToScreen(dx, dy, pad, pw, ph) {
-  return {
-    px: pad.left + ((dx + 10) / 20) * pw,
-    py: pad.top + (1 - (dy + 10) / 20) * ph,
-  };
-}
-
-ENGINE.cpPreset = function(v) {
-  cpState.points = [];
-  if (v === 'none') { drawCP(); return; }
-  const N = 30;
-  for (let i = 0; i < N; i++) {
-    let dx, dy;
-    switch (v) {
-      case 'positive':
-        dx = -8 + 16 * (i / N) + gauss() * 1.5;
-        dy = -8 + 16 * (i / N) + gauss() * 1.5;
-        break;
-      case 'negative':
-        dx = -8 + 16 * (i / N) + gauss() * 1.5;
-        dy = 8 - 16 * (i / N) + gauss() * 1.5;
-        break;
-      case 'circle': {
-        const angle = (i / N) * Math.PI * 2;
-        dx = Math.cos(angle) * 6 + gauss() * 0.5;
-        dy = Math.sin(angle) * 6 + gauss() * 0.5;
-        break;
-      }
-      case 'quadratic':
-        dx = -8 + 16 * (i / N);
-        dy = 0.15 * dx * dx - 5 + gauss() * 1;
-        break;
-    }
-    cpState.points.push({ x: clamp(dx, -10, 10), y: clamp(dy, -10, 10) });
-  }
-  drawCP();
-};
-
-ENGINE.cpToggleLine = function() { cpState.showLine = !cpState.showLine; drawCP(); };
-ENGINE.cpClear = function() { cpState.points = []; drawCP(); };
-
 function drawCP() {
-  const r = setupCanvas('cpCanvas');
-  if (!r) return;
-  const { c, ctx, w, h } = r;
-
-  // Bind click handler
-  c.onclick = onCPClick;
-
-  ctx.fillStyle = BG();
-  ctx.fillRect(0, 0, w, h);
-
-  const pad = { top: 30, right: 30, bottom: 50, left: 60 };
-  const pw = w - pad.left - pad.right;
-  const ph = h - pad.top - pad.bottom;
-
-  // A point keeps its place in the data; where that is on screen follows the
-  // chart's size. A click gives a screen position first.
-  cpState.points.forEach(p => {
-    if (p.x === undefined) Object.assign(p, cpScreenToData(p.px, p.py, pad, pw, ph));
-    Object.assign(p, cpDataToScreen(p.x, p.y, pad, pw, ph));
-  });
-
-  // Grid
-  ctx.strokeStyle = BORDER() + '33';
-  ctx.lineWidth = 0.5;
-  for (let i = 0; i <= 10; i++) {
-    const x = pad.left + (i / 10) * pw;
-    const y = pad.top + (i / 10) * ph;
-    ctx.beginPath(); ctx.moveTo(x, pad.top); ctx.lineTo(x, pad.top + ph); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + pw, y); ctx.stroke();
-  }
-
-  // Axes
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(pad.left, pad.top);
-  ctx.lineTo(pad.left, pad.top + ph);
-  ctx.lineTo(pad.left + pw, pad.top + ph);
-  ctx.stroke();
-
-  // Axis labels
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  for (let i = -10; i <= 10; i += 5) {
-    const x = pad.left + ((i + 10) / 20) * pw;
-    ctx.fillText(i.toString(), x, pad.top + ph + 20);
-  }
-  ctx.textAlign = 'right';
-  for (let i = -10; i <= 10; i += 5) {
-    const y = pad.top + (1 - (i + 10) / 20) * ph;
-    ctx.fillText(i.toString(), pad.left - 8, y + 4);
-  }
-
-  const stats = cpCalcR();
-
-  // Regression line
-  if (cpState.showLine && cpState.points.length >= 2 && !isNaN(stats.slope)) {
-    const x1 = -10, x2 = 10;
-    const y1 = stats.slope * x1 + stats.intercept;
-    const y2 = stats.slope * x2 + stats.intercept;
-    const s1 = cpDataToScreen(x1, y1, pad, pw, ph);
-    const s2 = cpDataToScreen(x2, y2, pad, pw, ph);
-    ctx.strokeStyle = PURPLE + '88';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([6, 4]);
-    ctx.beginPath();
-    ctx.moveTo(s1.px, s1.py);
-    ctx.lineTo(s2.px, s2.py);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  // Points
-  cpState.points.forEach(p => {
-    ctx.fillStyle = PURPLE;
-    ctx.beginPath();
-    ctx.arc(p.px, p.py, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = BG();
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-  });
-
-  // Update metrics
-  document.getElementById('cpR').textContent = isNaN(stats.r) ? '—' : stats.r.toFixed(4);
-  document.getElementById('cpR2').textContent = isNaN(stats.r2) ? '—' : stats.r2.toFixed(4);
-  document.getElementById('cpCount').textContent = cpState.points.length;
-  document.getElementById('cpSlope').textContent = isNaN(stats.slope) ? '—' : stats.slope.toFixed(3);
-
-  // R value display
-  if (!isNaN(stats.r)) {
-    const rColor = Math.abs(stats.r) > 0.7 ? GREEN : Math.abs(stats.r) > 0.3 ? ORANGE : RED;
-    ctx.fillStyle = rColor;
-    ctx.font = `bold 16px ${SANS()}`;
-    ctx.textAlign = 'right';
-    ctx.fillText('r = ' + stats.r.toFixed(3), pad.left + pw, pad.top + 20);
-  }
-
-  // Title
-
-  // Hints
-  const n = cpState.points.length;
-  const absR = Math.abs(stats.r || 0);
-  // Detect if there's an outlier: a point far from the regression line
-  let hasOutlier = false;
-  if (n >= 5 && !isNaN(stats.slope)) {
-    cpState.points.forEach(p => {
-      const predicted = stats.slope * p.x + stats.intercept;
-      if (Math.abs(p.y - predicted) > 8) hasOutlier = true;
-    });
-  }
-
-  checkHints('correlation-playground', {
-    pointCount: n,
-    rStrong: absR > 0.8 && n >= 5,
-    rWeak: absR < 0.2 && n >= 8,
-    hasOutlier: hasOutlier,
-    rNegative: stats.r < -0.3 && n >= 5,
-  });
-
-  // Challenges
-  checkChallenges('correlation-playground', {
-    nearPerfect: absR > 0.95 && n >= 5,
-    zeroCorrelation: absR < 0.1 && n >= 10,
-  });
-}
-
-
-/* ═══════════════════════════════════════════════════════════════
-   4. CENTRAL LIMIT THEOREM
-   ═══════════════════════════════════════════════════════════════ */
-
-let cltState = {
-  popType: 'uniform',
-  customPop: [],     // user-drawn population bars
-  sampleSize: 5,
-  sampleMeans: [],
-  population: [],    // generated population values
-};
-
-function cltGeneratePopulation() {
-  const s = cltState;
-  const pop = [];
-  const N = 10000;
-  switch (s.popType) {
-    case 'uniform':
-      for (let i = 0; i < N; i++) pop.push(Math.random() * 10);
-      break;
-    case 'skewed':
-      for (let i = 0; i < N; i++) pop.push(-Math.log(1 - Math.random()) * 3);
-      break;
-    case 'bimodal':
-      for (let i = 0; i < N; i++) pop.push(Math.random() < 0.5 ? 2 + gauss() * 0.8 : 8 + gauss() * 0.8);
-      break;
-    case 'custom':
-      if (s.customPop.length === 0) {
-        // Default custom: flat
-        for (let i = 0; i < 20; i++) s.customPop.push(1);
-      }
-      const total = s.customPop.reduce((a, b) => a + b, 0) || 1;
-      for (let i = 0; i < N; i++) {
-        let r = Math.random() * total, acc = 0;
-        for (let j = 0; j < s.customPop.length; j++) {
-          acc += s.customPop[j];
-          if (r <= acc) { pop.push(j * 0.5 + Math.random() * 0.5); break; }
-        }
-      }
-      break;
-  }
-  s.population = pop;
-}
-
-function cltDrawOneSample() {
-  const s = cltState;
-  if (s.population.length === 0) cltGeneratePopulation();
-  const sample = [];
-  for (let i = 0; i < s.sampleSize; i++) {
-    sample.push(s.population[Math.floor(Math.random() * s.population.length)]);
-  }
-  const mean = sample.reduce((a, b) => a + b, 0) / sample.length;
-  s.sampleMeans.push(mean);
-  return mean;
-}
-
-ENGINE.setCLTPop = function(v) {
-  cltState.popType = v;
-  cltState.sampleMeans = [];
-  cltState.population = [];
-  if (v === 'custom') cltState.customPop = new Array(20).fill(1);
-  cltGeneratePopulation();
-  document.getElementById('cltShape').textContent = { uniform: 'Uniform', skewed: 'Right-Skewed', bimodal: 'Bimodal', custom: 'Custom' }[v];
-  drawCLT();
-};
-ENGINE.setCLTN = function(v) { cltState.sampleSize = v; cltState.sampleMeans = []; drawCLT(); };
-ENGINE.drawSample = function() { cltDrawOneSample(); drawCLT(); };
-ENGINE.drawMany = function(count) { for (let i = 0; i < count; i++) cltDrawOneSample(); drawCLT(); };
-ENGINE.resetCLT = function() {
-  cltState = { popType: cltState.popType, customPop: cltState.customPop, sampleSize: 5, sampleMeans: [], population: cltState.population };
-  document.getElementById('cltN').value = 5;
-  document.getElementById('cltNV').textContent = '5';
-  drawCLT();
-};
-
-function drawCLT() {
-  const r = setupCanvas('cltCanvas');
-  if (!r) return;
-  const { c, ctx, w, h } = r;
-  const s = cltState;
-
-  if (s.population.length === 0) cltGeneratePopulation();
-
-  ctx.fillStyle = BG();
-  ctx.fillRect(0, 0, w, h);
-
-  const pad = { top: 30, right: 30, bottom: 30, left: 60 };
-  const pw = w - pad.left - pad.right;
-  const halfH = (h - pad.top - pad.bottom - 40) / 2;
-
-  // ── Top: Population distribution ──
-  ctx.fillStyle = TEXT();
-  ctx.font = `bold 12px ${SANS()}`;
-  ctx.textAlign = 'left';
-  ctx.fillText('Population Distribution', pad.left, pad.top - 8);
-
-  const popMin = Math.min(...s.population);
-  const popMax = Math.max(...s.population);
-  const popRange = popMax - popMin || 1;
-  const popBins = 40;
-  const popBinW = popRange / popBins;
-  const popHist = new Array(popBins).fill(0);
-  s.population.forEach(v => {
-    const idx = Math.min(popBins - 1, Math.floor((v - popMin) / popBinW));
-    popHist[idx]++;
-  });
-  const popMaxBin = Math.max(...popHist);
-
-  const barPx = pw / popBins;
-  popHist.forEach((count, i) => {
-    const x = pad.left + i * barPx;
-    const barH = popMaxBin === 0 ? 0 : (count / popMaxBin) * halfH * 0.85;
-    ctx.fillStyle = BLUE + '44';
-    ctx.fillRect(x + 0.5, pad.top + halfH - barH, barPx - 1, barH);
-    ctx.strokeStyle = BLUE;
-    ctx.lineWidth = 0.5;
-    ctx.strokeRect(x + 0.5, pad.top + halfH - barH, barPx - 1, barH);
-  });
-
-  // Population axis
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(pad.left, pad.top + halfH);
-  ctx.lineTo(pad.left + pw, pad.top + halfH);
-  ctx.stroke();
-
-  // Handle custom drawing
-  if (s.popType === 'custom') {
-    c.onmousedown = function(e) {
-      const rect = c.getBoundingClientRect();
-      const canvasH = c.logicalHeight;
-      const y = e.clientY - rect.top;
-      if (y > pad.top + halfH + 20) return; // only allow drawing in top half
-      const drawHandler = function(ev) {
-        const mx = ev.clientX - rect.left;
-        const my = ev.clientY - rect.top;
-        const bin = Math.floor(((mx - pad.left) / pw) * s.customPop.length);
-        if (bin >= 0 && bin < s.customPop.length && my >= pad.top && my <= pad.top + halfH) {
-          s.customPop[bin] = clamp((1 - (my - pad.top) / halfH) * 10, 0.1, 10);
-          cltGeneratePopulation();
-          s.sampleMeans = [];
-          drawCLT();
-        }
-      };
-      drawHandler(e);
-      const upHandler = () => { c.removeEventListener('mousemove', drawHandler); };
-      c.addEventListener('mousemove', drawHandler);
-      document.addEventListener('mouseup', upHandler, { once: true });
-    };
-  } else {
-    c.onmousedown = null;
-  }
-
-  // ── Bottom: Sampling distribution ──
-  const sampTop = pad.top + halfH + 40;
-
-  ctx.fillStyle = TEXT();
-  ctx.font = `bold 12px ${SANS()}`;
-  ctx.textAlign = 'left';
-  ctx.fillText(`Distribution of Sample Means (n=${s.sampleSize})`, pad.left, sampTop - 8);
-
-  if (s.sampleMeans.length > 0) {
-    const meansMin = Math.min(...s.sampleMeans, popMin);
-    const meansMax = Math.max(...s.sampleMeans, popMax);
-    const meansRange = meansMax - meansMin || 1;
-    const meansBins = 40;
-    const meansBinW = meansRange / meansBins;
-    const meansHist = new Array(meansBins).fill(0);
-    s.sampleMeans.forEach(v => {
-      const idx = Math.min(meansBins - 1, Math.floor((v - meansMin) / meansBinW));
-      meansHist[idx]++;
-    });
-    const meansMaxBin = Math.max(...meansHist);
-
-    const mBarPx = pw / meansBins;
-    meansHist.forEach((count, i) => {
-      const x = pad.left + i * mBarPx;
-      const barH = meansMaxBin === 0 ? 0 : (count / meansMaxBin) * halfH * 0.85;
-      ctx.fillStyle = PURPLE + '44';
-      ctx.fillRect(x + 0.5, sampTop + halfH - barH, mBarPx - 1, barH);
-      ctx.strokeStyle = PURPLE;
-      ctx.lineWidth = 0.5;
-      ctx.strokeRect(x + 0.5, sampTop + halfH - barH, mBarPx - 1, barH);
-    });
-
-    // Grand mean line
-    const grandMean = s.sampleMeans.reduce((a, b) => a + b, 0) / s.sampleMeans.length;
-    const meanX = pad.left + ((grandMean - meansMin) / meansRange) * pw;
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = RED;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(meanX, sampTop);
-    ctx.lineTo(meanX, sampTop + halfH);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = RED;
-    ctx.font = `bold 12px ${SANS()}`;
-    ctx.textAlign = 'right';
-    ctx.fillText('mean ' + grandMean.toFixed(2), pad.left + pw, sampTop - 12);
-
-    // SE annotation
-    const popMean = s.population.reduce((a, b) => a + b, 0) / s.population.length;
-    const popSD = Math.sqrt(s.population.reduce((a, b) => a + (b - popMean) ** 2, 0) / s.population.length);
-    const theorySE = popSD / Math.sqrt(s.sampleSize);
-    const actualSE = s.sampleMeans.length > 1 ? Math.sqrt(s.sampleMeans.reduce((a, b) => a + (b - grandMean) ** 2, 0) / s.sampleMeans.length) : 0;
-
-    // Update metrics
-    document.getElementById('cltCount').textContent = s.sampleMeans.length;
-    document.getElementById('cltMeanMeans').textContent = grandMean.toFixed(3);
-    document.getElementById('cltSE').textContent = actualSE.toFixed(3) + ' (theory: ' + theorySE.toFixed(3) + ')';
-
-    // Overlay normal curve on sampling distribution
-    if (s.sampleMeans.length >= 10) {
-      ctx.strokeStyle = ORANGE;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      for (let px = 0; px <= pw; px++) {
-        const v = meansMin + (px / pw) * meansRange;
-        const y = normalPDF(v, grandMean, actualSE || 0.001);
-        const normY = y * actualSE * s.sampleMeans.length * meansBinW;
-        const barH = meansMaxBin === 0 ? 0 : (normY / meansMaxBin) * halfH * 0.85;
-        const py = sampTop + halfH - barH;
-        px === 0 ? ctx.moveTo(pad.left + px, py) : ctx.lineTo(pad.left + px, py);
-      }
-      ctx.stroke();
-    }
-  } else {
-    document.getElementById('cltCount').textContent = '0';
-    document.getElementById('cltMeanMeans').textContent = '—';
-    document.getElementById('cltSE').textContent = '—';
-
-    ctx.fillStyle = MUTED();
-    ctx.font = `12px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('Click "Draw 1 Sample" to begin', pad.left + pw / 2, sampTop + halfH / 2);
-  }
-
-  // Sampling axis
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(pad.left, sampTop + halfH);
-  ctx.lineTo(pad.left + pw, sampTop + halfH);
-  ctx.stroke();
-
-  // Hints
-  const actualSE2 = s.sampleMeans.length > 1 ?
-    Math.sqrt(s.sampleMeans.reduce((a, b) => a + (b - s.sampleMeans.reduce((x, y) => x + y, 0) / s.sampleMeans.length) ** 2, 0) / s.sampleMeans.length) : 999;
-
-  checkHints('central-limit-theorem', {
-    sampleCount: s.sampleMeans.length,
-    sampleSizeSmall: s.sampleSize < 5 && s.sampleMeans.length > 10,
-    sampleSizeBig: s.sampleSize >= 30,
-    looksNormal: s.sampleMeans.length >= 30 && s.sampleSize >= 10,
-    showSEM: s.sampleMeans.length >= 20,
-  });
-
-  // Challenges
-  checkChallenges('central-limit-theorem', {
-    bellShaped: s.sampleMeans.length >= 50 && s.sampleSize >= 5,
-    lowSE: actualSE2 < 1.0 && s.sampleSize >= 30,
-  });
-}
-
-
-/* ═══════════════════════════════════════════════════════════════
-   FUNCTION REUSE: normalPDF for HT engine
-   ═══════════════════════════════════════════════════════════════ */
-// normalPDF and normalCDF defined in hypothesis testing section above
-
-
-/* ═══════════════════════════════════════════════════════════════
-   5. BAYESIAN UPDATER
-   ═══════════════════════════════════════════════════════════════ */
-
-let bayState = { priorA: 1, priorB: 1, heads: 0, tails: 0, trueProb: 0.5, flips: [] };
-
-/* Log-Gamma via Lanczos approximation */
-function lnGamma(z) {
-  if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lnGamma(1 - z);
-  z -= 1;
-  const g = 7;
-  const c = [0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,
-    -176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
-  let x = c[0];
-  for (let i = 1; i < g + 2; i++) x += c[i] / (z + i);
-  const t = z + g + 0.5;
-  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
-}
-
-function betaPDF(x, a, b) {
-  if (x <= 0 || x >= 1) return 0;
-  const logB = lnGamma(a) + lnGamma(b) - lnGamma(a + b);
-  return Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log(1 - x) - logB);
-}
-
-function drawBayes() {
-  const r = setupCanvas('bayCanvas');
-  if (!r) return;
-  const { ctx, w, h } = r;
-  const s = bayState;
-  const postA = s.priorA + s.heads;
-  const postB = s.priorB + s.tails;
-  const totalFlips = s.heads + s.tails;
-  const postMean = postA / (postA + postB);
-
-  // Update metrics
-  document.getElementById('bayPriorA').textContent = s.priorA.toFixed(2);
-  document.getElementById('bayPriorB').textContent = s.priorB.toFixed(2);
-  document.getElementById('bayPostA').textContent = postA.toFixed(2);
-  document.getElementById('bayPostB').textContent = postB.toFixed(2);
-  document.getElementById('bayFlips').textContent = totalFlips;
-  document.getElementById('bayHeads').textContent = s.heads;
-  document.getElementById('bayMean').textContent = postMean.toFixed(4);
-
-  const pad = { top: 30, right: 20, bottom: 50, left: 50 };
-  const topH = h * 0.65;
-  const botTop = topH + 10;
-  const botH = h - botTop - pad.bottom;
-  const pw = w - pad.left - pad.right;
-
-  ctx.clearRect(0, 0, w, h);
-
-  // — Top half: Beta PDF curves —
-  const steps = 200;
-  let maxY = 0;
-  const priorPts = [], postPts = [];
-  for (let i = 0; i <= steps; i++) {
-    const x = i / steps;
-    const pv = betaPDF(x, s.priorA, s.priorB);
-    const qv = betaPDF(x, postA, postB);
-    priorPts.push({ x, y: pv });
-    postPts.push({ x, y: qv });
-    if (isFinite(pv)) maxY = Math.max(maxY, pv);
-    if (isFinite(qv)) maxY = Math.max(maxY, qv);
-  }
-  if (maxY === 0) maxY = 1;
-
-  // Axes
-  ctx.strokeStyle = BORDER();
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(pad.left, pad.top);
-  ctx.lineTo(pad.left, topH);
-  ctx.lineTo(pad.left + pw, topH);
-  ctx.stroke();
-
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'center';
-  for (let i = 0; i <= 10; i++) {
-    const xp = pad.left + (i / 10) * pw;
-    ctx.fillText((i / 10).toFixed(1), xp, topH + 14);
-  }
-  ctx.fillText('θ (probability)', pad.left + pw / 2, topH + 30);
-
-  // Prior curve (blue, dashed)
-  ctx.setLineDash([6, 4]);
-  ctx.strokeStyle = BLUE;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  priorPts.forEach((p, i) => {
-    const px = pad.left + p.x * pw;
-    const py = topH - (Math.min(p.y, maxY) / maxY) * (topH - pad.top);
-    i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-  });
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // Posterior curve (purple, solid)
-  ctx.strokeStyle = PURPLE;
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  postPts.forEach((p, i) => {
-    const px = pad.left + p.x * pw;
-    const py = topH - (Math.min(p.y, maxY) / maxY) * (topH - pad.top);
-    i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-  });
-  ctx.stroke();
-
-  // True probability line
-  ctx.strokeStyle = GREEN;
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([4, 4]);
-  const trueX = pad.left + s.trueProb * pw;
-  ctx.beginPath();
-  ctx.moveTo(trueX, pad.top);
-  ctx.lineTo(trueX, topH);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // Legend
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'left';
-  const lx = pad.left + 10;
-  ctx.fillStyle = BLUE;  ctx.fillText('— Prior (dashed)', lx, pad.top + 14);
-  ctx.fillStyle = PURPLE; ctx.fillText('— Posterior', lx, pad.top + 28);
-  ctx.fillStyle = GREEN;  ctx.fillText('— True p', lx, pad.top + 42);
-
-  // — Bottom half: coin flip dots —
-  ctx.fillStyle = MUTED();
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'left';
-  ctx.fillText('Coin flips:', pad.left, botTop + 36);
-
-  const dotR = 4;
-  const gap = 3;
-  const dotsPerRow = Math.floor(pw / (dotR * 2 + gap));
-  s.flips.forEach((f, i) => {
-    const col = i % dotsPerRow;
-    const row = Math.floor(i / dotsPerRow);
-    const cx = pad.left + col * (dotR * 2 + gap) + dotR;
-    const cy = botTop + 46 + row * (dotR * 2 + gap) + dotR;
-    if (cy + dotR > h) return;
-    ctx.beginPath();
-    ctx.arc(cx, cy, dotR, 0, Math.PI * 2);
-    ctx.fillStyle = f === 1 ? GREEN : RED;
-    ctx.fill();
-  });
-
-  // Hints
-  checkHints('bayesian-updater', {
-    flips: totalFlips,
-    flatPrior: s.priorA === 1 && s.priorB === 1,
-    strongPrior: s.priorA > 5 || s.priorB > 5,
-    converging: totalFlips >= 30 && Math.abs(postMean - s.trueProb) < 0.1,
-    meanClose: totalFlips >= 20 && Math.abs(postMean - s.trueProb) < 0.05,
-  });
-
-  // Challenges
-  checkChallenges('bayesian-updater', {
-    flatStart: s.priorA === 1 && s.priorB === 1,
-    flips: totalFlips,
-    trueBeliever: Math.abs(postMean - s.trueProb) < 0.05,
-  });
-}
-
-ENGINE.setPriorA = function(v) { bayState.priorA = v; drawBayes(); };
-ENGINE.setPriorB = function(v) { bayState.priorB = v; drawBayes(); };
-ENGINE.setTrueProb = function(v) { bayState.trueProb = v; drawBayes(); };
-
-ENGINE.flipBayes = function(n) {
-  for (let i = 0; i < n; i++) {
-    const result = Math.random() < bayState.trueProb ? 1 : 0;
-    bayState.flips.push(result);
-    if (result) bayState.heads++; else bayState.tails++;
-  }
-  drawBayes();
-};
-
-ENGINE.resetBayes = function() {
-  bayState = { priorA: 1, priorB: 1, heads: 0, tails: 0, trueProb: bayState.trueProb, flips: [] };
-  document.getElementById('bayAlpha').value = 1; document.getElementById('bayAV').textContent = '1';
-  document.getElementById('bayBeta').value = 1;  document.getElementById('bayBV').textContent = '1';
-  drawBayes();
-};
-
-
-/* ═══════════════════════════════════════════════════════════════
-   6. REGRESSION DIAGNOSTICS
-   ═══════════════════════════════════════════════════════════════ */
-
-let rdState = { points: [], n: 50, noise: 1, relationship: 'linear', fit: null };
-
-function rdGenerate() {
-  const s = rdState;
-  s.points = [];
-  for (let i = 0; i < s.n; i++) {
-    const x = (i / (s.n - 1)) * 10 - 5;
-    let yTrue;
-    switch (s.relationship) {
-      case 'linear':    yTrue = 0.8 * x + 2; break;
-      case 'quadratic': yTrue = 0.3 * x * x - 1; break;
-      case 'sine':      yTrue = 3 * Math.sin(x); break;
-      default:          yTrue = x;
-    }
-    const y = yTrue + gauss() * s.noise;
-    s.points.push({ x, y, yTrue });
-  }
-  rdFit();
-}
-
-function rdFit() {
-  const pts = rdState.points;
-  if (pts.length < 3) { rdState.fit = null; return; }
-  const n = pts.length;
-  let sx = 0, sy = 0, sxy = 0, sx2 = 0;
-  pts.forEach(p => { sx += p.x; sy += p.y; sxy += p.x * p.y; sx2 += p.x * p.x; });
-  const slope = (n * sxy - sx * sy) / (n * sx2 - sx * sx);
-  const intercept = (sy - slope * sx) / n;
-
-  const residuals = pts.map(p => p.y - (slope * p.x + intercept));
-  const fitted = pts.map(p => slope * p.x + intercept);
-  const meanY = sy / n;
-  const ssTot = pts.reduce((a, p) => a + (p.y - meanY) ** 2, 0);
-  const ssRes = residuals.reduce((a, r) => a + r * r, 0);
-  const r2 = 1 - ssRes / ssTot;
-  const adjR2 = 1 - (1 - r2) * (n - 1) / (n - 2);
-  const rmse = Math.sqrt(ssRes / n);
-
-  // Durbin-Watson approximation
-  let dwNum = 0;
-  for (let i = 1; i < residuals.length; i++) dwNum += (residuals[i] - residuals[i - 1]) ** 2;
-  const dw = dwNum / ssRes;
-
-  rdState.fit = { slope, intercept, residuals, fitted, r2, adjR2, rmse, dw };
-}
-
-function drawRD() {
-  const r = setupCanvas('rdCanvas');
-  if (!r) return;
-  const { ctx, w, h } = r;
-  const s = rdState;
-
-  ctx.clearRect(0, 0, w, h);
-
-  if (!s.fit || s.points.length === 0) {
-    ctx.fillStyle = MUTED();
-    ctx.font = `13px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('Click "Generate" to create data and fit regression', w / 2, h / 2);
-    return;
-  }
-
-  const f = s.fit;
-  document.getElementById('rdR2').textContent = f.r2.toFixed(4);
-  document.getElementById('rdAdjR2').textContent = f.adjR2.toFixed(4);
-  document.getElementById('rdRMSE').textContent = f.rmse.toFixed(4);
-  document.getElementById('rdDW').textContent = f.dw.toFixed(4);
-
-  const halfW = w / 2;
-  const halfH = h / 2;
-  const pad = 40;
-
-  function panelBounds(col, row) {
-    return {
-      x: col * halfW + pad,
-      y: row * halfH + pad / 2,
-      w: halfW - pad * 1.5,
-      h: halfH - pad * 1.2
-    };
-  }
-
-  function drawAxes(b, xlabel, ylabel) {
-    ctx.strokeStyle = BORDER();
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(b.x, b.y);
-    ctx.lineTo(b.x, b.y + b.h);
-    ctx.lineTo(b.x + b.w, b.y + b.h);
-    ctx.stroke();
-    ctx.fillStyle = MUTED();
-    ctx.font = `12px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(xlabel, b.x + b.w / 2, b.y + b.h + 16);
+  const s = setupCanvas('cpCanvas');
+  if (!s) return;
+  const { ctx, w, h } = s;
+  const p = CP.plot = panel(ctx, { left: 36, top: 14, width: w - 48, tall: h - 44 }, [-10, 10], [-10, 10], { yTicks: true });
+  const { points } = CP, n = points.length, all = line(points);
+  if (Number.isFinite(all.slope)) {
     ctx.save();
-    ctx.translate(b.x - 14, b.y + b.h / 2);
-    ctx.rotate(-Math.PI / 2);
-    ctx.fillText(ylabel, 0, 0);
+    ctx.beginPath(); ctx.rect(p.left, p.top, p.width, p.tall); ctx.clip();
+    curve(p, x => all.base + all.slope * x, RED, { width: 2.5 });
     ctx.restore();
   }
+  // The point that r depends on most: take each one out in turn
+  let without = null, key = null;
+  if (n >= 4) points.forEach(pt => {
+    const { r } = line(points.filter(q => q !== pt));
+    if (Number.isFinite(r) && (without === null || Math.abs(r - all.r) > Math.abs(without - all.r))) { without = r; key = pt; }
+  });
+  points.forEach(pt => {
+    dot(ctx, p.X(pt.x), p.Y(pt.y), BLUE, 5);
+    if (pt === key) { ctx.strokeStyle = ORANGE; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.X(pt.x), p.Y(pt.y), 9, 0, Math.PI * 2); ctx.stroke(); }
+  });
+  if (n < 2) write(ctx, 'Click to place at least two points', p.left + p.width / 2, p.top + p.tall / 2 - 12, MUTED(), 'center');
 
-  // Panel titles
-  const titles = ['Fitted vs Actual', 'Residuals vs Fitted', 'Q-Q Plot', 'Residual Histogram'];
-  titles.forEach((t, i) => {
-    const col = i % 2, row = Math.floor(i / 2);
-    ctx.fillStyle = TEXT();
-    ctx.font = `bold 12px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(t, col * halfW + halfW / 2, row * halfH + 14);
-  });
+  const known = Number.isFinite(all.r);
+  setText('cpR', known ? number(all.r) : '—');
+  setText('cpR2', known ? percent(all.r ** 2) : '—');
+  setText('cpCount', n);
+  setText('cpWithout', without === null ? '—' : number(without));
 
-  // (1) Fitted vs Actual
-  const b1 = panelBounds(0, 0);
-  drawAxes(b1, 'Fitted', 'Actual');
-  const fMin = Math.min(...f.fitted), fMax = Math.max(...f.fitted);
-  const yArr = s.points.map(p => p.y);
-  const yMin = Math.min(...yArr), yMax = Math.max(...yArr);
-  // 45-degree line
-  ctx.strokeStyle = MUTED();
-  ctx.setLineDash([4, 4]);
-  ctx.beginPath();
-  const lineMin = Math.min(fMin, yMin), lineMax = Math.max(fMax, yMax);
-  ctx.moveTo(b1.x + ((lineMin - fMin) / (fMax - fMin || 1)) * b1.w, b1.y + b1.h - ((lineMin - yMin) / (yMax - yMin || 1)) * b1.h);
-  ctx.lineTo(b1.x + ((lineMax - fMin) / (fMax - fMin || 1)) * b1.w, b1.y + b1.h - ((lineMax - yMin) / (yMax - yMin || 1)) * b1.h);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  s.points.forEach((p, i) => {
-    const px = b1.x + ((f.fitted[i] - fMin) / (fMax - fMin || 1)) * b1.w;
-    const py = b1.y + b1.h - ((p.y - yMin) / (yMax - yMin || 1)) * b1.h;
-    ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fillStyle = BLUE; ctx.fill();
+  const size = Math.abs(all.r);
+  checkHints('correlation-playground', {
+    leansOnOne: without !== null && Math.abs(without - all.r) > 0.25, patternNoLine: ['circle', 'bend'].includes(CP.kind) && size < 0.2,
+    strong: size > 0.8 && n >= 5, negative: all.r < -0.3 && n >= 5, few: n >= 2 && n < 6,
   });
-
-  // (2) Residuals vs Fitted
-  const b2 = panelBounds(1, 0);
-  drawAxes(b2, 'Fitted', 'Residual');
-  const rMin = Math.min(...f.residuals), rMax = Math.max(...f.residuals);
-  ctx.strokeStyle = MUTED();
-  ctx.setLineDash([4, 4]);
-  const zeroY = b2.y + b2.h - ((0 - rMin) / (rMax - rMin || 1)) * b2.h;
-  ctx.beginPath(); ctx.moveTo(b2.x, zeroY); ctx.lineTo(b2.x + b2.w, zeroY); ctx.stroke();
-  ctx.setLineDash([]);
-  s.points.forEach((p, i) => {
-    const px = b2.x + ((f.fitted[i] - fMin) / (fMax - fMin || 1)) * b2.w;
-    const py = b2.y + b2.h - ((f.residuals[i] - rMin) / (rMax - rMin || 1)) * b2.h;
-    ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fillStyle = PURPLE; ctx.fill();
-  });
-
-  // (3) Q-Q Plot
-  const b3 = panelBounds(0, 1);
-  drawAxes(b3, 'Theoretical', 'Sample');
-  const sorted = [...f.residuals].sort((a, b) => a - b);
-  const n = sorted.length;
-  const qqPts = sorted.map((v, i) => {
-    const p = (i + 0.5) / n;
-    // Approximate inverse normal (Beasley-Springer-Moro)
-    const t = p < 0.5 ? Math.sqrt(-2 * Math.log(p)) : Math.sqrt(-2 * Math.log(1 - p));
-    const theoretical = (p < 0.5 ? -1 : 1) * (t - (2.515517 + 0.802853 * t + 0.010328 * t * t) / (1 + 1.432788 * t + 0.189269 * t * t + 0.001308 * t * t * t));
-    return { t: theoretical, s: v };
-  });
-  const tMin = Math.min(...qqPts.map(p => p.t)), tMax = Math.max(...qqPts.map(p => p.t));
-  const sMin = Math.min(...qqPts.map(p => p.s)), sMax = Math.max(...qqPts.map(p => p.s));
-  // Reference line
-  ctx.strokeStyle = MUTED();
-  ctx.setLineDash([4, 4]);
-  ctx.beginPath();
-  ctx.moveTo(b3.x, b3.y + b3.h);
-  ctx.lineTo(b3.x + b3.w, b3.y);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  qqPts.forEach(p => {
-    const px = b3.x + ((p.t - tMin) / (tMax - tMin || 1)) * b3.w;
-    const py = b3.y + b3.h - ((p.s - sMin) / (sMax - sMin || 1)) * b3.h;
-    ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fillStyle = GREEN; ctx.fill();
-  });
-
-  // (4) Residual Histogram
-  const b4 = panelBounds(1, 1);
-  drawAxes(b4, 'Residual', 'Count');
-  const nBins = 15;
-  const binW = (rMax - rMin) / nBins || 1;
-  const bins = new Array(nBins).fill(0);
-  f.residuals.forEach(v => {
-    const bi = Math.min(Math.floor((v - rMin) / binW), nBins - 1);
-    bins[bi]++;
-  });
-  const maxBin = Math.max(...bins, 1);
-  const barW = b4.w / nBins;
-  bins.forEach((count, i) => {
-    const bh = (count / maxBin) * b4.h;
-    ctx.fillStyle = ORANGE;
-    ctx.fillRect(b4.x + i * barW + 1, b4.y + b4.h - bh, barW - 2, bh);
-  });
-
-  // Hints
-  const resStd = Math.sqrt(f.residuals.reduce((a, v) => a + v * v, 0) / n);
-  checkHints('regression-diagnostics', {
-    hasResidualPattern: s.relationship !== 'linear',
-    qqDeviation: s.relationship !== 'linear' || s.noise > 3,
-    heteroscedastic: false,
-    r2High: f.r2 > 0.9,
-    autocorrelated: f.dw < 1.2 || f.dw > 2.8,
-  });
-
-  checkChallenges('regression-diagnostics', {
-    perfectFit: f.r2 > 0.95 && s.relationship === 'linear',
-    patternHunter: s.relationship === 'quadratic',
-  });
+  checkChallenges('correlation-playground', { n, size, own: CP.kind === 'own', pulled: CP.kind === 'cloud' && CP.added === 1 && Math.abs(CP.before) < 0.2 && size >= 0.3 });
+}
+ENGINE.newCP = function() {
+  CP.kind = control('cpPreset');
+  const { n, at } = CP_KINDS[CP.kind];
+  CP.points = Array.from({ length: n }, (_, i) => at(i / (n - 1), i)).map(([x, y]) => ({ x: clamp(x, -9.8, 9.8), y: clamp(y, -9.8, 9.8) }));
+  CP.added = 0;
+  CP.before = line(CP.points).r;
+  drawCP();
+};
+ENGINE.clearCP = function() { CP.points = []; CP.kind = 'own'; drawCP(); };
+function cpTap(px, py) {
+  const { X, Y, left, top, width, tall } = CP.plot;
+  const hit = CP.points.findIndex(pt => Math.hypot(X(pt.x) - px, Y(pt.y) - py) < 10);
+  if (hit >= 0) CP.points.splice(hit, 1);
+  else if (px >= left && px <= left + width && py >= top && py <= top + tall) {
+    CP.points.push({ x: (px - left) / width * 20 - 10, y: 10 - (py - top) / tall * 20 });
+    CP.added++;
+  } else return;
+  drawCP();
 }
 
-ENGINE.setRDN = function(v) { rdState.n = v; };
-ENGINE.setRDNoise = function(v) { rdState.noise = v; };
-ENGINE.setRDRel = function(v) { rdState.relationship = v; };
-ENGINE.generateRD = function() { once('drawRD', rdGenerate); drawRD(); };
-ENGINE.resetRD = function() {
-  rdState = { points: [], n: 50, noise: 1, relationship: 'linear', fit: null };
-  document.getElementById('rdN').value = 50;     document.getElementById('rdNV').textContent = '50';
-  document.getElementById('rdNoise').value = 1;   document.getElementById('rdNoiseV').textContent = '1';
-  document.getElementById('rdRel').value = 'linear';
-  drawRD();
+
+/* ═══ Central limit theorem ═══
+   Two thousand samples of up to a hundred values. Their running sums are kept,
+   so the slider for the sample size only has to look up an average. */
+
+const CLT = { samples: 2000, most: 100, u: null, sums: null, shown: 0, own: null };
+const HUMP = 0.7;
+const POPS = {
+  uniform: { mean: 5, sd: 10 / Math.sqrt(12), at: u => 10 * u, below: x => x / 10 },
+  skewed: { mean: 2, sd: 2, at: u => -2 * Math.log(1 - u), below: x => 1 - Math.exp(-x / 2) },
+  humps: {
+    mean: 5, sd: Math.sqrt(9 + HUMP * HUMP), at: u => u < 0.5 ? 2 + HUMP * normalAt(2 * u || 1e-12) : 8 + HUMP * normalAt(2 * u - 1 || 1e-12),
+    below: x => (normalBelow((x - 2) / HUMP) + normalBelow((x - 8) / HUMP)) / 2,
+  },
+};
+function ownPop(weights) { // twenty columns, each half a unit wide
+  const total = weights.reduce((a, b) => a + b, 0), share = weights.map(v => v / total), ends = [];
+  share.reduce((sum, v, i) => ends[i] = sum + v, 0);
+  const m = share.reduce((sum, v, i) => sum + v * (i / 2 + 0.25), 0);
+  const before = i => i ? ends[i - 1] : 0;
+  return {
+    mean: m, sd: Math.sqrt(share.reduce((sum, v, i) => sum + v * ((i / 2 + 0.25 - m) ** 2 + 0.25 / 12), 0)),
+    at: u => { let i = 0; while (i < 19 && ends[i] < u) i++; return i / 2 + (u - before(i)) / share[i] / 2; },
+    below: x => { const i = Math.min(19, Math.floor(x * 2)); return before(i) + share[i] * (x * 2 - i); },
+  };
+}
+function cltSum() {
+  const kind = control('cltPop');
+  if (kind === 'own' && !CLT.own) CLT.own = Array.from({ length: 20 }, (_, i) => i < 5 ? 8 : i > 15 ? 3 : 1);
+  const { samples, most, u } = CLT, pop = CLT.pop = kind === 'own' ? ownPop(CLT.own) : POPS[kind];
+  CLT.sums = new Float64Array(samples * most);
+  for (let k = 0; k < samples; k++) {
+    let sum = 0;
+    for (let i = k * most; i < (k + 1) * most; i++) CLT.sums[i] = sum += pop.at(u[i]);
+  }
+}
+function drawCLT() {
+  const s = setupCanvas('cltCanvas');
+  if (!s) return;
+  const { ctx, w, h, c } = s;
+  const { samples, most, sums, u, pop, shown } = CLT, n = control('cltN'), kind = control('cltPop');
+  const averages = Array.from({ length: samples }, (_, k) => sums[k * most + n - 1] / n), se = pop.sd / Math.sqrt(n);
+  c.style.touchAction = kind === 'own' ? 'pan-y' : '';
+  c.classList.toggle('is-clickable', kind === 'own');
+
+  const box = { left: 12, top: 30, width: w - 24, tall: (h - 30) * 0.36 };
+  const mass = Array.from({ length: 40 }, (_, i) => (pop.below((i + 1) / 4) - pop.below(i / 4)) * 4);
+  const top = CLT.top = panel(ctx, box, [0, 10], [0, Math.max(...mass) * 1.15], { title: kind === 'own' ? 'The population: draw it here' : 'The population' });
+  drawBars(top, mass, 0, 0.25, tint(BLUE, 0.45));
+  const sample = Array.from({ length: n }, (_, i) => pop.at(u[shown * most + i]));
+  sample.forEach(v => { if (v <= 10) dot(ctx, top.X(v), top.bottom - 6, BLUE, 3.5); });
+
+  const below = panel(ctx, { ...box, top: top.bottom + 70, tall: h - top.bottom - 70 - 28 }, [0, 10], [0, 1], { title: `The averages of ${samples.toLocaleString('en-US')} samples` });
+  const step = se < 0.4 ? 0.05 : 0.1, bars = shares(averages, 0, step, Math.round(10 / step)), peak = Math.max(...bars, normalShape(0, 0, se)) * 1.12;
+  const scaled = { ...below, Y: v => below.bottom - v / peak * below.tall };
+  drawBars(scaled, bars, 0, step, tint(PURPLE, 0.5));
+  curve(scaled, x => normalShape(x, pop.mean, se), ORANGE);
+  const x = below.X(clamp(averages[shown], 0, 10));
+  strokeLine(ctx, [[x, top.bottom - 6], [x, below.bottom - 11]], tint(RED, 0.6), 1.5, [3, 3]);
+  pointer(ctx, x, below.bottom, RED);
+  const edge = x > w / 2;
+  write(ctx, `this sample's average: ${number(averages[shown])}`, x + (edge ? -10 : 10), top.bottom + 36, RED, edge ? 'right' : 'left');
+
+  const m = mean(averages), spread = Math.sqrt(mean(averages.map(a => (a - m) ** 2)));
+  const inside = averages.filter(a => Math.abs(a - pop.mean) < se).length / samples;
+  setText('cltMean', `${number(m)} (${number(pop.mean)})`);
+  setText('cltSpread', number(spread));
+  setText('cltSE', number(se));
+  setText('cltInside', percent(inside));
+
+  checkHints('central-limit-theorem', { one: n === 1, few: n >= 2 && n < 8 && kind === 'skewed', many: n >= 30, own: kind === 'own' });
+  checkChallenges('central-limit-theorem', { bell: CLT.drawn && kind === 'own' && Math.abs(inside - 0.683) < 0.03, n, humps: kind === 'humps', se: spread });
+}
+function cltPaint(e) {
+  if (control('cltPop') !== 'own' || (e.type === 'pointermove' && !e.buttons)) return;
+  const box = e.currentTarget.getBoundingClientRect(), { left, width, top, bottom, tall } = CLT.top;
+  const col = Math.floor((e.clientX - box.left - left) / width * 20), y = e.clientY - box.top;
+  if (col < 0 || col > 19 || y < top - 10 || y > bottom + 4) return;
+  CLT.own[col] = clamp((bottom - y) / tall, 0.02, 1) * 10;
+  CLT.drawn = true;
+  cltSum();
+  drawCLT();
+}
+ENGINE.nextCLT = function() { CLT.shown = (CLT.shown + 1) % CLT.samples; drawCLT(); };
+
+
+/* ═══ Bayesian updater ═══ */
+
+const BAY = { u: [], flips: 20 };
+
+function drawBayes() {
+  const s = setupCanvas('bayCanvas');
+  if (!s) return;
+  const { ctx, w, h } = s;
+  const a0 = control('bayAlpha'), b0 = control('bayBeta'), real = control('bayProb'), { flips } = BAY;
+  const heads = [0];
+  for (let i = 0; i < flips; i++) heads.push(heads[i] + (BAY.u[i] < real));
+  const after = n => [a0 + heads[n], b0 + n - heads[n]], [a, b] = after(flips);
+  const range = ([x, y]) => [0.025, 0.975].map(p => solve(v => betaBelow(v, x, y), p, 0, 1));
+
+  drawLegend(ctx, 12, 18, [['Before', BLUE], ['After the flips', PURPLE], ['The coin', GREEN]]);
+  const box = { left: 40, top: 32, width: w - 56, tall: (h - 32) * 0.48 };
+  const prior = x => betaShape(x, a0, b0), now = x => betaShape(x, a, b);
+  const peak = Math.max(...Array.from({ length: 99 }, (_, i) => Math.max(prior((i + 1) / 100), now((i + 1) / 100)))) * 1.1;
+  const p = panel(ctx, box, [0, 1], [0, peak], { xName: 'Chance of heads' });
+  const inside = f => x => Math.min(f(clamp(x, 0.002, 0.998)), peak);
+  area(p, inside(now), tint(PURPLE, 0.2));
+  curve(p, inside(prior), BLUE, { dash: [6, 4] });
+  curve(p, inside(now), PURPLE, { width: 2.5 });
+  upright(p, real, GREEN);
+
+  const q = panel(ctx, { ...box, top: p.bottom + 62, tall: h - p.bottom - 62 - 42 }, [0, Math.max(flips, 10)], [0, 1],
+    { title: 'How the belief narrowed', xName: 'Flips', yTicks: true });
+  const at = [...new Set(Array.from({ length: 61 }, (_, i) => Math.round(i / 60 * flips)))], limits = at.map(n => range(after(n)));
+  if (flips) {
+    ctx.fillStyle = tint(PURPLE, 0.2);
+    ctx.beginPath();
+    at.forEach((n, i) => ctx.lineTo(q.X(n), q.Y(limits[i][1])));
+    [...at].reverse().forEach((n, i) => ctx.lineTo(q.X(n), q.Y(limits[at.length - 1 - i][0])));
+    ctx.fill();
+    strokeLine(ctx, at.map(n => { const [x, y] = after(n); return [q.X(n), q.Y(x / (x + y))]; }), PURPLE);
+  }
+  strokeLine(ctx, [[q.left, q.Y(real)], [q.left + q.width, q.Y(real)]], GREEN, 1.5, [4, 4]);
+
+  const guess = a / (a + b), [low, high] = range([a, b]), off = Math.abs(guess - real);
+  setText('bayFlips', flips);
+  setText('bayHeads', heads[flips]);
+  setText('bayMean', number(guess));
+  setText('bayRange', `${number(low)}–${number(high)}`);
+  checkHints('bayesian-updater', { strong: a0 >= 5 || b0 >= 5, close: flips >= 100 && off < 0.05, flat: a0 === 1 && b0 === 1, few: flips > 0 && flips < 10 });
+  checkChallenges('bayesian-updater', { flips, off, stubborn: a0 >= 10 && b0 <= 1 && real <= 0.3 });
+}
+ENGINE.flipBayes = function(n) { BAY.flips = Math.min(1000, BAY.flips + n); drawBayes(); };
+ENGINE.newBayes = function() { BAY.u = uniforms(1000); BAY.flips = 0; drawBayes(); };
+
+
+/* ═══ Regression diagnostics ═══ */
+
+const RD = { z: [], u: [] };
+const RD_KINDS = {
+  line: { note: 'Nothing is wrong here, and this is what that looks like: no shape in the misses, points along the Q-Q line, no link between a miss and the one before.' },
+  bend: { base: x => 0.1 * x * x, note: 'The second chart bends: at both ends the points lie above the line, and in the middle below it. The line lacks a curved term, however high R² is.' },
+  fan: { miss: (z, x) => z * (0.2 + 0.2 * x), note: 'The misses in the second chart fan out: predictions far to the right are much less certain than one error size for all of them would suggest.' },
+  wild: { miss: (z, x, u) => 0.7 * z / Math.sqrt(-Math.log(u)), note: 'The Q-Q plot leaves its line at the ends: a few misses are far larger than a bell curve allows, and each of them drags the fitted line towards it.' },
+  linked: { linked: 0.85, note: 'The last chart slopes: a miss tends to be followed by a similar one. The data hold less news than their number suggests, so the line looks more certain than it is.' },
 };
 
+function drawRD() {
+  const s = setupCanvas('rdCanvas');
+  if (!s) return;
+  const { ctx, w, h } = s;
+  const n = control('rdN'), noise = control('rdNoise'), kind = control('rdRel'), { base = x => 1 + 0.8 * x, miss = z => z, linked = 0, note } = RD_KINDS[kind];
+  let last = RD.z[0];
+  const points = Array.from({ length: n }, (_, i) => {
+    const x = 10 * i / (n - 1);
+    if (i) last = linked * last + Math.sqrt(1 - linked * linked) * RD.z[i];
+    return { x, y: base(x) + noise * miss(linked ? last : RD.z[i], x, RD.u[i]) };
+  });
+  const { slope, base: start } = line(points), fitted = points.map(p => start + slope * p.x), misses = points.map((p, i) => p.y - fitted[i]);
+  const sum = misses.reduce((t, e) => t + e * e, 0), my = mean(points.map(p => p.y));
+  const r2 = 1 - sum / points.reduce((t, p) => t + (p.y - my) ** 2, 0), sd = Math.sqrt(sum / (n - 2));
+  const steps = misses.slice(1).reduce((t, e, i) => t + (e - misses[i]) ** 2, 0) / sum;
 
-/* ═══════════════════════════════════════════════════════════════
-   7. PROBABILITY CALCULATOR
-   ═══════════════════════════════════════════════════════════════ */
+  const narrow = w < 520, cell = { width: (w - (narrow ? 62 : 104)) / 2, tall: (h - 124) / 2 };
+  const place = (col, row) => ({ left: (narrow ? 26 : 40) + col * (cell.width + (narrow ? 30 : 52)), top: 28 + row * (cell.tall + 74), ...cell });
+  const span = (list, room = 0.06) => { const lo = Math.min(...list), hi = Math.max(...list), r = (hi - lo) * room || 1; return [lo - r, hi + r]; };
+  const chart = (col, row, title, xName, xs, ys, also) => {
+    const p = panel(ctx, place(col, row), span(xs), span(ys.concat(also || [])), { title, xName, yTicks: true });
+    ctx.save();
+    ctx.beginPath(); ctx.rect(p.left, p.top, p.width, p.tall); ctx.clip();
+    return { p, done: color => { xs.forEach((x, i) => dot(ctx, p.X(x), p.Y(ys[i]), tint(color, 0.8), n > 100 ? 2.5 : 3)); ctx.restore(); } };
+  };
+  const one = chart(0, 0, narrow ? 'Data and line' : 'The data and the fitted line', 'x', points.map(p => p.x), points.map(p => p.y));
+  curve(one.p, x => start + slope * x, RED, { width: 2.5 });
+  one.done(BLUE);
+  const two = chart(1, 0, narrow ? 'Misses' : 'How far each point is from the line', 'Predicted', fitted, misses);
+  curve(two.p, () => 0, RED, { dash: [4, 4] });
+  two.done(PURPLE);
+  const sorted = [...misses].sort((a, b) => a - b), expected = sorted.map((_, i) => normalAt((i + 0.5) / n));
+  const three = chart(0, 1, narrow ? 'Q-Q plot' : 'Q-Q plot: are the misses a bell curve?', 'Bell curve', expected, sorted);
+  curve(three.p, z => z * sd, RED, { dash: [4, 4] });
+  three.done(GREEN);
+  const four = chart(1, 1, narrow ? 'Miss, then next' : 'Each miss and the one before it', 'The one before', misses.slice(0, -1), misses.slice(1));
+  four.done(ORANGE);
 
-let pcState = { pA: 0.3, pBA: 0.8, pBNotA: 0.1, calculated: false };
-
-function pcCalc() {
-  const s = pcState;
-  const pB = s.pBA * s.pA + s.pBNotA * (1 - s.pA);
-  const pAB = (s.pBA * s.pA) / pB;
-  const pNotAB = 1 - pAB;
-  const lr = s.pBA / s.pBNotA;
-  s.calculated = true;
-  return { pB, pAB, pNotAB, lr };
+  setText('rdR2', percent(r2));
+  setText('rdAdj', percent(1 - (1 - r2) * (n - 1) / (n - 2)));
+  setText('rdRMSE', number(sd));
+  setText('rdDW', number(steps));
+  setText('rdNote', note);
+  checkHints('regression-diagnostics', { highButWrong: r2 > 0.9 && kind === 'bend', low: r2 < 0.5 && kind === 'line', linked: steps < 1.2, few: n < 25 });
+  checkChallenges('regression-diagnostics', { r2, bend: kind === 'bend', line: kind === 'line', dw: steps, linked: kind === 'linked' });
 }
+ENGINE.newRD = function() { RD.z = normals(200); RD.u = uniforms(200); drawRD(); };
+
+
+/* ═══ Probability calculator ═══ */
 
 function drawPC() {
-  const r = setupCanvas('pcCanvas');
-  if (!r) return;
-  const { ctx, w, h } = r;
-  const s = pcState;
+  const s = setupCanvas('pcCanvas');
+  if (!s) return;
+  const { ctx, w, h } = s;
+  const ill = control('pcPA'), pA = ill / 1000, finds = control('pcPBA') / 100, alarm = control('pcPBNA') / 100;
+  const pB = pA * finds + (1 - pA) * alarm, pAB = pA * finds / pB;
+  const caught = Math.round(ill * finds), wrong = Math.round((1000 - ill) * alarm), positive = caught + wrong;
 
-  ctx.clearRect(0, 0, w, h);
-
-  const res = pcCalc();
-  document.getElementById('pcPB').textContent = res.pB.toFixed(4);
-  document.getElementById('pcPAB').textContent = res.pAB.toFixed(4);
-  document.getElementById('pcPNotAB').textContent = res.pNotAB.toFixed(4);
-  document.getElementById('pcLR').textContent = res.lr.toFixed(4);
-
-  const pad = { top: 30, bottom: 20, left: 40, right: 40 };
-  const treeW = w - pad.left - pad.right;
-  const treeH = h - pad.top - pad.bottom;
-
-  // Tree layout
-  const rootX = pad.left + 30;
-  const rootY = pad.top + treeH / 2;
-  const col1X = pad.left + treeW * 0.3;
-  const col2X = pad.left + treeW * 0.65;
-  const resultX = pad.left + treeW * 0.85;
-
-  const aY = pad.top + treeH * 0.25;
-  const notAY = pad.top + treeH * 0.75;
-
-  const baY = pad.top + treeH * 0.12;
-  const notBaY = pad.top + treeH * 0.38;
-  const bNotAY = pad.top + treeH * 0.62;
-  const notBNotAY = pad.top + treeH * 0.88;
-
-  function drawBranch(x1, y1, x2, y2, prob, color, thick) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = thick ? 3 : 1.5;
-    ctx.globalAlpha = thick ? 1 : 0.5;
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    const mx = (x1 + x2) / 2;
-    const my = (y1 + y2) / 2 - 8;
-    ctx.fillStyle = color;
-    ctx.font = `bold 12px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(prob.toFixed(3), mx, my);
-  }
-
-  function drawNode(x, y, label, color, highlight) {
-    const r = highlight ? 18 : 14;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = highlight ? color : BG();
-    ctx.fill();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = highlight ? BG() : color;
-    ctx.font = `bold 12px ${SANS()}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, x, y);
-    ctx.textBaseline = 'alphabetic';
-  }
-
-  // Highlighted path: root → A → B|A (shows P(A|B) derivation)
-  const isHighPath = res.pAB > 0.5;
-
-  // Branches: root → A, root → ¬A
-  drawBranch(rootX, rootY, col1X, aY, s.pA, BLUE, isHighPath);
-  drawBranch(rootX, rootY, col1X, notAY, 1 - s.pA, RED, !isHighPath);
-
-  // Branches: A → B|A, A → ¬B|A
-  drawBranch(col1X, aY, col2X, baY, s.pBA, GREEN, isHighPath);
-  drawBranch(col1X, aY, col2X, notBaY, 1 - s.pBA, MUTED(), false);
-
-  // Branches: ¬A → B|¬A, ¬A → ¬B|¬A
-  drawBranch(col1X, notAY, col2X, bNotAY, s.pBNotA, ORANGE, !isHighPath);
-  drawBranch(col1X, notAY, col2X, notBNotAY, 1 - s.pBNotA, MUTED(), false);
-
-  // Nodes
-  drawNode(rootX, rootY, '⊙', TEXT(), false);
-  drawNode(col1X, aY, 'A', BLUE, isHighPath);
-  drawNode(col1X, notAY, '¬A', RED, !isHighPath);
-  drawNode(col2X, baY, 'B', GREEN, isHighPath);
-  drawNode(col2X, notBaY, '¬B', MUTED(), false);
-  drawNode(col2X, bNotAY, 'B', ORANGE, !isHighPath);
-  drawNode(col2X, notBNotAY, '¬B', MUTED(), false);
-
-  // Joint probabilities at leaf level
-  ctx.font = `12px ${SANS()}`;
-  ctx.textAlign = 'left';
-  ctx.fillStyle = TEXT();
-  const jp1 = s.pA * s.pBA;
-  const jp2 = s.pA * (1 - s.pBA);
-  const jp3 = (1 - s.pA) * s.pBNotA;
-  const jp4 = (1 - s.pA) * (1 - s.pBNotA);
-  ctx.fillText(`= ${jp1.toFixed(4)}`, col2X + 24, baY + 4);
-  ctx.fillText(`= ${jp2.toFixed(4)}`, col2X + 24, notBaY + 4);
-  ctx.fillText(`= ${jp3.toFixed(4)}`, col2X + 24, bNotAY + 4);
-  ctx.fillText(`= ${jp4.toFixed(4)}`, col2X + 24, notBNotAY + 4);
-
-  // Result: beside the tree, or under it where there is no room
-  ctx.fillStyle = PURPLE;
-  ctx.font = `bold 14px ${SANS()}`;
-  ctx.textAlign = 'left';
-  if (w < 520) {
-    ctx.fillText(`P(A|B) = ${res.pAB.toFixed(4)}`, 12, h - 12);
-  } else {
-    ctx.fillText(`P(A|B) = ${res.pAB.toFixed(4)}`, resultX, h / 2 - 20);
-    ctx.fillStyle = TEXT();
-    ctx.font = `12px ${SANS()}`;
-    ctx.fillText(`P(B) = ${res.pB.toFixed(4)}`, resultX, h / 2 + 5);
-    ctx.fillText(`LR = ${res.lr.toFixed(2)}`, resultX, h / 2 + 22);
-  }
-
-  // Hints
-  checkHints('probability-calculator', {
-    baseRateTrap: s.pA < 0.05 && s.pBA > 0.9 && res.pAB < 0.5,
-    highLR: res.lr > 5,
-    priorMatters: s.calculated,
-    complementShown: s.calculated,
-    rareEvent: s.pA < 0.05,
+  // A thousand people, one square each, filled in column by column
+  const cols = w < 520 ? 36 : 50, rows = Math.ceil(1000 / cols), size = Math.min((w - 2) / cols, (h - 134) / rows), left = (w - cols * size) / 2;
+  const groups = [[caught, PURPLE, 'Ill, test positive'], [ill - caught, PURPLE, 'Ill, missed'], [wrong, ORANGE, 'Healthy, test positive'], [1000 - ill - wrong, BORDER(), 'Healthy, test negative']];
+  let i = 0;
+  groups.forEach(([count, color], g) => {
+    for (let k = 0; k < count; k++, i++) {
+      const x = left + Math.floor(i / rows) * size, y = 4 + i % rows * size;
+      ctx.fillStyle = ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      if (g === 1) ctx.strokeRect(x + 1.75, y + 1.75, size - 3.5, size - 3.5); else ctx.fillRect(x + 1, y + 1, size - 2, size - 2);
+    }
   });
-
-  // Challenges
-  checkChallenges('probability-calculator', {
-    baseRateChallenge: s.pA <= 0.01 && s.pBA >= 0.99 && s.pBNotA >= 0.05 && res.pAB < 0.2,
-    certaintyCh: res.pAB > 0.95,
+  let y = 4 + rows * size + 20;
+  groups.forEach(([, color, name], g) => {
+    const x = left + (g % 2) * Math.min(w / 2, 210), at = y + (g >> 1) * 19;
+    ctx.fillStyle = ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    if (g === 1) ctx.strokeRect(x + 0.75, at - 9.25, 9.5, 9.5); else ctx.fillRect(x, at - 10, 11, 11);
+    write(ctx, name, x + 17, at, MUTED());
   });
+  // Only those who tested positive
+  y += 48;
+  write(ctx, `The ${positive} who test positive: ${caught} ${caught === 1 ? 'is' : 'are'} ill`, left, y, TEXT(), 'left', 600);
+  const width = cols * size, part = width * pAB;
+  ctx.fillStyle = PURPLE; ctx.fillRect(left, y + 10, part, 22);
+  ctx.fillStyle = ORANGE; ctx.fillRect(left + part, y + 10, width - part, 22);
+  strokeLine(ctx, [[left + part, y + 10], [left + part, y + 32]], BG(), 2);
+
+  setText('pcPAB', percent(pAB, pAB < 0.1 ? 1 : 0));
+  setText('pcPB', percent(pB, 1));
+  setText('pcMiss', percent(pA * (1 - finds) / (1 - pB), 2));
+  setText('pcLR', '× ' + (finds / alarm).toFixed(finds / alarm < 10 ? 1 : 0));
+  checkHints('probability-calculator', { trap: finds >= 0.9 && pAB < 0.5, strong: finds / alarm >= 20, common: ill >= 200, useless: finds <= alarm });
+  checkChallenges('probability-calculator', { trap: ill <= 10 && finds >= 0.99 && pAB < 0.2, ill, pAB });
 }
 
-ENGINE.setPCA = function(v) { pcState.pA = v; drawPC(); };
-ENGINE.setPCBA = function(v) { pcState.pBA = v; drawPC(); };
-ENGINE.setPCBNotA = function(v) { pcState.pBNotA = v; drawPC(); };
-ENGINE.calcPC = function() { drawPC(); };
-ENGINE.resetPC = function() {
-  pcState = { pA: 0.3, pBA: 0.8, pBNotA: 0.1, calculated: false };
-  document.getElementById('pcPA').value = 0.3;   document.getElementById('pcPAV').textContent = '0.3';
-  document.getElementById('pcPBA').value = 0.8;   document.getElementById('pcPBAV').textContent = '0.8';
-  document.getElementById('pcPBNA').value = 0.1;  document.getElementById('pcPBNAV').textContent = '0.1';
-  drawPC();
-};
 
+/* ═══ ANOVA ═══ */
 
-/* ═══════════════════════════════════════════════════════════════
-   8. ANOVA VISUALIZER
-   ═══════════════════════════════════════════════════════════════ */
-
-let anovaState = { nGroups:3, nPer:20, spread:1, effectSize:1.5, data:[], groupMeans:[], grandMean:0, F:0, p:1, ssb:0, ssw:0 };
-
-function anovaGenerate() {
-  const s = anovaState;
-  s.data = [];
-  s.groupMeans = [];
-  const offsets = [];
-  for (let g = 0; g < s.nGroups; g++) offsets.push((g - (s.nGroups - 1) / 2) * s.effectSize);
-  let all = [];
-  for (let g = 0; g < s.nGroups; g++) {
-    const pts = [];
-    for (let i = 0; i < s.nPer; i++) { const v = offsets[g] + gauss() * s.spread; pts.push(v); all.push(v); }
-    s.data.push(pts);
-    s.groupMeans.push(pts.reduce((a,b) => a+b, 0) / pts.length);
-  }
-  s.grandMean = all.reduce((a,b) => a+b, 0) / all.length;
-  s.ssb = 0; s.ssw = 0;
-  for (let g = 0; g < s.nGroups; g++) {
-    s.ssb += s.nPer * Math.pow(s.groupMeans[g] - s.grandMean, 2);
-    s.data[g].forEach(v => { s.ssw += Math.pow(v - s.groupMeans[g], 2); });
-  }
-  const dfb = s.nGroups - 1;
-  const dfw = s.nGroups * s.nPer - s.nGroups;
-  const msb = s.ssb / dfb;
-  const msw = s.ssw / dfw;
-  s.F = msw > 0 ? msb / msw : 0;
-  s.p = approxFP(s.F, dfb, dfw);
-}
-
-function approxFP(F, d1, d2) {
-  if (F <= 0) return 1;
-  const x = d2 / (d2 + d1 * F);
-  const a = d2 / 2, b = d1 / 2;
-  if (x >= 1) return 1;
-  if (x <= 0) return 0;
-  const N = 200;
-  const logBeta = lnGamma(a) + lnGamma(b) - lnGamma(a + b);
-  let sum = 0;
-  const dt = x / N;
-  for (let i = 0; i <= N; i++) {
-    const t = i * dt;
-    if (t <= 0 || t >= 1) continue;
-    const v = Math.exp((a - 1) * Math.log(t) + (b - 1) * Math.log(1 - t) - logBeta);
-    sum += v * (i === 0 || i === N ? 0.5 : 1);
-  }
-  return clamp(sum * dt, 0, 1);
-}
-
-function lnGamma(z) {
-  if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lnGamma(1 - z);
-  z -= 1;
-  const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.001208650973866179, -0.000005395239384953];
-  let x = 1.000000000190015;
-  for (let i = 0; i < 6; i++) x += c[i] / (z + 1 + i);
-  const t = z + 5.5;
-  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
-}
+const AN = { z: [] };
 
 function drawAnova() {
-  const r = setupCanvas('anovaCanvas');
-  if (!r) return;
-  const { ctx, w, h } = r;
-  const s = anovaState;
-  ctx.fillStyle = BG(); ctx.fillRect(0, 0, w, h);
-  const pad = { top: 40, right: 30, bottom: 60, left: 60 };
-  const pw = w - pad.left - pad.right;
-  const ph = h - pad.top - pad.bottom;
+  const s = setupCanvas('anovaCanvas');
+  if (!s) return;
+  const { ctx, w, h } = s;
+  const k = control('anovaGroups'), n = control('anovaN'), spread = control('anovaSpread'), apart = control('anovaEffect');
+  const groups = Array.from({ length: k }, (_, g) => Array.from({ length: n }, (_, i) => 10 + (g - (k - 1) / 2) * apart + spread * AN.z[g * 60 + i]));
+  const means = groups.map(mean), all = mean(means), df1 = k - 1, df2 = k * (n - 1);
+  const between = n * means.reduce((t, m) => t + (m - all) ** 2, 0) / df1;
+  const within = groups.reduce((t, g, i) => t + g.reduce((u, v) => u + (v - means[i]) ** 2, 0), 0) / df2;
+  const F = between / within, p = fTail(F, df1, df2);
 
-  let yMin = Infinity, yMax = -Infinity;
-  s.data.forEach(g => g.forEach(v => { if (v < yMin) yMin = v; if (v > yMax) yMax = v; }));
-  const yPad = (yMax - yMin) * 0.15 || 1;
-  yMin -= yPad; yMax += yPad;
-  const yScale = v => pad.top + (1 - (v - yMin) / (yMax - yMin)) * ph;
+  const wide = w >= 620, box = { left: 40, top: 26, width: wide ? w * 0.56 - 40 : w - 52, tall: wide ? h - 62 : h * 0.52 };
+  const values = groups.flat(), lo = Math.min(...values), hi = Math.max(...values), room = (hi - lo) * 0.05;
+  const c = panel(ctx, box, [0, k], [lo - room, hi + room], { title: 'The groups', yTicks: true, xTicks: false });
+  strokeLine(ctx, [[c.left, c.Y(all)], [c.left + c.width, c.Y(all)]], MUTED(), 1.5, [5, 4]);
+  groups.forEach((g, i) => {
+    g.forEach((v, j) => dot(ctx, c.X(i + 0.5 + ((j * 0.618034) % 1 - 0.5) * 0.55), c.Y(v), tint(COLORS[i], 0.55), 3.5));
+    strokeLine(ctx, [[c.X(i + 0.18), c.Y(means[i])], [c.X(i + 0.82), c.Y(means[i])]], COLORS[i], 3.5);
+    write(ctx, 'ABCDE'[i], c.X(i + 0.5), c.bottom + 18, TEXT(), 'center', 600);
+  });
+  drawTail(ctx, wide ? { left: w * 0.56 + 34, top: 26, width: w * 0.44 - 46, tall: h - 62 } : { left: 12, top: c.bottom + 56, width: w - 24, tall: h - c.bottom - 56 - 40 },
+    { shape: x => fShape(x, df1, df2), tail: x => fTail(x, df1, df2), value: F, name: 'F', title: 'F if the groups were alike' });
 
-  // Grid
-  ctx.strokeStyle = BORDER() + '22'; ctx.lineWidth = 0.5;
-  for (let i = 0; i <= 6; i++) {
-    const y = pad.top + (i / 6) * ph;
-    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + pw, y); ctx.stroke();
-    ctx.fillStyle = MUTED(); ctx.font = '12px ' + SANS(); ctx.textAlign = 'right';
-    ctx.fillText((yMax - (i / 6) * (yMax - yMin)).toFixed(1), pad.left - 8, y + 4);
-  }
-
-  // Grand mean line
-  const gmy = yScale(s.grandMean);
-  ctx.strokeStyle = RED + '66'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
-  ctx.beginPath(); ctx.moveTo(pad.left, gmy); ctx.lineTo(pad.left + pw, gmy); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillStyle = RED; ctx.font = '12px ' + SANS(); ctx.textAlign = 'left';
-  ctx.fillText('Grand Mean ' + s.grandMean.toFixed(2), pad.left + 4, gmy - 6);
-
-  // Groups
-  const gw = pw / s.nGroups;
-  const names = ['A','B','C','D','E'];
-  for (let g = 0; g < s.nGroups; g++) {
-    const cx = pad.left + gw * g + gw / 2;
-    const col = COLORS[g % COLORS.length];
-    s.data[g].forEach(v => {
-      const jx = cx + (Math.random() - 0.5) * gw * 0.5;
-      ctx.fillStyle = col + '88';
-      ctx.beginPath(); ctx.arc(jx, yScale(v), 3, 0, Math.PI * 2); ctx.fill();
-    });
-    const my = yScale(s.groupMeans[g]);
-    ctx.strokeStyle = col; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(cx - gw * 0.25, my); ctx.lineTo(cx + gw * 0.25, my); ctx.stroke();
-    ctx.fillStyle = TEXT(); ctx.font = 'bold 12px ' + SANS(); ctx.textAlign = 'center';
-    ctx.fillText('Group ' + names[g], cx, pad.top + ph + 20);
-    ctx.fillStyle = MUTED(); ctx.font = '12px ' + SANS();
-    ctx.fillText('\u03BC=' + s.groupMeans[g].toFixed(2), cx, pad.top + ph + 35);
-  }
-
-  const fCol = s.p < 0.05 ? GREEN : s.p < 0.1 ? ORANGE : RED;
-  ctx.fillStyle = fCol; ctx.font = 'bold 14px ' + SANS(); ctx.textAlign = 'right';
-  ctx.fillText('F = ' + s.F.toFixed(2) + '   p ' + (s.p < 0.001 ? '< 0.001' : '= ' + s.p.toFixed(3)), pad.left + pw, pad.top - 12);
-
-  document.getElementById('anovaF').textContent = s.F.toFixed(3);
-  document.getElementById('anovaP').textContent = s.p < 0.001 ? '<0.001' : s.p.toFixed(4);
-  document.getElementById('anovaSSB').textContent = s.ssb.toFixed(2);
-  document.getElementById('anovaSSW').textContent = s.ssw.toFixed(2);
-  const dec = document.getElementById('anovaDecision');
-  dec.textContent = s.p < 0.05 ? 'Reject H\u2080' : 'Fail to Reject';
-  dec.style.color = s.p < 0.05 ? GREEN : RED;
-
-  checkHints('anova-visualizer', { fHigh: s.F > 4, pLow: s.p < 0.05, manyGroups: s.nGroups >= 4, lowSpread: s.spread < 0.5, highEffect: s.effectSize > 2 });
-  checkChallenges('anova-visualizer', { rejectNull: s.p < 0.05, failReject: s.p > 0.3 && s.nGroups >= 3, fiveGroups: s.nGroups >= 5 && s.p < 0.05 });
+  setText('anovaBetween', number(between));
+  setText('anovaWithin', number(within));
+  setText('anovaF', number(F));
+  setText('anovaP', pText(p));
+  checkHints('anova-visualizer', { missed: apart > 0 && p >= 0.05, fluke: apart === 0 && p < 0.05, tight: spread < 0.5, two: k === 2, clear: p < 0.001 });
+  checkChallenges('anova-visualizer', { p, apart, alike: apart === 0, five: k === 5 });
 }
-
-ENGINE.setAnovaGroups  = function(v) { anovaState.nGroups = clamp(v, 2, 5); anovaGenerate(); drawAnova(); };
-ENGINE.setAnovaN       = function(v) { anovaState.nPer = v; anovaGenerate(); drawAnova(); };
-ENGINE.setAnovaSpread  = function(v) { anovaState.spread = v; anovaGenerate(); drawAnova(); };
-ENGINE.setAnovaEffect  = function(v) { anovaState.effectSize = v; anovaGenerate(); drawAnova(); };
-ENGINE.generateAnova   = function() { once('drawAnova', anovaGenerate); drawAnova(); };
-ENGINE.resetAnova = function() {
-  anovaState = { nGroups:3, nPer:20, spread:1, effectSize:1.5, data:[], groupMeans:[], grandMean:0, F:0, p:1, ssb:0, ssw:0 };
-  document.getElementById('anovaGroups').value = 3;   document.getElementById('anovaGroupsV').textContent = '3';
-  document.getElementById('anovaN').value = 20;       document.getElementById('anovaNV').textContent = '20';
-  document.getElementById('anovaSpread').value = 1;   document.getElementById('anovaSpreadV').textContent = '1';
-  document.getElementById('anovaEffect').value = 1.5; document.getElementById('anovaEffectV').textContent = '1.5';
-  anovaGenerate(); drawAnova();
-};
+ENGINE.newAnova = function() { AN.z = normals(300); drawAnova(); };
 
 
-/* ═══════════════════════════════════════════════════════════════
-   9. CONFIDENCE INTERVAL BUILDER
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══ Confidence intervals ═══
+   The spread of the values is known here, so the interval is the average ± z·σ/√n
+   exactly. (With the spread guessed from each sample it takes Student's t.) */
 
-let ciState = { trueMean:0, trueSD:2, n:25, confLevel:0.95, intervals:[], captured:0 };
-
-function ciGenerate() { ciState.intervals = []; ciState.captured = 0; }
-
-function ciDrawOne() {
-  const s = ciState;
-  const sample = [];
-  for (let i = 0; i < s.n; i++) sample.push(s.trueMean + gauss() * s.trueSD);
-  const mean = sample.reduce((a,b) => a+b, 0) / s.n;
-  // σ is known here, so z is exact. With the sample's own spread it would have
-  // to be t: at n = 5, z would only catch the mean 88% of the time.
-  const se = s.trueSD / Math.sqrt(s.n);
-  const zMap = { 0.90: 1.645, 0.95: 1.96, 0.99: 2.576 };
-  const z = zMap[s.confLevel] || 1.96;
-  const lo = mean - z * se, hi = mean + z * se;
-  const captures = s.trueMean >= lo && s.trueMean <= hi;
-  s.intervals.push({ mean, lo, hi, captures });
-  if (captures) s.captured++;
-}
+const CI = { z: [] };
 
 function drawCI() {
-  const r = setupCanvas('ciCanvas');
-  if (!r) return;
-  const { ctx, w, h } = r;
-  const s = ciState;
-  ctx.fillStyle = BG(); ctx.fillRect(0, 0, w, h);
-  const pad = { top: 40, right: 40, bottom: 40, left: 40 };
-  const pw = w - pad.left - pad.right;
-  const ph = h - pad.top - pad.bottom;
+  const s = setupCanvas('ciCanvas');
+  if (!s) return;
+  const { ctx, w, h } = s;
+  const level = Number(control('ciConf')), z = normalAt(1 - (1 - level) / 2), se = control('ciSD') / Math.sqrt(control('ciN'));
+  const caught = CI.z.filter(v => Math.abs(v) <= z).length, total = CI.z.length;
+  const p = panel(ctx, { left: 12, top: 30, width: w - 24, tall: h - 30 - 46 }, [-3.2, 3.2], [0, 1],
+    { title: total > 100 ? 'The last 100 samples' : '100 samples', xName: 'Distance from the real mean' });
+  ctx.save();
+  ctx.beginPath(); ctx.rect(p.left, 0, p.width, h); ctx.clip();
+  CI.z.slice(-100).forEach((v, i) => {
+    const y = p.top + 4 + (i + 0.5) * (p.tall - 8) / 100, miss = Math.abs(v) > z, color = miss ? RED : BLUE;
+    strokeLine(ctx, [[p.X((v - z) * se), y], [p.X((v + z) * se), y]], miss ? color : tint(color, 0.5), miss ? 2.5 : 1.5);
+    dot(ctx, p.X(v * se), y, color, miss ? 2.8 : 1.6);
+  });
+  ctx.restore();
+  strokeLine(ctx, [[p.X(0), p.top - 4], [p.X(0), p.bottom]], TEXT(), 1.5);
 
-  const total = s.intervals.length;
-  const show = Math.min(total, 50);
-  const start = total - show;
-  const display = s.intervals.slice(start);
-
-  let xMin = s.trueMean - 4 * s.trueSD / Math.sqrt(s.n);
-  let xMax = s.trueMean + 4 * s.trueSD / Math.sqrt(s.n);
-  display.forEach(ci => { if (ci.lo < xMin) xMin = ci.lo; if (ci.hi > xMax) xMax = ci.hi; });
-  const xRange = xMax - xMin || 1;
-  const xScale = v => pad.left + ((v - xMin) / xRange) * pw;
-
-  // True mean
-  const tmx = xScale(s.trueMean);
-  ctx.strokeStyle = PURPLE; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(tmx, pad.top); ctx.lineTo(tmx, pad.top + ph); ctx.stroke();
-  ctx.fillStyle = PURPLE; ctx.font = 'bold 12px ' + SANS(); ctx.textAlign = 'center';
-  ctx.fillText('\u03BC = ' + s.trueMean.toFixed(1), tmx, pad.top - 8);
-
-  if (show > 0) {
-    const rowH = Math.min(ph / show, 10);
-    display.forEach((ci, i) => {
-      const y = pad.top + i * rowH + rowH / 2;
-      const col = ci.captures ? GREEN : RED;
-      ctx.strokeStyle = col; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(xScale(ci.lo), y); ctx.lineTo(xScale(ci.hi), y); ctx.stroke();
-      ctx.fillStyle = col;
-      ctx.beginPath(); ctx.arc(xScale(ci.mean), y, 2.5, 0, Math.PI * 2); ctx.fill();
-    });
-  } else {
-    ctx.fillStyle = MUTED(); ctx.font = '13px ' + SANS(); ctx.textAlign = 'center';
-    ctx.fillText('Click "Sample" to generate confidence intervals', w / 2, h / 2);
-  }
-
-  ctx.fillStyle = TEXT(); ctx.font = 'bold 13px ' + SANS(); ctx.textAlign = 'left';
-  ctx.fillText((s.confLevel * 100).toFixed(0) + '% Confidence Intervals', pad.left, pad.top - 20);
-  const covPct = total > 0 ? (s.captured / total * 100).toFixed(1) : '\u2014';
-  ctx.fillStyle = TEXT(); ctx.font = 'bold 12px ' + SANS(); ctx.textAlign = 'right';
-  ctx.fillText('Coverage: ' + covPct + '%', pad.left + pw, pad.top - 20);
-
-  ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(pad.left, pad.top + ph); ctx.lineTo(pad.left + pw, pad.top + ph); ctx.stroke();
-  ctx.fillStyle = MUTED(); ctx.font = '12px ' + SANS(); ctx.textAlign = 'center';
-  for (let i = 0; i <= 5; i++) {
-    const v = xMin + (i / 5) * xRange;
-    ctx.fillText(v.toFixed(1), xScale(v), pad.top + ph + 16);
-  }
-
-  document.getElementById('ciTotal').textContent = total;
-  document.getElementById('ciCaptured').textContent = s.captured;
-  document.getElementById('ciCoverage').textContent = total > 0 ? covPct + '%' : '\u2014';
-  document.getElementById('ciWidth').textContent = total > 0 ? (s.intervals[total - 1].hi - s.intervals[total - 1].lo).toFixed(3) : '\u2014';
-
-  checkHints('confidence-intervals', { firstSample: total >= 1, manySamples: total >= 20, highCoverage: total >= 20 && s.captured / total > s.confLevel - 0.02, missedOne: total > 0 && s.captured < total, narrowCI: total > 0 && (s.intervals[total - 1].hi - s.intervals[total - 1].lo) < 1 });
-  checkChallenges('confidence-intervals', { coverage90: total >= 50 && Math.abs(s.captured / total - s.confLevel) < 0.05, allCapture: total >= 20 && s.captured === total, narrowBand: total > 0 && (s.intervals[total - 1].hi - s.intervals[total - 1].lo) < 0.5 });
+  setText('ciCaught', `${caught.toLocaleString('en-US')} of ${total.toLocaleString('en-US')}`);
+  setText('ciShare', percent(caught / total, 1));
+  setText('ciLevel', percent(level));
+  setText('ciWidth', number(2 * z * se));
+  checkHints('confidence-intervals', { wide: level === 0.99, large: control('ciN') >= 100, many: total >= 500, small: control('ciN') <= 10 });
+  checkChallenges('confidence-intervals', { total, width: 2 * z * se, level });
 }
-
-ENGINE.setCIMean = function(v) { ciState.trueMean = v; ciGenerate(); drawCI(); };
-ENGINE.setCISD   = function(v) { ciState.trueSD = v; ciGenerate(); drawCI(); };
-ENGINE.setCIN    = function(v) { ciState.n = v; ciGenerate(); drawCI(); };
-ENGINE.setCIConf = function(v) { ciState.confLevel = v; ciGenerate(); drawCI(); };
-ENGINE.sampleCI  = function(k) { for (let i = 0; i < k; i++) ciDrawOne(); drawCI(); };
-ENGINE.resetCI = function() {
-  ciState = { trueMean:0, trueSD:2, n:25, confLevel:0.95, intervals:[], captured:0 };
-  document.getElementById('ciMean').value = 0;     document.getElementById('ciMeanV').textContent = '0';
-  document.getElementById('ciSD').value = 2;       document.getElementById('ciSDV').textContent = '2';
-  document.getElementById('ciN').value = 25;       document.getElementById('ciNV').textContent = '25';
-  document.getElementById('ciConf').value = 0.95;
-  ciGenerate(); drawCI();
-};
+ENGINE.newCI = function() { CI.z = Array.from(normals(100)); drawCI(); };
+ENGINE.moreCI = function() { CI.z.push(...normals(100)); drawCI(); };
 
 
-/* ═══════════════════════════════════════════════════════════════
-   10. CHI-SQUARE TEST
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══ Chi-square test ═══ */
 
-let chiState = { categories:4, total:200, skew:0.5, observed:[], expected:[], chiSq:0, p:1, df:0 };
-
-function chiGenerate() {
-  const s = chiState;
-  s.df = s.categories - 1;
-  const expEach = s.total / s.categories;
-  s.expected = new Array(s.categories).fill(expEach);
-  // Every observation is drawn at random, so that with no skew the test still
-  // rejects about one time in twenty, as it should at p < 0.05.
-  const weights = s.expected.map((_, i) => Math.pow(i + 1, s.skew * 3));
-  const sum = weights.reduce((a, b) => a + b, 0);
-  s.observed = new Array(s.categories).fill(0);
-  for (let k = 0; k < s.total; k++) {
-    let left = Math.random() * sum, i = 0;
-    while (i < s.categories - 1 && (left -= weights[i]) > 0) i++;
-    s.observed[i]++;
-  }
-  s.chiSq = 0;
-  for (let i = 0; i < s.categories; i++) s.chiSq += Math.pow(s.observed[i] - s.expected[i], 2) / s.expected[i];
-  s.p = chiSquareP(s.chiSq, s.df);
-}
-
-function chiSquareP(x, k) {
-  if (x <= 0 || k <= 0) return 1;
-  const a = k / 2, z = x / 2;
-  let sum = 0, term = 1 / a;
-  sum = term;
-  for (let n = 1; n < 200; n++) { term *= z / (a + n); sum += term; if (Math.abs(term) < 1e-12) break; }
-  const pLower = Math.exp(a * Math.log(z) - z - lnGamma(a)) * sum;
-  return clamp(1 - pLower, 0, 1);
-}
+const CHI = { u: [], v: [] };
 
 function drawChi() {
-  const r = setupCanvas('chiCanvas');
-  if (!r) return;
-  const { ctx, w, h } = r;
-  const s = chiState;
-  ctx.fillStyle = BG(); ctx.fillRect(0, 0, w, h);
-  const pad = { top: 40, right: 30, bottom: 70, left: 60 };
-  const pw = w - pad.left - pad.right;
-  const ph = h - pad.top - pad.bottom;
-  const maxVal = Math.max(...s.observed, ...s.expected) * 1.15;
-  const yScale = v => pad.top + (1 - v / maxVal) * ph;
-  const catW = pw / s.categories;
-  const barW = catW * 0.35;
+  const s = setupCanvas('chiCanvas');
+  if (!s) return;
+  const { ctx, w, h } = s;
+  const faces = control('chiCats'), n = control('chiTotal'), loaded = control('chiSkew') / 100, expected = n / faces;
+  const seen = new Array(faces).fill(0);
+  for (let i = 0; i < n; i++) seen[CHI.v[i] < loaded ? faces - 1 : Math.floor(CHI.u[i] * faces)]++;
+  const chi = seen.reduce((t, o) => t + (o - expected) ** 2 / expected, 0), df = faces - 1, p = chiTail(chi, df);
+  const off = seen.map(o => (o - expected) / Math.sqrt(expected * (1 - 1 / faces)));
 
-  // Grid
-  ctx.strokeStyle = BORDER() + '22'; ctx.lineWidth = 0.5;
-  for (let i = 0; i <= 5; i++) {
-    const v = (i / 5) * maxVal, y = yScale(v);
-    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + pw, y); ctx.stroke();
-    ctx.fillStyle = MUTED(); ctx.font = '12px ' + SANS(); ctx.textAlign = 'right';
-    ctx.fillText(Math.round(v).toString(), pad.left - 8, y + 4);
-  }
+  const wide = w >= 620, box = { left: 36, top: 26, width: wide ? w * 0.56 - 36 : w - 48, tall: wide ? h - 86 : h * 0.44 };
+  const c = panel(ctx, box, [0, faces], [0, Math.max(...seen, expected * 1.3) * 1.12], { title: 'How often each face came up', yTicks: true, xTicks: false });
+  seen.forEach((o, i) => {
+    const color = Math.abs(off[i]) > 2 ? RED : BLUE;
+    ctx.fillStyle = tint(color, 0.5);
+    ctx.fillRect(c.X(i + 0.18), c.Y(o), c.X(i + 0.82) - c.X(i + 0.18), c.bottom - c.Y(o));
+    write(ctx, o, c.X(i + 0.5), c.bottom - 8, TEXT(), 'center', 600);
+    write(ctx, i + 1, c.X(i + 0.5), c.bottom + 18, TEXT(), 'center', 600);
+    write(ctx, (off[i] > 0 ? '+' : '') + number(off[i], 1), c.X(i + 0.5), c.bottom + 36, Math.abs(off[i]) > 2 ? RED : MUTED(), 'center');
+  });
+  strokeLine(ctx, [[c.left, c.Y(expected)], [c.left + c.width, c.Y(expected)]], ORANGE, 2, [6, 4]);
+  write(ctx, 'Orange: a fair die. Under each face: how unusual', c.left, c.bottom + 54, MUTED());
+  drawTail(ctx, wide ? { left: w * 0.56 + 34, top: 26, width: w * 0.44 - 46, tall: h - 86 } : { left: 12, top: c.bottom + 96, width: w - 24, tall: h - c.bottom - 96 - 40 },
+    { shape: x => chiShape(x, df), tail: x => chiTail(x, df), value: chi, name: 'χ²', title: 'χ² if the die were fair' });
 
-  const labels = [];
-  for (let i = 0; i < s.categories; i++) labels.push(String.fromCharCode(65 + i));
-  for (let i = 0; i < s.categories; i++) {
-    const cx = pad.left + catW * i + catW / 2;
-    const ey = yScale(s.expected[i]);
-    ctx.fillStyle = BLUE + '44'; ctx.strokeStyle = BLUE; ctx.lineWidth = 1.5;
-    ctx.fillRect(cx - barW - 2, ey, barW, yScale(0) - ey);
-    ctx.strokeRect(cx - barW - 2, ey, barW, yScale(0) - ey);
-    const oy = yScale(s.observed[i]);
-    ctx.fillStyle = PURPLE + '66'; ctx.strokeStyle = PURPLE;
-    ctx.fillRect(cx + 2, oy, barW, yScale(0) - oy);
-    ctx.strokeRect(cx + 2, oy, barW, yScale(0) - oy);
-    ctx.fillStyle = TEXT(); ctx.font = 'bold 12px ' + SANS(); ctx.textAlign = 'center';
-    ctx.fillText(labels[i], cx, pad.top + ph + 20);
-    const residual = (s.observed[i] - s.expected[i]) / Math.sqrt(s.expected[i]);
-    ctx.fillStyle = Math.abs(residual) > 2 ? RED : Math.abs(residual) > 1 ? ORANGE : GREEN;
-    ctx.font = '12px ' + SANS();
-    ctx.fillText(residual.toFixed(1), cx, pad.top + ph + 38);
-  }
-
-  // Legend
-  ctx.font = '12px ' + SANS(); ctx.textAlign = 'left';
-  ctx.fillStyle = BLUE; ctx.fillRect(pad.left + pw - 140, pad.top + 6, 10, 10);
-  ctx.fillStyle = TEXT(); ctx.fillText('Expected', pad.left + pw - 126, pad.top + 15);
-  ctx.fillStyle = PURPLE; ctx.fillRect(pad.left + pw - 140, pad.top + 22, 10, 10);
-  ctx.fillStyle = TEXT(); ctx.fillText('Observed', pad.left + pw - 126, pad.top + 31);
-
-  ctx.fillStyle = MUTED(); ctx.font = '12px ' + SANS(); ctx.textAlign = 'center';
-  ctx.fillText('Std. Residuals', pad.left + pw / 2, pad.top + ph + 55);
-
-  const col = s.p < 0.05 ? GREEN : s.p < 0.1 ? ORANGE : RED;
-  ctx.fillStyle = col; ctx.font = 'bold 14px ' + SANS(); ctx.textAlign = 'right';
-  ctx.fillText('\u03C7\u00B2 = ' + s.chiSq.toFixed(2) + '   p ' + (s.p < 0.001 ? '< 0.001' : '= ' + s.p.toFixed(3)), pad.left + pw, pad.top - 12);
-
-  document.getElementById('chiSq').textContent = s.chiSq.toFixed(3);
-  document.getElementById('chiP').textContent = s.p < 0.001 ? '<0.001' : s.p.toFixed(4);
-  document.getElementById('chiDF').textContent = s.df;
-  const chiDec = document.getElementById('chiDecision');
-  chiDec.textContent = s.p < 0.05 ? 'Reject H\u2080' : 'Fail to Reject';
-  chiDec.style.color = s.p < 0.05 ? GREEN : RED;
-
-  checkHints('chi-square-test', { significant: s.p < 0.05, notSignificant: s.p > 0.3, highResidual: s.observed.some(function(o, i) { return Math.abs((o - s.expected[i]) / Math.sqrt(s.expected[i])) > 2; }), manyCategories: s.categories >= 5, lowSkew: s.skew < 0.2 });
-  checkChallenges('chi-square-test', { rejectChi: s.p < 0.05, failChi: s.p > 0.5 && s.categories >= 3, perfectFit: s.chiSq < 1 && s.categories >= 4 });
+  setText('chiSq', number(chi));
+  setText('chiP', pText(p));
+  setText('chiDF', df);
+  setText('chiVerdict', p < 0.05 ? 'Looks loaded' : 'Could be fair');
+  checkHints('chi-square-test', { fluke: !loaded && p < 0.05, missed: loaded > 0 && p >= 0.05, face: off.some(v => Math.abs(v) > 2), small: expected < 10, large: n >= 500 });
+  checkChallenges('chi-square-test', { p, fair: !loaded, slightly: loaded > 0 && loaded <= 0.05 });
 }
-
-ENGINE.setChiCategories = function(v) { chiState.categories = clamp(v, 2, 6); chiGenerate(); drawChi(); };
-ENGINE.setChiTotal      = function(v) { chiState.total = v; chiGenerate(); drawChi(); };
-ENGINE.setChiSkew       = function(v) { chiState.skew = v; chiGenerate(); drawChi(); };
-ENGINE.generateChi      = function() { once('drawChi', chiGenerate); drawChi(); };
-ENGINE.resetChi = function() {
-  chiState = { categories:4, total:200, skew:0.5, observed:[], expected:[], chiSq:0, p:1, df:0 };
-  document.getElementById('chiCats').value = 4;     document.getElementById('chiCatsV').textContent = '4';
-  document.getElementById('chiTotal').value = 200;   document.getElementById('chiTotalV').textContent = '200';
-  document.getElementById('chiSkew').value = 0.5;   document.getElementById('chiSkewV').textContent = '0.5';
-  chiGenerate(); drawChi();
-};
+ENGINE.newChi = function() { CHI.u = uniforms(600); CHI.v = uniforms(600); drawChi(); };
 
 
-/* ═══════════════════════════════════════════════════════════════
-   11. SURVIVAL CURVES (Kaplan-Meier)
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══ Survival curves ═══ */
 
-let survState = { nPatients:60, hazardA:0.03, hazardB:0.06, maxTime:50, groupA:[], groupB:[], kmA:[], kmB:[] };
+const SV = { event: [], leave: [] };
+const SV_MONTHS = 50;
 
-function survGenerate() {
-  const s = survState;
-  const half = Math.floor(s.nPatients / 2);
-  function makeGroup(hazard) {
-    const pts = [];
-    for (let i = 0; i < half; i++) {
-      const eventTime = -Math.log(1 - Math.random()) / hazard;
-      const censorTime = Math.random() * s.maxTime;
-      if (eventTime <= censorTime && eventTime <= s.maxTime) pts.push({ time: eventTime, event: true });
-      else pts.push({ time: Math.min(censorTime, s.maxTime), event: false });
-    }
-    pts.sort(function(a, b) { return a.time - b.time; });
-    return pts;
-  }
-  s.groupA = makeGroup(s.hazardA);
-  s.groupB = makeGroup(s.hazardB);
-  function kaplanMeier(pts) {
-    const km = [{ time: 0, survival: 1 }];
-    let atRisk = pts.length;
-    pts.forEach(function(p) {
-      if (p.event) {
-        const surv = km[km.length - 1].survival * (1 - 1 / atRisk);
-        km.push({ time: p.time, survival: surv, event: true });
-      } else {
-        km.push({ time: p.time, survival: km[km.length - 1].survival, event: false });
-      }
-      atRisk--;
-    });
-    return km;
-  }
-  s.kmA = kaplanMeier(s.groupA);
-  s.kmB = kaplanMeier(s.groupB);
+/* Drops at every event by 1/(those still followed); a patient who leaves only
+   makes that number smaller. */
+function kaplanMeier(patients) {
+  let left = patients.length, share = 1;
+  return patients.map(p => { if (p.event) share *= 1 - 1 / left; left--; return { ...p, share }; });
 }
-
+/* The log-rank test: at each event, was it more often in one group than its share
+   of the patients still followed? */
+function logRank(a, b) {
+  let na = a.length, nb = b.length, seen = 0, expected = 0, variance = 0;
+  [...a.map(p => ({ ...p, first: true })), ...b].sort((x, y) => x.time - y.time).forEach(p => {
+    const n = na + nb;
+    if (p.event) { seen += p.first ? 1 : 0; expected += na / n; variance += na * nb / (n * n); }
+    if (p.first) na--; else nb--;
+  });
+  return variance ? chiTail((seen - expected) ** 2 / variance, 1) : 1;
+}
 function drawSurv() {
-  const r = setupCanvas('survCanvas');
-  if (!r) return;
-  const { ctx, w, h } = r;
-  const s = survState;
-  ctx.fillStyle = BG(); ctx.fillRect(0, 0, w, h);
-  const pad = { top: 40, right: 30, bottom: 50, left: 60 };
-  const pw = w - pad.left - pad.right;
-  const ph = h - pad.top - pad.bottom;
-  const xScale = function(t) { return pad.left + (t / s.maxTime) * pw; };
-  const yScale = function(v) { return pad.top + (1 - v) * ph; };
+  const s = setupCanvas('survCanvas');
+  if (!s) return;
+  const { ctx, w, h } = s;
+  const half = control('survN') / 2, rates = [control('survHA'), control('survHB')];
+  const groups = rates.map((rate, g) => kaplanMeier(Array.from({ length: half }, (_, i) => {
+    const event = -Math.log(1 - SV.event[2 * i + g]) / rate, leave = SV_MONTHS * SV.leave[2 * i + g];
+    return { time: Math.min(event, leave), event: event <= leave };
+  }).sort((x, y) => x.time - y.time)));
 
-  // Grid
-  ctx.strokeStyle = BORDER() + '22'; ctx.lineWidth = 0.5;
-  for (let i = 0; i <= 5; i++) {
-    const y = pad.top + (i / 5) * ph;
-    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + pw, y); ctx.stroke();
-    ctx.fillStyle = MUTED(); ctx.font = '12px ' + SANS(); ctx.textAlign = 'right';
-    ctx.fillText((1 - i / 5).toFixed(1), pad.left - 8, y + 4);
-    const x = pad.left + (i / 5) * pw;
-    ctx.beginPath(); ctx.moveTo(x, pad.top); ctx.lineTo(x, pad.top + ph); ctx.stroke();
-    ctx.textAlign = 'center';
-    ctx.fillText(Math.round(i / 5 * s.maxTime).toString(), x, pad.top + ph + 20);
-  }
+  drawLegend(ctx, 44, 18, [['Group A', BLUE], ['Group B', RED]]);
+  const p = panel(ctx, { left: 44, top: 36, width: w - 60, tall: h - 36 - 44 }, [0, SV_MONTHS], [0, 1], { xName: 'Months', yTicks: v => percent(v) });
+  strokeLine(ctx, [[p.left, p.Y(0.5)], [p.left + p.width, p.Y(0.5)]], MUTED(), 1, [2, 4]);
+  groups.forEach((g, i) => {
+    const color = [BLUE, RED][i], steps = [[p.X(0), p.Y(1)]];
+    let share = 1;
+    curve(p, t => Math.exp(-rates[i] * t), tint(color, 0.6), { width: 1.5, dash: [5, 4] });
+    g.forEach(pt => { steps.push([p.X(pt.time), p.Y(share)], [p.X(pt.time), p.Y(pt.share)]); share = pt.share; });
+    strokeLine(ctx, steps, color, 2.5);
+    g.filter(pt => !pt.event).forEach(pt => strokeLine(ctx, [[p.X(pt.time), p.Y(pt.share) - 5], [p.X(pt.time), p.Y(pt.share) + 5]], color, 1.5));
+  });
 
-  // Axes
-  ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(pad.left, pad.top); ctx.lineTo(pad.left, pad.top + ph); ctx.lineTo(pad.left + pw, pad.top + ph); ctx.stroke();
-
-  function drawKM(km, color) {
-    ctx.strokeStyle = color; ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    for (let i = 0; i < km.length; i++) {
-      const x = xScale(km[i].time), y = yScale(km[i].survival);
-      if (i === 0) ctx.moveTo(x, y);
-      else { ctx.lineTo(x, yScale(km[i - 1].survival)); ctx.lineTo(x, y); }
-    }
-    const last = km[km.length - 1];
-    ctx.lineTo(xScale(s.maxTime), yScale(last.survival));
-    ctx.stroke();
-    km.forEach(function(p) {
-      if (!p.event && p.time > 0) {
-        const x = xScale(p.time), y = yScale(p.survival);
-        ctx.strokeStyle = color; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x, y + 4); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(x - 4, y); ctx.lineTo(x + 4, y); ctx.stroke();
-      }
-    });
-  }
-  drawKM(s.kmA, BLUE);
-  drawKM(s.kmB, RED);
-
-  // Legend
-  const ly = pad.top + 10, lx = pad.left + pw - 160;
-  ctx.font = '12px ' + SANS();
-  ctx.strokeStyle = BLUE; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 20, ly); ctx.stroke();
-  ctx.fillStyle = TEXT(); ctx.textAlign = 'left';
-  ctx.fillText('Group A (\u03BB=' + s.hazardA.toFixed(2) + ')', lx + 28, ly + 4);
-  ctx.strokeStyle = RED;
-  ctx.beginPath(); ctx.moveTo(lx, ly + 18); ctx.lineTo(lx + 20, ly + 18); ctx.stroke();
-  ctx.fillStyle = TEXT();
-  ctx.fillText('Group B (\u03BB=' + s.hazardB.toFixed(2) + ')', lx + 28, ly + 22);
-
-  // S=0.5 line
-  ctx.strokeStyle = MUTED() + '66'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
-  ctx.beginPath(); ctx.moveTo(pad.left, yScale(0.5)); ctx.lineTo(pad.left + pw, yScale(0.5)); ctx.stroke();
-  ctx.setLineDash([]);
-
-  function median(km) { for (let i = 0; i < km.length; i++) { if (km[i].survival <= 0.5) return km[i].time; } return null; }
-  const medA = median(s.kmA), medB = median(s.kmB);
-
-  ctx.fillStyle = MUTED(); ctx.font = '12px ' + SANS(); ctx.textAlign = 'center';
-  ctx.fillText('Time', pad.left + pw / 2, pad.top + ph + 40);
-  ctx.save(); ctx.translate(14, pad.top + ph / 2); ctx.rotate(-Math.PI / 2);
-  ctx.fillText('Survival Probability', 0, 0); ctx.restore();
-
-  const eventsA = s.groupA.filter(function(p) { return p.event; }).length;
-  const eventsB = s.groupB.filter(function(p) { return p.event; }).length;
-  document.getElementById('survMedianA').textContent = medA !== null ? medA.toFixed(1) : '>' + s.maxTime;
-  document.getElementById('survMedianB').textContent = medB !== null ? medB.toFixed(1) : '>' + s.maxTime;
-  document.getElementById('survEventsA').textContent = eventsA + '/' + Math.floor(s.nPatients / 2);
-  document.getElementById('survEventsB').textContent = eventsB + '/' + Math.floor(s.nPatients / 2);
-
-  checkHints('survival-curves', { separation: medA !== null && medB !== null && Math.abs(medA - medB) > 5, censorHeavy: s.groupA.filter(function(p){return !p.event;}).length > s.nPatients / 4, lowHazard: s.hazardA < 0.02, highHazard: s.hazardB > 0.08, manyPatients: s.nPatients >= 80 });
-  checkChallenges('survival-curves', { doubleSurvival: medA !== null && medB !== null && medA > 2 * medB, noCrossing: true, allEvents: eventsA + eventsB > s.nPatients * 0.8 });
+  const p2 = logRank(...groups), events = groups.map(g => g.filter(pt => pt.event).length);
+  ['A', 'B'].forEach((name, i) => {
+    const half = groups[i].find(pt => pt.share <= 0.5);
+    setText('survMedian' + name, `${half ? number(half.time, 0) : 'not reached'} (${number(Math.LN2 / rates[i], 0)})`);
+  });
+  setText('survEvents', `${events[0]} and ${events[1]} of ${half}`);
+  setText('survP', pText(p2));
+  const same = rates[0] === rates[1];
+  checkHints('survival-curves', { fluke: same && p2 < 0.05, missed: !same && p2 >= 0.05, rare: rates[0] <= 0.015 || rates[1] <= 0.015, many: half >= 50, clear: p2 < 0.001 });
+  checkChallenges('survival-curves', { p: p2, patients: 2 * half, same });
 }
+ENGINE.newSurv = function() { SV.event = uniforms(200); SV.leave = uniforms(200); drawSurv(); };
 
-ENGINE.setSurvN       = function(v) { survState.nPatients = v; survGenerate(); drawSurv(); };
-ENGINE.setSurvHazardA = function(v) { survState.hazardA = v; survGenerate(); drawSurv(); };
-ENGINE.setSurvHazardB = function(v) { survState.hazardB = v; survGenerate(); drawSurv(); };
-ENGINE.generateSurv   = function() { once('drawSurv', survGenerate); drawSurv(); };
-ENGINE.resetSurv = function() {
-  survState = { nPatients:60, hazardA:0.03, hazardB:0.06, maxTime:50, groupA:[], groupB:[], kmA:[], kmB:[] };
-  document.getElementById('survN').value = 60;    document.getElementById('survNV').textContent = '60';
-  document.getElementById('survHA').value = 0.03;  document.getElementById('survHAV').textContent = '0.03';
-  document.getElementById('survHB').value = 0.06;  document.getElementById('survHBV').textContent = '0.06';
-  survGenerate(); drawSurv();
+
+/* ═══ Bootstrap ═══ */
+
+const BT = { u: null, picks: null, shown: 0, rounds: 2000, caught: {} };
+const BT_POPS = {
+  normal: { at: u => 5 + 2 * normalAt(u), mean: 5, median: 5 },
+  skewed: { at: u => -3 * Math.log(1 - u), mean: 3, median: 3 * Math.LN2 },
+  humps: { at: u => u < 0.5 ? 2 + 0.5 * normalAt(2 * u || 1e-12) : 7 + 0.5 * normalAt(2 * u - 1 || 1e-12), mean: 4.5, median: 4.5 },
+  uniform: { at: u => 10 * u, mean: 5, median: 5 },
 };
-
-
-/* ═══════════════════════════════════════════════════════════════
-   12. BOOTSTRAP RESAMPLER
-   ═══════════════════════════════════════════════════════════════ */
-
-let bootState = { population:'normal', n:30, nBoot:0, original:[], bootMeans:[], originalMean:0, ciLo:0, ciHi:0, confLevel:0.95 };
-
-function bootGenerate() {
-  const s = bootState;
-  s.original = [];
-  for (let i = 0; i < s.n; i++) {
-    switch (s.population) {
-      case 'normal':  s.original.push(gauss() * 2 + 5); break;
-      case 'skewed':  s.original.push(-Math.log(1 - Math.random()) * 3); break;
-      case 'bimodal': s.original.push(Math.random() < 0.5 ? 2 + gauss() * 0.5 : 7 + gauss() * 0.5); break;
-      case 'uniform': s.original.push(Math.random() * 10); break;
+/* The average or the median of a sorted sample drawn again with replacement.
+   times[i] is how often value i was picked. */
+function btValue(sample, times, stat) {
+  const n = sample.length;
+  if (stat === 'mean') return sample.reduce((sum, v, i) => sum + v * times[i], 0) / n;
+  let seen = 0, lower = null;
+  for (let i = 0; i < n; i++) {
+    seen += times[i];
+    if (lower === null && seen >= n / 2) { if (seen > n / 2) return sample[i]; lower = sample[i]; }
+    else if (lower !== null && times[i]) return (lower + sample[i]) / 2;
+  }
+  return lower;
+}
+function btTimes(n, next) {
+  const times = new Array(n).fill(0);
+  for (let i = 0; i < n; i++) times[Math.floor(next(i) * n)]++;
+  return times;
+}
+/* How often do such intervals catch the real value? Take 500 fresh samples and
+   see where the real value falls among each one's own resamples. Counted a few
+   samples at a time, so the page stays responsive, and once for each setting. */
+function btCount(key, kind, stat, n) {
+  clearTimeout(BT.timer);
+  if (BT.caught[key]) return;
+  const real = BT_POPS[kind][stat], places = [];
+  const some = () => {
+    for (let k = 0; k < 25; k++) {
+      const sample = Float64Array.from({ length: n }, () => BT_POPS[kind].at(Math.random())).sort();
+      let below = 0;
+      for (let b = 0; b < 400; b++) below += btValue(sample, btTimes(n, Math.random), stat) < real ? 1 : 0;
+      places.push(below / 400);
     }
-  }
-  s.originalMean = s.original.reduce((a,b) => a+b, 0) / s.n;
-  s.bootMeans = []; s.nBoot = 0; s.ciLo = 0; s.ciHi = 0;
+    if (places.length < 500) BT.timer = setTimeout(some);
+    else { BT.caught[key] = places; btShare(key); }
+  };
+  BT.timer = setTimeout(some, 150);
 }
-
-function bootResample(k) {
-  const s = bootState;
-  for (let b = 0; b < k; b++) {
-    let sum = 0;
-    for (let i = 0; i < s.n; i++) sum += s.original[Math.floor(Math.random() * s.n)];
-    s.bootMeans.push(sum / s.n);
-    s.nBoot++;
-  }
-  if (s.bootMeans.length > 1) {
-    const sorted = [...s.bootMeans].sort((a,b) => a - b);
-    const alpha = 1 - s.confLevel;
-    s.ciLo = sorted[Math.floor(alpha / 2 * sorted.length)];
-    s.ciHi = sorted[Math.floor((1 - alpha / 2) * sorted.length)];
-  }
+function btShare(key) {
+  const places = BT.caught[key], miss = (1 - Number(control('bootConf'))) / 2;
+  if (!places) { setText('bootCatch', 'counting…'); return; }
+  const share = places.filter(v => v > miss && v < 1 - miss).length / places.length;
+  setText('bootCatch', percent(share));
+  checkHints('bootstrap-resampler', { tooSure: share < 1 - 2 * miss - 0.04 });
+  checkChallenges('bootstrap-resampler', { tooSure: share < 0.9 && miss < 0.03 && miss > 0.02 });
 }
-
 function drawBoot() {
-  const r = setupCanvas('bootCanvas');
-  if (!r) return;
-  const { ctx, w, h } = r;
-  const s = bootState;
-  ctx.fillStyle = BG(); ctx.fillRect(0, 0, w, h);
-  const pad = { top: 40, right: 30, bottom: 50, left: 60 };
-  const pw = w - pad.left - pad.right;
-  const ph = h - pad.top - pad.bottom;
-  const topH = ph * 0.3, botH = ph * 0.6, gap = ph * 0.1;
+  const s = setupCanvas('bootCanvas');
+  if (!s) return;
+  const { ctx, w, h } = s;
+  const kind = control('bootPop'), n = control('bootSampleN'), stat = control('bootStat'), level = Number(control('bootConf')), pop = BT_POPS[kind];
+  const sample = Float64Array.from(BT.u.subarray(0, n), pop.at).sort();
+  const timesIn = b => btTimes(n, i => BT.picks[b * 100 + i]);
+  const values = Array.from({ length: BT.rounds }, (_, b) => btValue(sample, timesIn(b), stat)), sorted = [...values].sort((a, b) => a - b);
+  const quantile = q => { const at = q * (sorted.length - 1), i = Math.floor(at); return lerp(sorted[i], sorted[Math.min(i + 1, sorted.length - 1)], at - i); };
+  const low = quantile((1 - level) / 2), high = quantile((1 + level) / 2), own = btValue(sample, new Array(n).fill(1), stat), real = pop[stat];
+  const range = kind === 'normal' ? [-1, 11] : kind === 'humps' ? [0, 9] : [0, kind === 'skewed' ? 12 : 10];
 
-  // Original sample strip plot
-  ctx.fillStyle = TEXT(); ctx.font = 'bold 12px ' + SANS(); ctx.textAlign = 'left';
-  ctx.fillText('Original Sample (n=' + s.n + ')', pad.left, pad.top - 2);
-  if (s.original.length > 0) {
-    let oMin = Math.min(...s.original), oMax = Math.max(...s.original);
-    const oPad = (oMax - oMin) * 0.1 || 1;
-    oMin -= oPad; oMax += oPad;
-    const oRange = oMax - oMin;
-    const oXScale = function(v) { return pad.left + ((v - oMin) / oRange) * pw; };
-    s.original.forEach(function(v) {
-      ctx.fillStyle = BLUE + '88';
-      ctx.beginPath(); ctx.arc(oXScale(v), pad.top + topH / 2, 4, 0, Math.PI * 2); ctx.fill();
-    });
-    const omx = oXScale(s.originalMean);
-    ctx.strokeStyle = PURPLE; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(omx, pad.top + 2); ctx.lineTo(omx, pad.top + topH - 2); ctx.stroke();
-    ctx.fillStyle = PURPLE; ctx.font = '12px ' + SANS(); ctx.textAlign = 'center';
-    ctx.fillText('x\u0304=' + s.originalMean.toFixed(2), omx, pad.top + topH + 12);
-  }
+  const box = { left: 12, top: 28, width: w - 24, tall: (h - 28) * 0.24 };
+  const top = panel(ctx, box, range, [0, 1], { title: 'The sample, and what this resample picked', xTicks: false });
+  timesIn(BT.shown).forEach((count, i) => {
+    const x = top.X(clamp(sample[i], ...range));
+    dot(ctx, x, top.bottom - 9, count ? BLUE : MUTED(), 3.2, !count);
+    for (let k = 1; k < count; k++) dot(ctx, x, top.bottom - 9 - k * 9, BLUE, 3.2);
+  });
+  const below = panel(ctx, { ...box, top: top.bottom + 58, tall: h - top.bottom - 58 - 28 }, range, [0, 1],
+    { title: `${stat === 'mean' ? 'Averages' : 'Medians'} of ${BT.rounds.toLocaleString('en-US')} resamples` });
+  const step = (range[1] - range[0]) / 120, bars = shares(values, range[0], step, 120), peak = Math.max(...bars) * 1.15;
+  const scaled = { ...below, Y: v => below.bottom - v / peak * below.tall };
+  ctx.fillStyle = tint(GREEN, 0.14);
+  ctx.fillRect(below.X(low), below.top, below.X(high) - below.X(low), below.tall);
+  drawBars(scaled, bars, range[0], step, tint(PURPLE, 0.6));
+  [low, high].forEach(v => upright(below, v, GREEN, []));
+  upright(below, real, ORANGE, [5, 4], 2);
+  const shown = below.X(clamp(values[BT.shown], ...range));
+  strokeLine(ctx, [[shown, top.bottom], [shown, below.bottom - 11]], tint(RED, 0.6), 1.5, [3, 3]);
+  pointer(ctx, shown, below.bottom, RED);
+  const right = shown > w * 0.5;
+  write(ctx, `this resample: ${number(values[BT.shown])}`, shown + (right ? -10 : 10), top.bottom + 24, RED, right ? 'right' : 'left');
 
-  // Bootstrap histogram
-  const botTop = pad.top + topH + gap;
-  ctx.fillStyle = TEXT(); ctx.font = 'bold 12px ' + SANS(); ctx.textAlign = 'left';
-  ctx.fillText('Bootstrap Distribution (' + s.nBoot + ' resamples)', pad.left, botTop - 4);
-
-  if (s.bootMeans.length > 1) {
-    const sorted = [...s.bootMeans].sort((a,b) => a - b);
-    let bMin = sorted[0], bMax = sorted[sorted.length - 1];
-    const bPad = (bMax - bMin) * 0.1 || 0.5;
-    bMin -= bPad; bMax += bPad;
-    const bRange = bMax - bMin;
-    const bXScale = function(v) { return pad.left + ((v - bMin) / bRange) * pw; };
-    const nBins = 40, binW = bRange / nBins;
-    const bins = new Array(nBins).fill(0);
-    s.bootMeans.forEach(function(v) { const bi = Math.min(Math.floor((v - bMin) / binW), nBins - 1); bins[bi]++; });
-    const maxBin = Math.max(...bins);
-    bins.forEach(function(count, i) {
-      const x = pad.left + (i / nBins) * pw, bw = pw / nBins;
-      const bh = maxBin > 0 ? (count / maxBin) * botH : 0;
-      ctx.fillStyle = PURPLE + '55'; ctx.fillRect(x, botTop + botH - bh, bw - 1, bh);
-      ctx.strokeStyle = PURPLE + '88'; ctx.lineWidth = 0.5;
-      ctx.strokeRect(x, botTop + botH - bh, bw - 1, bh);
-    });
-    // CI band
-    if (s.ciLo !== s.ciHi) {
-      const xl = bXScale(s.ciLo), xr = bXScale(s.ciHi);
-      ctx.fillStyle = GREEN + '22'; ctx.fillRect(xl, botTop, xr - xl, botH);
-      ctx.strokeStyle = GREEN; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
-      ctx.beginPath(); ctx.moveTo(xl, botTop); ctx.lineTo(xl, botTop + botH); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(xr, botTop); ctx.lineTo(xr, botTop + botH); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = GREEN; ctx.font = '12px ' + SANS(); ctx.textAlign = 'center';
-      ctx.fillText(s.ciLo.toFixed(2), xl, botTop + botH + 16);
-      ctx.fillText(s.ciHi.toFixed(2), xr, botTop + botH + 16);
-    }
-    const bootMean = s.bootMeans.reduce((a,b) => a+b, 0) / s.bootMeans.length;
-    const bmx = bXScale(bootMean);
-    ctx.strokeStyle = ORANGE; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(bmx, botTop); ctx.lineTo(bmx, botTop + botH); ctx.stroke();
-    ctx.fillStyle = ORANGE; ctx.font = '12px ' + SANS(); ctx.textAlign = 'right';
-    ctx.fillText('mean ' + bootMean.toFixed(2), pad.left + pw, botTop - 4);
-
-    ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(pad.left, botTop + botH); ctx.lineTo(pad.left + pw, botTop + botH); ctx.stroke();
-    ctx.fillStyle = MUTED(); ctx.font = '12px ' + SANS();
-    for (let i = 0; i <= 5; i++) {
-      const v = bMin + (i / 5) * bRange;
-      ctx.textAlign = 'center'; ctx.fillText(v.toFixed(1), bXScale(v), botTop + botH + 30);
-    }
-  } else {
-    ctx.fillStyle = MUTED(); ctx.font = '13px ' + SANS(); ctx.textAlign = 'center';
-    ctx.fillText('Click "Resample" to build the bootstrap distribution', w / 2, botTop + botH / 2);
-  }
-
-  const bootSE = s.bootMeans.length > 1 ? (function() { const m = s.bootMeans.reduce((a,b)=>a+b,0)/s.bootMeans.length; return Math.sqrt(s.bootMeans.reduce((a,b)=>a+(b-m)*(b-m),0)/(s.bootMeans.length-1)); })() : 0;
-  document.getElementById('bootCount').textContent = s.nBoot;
-  document.getElementById('bootSE').textContent = s.nBoot > 1 ? bootSE.toFixed(4) : '\u2014';
-  document.getElementById('bootCILo').textContent = s.nBoot > 1 ? s.ciLo.toFixed(3) : '\u2014';
-  document.getElementById('bootCIHi').textContent = s.nBoot > 1 ? s.ciHi.toFixed(3) : '\u2014';
-
-  checkHints('bootstrap-resampler', { firstBoot: s.nBoot >= 1, manyBoot: s.nBoot >= 500, bellShaped: s.nBoot >= 200, narrowCI: s.nBoot > 1 && (s.ciHi - s.ciLo) < 1, skewedPop: s.population === 'skewed' });
-  checkChallenges('bootstrap-resampler', { thousandBoots: s.nBoot >= 1000, tightCI: s.nBoot >= 500 && (s.ciHi - s.ciLo) < 0.5, bimodalBoot: s.population === 'bimodal' && s.nBoot >= 200 });
+  setText('bootOwn', number(own));
+  setText('bootRange', `${number(low)}–${number(high)}`);
+  setText('bootReal', number(real));
+  setText('bootCatchL', `Such intervals catch it (${percent(level)} promised)`);
+  const key = `${kind} ${stat} ${n}`;
+  btCount(key, kind, stat, n);
+  btShare(key);
+  checkHints('bootstrap-resampler', { missedIt: real < low || real > high, median: stat === 'median', large: n >= 80 });
+  checkChallenges('bootstrap-resampler', { width: high - low, sure: level >= 0.95 });
 }
-
-ENGINE.setBootPop  = function(v) { bootState.population = v; bootGenerate(); drawBoot(); };
-ENGINE.setBootN    = function(v) { bootState.n = v; bootGenerate(); drawBoot(); };
-ENGINE.setBootConf = function(v) { bootState.confLevel = v; if (bootState.bootMeans.length > 1) { const sorted = [...bootState.bootMeans].sort((a,b)=>a-b); const alpha = 1-v; bootState.ciLo = sorted[Math.floor(alpha/2*sorted.length)]; bootState.ciHi = sorted[Math.floor((1-alpha/2)*sorted.length)]; } drawBoot(); };
-ENGINE.resampleBoot = function(k) { bootResample(k); drawBoot(); };
-ENGINE.resetBoot = function() {
-  bootState = { population:'normal', n:30, nBoot:0, original:[], bootMeans:[], originalMean:0, ciLo:0, ciHi:0, confLevel:0.95 };
-  document.getElementById('bootPop').value = 'normal';
-  document.getElementById('bootSampleN').value = 30;  document.getElementById('bootSampleNV').textContent = '30';
-  document.getElementById('bootConf').value = 0.95;
-  bootGenerate(); drawBoot();
-};
+ENGINE.newBoot = function() { BT.u = uniforms(100); BT.picks = uniforms(BT.rounds * 100); BT.shown = 0; drawBoot(); };
+ENGINE.nextBoot = function() { BT.shown = (BT.shown + 1) % BT.rounds; drawBoot(); };
 
 
-/* ═══════════════════════════════════════════════════════════════
-   DRAWS DISPATCH — maps topic ID to draw function
-   ═══════════════════════════════════════════════════════════════ */
+/* ── Opening an activity ── */
 
+const live = (draw, ...ids) => ids.forEach(id => onControl(id, draw));
 const DRAWS = {
-  'distribution-explorer': function() { once('drawDE', deGenerate); drawDE(); },
-  'hypothesis-testing':    function() { drawHT(); },
-  'correlation-playground':function() { once('drawCP', () => ENGINE.cpPreset('positive')); drawCP(); },
-  'central-limit-theorem': function() { once('drawCLT', cltGeneratePopulation); drawCLT(); },
-  'bayesian-updater':      function() { drawBayes(); },
-  'regression-diagnostics':function() { once('drawRD', rdGenerate); drawRD(); },
-  'probability-calculator':function() { drawPC(); },
-  'anova-visualizer':      function() { once('drawAnova', anovaGenerate); drawAnova(); },
-  'confidence-intervals':  function() { once('drawCI', ciGenerate); drawCI(); },
-  'chi-square-test':       function() { once('drawChi', chiGenerate); drawChi(); },
-  'survival-curves':       function() { once('drawSurv', survGenerate); drawSurv(); },
-  'bootstrap-resampler':   function() { once('drawBoot', bootGenerate); drawBoot(); },
+  'distribution-explorer'() {
+    once('de', () => { DE.u = uniforms(5000); deSetUp(); });
+    once('deDraw', drawDE);
+    drawDE();
+    onControl('deDist', () => { deSetUp(); drawDE(); });
+    live(drawDE, 'deParam1', 'deParam2', 'deSamples', 'deShow');
+  },
+  'hypothesis-testing'() { once('ht', ENGINE.newHT); drawHT(); live(drawHT, 'htEffect', 'htN', 'htAlpha'); },
+  'correlation-playground'() { once('cp', ENGINE.newCP); drawCP(); onControl('cpPreset', ENGINE.newCP); onTap('cpCanvas', cpTap); },
+  'central-limit-theorem'() {
+    once('clt', () => { CLT.u = uniforms(CLT.samples * CLT.most); cltSum(); drawCLT(); });
+    drawCLT();
+    onControl('cltPop', () => { cltSum(); drawCLT(); });
+    live(drawCLT, 'cltN');
+    const c = document.getElementById('cltCanvas');
+    c.onpointerdown = c.onpointermove = cltPaint;
+  },
+  'bayesian-updater'() { once('bay', () => { BAY.u = uniforms(1000); drawBayes(); }); drawBayes(); live(drawBayes, 'bayAlpha', 'bayBeta', 'bayProb'); },
+  'regression-diagnostics'() { once('rd', ENGINE.newRD); drawRD(); live(drawRD, 'rdN', 'rdNoise', 'rdRel'); },
+  'probability-calculator'() { once('pc', drawPC); drawPC(); live(drawPC, 'pcPA', 'pcPBA', 'pcPBNA'); },
+  'anova-visualizer'() { once('anova', ENGINE.newAnova); drawAnova(); live(drawAnova, 'anovaGroups', 'anovaN', 'anovaSpread', 'anovaEffect'); },
+  'confidence-intervals'() { once('ci', ENGINE.newCI); drawCI(); live(drawCI, 'ciSD', 'ciN', 'ciConf'); },
+  'chi-square-test'() { once('chi', ENGINE.newChi); drawChi(); live(drawChi, 'chiCats', 'chiTotal', 'chiSkew'); },
+  'survival-curves'() { once('surv', ENGINE.newSurv); drawSurv(); live(drawSurv, 'survN', 'survHA', 'survHB'); },
+  'bootstrap-resampler'() { once('boot', ENGINE.newBoot); drawBoot(); live(drawBoot, 'bootPop', 'bootStat', 'bootSampleN', 'bootConf'); },
 };
 
-/* ═══════════════════════════════════════════════════════════════
-   TEACH MODE — Narrated walkthroughs for all 12 Stats activities
-   ═══════════════════════════════════════════════════════════════ */
+
+/* ── "Teach me" ── */
+
+const put = (values, draw) => () => { Object.entries(values).forEach(([id, v]) => setControl(id, v)); draw(); };
 
 ENGINE.teachDistribution = function() {
-  showNarration('distribution-explorer', 0);
-  setTimeout(() => {
-    const ds = document.getElementById('deDist'); if (ds) ds.value = 'normal';
-    ENGINE.setDist('normal'); ENGINE.generateDE();
-    showNarration('distribution-explorer', 1);
-  }, 1000);
-  setTimeout(() => {
-    const ds = document.getElementById('deDist'); if (ds) ds.value = 'exponential';
-    ENGINE.setDist('exponential'); ENGINE.generateDE();
-    showNarration('distribution-explorer', 2);
-  }, 3500);
-  setTimeout(() => { ENGINE.toggleCDF(); showNarration('distribution-explorer', 3); }, 6000);
+  const show = (kind, how) => () => { setControl('deDist', kind); setControl('deShow', how); deSetUp(); drawDE(); };
+  tour('distribution-explorer', [show('normal', 'shape'), put({ deParam2: 2.5 }, drawDE), show('exponential', 'shape'), show('poisson', 'shape'), show('normal', 'below')], 4500);
 };
-
 ENGINE.teachHypothesis = function() {
-  ENGINE.resetHT();
-  showNarration('hypothesis-testing', 0);
-  setTimeout(() => {
-    const eEl = document.getElementById('htEffect'); if (eEl) { eEl.value = 0.5; const ev = document.getElementById('htEffV'); if (ev) ev.textContent = '0.5'; }
-    const nEl = document.getElementById('htN'); if (nEl) { nEl.value = 30; const nv = document.getElementById('htNV'); if (nv) nv.textContent = '30'; }
-    ENGINE.setHTEffect(0.5); ENGINE.setHTN(30); ENGINE.runTest();
-    showNarration('hypothesis-testing', 1);
-  }, 1200);
-  setTimeout(() => { ENGINE.runTest(); showNarration('hypothesis-testing', 2); }, 3500);
-  setTimeout(() => {
-    const nEl = document.getElementById('htN'); if (nEl) { nEl.value = 100; const nv = document.getElementById('htNV'); if (nv) nv.textContent = '100'; }
-    ENGINE.setHTN(100); ENGINE.runTest();
-    showNarration('hypothesis-testing', 3);
-  }, 6000);
+  tour('hypothesis-testing', [put({ htEffect: 0, htN: 30, htAlpha: 0.05 }, drawHT), null, put({ htEffect: 0.5 }, drawHT), put({ htN: 100 }, drawHT), put({ htEffect: 0.1, htN: 200 }, drawHT)], 5500);
 };
-
 ENGINE.teachCorrelation = function() {
-  ENGINE.cpClear();
-  showNarration('correlation-playground', 0);
-  setTimeout(() => {
-    const ps = document.getElementById('cpPreset'); if (ps) ps.value = 'positive';
-    ENGINE.cpPreset('positive'); ENGINE.cpToggleLine();
-    showNarration('correlation-playground', 1);
-  }, 1200);
-  setTimeout(() => {
-    const ps = document.getElementById('cpPreset'); if (ps) ps.value = 'negative';
-    ENGINE.cpPreset('negative');
-    showNarration('correlation-playground', 2);
-  }, 3500);
-  setTimeout(() => { showNarration('correlation-playground', 3); }, 6000);
+  const show = kind => put({ cpPreset: kind }, ENGINE.newCP);
+  tour('correlation-playground', [show('up'), show('cloud'), show('bend'), show('far'), null], 4500);
 };
-
 ENGINE.teachCLT = function() {
-  ENGINE.resetCLT();
-  showNarration('central-limit-theorem', 0);
-  setTimeout(() => {
-    const ps = document.getElementById('cltPop'); if (ps) ps.value = 'skewed';
-    const ns = document.getElementById('cltN'); if (ns) { ns.value = 5; const nv = document.getElementById('cltNV'); if (nv) nv.textContent = '5'; }
-    ENGINE.setCLTPop('skewed'); ENGINE.setCLTN(5); ENGINE.drawMany(30);
-    showNarration('central-limit-theorem', 1);
-  }, 1200);
-  setTimeout(() => { ENGINE.drawMany(200); showNarration('central-limit-theorem', 2); }, 3500);
-  setTimeout(() => {
-    const ns = document.getElementById('cltN'); if (ns) { ns.value = 30; const nv = document.getElementById('cltNV'); if (nv) nv.textContent = '30'; }
-    ENGINE.setCLTN(30); ENGINE.resetCLT(); ENGINE.drawMany(300);
-    showNarration('central-limit-theorem', 3);
-  }, 6000);
+  const show = (kind, n) => put({ cltPop: kind, cltN: n }, () => { cltSum(); drawCLT(); });
+  tour('central-limit-theorem', [show('skewed', 1), show('skewed', 5), show('skewed', 30), show('humps', 30), null], 5000);
 };
-
 ENGINE.teachBayes = function() {
-  ENGINE.resetBayes();
-  showNarration('bayesian-updater', 0);
-  setTimeout(() => { ENGINE.flipBayes(1); showNarration('bayesian-updater', 1); }, 1200);
-  setTimeout(() => { ENGINE.flipBayes(9); showNarration('bayesian-updater', 2); }, 3000);
-  setTimeout(() => { ENGINE.flipBayes(40); showNarration('bayesian-updater', 3); }, 5500);
+  const flips = n => () => { BAY.flips = n; drawBayes(); };
+  tour('bayesian-updater', [put({ bayAlpha: 1, bayBeta: 1, bayProb: 0.7 }, ENGINE.newBayes), flips(5), flips(100), put({ bayAlpha: 10, bayBeta: 10 }, flips(20)), flips(500)], 4500);
 };
-
 ENGINE.teachRegDiag = function() {
-  showNarration('regression-diagnostics', 0);
-  setTimeout(() => {
-    const rel = document.getElementById('rdRel'); if (rel) rel.value = 'linear';
-    ENGINE.setRDRel('linear'); ENGINE.generateRD();
-    showNarration('regression-diagnostics', 1);
-  }, 1200);
-  setTimeout(() => {
-    const rel = document.getElementById('rdRel'); if (rel) rel.value = 'quadratic';
-    ENGINE.setRDRel('quadratic'); ENGINE.generateRD();
-    showNarration('regression-diagnostics', 2);
-  }, 3800);
-  setTimeout(() => { showNarration('regression-diagnostics', 3); }, 6500);
+  const show = kind => put({ rdN: 80, rdNoise: 1, rdRel: kind }, drawRD);
+  tour('regression-diagnostics', [show('line'), show('bend'), show('fan'), show('wild'), show('linked')], 6000);
 };
-
 ENGINE.teachBayesTheorem = function() {
-  ENGINE.resetPC();
-  showNarration('probability-calculator', 0);
-  setTimeout(() => {
-    const pa = document.getElementById('pcPA'); if (pa) { pa.value = 0.3; const pv = document.getElementById('pcPAV'); if (pv) pv.textContent = '0.3'; }
-    ENGINE.setPCA(0.3); ENGINE.calcPC();
-    showNarration('probability-calculator', 1);
-  }, 1200);
-  setTimeout(() => {
-    const pa = document.getElementById('pcPA'); if (pa) { pa.value = 0.01; const pv = document.getElementById('pcPAV'); if (pv) pv.textContent = '0.01'; }
-    ENGINE.setPCA(0.01); ENGINE.calcPC();
-    showNarration('probability-calculator', 2);
-  }, 3500);
-  setTimeout(() => { showNarration('probability-calculator', 3); }, 6000);
+  tour('probability-calculator', [put({ pcPA: 10, pcPBA: 90, pcPBNA: 9 }, drawPC), null, put({ pcPBA: 99, pcPBNA: 5 }, drawPC), put({ pcPA: 1 }, drawPC), put({ pcPA: 200 }, drawPC)], 5500);
 };
-
 ENGINE.teachAnova = function() {
-  ENGINE.resetAnova();
-  showNarration('anova-visualizer', 0);
-  setTimeout(() => {
-    const eg = document.getElementById('anovaEffect'); if (eg) { eg.value = 0.5; const ev = document.getElementById('anovaEffectV'); if (ev) ev.textContent = '0.5'; }
-    ENGINE.setAnovaEffect(0.5); ENGINE.generateAnova();
-    showNarration('anova-visualizer', 1);
-  }, 1200);
-  setTimeout(() => {
-    const eg = document.getElementById('anovaEffect'); if (eg) { eg.value = 2; const ev = document.getElementById('anovaEffectV'); if (ev) ev.textContent = '2'; }
-    ENGINE.setAnovaEffect(2); ENGINE.generateAnova();
-    showNarration('anova-visualizer', 2);
-  }, 3800);
-  setTimeout(() => { showNarration('anova-visualizer', 3); }, 6200);
+  tour('anova-visualizer', [put({ anovaGroups: 3, anovaN: 20, anovaSpread: 1, anovaEffect: 0 }, drawAnova), put({ anovaEffect: 1 }, drawAnova), put({ anovaSpread: 3 }, drawAnova), put({ anovaN: 60 }, drawAnova), null], 5000);
 };
-
 ENGINE.teachCI = function() {
-  ENGINE.resetCI();
-  showNarration('confidence-intervals', 0);
-  setTimeout(() => { ENGINE.sampleCI(1); showNarration('confidence-intervals', 1); }, 1200);
-  setTimeout(() => { ENGINE.sampleCI(19); showNarration('confidence-intervals', 2); }, 3000);
-  setTimeout(() => { ENGINE.sampleCI(30); showNarration('confidence-intervals', 3); }, 6000);
+  tour('confidence-intervals', [put({ ciSD: 2, ciN: 25, ciConf: '0.95' }, ENGINE.newCI), null, put({ ciN: 100 }, drawCI), put({ ciN: 25, ciConf: '0.99' }, drawCI), () => { setControl('ciConf', '0.95'); CI.z.push(...normals(900)); drawCI(); }], 5000);
 };
-
 ENGINE.teachChiSquare = function() {
-  ENGINE.resetChi();
-  showNarration('chi-square-test', 0);
-  setTimeout(() => {
-    const sk = document.getElementById('chiSkew'); if (sk) { sk.value = 0.8; const sv = document.getElementById('chiSkewV'); if (sv) sv.textContent = '0.8'; }
-    ENGINE.setChiSkew(0.8); ENGINE.generateChi();
-    showNarration('chi-square-test', 1);
-  }, 1200);
-  setTimeout(() => { showNarration('chi-square-test', 2); }, 3500);
-  setTimeout(() => { showNarration('chi-square-test', 3); }, 5500);
+  tour('chi-square-test', [put({ chiCats: 6, chiTotal: 120, chiSkew: 0 }, drawChi), null, put({ chiSkew: 10 }, drawChi), put({ chiTotal: 600 }, drawChi), null], 5000);
 };
-
 ENGINE.teachSurvival = function() {
-  ENGINE.resetSurv();
-  showNarration('survival-curves', 0);
-  setTimeout(() => { ENGINE.generateSurv(); showNarration('survival-curves', 1); }, 1200);
-  setTimeout(() => { showNarration('survival-curves', 2); }, 3500);
-  setTimeout(() => {
-    const hb = document.getElementById('survHB'); if (hb) { hb.value = 0.1; const hv = document.getElementById('survHBV'); if (hv) hv.textContent = '0.1'; }
-    ENGINE.setSurvHazardB(0.1); ENGINE.generateSurv();
-    showNarration('survival-curves', 3);
-  }, 5800);
+  tour('survival-curves', [put({ survN: 60, survHA: 0.03, survHB: 0.06 }, drawSurv), null, null, put({ survHB: 0.03 }, drawSurv), put({ survN: 200, survHB: 0.06 }, drawSurv)], 5000);
 };
-
 ENGINE.teachBootstrap = function() {
-  ENGINE.resetBoot();
-  showNarration('bootstrap-resampler', 0);
-  setTimeout(() => { ENGINE.resampleBoot(1); showNarration('bootstrap-resampler', 1); }, 1200);
-  setTimeout(() => { ENGINE.resampleBoot(49); showNarration('bootstrap-resampler', 2); }, 3000);
-  setTimeout(() => { ENGINE.resampleBoot(450); showNarration('bootstrap-resampler', 3); }, 5500);
+  tour('bootstrap-resampler', [put({ bootPop: 'normal', bootStat: 'mean', bootSampleN: 30, bootConf: '0.95' }, drawBoot), ENGINE.nextBoot, null, null, put({ bootPop: 'skewed', bootSampleN: 10 }, drawBoot)], 5500);
 };

@@ -76,12 +76,13 @@ function setupCanvas(id) {
 /* Run a chart's own set-up (its first data) the first time it is drawn. Coming
    back to an activity, or changing the theme, then keeps what is on screen. */
 const setUp = new Set();
-let settingUp = false;
+let settingUp = false; // the page draws by itself: nobody did anything, so no tips
 function once(key, fn) {
   if (setUp.has(key)) return;
   setUp.add(key);
-  settingUp = true; // nobody has done anything yet, so no tips
-  try { fn(); } finally { settingUp = false; }
+  const before = settingUp;
+  settingUp = true;
+  try { fn(); } finally { settingUp = before; }
 }
 
 /* Colour a box by what colorAt says at each spot; u and v run 0–1 from its top
@@ -309,8 +310,10 @@ let currentTopic = null;
 window.readerOwnsHash = true;
 
 function draw() {
+  settingUp = true;
   try { if (DRAWS[currentTopic]) DRAWS[currentTopic](); }
   catch (e) { console.warn('Could not draw', currentTopic, e); }
+  finally { settingUp = false; }
 }
 
 /* Put an activity on screen. Links and the bar change the hash, which calls

@@ -1754,7 +1754,8 @@ DRAWS['power-analysis'] = function() {
     const nNeeded = Math.ceil(2 * ((z + quantile(0.8)) / d) ** 2 + z * z / 4);
     ctx.strokeStyle = ACCENT(); ctx.lineWidth = 2.5; ctx.beginPath();
     for (let n = 5; n <= 300; n += 2) {
-      const power = normalCdf(d * Math.sqrt((n - z * z / 4) / 2) - z);
+      const shift = d * Math.sqrt((n - z * z / 4) / 2);
+      const power = normalCdf(shift - z) + normalCdf(-shift - z); // beyond either limit
       if (n === 5) ctx.moveTo(toX(n), toY(power)); else ctx.lineTo(toX(n), toY(power));
     }
     ctx.stroke();

@@ -35,9 +35,16 @@
 .lab-part p { max-width: 680px; font-size: 16px; line-height: 1.6; color: var(--muted); }
 .lab-box h4 { font-size: 16px; margin-bottom: 8px; }
 
-/* ── Controls ── */
-.sandbox-controls { display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; }
+/* ── Controls ── the sliders of an activity start under each other, where its
+   longest label ends. */
+.sandbox-controls { display: grid; grid-template-columns: minmax(150px, max-content) minmax(0, 1fr) auto; gap: 14px; margin-bottom: 24px; }
+.sandbox-controls > * { grid-column: 1 / -1; }
 .ctrl-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; font-size: 15px; }
+@media (min-width: 721px) {
+  .sandbox-controls > .ctrl-row:has(> .ctrl-label:first-child + :is(input, select):nth-last-child(-n+2)) { display: grid; grid-template-columns: subgrid; justify-items: start; }
+  .sandbox-controls > .ctrl-row > input[type="range"] { width: 100%; }
+  .sandbox-controls > .ctrl-row > .ctrl-val { justify-self: end; }
+}
 .ctrl-label { min-width: 150px; color: var(--muted); font-size: 15px; }
 .ctrl-row input[type="range"] { flex: 1 1 160px; min-width: 120px; accent-color: var(--accent); }
 .ctrl-val { min-width: 56px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -110,6 +117,7 @@
 .lab-tip { max-width: 680px; margin-bottom: 20px; font-size: 16px; line-height: 1.6; }
 .lab-tip:empty { display: none; }
 .lab-note { max-width: 680px; font-size: 16px; line-height: 1.6; }
+.sandbox-metrics ~ .lab-note { margin-bottom: 24px; }
 .lab-note:empty { display: none; }
 .challenge-list { margin: 0 0 24px; padding: 0; list-style: none; border-top: 1px solid var(--border); }
 .challenge-list li { padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 15px; line-height: 1.5; color: var(--muted); }
