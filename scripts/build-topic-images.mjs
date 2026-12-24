@@ -42,14 +42,10 @@ const FRAME_MS = 700;        // between the captures of a moving visualization â
 const FRAMES = 6;            // â€¦ and how many to choose from
 const STEPS = 8;             // presses of a stepped one
 /* What to do first on a page whose opening picture doesn't show its subject yet:
-   one die gives no bell curve, a cache with no tokens is empty. */
+   one die gives no bell curve, and an image without noise is no diffusion. */
 const SETUP = {
   'essays/essay-bell': "set('bellDiceSlider', 8)",
-  'llm/kv-cache': "click('Generate Token', 13)",
-  'llm/rlhf': "click('Stage 3')",
   'ml-math/diffusion': "set('diffT', 45)",
-  'ml-math/optimizers': "click('MOMENTUM')",
-  'ml-math/rlhf': "click('WALK')",
 };
 const DPR = 2;               // canvases draw at 2x, so the share card's copy is sharp
 const TOPIC_TIMEOUT_MS = 60000;

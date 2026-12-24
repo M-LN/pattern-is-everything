@@ -5,6 +5,14 @@
 
 const DPR = window.devicePixelRatio || 1;
 function getCSS(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+// A label that may lie across a line or a dot: the ground is cleared around its letters
+function textOver(ctx, text, x, y) {
+  ctx.save();
+  ctx.setLineDash([]); ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = getCSS('--bg');
+  ctx.strokeText(text, x, y);
+  ctx.restore();
+  ctx.fillText(text, x, y);
+}
 function lerp(a,b,t){ return a + (b - a) * t; }
 
 function setupCanvas(id){
@@ -161,8 +169,6 @@ const DRAWS = {
     const clrs = [col.fg, col.ac, col.ac2, col.mt];
     for(let r=0;r<rows;r++){
       const cy = pad + r*rh + rh/2;
-      ctx.fillStyle = col.mt; ctx.font = '9px monospace';
-      ctx.fillText(labels[r], pad, cy - rh/2 + 10);
       ctx.strokeStyle = col.br; ctx.lineWidth = 0.5;
       ctx.beginPath(); ctx.moveTo(pad, cy); ctx.lineTo(w-pad, cy); ctx.stroke();
       ctx.strokeStyle = clrs[r]; ctx.lineWidth = 1.2;
@@ -181,6 +187,8 @@ const DRAWS = {
         i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
       }
       ctx.stroke();
+      ctx.fillStyle = col.mt; ctx.font = '10px monospace';
+      textOver(ctx, labels[r], pad, cy - rh/2 + 8);
     }
   }
   draw();
@@ -366,38 +374,29 @@ const DRAWS = {
     drawAxes(ctx, w, h, pad, col);
     srand(17);
     const n = 160, fh = 30;
-    // generate series
-    const vals = []; let v = 50;
-    for(let i=0;i<n;i++){ v += 0.2*d + randN()*3 - 0.05*(p+1)*(v-50); vals.push(v); }
-    const mn = Math.min(...vals) - 10, mx = Math.max(...vals) + 10, rng = mx - mn;
-    const dx = (w - 2*pad) / (n + fh);
-    // observed
-    ctx.beginPath(); ctx.strokeStyle = col.fg; ctx.lineWidth = 1.5;
-    for(let i=0;i<n;i++){ const x = pad+i*dx, y = pad + (1-(vals[i]-mn)/rng)*(h-2*pad); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }
-    ctx.stroke();
-    // forecast
-    const last = vals[n-1];
-    ctx.beginPath(); ctx.strokeStyle = col.ac; ctx.lineWidth = 2;
-    ctx.moveTo(pad+n*dx, pad + (1-(last-mn)/rng)*(h-2*pad));
-    srand(42);
-    let fv = last;
-    for(let i=1;i<=fh;i++){
-      fv += 0.1*d + randN()*1.5;
-      const x = pad+(n+i)*dx, y = pad + (1-(fv-mn)/rng)*(h-2*pad);
-      ctx.lineTo(x,y);
-    }
-    ctx.stroke();
-    // confidence ribbons
-    ctx.fillStyle = col.ac + '22';
-    ctx.beginPath();
-    srand(42); fv = last;
-    for(let i=1;i<=fh;i++){ fv += 0.1*d+randN()*1.5; const x=pad+(n+i)*dx, spread=i*(2+q)*1.2; ctx.lineTo(x, pad+(1-(fv+spread-mn)/rng)*(h-2*pad)); }
-    srand(42); fv = last;
-    for(let i=fh;i>=1;i--){ fv=last; srand(42); for(let j=1;j<=i;j++) fv+=0.1*d+randN()*1.5; const x=pad+(n+i)*dx, spread=i*(2+q)*1.2; ctx.lineTo(x, pad+(1-(fv-spread-mn)/rng)*(h-2*pad)); }
-    ctx.closePath(); ctx.fill();
+    // A series from this very model: AR and MA terms on the noise, then d rounds of summing up
+    const phi = [0.5, 0.2, -0.15, 0.1].slice(0, p), theta = [0.4, 0.3, 0.2, 0.1].slice(0, q);
+    const N = n + fh, e = Array.from({length: N}, (_, i) => { const r = randN(); return i < n ? r : 0; }); // the noise to come: 0 is the best guess
+    let vals = [];
+    for(let i=0;i<N;i++) vals.push(e[i] + phi.reduce((a,f,k) => a + f*(vals[i-1-k] || 0), 0) + theta.reduce((a,t,k) => a + t*(e[i-1-k] || 0), 0));
+    // Forecast variance: the sum of the squared weights that a past shock has in the series
+    let psi = [];
+    for(let i=0;i<fh;i++) psi.push(i === 0 ? 1 : (theta[i-1] || 0) + phi.reduce((a,f,k) => a + f*(psi[i-1-k] || 0), 0));
+    for(let k=0;k<d;k++){ let a = 0, b = 0; vals = vals.map(x => a += x); psi = psi.map(x => b += x); }
+    const sd = Math.sqrt(e.reduce((a,x) => a + x*x, 0) / n);
+    let sum = 0; const half = psi.map(x => 1.96 * sd * Math.sqrt(sum += x*x));
+    const lo = Math.min(...vals, ...half.map((s,i) => vals[n+i] - s)), hi = Math.max(...vals, ...half.map((s,i) => vals[n+i] + s));
+    const dx = (w - 2*pad) / N, X = i => pad + i*dx, Y = v => h - pad - (v - lo) / (hi - lo) * (h - 2*pad);
+    const line = (from, to, color) => { ctx.beginPath(); ctx.strokeStyle = color; for(let i=from;i<to;i++) ctx.lineTo(X(i), Y(vals[i])); ctx.stroke(); };
+    // 95% interval
+    ctx.fillStyle = col.ac + '33'; ctx.beginPath(); ctx.moveTo(X(n-1), Y(vals[n-1]));
+    half.forEach((s,i) => ctx.lineTo(X(n+i), Y(vals[n+i] + s)));
+    half.map((s,i) => [X(n+i), Y(vals[n+i] - s)]).reverse().forEach(pt => ctx.lineTo(...pt));
+    ctx.fill();
+    ctx.lineWidth = 1.5; line(0, n, col.fg); ctx.lineWidth = 2; line(n-1, N, col.ac);
     ctx.fillStyle = col.mt; ctx.font = '11px monospace';
     ctx.fillText(`ARIMA(${p},${d},${q})`, pad+4, pad-6);
-    ctx.fillText('Forecast →', pad + n*dx + 4, pad - 6);
+    ctx.textAlign = 'right'; ctx.fillText('Forecast, 95% interval', w - pad, pad - 6); ctx.textAlign = 'left';
   }
   draw();
   [pS,dS,qS].forEach(s => { if(s) s.oninput = draw; });
@@ -760,19 +759,19 @@ const DRAWS = {
     ctx.fillStyle = col.fg; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
     ctx.fillText(g.label, g.x, cy + 4);
     ctx.fillStyle = col.mt; ctx.font = '9px monospace';
-    ctx.fillText(g.desc, g.x, cy + bh/2 + 16);
+    ctx.fillText(g.desc, g.x, cy + 29);
   });
   // Cell state line
   ctx.strokeStyle = col.ac; ctx.lineWidth = 2; ctx.setLineDash([]);
-  ctx.beginPath(); ctx.moveTo(cx - bw/2 - 30, cy - bh/2 + 10); ctx.lineTo(cx + bw/2 + 30, cy - bh/2 + 10); ctx.stroke();
-  ctx.fillStyle = col.ac; ctx.font = '10px monospace'; ctx.textAlign = 'left';
-  ctx.fillText('cell state →', cx + bw/2 + 34, cy - bh/2 + 14);
+  ctx.beginPath(); ctx.moveTo(cx - bw/2 - 30, cy - bh/2 + 12); ctx.lineTo(cx + bw/2 + 30, cy - bh/2 + 12); ctx.stroke();
+  ctx.fillStyle = col.ac; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+  ctx.fillText('cell state →', cx, cy - bh/2 - 8); ctx.textAlign = 'left';
   // h input/output
   ctx.setLineDash([4,3]); ctx.strokeStyle = col.ac2;
   ctx.beginPath(); ctx.moveTo(cx - bw/2 - 30, cy); ctx.lineTo(cx - bw/2, cy); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(cx + bw/2, cy); ctx.lineTo(cx + bw/2 + 30, cy); ctx.stroke();
   ctx.setLineDash([]);
-  ctx.fillStyle = col.ac2; ctx.fillText(' h(t-1)', cx - bw/2 - 60, cy + 4);
+  ctx.fillStyle = col.ac2; ctx.textAlign = 'right'; ctx.fillText('h(t−1)', cx - bw/2 - 34, cy + 4); ctx.textAlign = 'left';
   ctx.fillText('h(t) →', cx + bw/2 + 34, cy + 4);
   // x input
   ctx.strokeStyle = col.mt; ctx.lineWidth = 1;
@@ -883,8 +882,8 @@ const DRAWS = {
   const s = setupCanvas('nbeatsCanvas'); if(!s) return;
   const {ctx,w,h} = s, col = colors(), pad = 30;
   // Draw block architecture
-  const nBlocks = 4, blockW = 80, blockH = 50;
-  const startX = pad + 30, gap = (w - 2*pad - blockW) / nBlocks;
+  const nBlocks = 4, blockH = 50, gap = (w - 24) / nBlocks, blockW = Math.min(110, gap * 0.72);
+  const startX = 12 + (gap - blockW) / 2;
   const midY = h / 2;
   for(let i=0;i<nBlocks;i++){
     const x = startX + i * gap;
@@ -894,13 +893,13 @@ const DRAWS = {
     ctx.strokeStyle = i < 2 ? col.ac : col.ac2;
     ctx.lineWidth = 1.5; ctx.strokeRect(x, midY - blockH/2, blockW, blockH);
     ctx.fillStyle = col.fg; ctx.font = '10px monospace'; ctx.textAlign = 'center';
-    ctx.fillText(`Block ${i+1}`, x + blockW/2, midY + 4);
-    ctx.fillStyle = col.mt; ctx.font = '8px monospace';
-    ctx.fillText(i < 2 ? 'Trend' : 'Seasonal', x + blockW/2, midY + blockH/2 + 14);
+    ctx.fillText(`Block ${i+1}`, x + blockW/2, midY - 3);
+    ctx.fillStyle = col.mt; ctx.font = '9px monospace';
+    ctx.fillText(i < 2 ? 'Trend' : 'Seasonal', x + blockW/2, midY + 12);
     // Backward arrow (up)
     ctx.strokeStyle = col.ac + '88'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(x + blockW*0.3, midY - blockH/2); ctx.lineTo(x + blockW*0.3, midY - blockH/2 - 20); ctx.stroke();
-    ctx.fillStyle = col.mt; if(i===0){ ctx.font = '8px monospace'; ctx.fillText('backcast', x + blockW*0.3, midY - blockH/2 - 24); }
+    ctx.fillStyle = col.mt; if(i===0) ctx.fillText('backcast', x + blockW*0.3, midY - blockH/2 - 26);
     // Forward arrow (down)
     ctx.strokeStyle = col.ac2 + '88';
     ctx.beginPath(); ctx.moveTo(x + blockW*0.7, midY + blockH/2); ctx.lineTo(x + blockW*0.7, midY + blockH/2 + 20); ctx.stroke();
@@ -910,8 +909,8 @@ const DRAWS = {
       const nx = startX + (i+1)*gap;
       ctx.strokeStyle = col.fg + '44'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(x + blockW, midY); ctx.lineTo(nx, midY); ctx.stroke();
-      ctx.fillStyle = col.mt; ctx.font = '8px monospace';
-      ctx.fillText('residual', (x+blockW+nx)/2, midY - 8);
+      ctx.fillStyle = col.mt;
+      if(i===0) ctx.fillText('residual', (x+blockW+nx)/2 + 4, midY - blockH/2 - 8);
     }
   }
   ctx.textAlign = 'left';
@@ -990,7 +989,7 @@ const DRAWS = {
       ctx.fillRect(testX, y + (rowH-barH)/2, testW, barH);
       // Label
       ctx.fillStyle = col.mt; ctx.font = '9px monospace';
-      ctx.fillText(`Fold ${f+1}`, pad - 2, y + rowH/2 + 3);
+      ctx.fillText(`Fold ${f+1}`, pad + 5, y + rowH/2 + 3);
     }
     // Legend
     ctx.fillStyle = col.ac + '55'; ctx.fillRect(w - 160, pad - 16, 20, 10);

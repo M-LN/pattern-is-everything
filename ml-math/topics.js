@@ -964,10 +964,6 @@ function buildVectors() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The language of ML, every model is matrix multiplication under the hood</p>
-  <p class="prose">Machine learning is built on <strong>linear algebra</strong>. Inputs are vectors, weights are matrices, and the forward pass is matrix multiplication. Understanding dot products, shapes, and transposes is non-negotiable.</p>
-  <div class="fb"><div class="fm">a · b = Σᵢ aᵢbᵢ = |a||b|cos(θ)</div><div class="fd"><span>Dot product</span> = sum of element-wise products = measures alignment between vectors</div></div>
-  <div class="fb c2"><div class="fm">C = A × B &nbsp;&nbsp; Cᵢⱼ = Σₖ Aᵢₖ · Bₖⱼ</div><div class="fd"><span>Matrix multiply:</span> A is (m×k), B is (k×n) → C is (m×n). Inner dimensions must match.</div></div>
-  <div class="fb c3"><div class="fm">(AB)ᵀ = BᵀAᵀ &nbsp;&nbsp; (A⁻¹)⁻¹ = A</div><div class="fd"><span>Transpose</span> reverses multiplication order. Only square, full-rank matrices are invertible.</div></div>
   <div class="va">
     <div class="vl">Interactive 2D vectors: drag to change, see dot product</div>
     <canvas id="vecCanvas" role="img" aria-label="Vectors &amp; Matrices: Interactive 2D vectors: drag to change, see dot product" height="240"></canvas>
@@ -977,6 +973,10 @@ function buildVectors() {
       <div class="cg"><span class="cl">Dot Product</span><span class="vd" id="vecDot" style="color:var(--accent)">—</span></div>
     </div>
   </div>
+  <p class="prose">Machine learning is built on <strong>linear algebra</strong>. Inputs are vectors, weights are matrices, and the forward pass is matrix multiplication. Understanding dot products, shapes, and transposes is non-negotiable.</p>
+  <div class="fb"><div class="fm">a · b = Σᵢ aᵢbᵢ = |a||b|cos(θ)</div><div class="fd"><span>Dot product</span> = sum of element-wise products = measures alignment between vectors</div></div>
+  <div class="fb c2"><div class="fm">C = A × B &nbsp;&nbsp; Cᵢⱼ = Σₖ Aᵢₖ · Bₖⱼ</div><div class="fd"><span>Matrix multiply:</span> A is (m×k), B is (k×n) → C is (m×n). Inner dimensions must match.</div></div>
+  <div class="fb c3"><div class="fm">(AB)ᵀ = BᵀAᵀ &nbsp;&nbsp; (A⁻¹)⁻¹ = A</div><div class="fd"><span>Transpose</span> reverses multiplication order. Only square, full-rank matrices are invertible.</div></div>
   <table class="mt">
     <thead><tr><th>Operation</th><th>Shape</th><th>Usage</th></tr></thead>
     <tbody>
@@ -1010,9 +1010,6 @@ function buildLinear() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Fitting a line through data: the simplest predictive model</p>
-  <p class="prose">Linear regression finds the best-fit line through data. Given input <strong>x</strong>, we predict <strong>ŷ</strong> by learning weight <strong>w</strong> (slope) and bias <strong>b</strong> (intercept) that minimise prediction error.</p>
-  <div class="fb"><div class="fm">ŷ = w · x + b</div><div class="fd"><span>ŷ</span> = prediction &nbsp;|&nbsp; <span>w</span> = weight &nbsp;|&nbsp; <span>x</span> = input &nbsp;|&nbsp; <span>b</span> = bias</div></div>
-  <div class="fb c2"><div class="fm">MSE = (1/n) · Σ (yᵢ − ŷᵢ)²</div><div class="fd"><span>MSE</span> = Mean Squared Error loss &nbsp;|&nbsp; minimised by gradient descent</div></div>
   <div class="va">
     <div class="vl">Interactive: drag sliders to fit the line</div>
     <canvas id="linCanvas" role="img" aria-label="Linear Regression: Interactive: drag sliders to fit the line" height="240"></canvas>
@@ -1020,9 +1017,12 @@ function buildLinear() {
       <div class="cg"><span class="cl">Weight w</span><input type="range" aria-label="Weight w" id="linW" min="-3" max="3" step="0.05" value="0.5"><span class="vd" id="linWv">0.50</span></div>
       <div class="cg"><span class="cl">Bias b</span><input type="range" aria-label="Bias b" id="linB" min="-3" max="3" step="0.05" value="0"><span class="vd" id="linBv">0.00</span></div>
       <div class="cg"><span class="cl">MSE</span><span class="vd" id="linMSE" style="color:var(--accent)">—</span></div>
-      <button class="btn" onclick="bestFit()">BEST FIT</button>
+      <button class="btn" onclick="bestFit()">Best fit</button>
     </div>
   </div>
+  <p class="prose">Linear regression finds the best-fit line through data. Given input <strong>x</strong>, we predict <strong>ŷ</strong> by learning weight <strong>w</strong> (slope) and bias <strong>b</strong> (intercept) that minimise prediction error.</p>
+  <div class="fb"><div class="fm">ŷ = w · x + b</div><div class="fd"><span>ŷ</span> = prediction &nbsp;|&nbsp; <span>w</span> = weight &nbsp;|&nbsp; <span>x</span> = input &nbsp;|&nbsp; <span>b</span> = bias</div></div>
+  <div class="fb c2"><div class="fm">MSE = (1/n) · Σ (yᵢ − ŷᵢ)²</div><div class="fd"><span>MSE</span> = Mean Squared Error loss &nbsp;|&nbsp; minimised by gradient descent</div></div>
   <div class="callout"><strong>OLS Solution:</strong> For simple linear regression, the optimal weights have a closed-form: w = Σ(xᵢ−x̄)(yᵢ−ȳ) / Σ(xᵢ−x̄)². Gradient descent finds the same answer iteratively.</div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Fitting a line is the same act everywhere — <a href="../stats/#regression-metrics">linear regression</a> in statistics, <a href="../markets/indicators/#sma">simple moving averages</a> in markets. Wrap the same linear score in a sigmoid and it becomes a classifier: <a href="#logistic">logistic regression</a>.</div>
   ${depthHtml('linear')}
@@ -1038,9 +1038,6 @@ function buildLogistic() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The bridge from regression to classification: sigmoid turns scores into probabilities</p>
-  <p class="prose">Logistic regression wraps a linear model in a <strong>sigmoid function</strong>, producing a probability between 0 and 1. Despite the name, it's a <strong>classifier</strong>, not a regressor. It's the simplest neural network: a single neuron.</p>
-  <div class="fb"><div class="fm">P(y=1|x) = σ(w·x + b) = 1/(1 + e^(−(w·x+b)))</div><div class="fd"><span>σ</span> = sigmoid &nbsp;|&nbsp; outputs probability of class 1 &nbsp;|&nbsp; decision boundary at 0.5</div></div>
-  <div class="fb c2"><div class="fm">BCE = −[y·log(ŷ) + (1−y)·log(1−ŷ)]</div><div class="fd"><span>Binary Cross-Entropy</span>: penalises confident wrong predictions exponentially</div></div>
   <div class="va">
     <div class="vl">Decision boundary: adjust weight and bias</div>
     <canvas id="logCanvas" role="img" aria-label="Logistic Regression: Decision boundary — adjust weight and bias" height="240"></canvas>
@@ -1049,6 +1046,9 @@ function buildLogistic() {
       <div class="cg"><span class="cl">Bias b</span><input type="range" aria-label="Bias b" id="logBias" min="-5" max="5" step="0.1" value="0"><span class="vd" id="logBiasV">0.0</span></div>
     </div>
   </div>
+  <p class="prose">Logistic regression wraps a linear model in a <strong>sigmoid function</strong>, producing a probability between 0 and 1. Despite the name, it's a <strong>classifier</strong>, not a regressor. It's the simplest neural network: a single neuron.</p>
+  <div class="fb"><div class="fm">P(y=1|x) = σ(w·x + b) = 1/(1 + e^(−(w·x+b)))</div><div class="fd"><span>σ</span> = sigmoid &nbsp;|&nbsp; outputs probability of class 1 &nbsp;|&nbsp; decision boundary at 0.5</div></div>
+  <div class="fb c2"><div class="fm">BCE = −[y·log(ŷ) + (1−y)·log(1−ŷ)]</div><div class="fd"><span>Binary Cross-Entropy</span>: penalises confident wrong predictions exponentially</div></div>
   <div class="code-block"><pre><span class="cm"># PyTorch logistic regression</span>
 model = nn.Sequential(
     nn.Linear(<span class="st">784</span>, <span class="st">1</span>),
@@ -1071,6 +1071,16 @@ function buildGradient() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Rolling downhill on the loss landscape to find optimal weights</p>
+  <div class="va">
+    <div class="vl">Animated loss landscape: adjust learning rate and run</div>
+    <canvas id="gdCanvas" role="img" aria-label="Gradient Descent: Animated loss landscape — adjust learning rate and run" height="240"></canvas>
+    <div class="ctrl">
+      <div class="cg"><span class="cl">Learning Rate α</span><input type="range" aria-label="Learning Rate α" id="gdLR" min="0.01" max="0.48" step="0.01" value="0.1" oninput="document.getElementById('gdLRv').textContent=parseFloat(this.value).toFixed(2);resetGD()"><span class="vd" id="gdLRv">0.10</span></div>
+      <div class="cg"><span class="cl">Steps</span><span class="vd" id="gdSteps">0</span></div>
+      <button class="btn" onclick="runGD()">▶ Run</button>
+      <button class="btn" onclick="resetGD()">↺ Reset</button>
+    </div>
+  </div>
   <p class="prose">Gradient Descent is how models learn. We start at random weights and take small steps in the direction of <strong>steepest descent</strong>, opposite the gradient, to reach minimum loss.</p>
   <div class="fb"><div class="fm">w := w − α · ∂L/∂w</div><div class="fd"><span>α</span> = learning rate &nbsp;|&nbsp; <span>∂L/∂w</span> = gradient (slope of loss w.r.t. weight)</div></div>
   <table class="mt">
@@ -1081,16 +1091,6 @@ function buildGradient() {
       <tr><td><span class="tag t3">Mini-batch GD</span></td><td>32–256</td><td>Best of both worlds</td><td>Batch size is a hyperparameter</td></tr>
     </tbody>
   </table>
-  <div class="va">
-    <div class="vl">Animated loss landscape: adjust learning rate and run</div>
-    <canvas id="gdCanvas" role="img" aria-label="Gradient Descent: Animated loss landscape — adjust learning rate and run" height="240"></canvas>
-    <div class="ctrl">
-      <div class="cg"><span class="cl">Learning Rate α</span><input type="range" aria-label="Learning Rate α" id="gdLR" min="0.01" max="0.48" step="0.01" value="0.1" oninput="document.getElementById('gdLRv').textContent=parseFloat(this.value).toFixed(2)"><span class="vd" id="gdLRv">0.10</span></div>
-      <div class="cg"><span class="cl">Steps</span><span class="vd" id="gdSteps">0</span></div>
-      <button class="btn" onclick="runGD()">▶ RUN</button>
-      <button class="btn" onclick="resetGD()">↺ RESET</button>
-    </div>
-  </div>
   <div class="callout warn"><strong>Learning rate:</strong> Too large → overshoot and diverge. Too small → extremely slow convergence. Learning rate warmup + decay schedulers (topic 12) solve this in practice.</div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Rolling downhill on a loss surface is the same intuition behind <a href="../markets/indicators/#roc">Rate of Change</a> in markets, both measure slope to decide direction.</div>
   <div class="howto">
@@ -1151,19 +1151,19 @@ function buildActivation() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// What makes deep networks more than stacked linear transforms</p>
-  <p class="prose">Without activations, any stack of linear layers collapses to a single linear transform. Activation functions introduce <strong>non-linearity</strong>, giving networks the power to approximate any function.</p>
   <div class="va">
     <div class="vl">Select function: solid = f(x), dashed = derivative f′(x)</div>
     <div class="ctrl" style="margin:0 0 12px">
-      <button class="btn" onclick="showAct('sigmoid')">SIGMOID</button>
-      <button class="btn b2" onclick="showAct('relu')">RELU</button>
-      <button class="btn b3" onclick="showAct('tanh')">TANH</button>
+      <button class="btn" onclick="showAct('sigmoid')">Sigmoid</button>
+      <button class="btn b2" onclick="showAct('relu')">ReLU</button>
+      <button class="btn b3" onclick="showAct('tanh')">tanh</button>
       <button class="btn b4" onclick="showAct('gelu')">GELU</button>
-      <button class="btn" onclick="showAct('silu')">SILU</button>
+      <button class="btn" onclick="showAct('silu')">SiLU</button>
     </div>
     <canvas id="actCanvas" role="img" aria-label="Activation Functions: Select function — solid = f(x), dashed = derivative f′(x)" height="220"></canvas>
     <div id="actInfo" style="margin-top:12px"></div>
   </div>
+  <p class="prose">Without activations, any stack of linear layers collapses to a single linear transform. Activation functions introduce <strong>non-linearity</strong>, giving networks the power to approximate any function.</p>
   <table class="mt">
     <thead><tr><th>Function</th><th>Formula</th><th>Range</th><th>Derivative</th><th>Used In</th></tr></thead>
     <tbody>
@@ -1188,8 +1188,6 @@ function buildBiasVariance() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The fundamental tension between underfitting and overfitting</p>
-  <p class="prose">Every model makes two types of errors: <strong>Bias</strong> — systematic error from wrong assumptions (underfitting). <strong>Variance</strong>: sensitivity to noise in training data (overfitting). You can't minimize both simultaneously.</p>
-  <div class="fb"><div class="fm">E[(y−ŷ)²] = Bias² + Variance + Irreducible Noise</div><div class="fd">Total expected error decomposes into these three independent terms</div></div>
   <div class="va">
     <div class="vl">Model complexity vs. error: the classic U-curve</div>
     <canvas id="bvCanvas" role="img" aria-label="Bias-Variance Tradeoff: Model complexity vs. error — the classic U-curve" height="240"></canvas>
@@ -1199,6 +1197,8 @@ function buildBiasVariance() {
       <div class="cg"><span class="cl">Variance</span><span class="vd" id="bvVar" style="color:var(--accent3)">—</span></div>
     </div>
   </div>
+  <p class="prose">Every model makes two types of errors: <strong>Bias</strong> — systematic error from wrong assumptions (underfitting). <strong>Variance</strong>: sensitivity to noise in training data (overfitting). You can't minimize both simultaneously.</p>
+  <div class="fb"><div class="fm">E[(y−ŷ)²] = Bias² + Variance + Irreducible Noise</div><div class="fd">Total expected error decomposes into these three independent terms</div></div>
   <div class="steps">
     <div class="step"><div class="sn">⬇</div><div><h4>High Bias (Underfitting)</h4><p>Model too simple: misses real patterns. Both train and test error are high.</p></div></div>
     <div class="step"><div class="sn">⬆</div><div><h4>High Variance (Overfitting)</h4><p>Model too complex: memorises noise. Low train error, high test error.</p></div></div>
@@ -1243,11 +1243,6 @@ function buildLoss() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Measuring how wrong the model is: the objective being minimised</p>
-  <p class="prose">The loss function defines what the model is optimising. Different tasks need different loss functions. Getting this wrong is one of the most common ML mistakes.</p>
-  <div class="fb"><div class="fm">MSE = (1/n)·Σ(y−ŷ)²</div><div class="fd"><span>Regression</span>: squared penalty, sensitive to outliers</div></div>
-  <div class="fb c2"><div class="fm">MAE = (1/n)·Σ|y−ŷ|</div><div class="fd"><span>Robust regression</span>: linear penalty, outlier-resistant</div></div>
-  <div class="fb c3"><div class="fm">CE = −Σ yᵢ·log(ŷᵢ)</div><div class="fd"><span>Classification</span>: penalises confident wrong predictions exponentially</div></div>
-  <div class="fb c4"><div class="fm">Huber = { ½(y−ŷ)² if |y−ŷ|≤δ, δ|y−ŷ|−½δ² otherwise }</div><div class="fd"><span>Huber</span>: smooth MSE near zero, MAE for large errors. Best of both.</div></div>
   <div class="va">
     <div class="vl">MSE vs MAE vs Huber: drag to see how penalty scales with error</div>
     <canvas id="lossCanvas" role="img" aria-label="Loss Functions: MSE vs MAE vs Huber — drag to see how penalty scales with error" height="220"></canvas>
@@ -1257,6 +1252,11 @@ function buildLoss() {
       <div class="cg"><span class="cl">MAE</span><span class="vd" id="maeP" style="color:var(--accent2)">1.000</span></div>
     </div>
   </div>
+  <p class="prose">The loss function defines what the model is optimising. Different tasks need different loss functions. Getting this wrong is one of the most common ML mistakes.</p>
+  <div class="fb"><div class="fm">MSE = (1/n)·Σ(y−ŷ)²</div><div class="fd"><span>Regression</span>: squared penalty, sensitive to outliers</div></div>
+  <div class="fb c2"><div class="fm">MAE = (1/n)·Σ|y−ŷ|</div><div class="fd"><span>Robust regression</span>: linear penalty, outlier-resistant</div></div>
+  <div class="fb c3"><div class="fm">CE = −Σ yᵢ·log(ŷᵢ)</div><div class="fd"><span>Classification</span>: penalises confident wrong predictions exponentially</div></div>
+  <div class="fb c4"><div class="fm">Huber = { ½(y−ŷ)² if |y−ŷ|≤δ, δ|y−ŷ|−½δ² otherwise }</div><div class="fd"><span>Huber</span>: smooth MSE near zero, MAE for large errors. Best of both.</div></div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Loss functions measure distance from truth, like <a href="../markets/indicators/#standard-deviation">variance</a> measures distance from the mean.</div>
   ${depthHtml('loss')}
   <div class="topic-nav" id="nav-loss"></div>
@@ -1271,17 +1271,17 @@ function buildBackprop() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Chain rule applied through a network: how every weight gets its gradient</p>
-  <p class="prose">Backprop answers: <strong>"how much did each weight contribute to the error?"</strong> It uses the chain rule to propagate gradients backward from the loss to every parameter.</p>
-  <div class="fb"><div class="fm">∂L/∂w₁ = ∂L/∂ŷ · ∂ŷ/∂h · ∂h/∂w₁</div><div class="fd"><span>Chain Rule:</span> multiply local gradients along the path from loss back to each weight</div></div>
   <div class="va">
     <div class="vl">Forward pass → loss → backward pass → weight update</div>
     <canvas id="bpCanvas" role="img" aria-label="Backpropagation: Forward pass → loss → backward pass → weight update" height="260"></canvas>
     <div class="ctrl">
-      <button class="btn" onclick="animBP()">▶ ANIMATE</button>
-      <button class="btn" onclick="resetBP()">↺ RESET</button>
+      <button class="btn" onclick="animBP()">▶ Animate</button>
+      <button class="btn" onclick="resetBP()">↺ Reset</button>
       <span id="bpMsg" style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:8px">Click Animate</span>
     </div>
   </div>
+  <p class="prose">Backprop answers: <strong>"how much did each weight contribute to the error?"</strong> It uses the chain rule to propagate gradients backward from the loss to every parameter.</p>
+  <div class="fb"><div class="fm">∂L/∂w₁ = ∂L/∂ŷ · ∂ŷ/∂h · ∂h/∂w₁</div><div class="fd"><span>Chain Rule:</span> multiply local gradients along the path from loss back to each weight</div></div>
   <div class="callout warn"><strong>Vanishing gradients:</strong> In deep networks, multiplying many small numbers (sigmoid derivatives ≤ 0.25) makes early-layer gradients near zero. Solutions: ReLU activations, batch norm, residual connections, gradient clipping (topic 14).</div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> The chain rule propagates credit backward through layers — the same logic as <a href="../markets/psychology/#information-cascades">information cascades</a> in markets where effects ripple back.</div>
   ${depthHtml('backprop')}
@@ -1297,20 +1297,20 @@ function buildOptimizers() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Beyond vanilla SGD: momentum, adaptive learning rates, Adam</p>
+  <div class="va">
+    <div class="vl">Three optimizers cross the same narrow valley</div>
+    <canvas id="optCanvas" role="img" aria-label="Optimizers: Three optimizers cross the same narrow valley" height="240"></canvas>
+    <div class="ctrl">
+      <button class="btn" onclick="runOptAnim('sgd')">SGD</button>
+      <button class="btn b2" onclick="runOptAnim('momentum')">Momentum</button>
+      <button class="btn b3" onclick="runOptAnim('adam')">Adam</button>
+      <button class="btn" onclick="resetOpt()">All three</button>
+    </div>
+  </div>
   <p class="prose">Modern optimizers improve on vanilla gradient descent by adding <strong>momentum</strong> (using past gradients) and <strong>adaptive rates</strong> (different step size per parameter).</p>
   <div class="fb"><div class="fm">SGD+Momentum: v := βv − α·∇L &nbsp;&nbsp; w := w + v</div><div class="fd"><span>β</span> = momentum (typically 0.9): accumulates velocity across steps</div></div>
   <div class="fb c2"><div class="fm">RMSProp: s := ρs + (1−ρ)·(∇L)² &nbsp;&nbsp; w := w − α·∇L/√(s+ε)</div><div class="fd">Divides by RMS of recent gradients: large gradients get smaller steps</div></div>
   <div class="fb c3"><div class="fm">Adam: m̂ = m/(1−β₁ᵗ) &nbsp;&nbsp; v̂ = v/(1−β₂ᵗ) &nbsp;&nbsp; w := w − α·m̂/√(v̂+ε)</div><div class="fd"><span>Adam</span> = momentum + RMSProp + bias correction. Default: β₁=0.9, β₂=0.999, ε=1e-8</div></div>
-  <div class="va">
-    <div class="vl">Optimizer comparison on a saddle point surface</div>
-    <canvas id="optCanvas" role="img" aria-label="Optimizers: Optimizer comparison on a saddle point surface" height="240"></canvas>
-    <div class="ctrl">
-      <button class="btn" onclick="runOptAnim('sgd')">SGD</button>
-      <button class="btn b2" onclick="runOptAnim('momentum')">MOMENTUM</button>
-      <button class="btn b3" onclick="runOptAnim('adam')">ADAM</button>
-      <button class="btn" onclick="resetOpt()">↺ RESET</button>
-    </div>
-  </div>
   <div class="code-block"><pre><span class="cm"># PyTorch optimizers</span>
 optim = torch.optim.SGD(model.parameters(), lr=<span class="st">0.01</span>, momentum=<span class="st">0.9</span>)
 optim = torch.optim.Adam(model.parameters(), lr=<span class="st">1e-3</span>, betas=(<span class="st">0.9</span>, <span class="st">0.999</span>))
@@ -1330,19 +1330,19 @@ function buildRegularization() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Preventing overfitting by constraining model complexity</p>
-  <p class="prose">Regularization adds a <strong>penalty for complexity</strong> to the loss, discouraging the model from memorising noise and improving generalisation to unseen data.</p>
-  <div class="fb"><div class="fm">L_total = L_data + λ·||w||²₂ &nbsp;&nbsp; (L2 / Ridge)</div><div class="fd"><span>λ</span> = regularization strength &nbsp;|&nbsp; drives weights toward zero but not exactly zero</div></div>
-  <div class="fb c2"><div class="fm">L_total = L_data + λ·||w||₁ &nbsp;&nbsp; (L1 / Lasso)</div><div class="fd">L1 produces <span>sparse</span> weights: many exactly zero (implicit feature selection)</div></div>
-  <div class="fb c3"><div class="fm">Dropout: h̃ = h ⊙ mask/p &nbsp;&nbsp; mask ~ Bernoulli(p)</div><div class="fd">Each neuron zeroed with prob (1−p) during training; scaled by 1/p to preserve expected value</div></div>
   <div class="va">
     <div class="vl">L1 vs L2 penalty contours: see how they constrain weights differently</div>
     <canvas id="regCanvas" role="img" aria-label="Regularization: L1 vs L2 penalty contours — see how they constrain weights differently" height="240"></canvas>
     <div class="ctrl">
-      <button class="btn" onclick="drawReg('l2')">L2 (RIDGE)</button>
-      <button class="btn b2" onclick="drawReg('l1')">L1 (LASSO)</button>
+      <button class="btn" onclick="drawReg('l2')">L2 (ridge)</button>
+      <button class="btn b2" onclick="drawReg('l1')">L1 (lasso)</button>
       <div class="cg"><span class="cl">λ strength</span><input type="range" aria-label="λ strength" id="regLambda" min="0.1" max="3" step="0.1" value="1" oninput="drawReg(currentReg)"><span class="vd" id="regLVal">1.0</span></div>
     </div>
   </div>
+  <p class="prose">Regularization adds a <strong>penalty for complexity</strong> to the loss, discouraging the model from memorising noise and improving generalisation to unseen data.</p>
+  <div class="fb"><div class="fm">L_total = L_data + λ·||w||²₂ &nbsp;&nbsp; (L2 / Ridge)</div><div class="fd"><span>λ</span> = regularization strength &nbsp;|&nbsp; drives weights toward zero but not exactly zero</div></div>
+  <div class="fb c2"><div class="fm">L_total = L_data + λ·||w||₁ &nbsp;&nbsp; (L1 / Lasso)</div><div class="fd">L1 produces <span>sparse</span> weights: many exactly zero (implicit feature selection)</div></div>
+  <div class="fb c3"><div class="fm">Dropout: h̃ = h ⊙ mask/p &nbsp;&nbsp; mask ~ Bernoulli(p)</div><div class="fd">Each neuron zeroed with prob (1−p) during training; scaled by 1/p to preserve expected value</div></div>
   <div class="code-block"><pre><span class="cm"># L2 via weight_decay in optimizer</span>
 optim = torch.optim.AdamW(model.parameters(), weight_decay=<span class="st">1e-4</span>)
 
@@ -1401,18 +1401,18 @@ function buildBatchnorm() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Normalizing activations to keep training stable and fast</p>
-  <p class="prose">Batch Normalization normalises each layer's activations to have <strong>zero mean and unit variance</strong> across the mini-batch, then scales/shifts with learned parameters γ and β.</p>
-  <div class="fb"><div class="fm">μ_B = (1/m)·Σxᵢ &nbsp;&nbsp; σ²_B = (1/m)·Σ(xᵢ−μ_B)²</div><div class="fd">Compute batch mean and variance</div></div>
-  <div class="fb c2"><div class="fm">x̂ᵢ = (xᵢ − μ_B) / √(σ²_B + ε)</div><div class="fd">Normalise: <span>ε</span> = small constant for numerical stability (1e-5)</div></div>
-  <div class="fb c3"><div class="fm">yᵢ = γ · x̂ᵢ + β</div><div class="fd"><span>γ</span> = learned scale &nbsp;|&nbsp; <span>β</span> = learned shift: restores representational power</div></div>
   <div class="va">
     <div class="vl">Effect of batch norm on activation distributions across layers</div>
     <canvas id="bnCanvas" role="img" aria-label="Batch Normalization: Effect of batch norm on activation distributions across layers" height="240"></canvas>
     <div class="ctrl">
-      <button class="btn" onclick="drawBN(false)">WITHOUT BN</button>
-      <button class="btn b2" onclick="drawBN(true)">WITH BN</button>
+      <button class="btn" onclick="drawBN(false)">Without BN</button>
+      <button class="btn b2" onclick="drawBN(true)">With BN</button>
     </div>
   </div>
+  <p class="prose">Batch Normalization normalises each layer's activations to have <strong>zero mean and unit variance</strong> across the mini-batch, then scales/shifts with learned parameters γ and β.</p>
+  <div class="fb"><div class="fm">μ_B = (1/m)·Σxᵢ &nbsp;&nbsp; σ²_B = (1/m)·Σ(xᵢ−μ_B)²</div><div class="fd">Compute batch mean and variance</div></div>
+  <div class="fb c2"><div class="fm">x̂ᵢ = (xᵢ − μ_B) / √(σ²_B + ε)</div><div class="fd">Normalise: <span>ε</span> = small constant for numerical stability (1e-5)</div></div>
+  <div class="fb c3"><div class="fm">yᵢ = γ · x̂ᵢ + β</div><div class="fd"><span>γ</span> = learned scale &nbsp;|&nbsp; <span>β</span> = learned shift: restores representational power</div></div>
   <div class="callout"><strong>Layer Norm vs Batch Norm:</strong> BatchNorm normalises over the batch dimension — problematic for small batches and transformers. LayerNorm normalises over the feature dimension and is the standard in transformers. See topic 27 for all variants.</div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Normalizing activations to zero mean and unit variance is exactly <a href="../stats/#outlier-detection">z-score standardization</a> from statistics. Markets use the same logic: <a href="../markets/indicators/#bollinger-bands">Bollinger Bands</a> normalize price relative to its rolling mean and standard deviation. For transformers and small batches, see the other <a href="#normalization">normalization variants</a>.</div>
   ${depthHtml('batchnorm')}
@@ -1428,19 +1428,19 @@ function buildLRSchedule() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Adjusting the learning rate over training for better convergence</p>
-  <p class="prose">A fixed learning rate is rarely optimal. Starting too high causes instability; finishing too high prevents convergence. Schedulers <strong>adjust α during training</strong>.</p>
-  <div class="fb"><div class="fm">Cosine Decay: αₜ = αₘᵢₙ + ½(αₘₐₓ−αₘᵢₙ)(1 + cos(πt/T))</div><div class="fd"><span>T</span> = total steps &nbsp;|&nbsp; smoothly decays from αₘₐₓ to αₘᵢₙ</div></div>
-  <div class="fb c2"><div class="fm">Warmup: α = αₘₐₓ · (t/t_warmup) &nbsp; for t &lt; t_warmup</div><div class="fd">Linear ramp-up prevents large gradient updates from poorly-initialised weights</div></div>
   <div class="va">
     <div class="vl">Learning rate schedules: click to compare</div>
     <canvas id="lrCanvas" role="img" aria-label="LR Scheduling: Learning rate schedules — click to compare" height="230"></canvas>
     <div class="ctrl">
-      <button class="btn" onclick="drawLR('step')">STEP DECAY</button>
-      <button class="btn b2" onclick="drawLR('cosine')">COSINE</button>
-      <button class="btn b3" onclick="drawLR('warmup_cosine')">WARMUP+COSINE</button>
-      <button class="btn b4" onclick="drawLR('cyclic')">CYCLIC</button>
+      <button class="btn" onclick="drawLR('step')">Step decay</button>
+      <button class="btn b2" onclick="drawLR('cosine')">Cosine</button>
+      <button class="btn b3" onclick="drawLR('warmup_cosine')">Warmup + cosine</button>
+      <button class="btn b4" onclick="drawLR('cyclic')">Cyclic</button>
     </div>
   </div>
+  <p class="prose">A fixed learning rate is rarely optimal. Starting too high causes instability; finishing too high prevents convergence. Schedulers <strong>adjust α during training</strong>.</p>
+  <div class="fb"><div class="fm">Cosine Decay: αₜ = αₘᵢₙ + ½(αₘₐₓ−αₘᵢₙ)(1 + cos(πt/T))</div><div class="fd"><span>T</span> = total steps &nbsp;|&nbsp; smoothly decays from αₘₐₓ to αₘᵢₙ</div></div>
+  <div class="fb c2"><div class="fm">Warmup: α = αₘₐₓ · (t/t_warmup) &nbsp; for t &lt; t_warmup</div><div class="fd">Linear ramp-up prevents large gradient updates from poorly-initialised weights</div></div>
   <div class="code-block"><pre>scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optim, T_max=<span class="st">100</span>)
 scheduler = torch.optim.lr_scheduler.OneCycleLR(optim, max_lr=<span class="st">0.01</span>, total_steps=<span class="st">1000</span>)
 
@@ -1460,18 +1460,18 @@ function buildWeightInit() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// How you start determines if you converge: Xavier, He, and why they matter</p>
-  <p class="prose">Bad initialization → activations explode or vanish → gradients die → training fails. The goal: keep <strong>variance of activations stable</strong> across layers.</p>
-  <div class="fb"><div class="fm">Xavier/Glorot: W ~ N(0, 2/(fan_in + fan_out))</div><div class="fd">Designed for <span>tanh/sigmoid</span>: keeps variance ≈1 going forward and backward</div></div>
-  <div class="fb c2"><div class="fm">He/Kaiming: W ~ N(0, 2/fan_in)</div><div class="fd">Designed for <span>ReLU</span>: compensates for ReLU killing half the activations</div></div>
   <div class="va">
     <div class="vl">Activation variance through 10 layers with different initializations</div>
     <canvas id="initCanvas" role="img" aria-label="Weight Initialization: Activation variance through 10 layers with different initializations" height="240"></canvas>
     <div class="ctrl">
-      <button class="btn" onclick="drawInit('random')">RANDOM N(0,1)</button>
-      <button class="btn b2" onclick="drawInit('xavier')">XAVIER</button>
-      <button class="btn b3" onclick="drawInit('he')">HE/KAIMING</button>
+      <button class="btn" onclick="drawInit('random')">Random N(0,1)</button>
+      <button class="btn b2" onclick="drawInit('xavier')">Xavier</button>
+      <button class="btn b3" onclick="drawInit('he')">He/Kaiming</button>
     </div>
   </div>
+  <p class="prose">Bad initialization → activations explode or vanish → gradients die → training fails. The goal: keep <strong>variance of activations stable</strong> across layers.</p>
+  <div class="fb"><div class="fm">Xavier/Glorot: W ~ N(0, 2/(fan_in + fan_out))</div><div class="fd">Designed for <span>tanh/sigmoid</span>: keeps variance ≈1 going forward and backward</div></div>
+  <div class="fb c2"><div class="fm">He/Kaiming: W ~ N(0, 2/fan_in)</div><div class="fd">Designed for <span>ReLU</span>: compensates for ReLU killing half the activations</div></div>
   <div class="code-block"><pre><span class="cm"># PyTorch initialization</span>
 nn.init.xavier_uniform_(layer.weight)     <span class="cm"># for tanh/sigmoid</span>
 nn.init.kaiming_normal_(layer.weight)     <span class="cm"># for ReLU (default)</span>
@@ -1491,17 +1491,17 @@ function buildGradClip() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Preventing exploding gradients by capping their magnitude</p>
-  <p class="prose">In RNNs and deep networks, gradients can <strong>explode exponentially</strong> during backprop. Gradient clipping caps the gradient norm before the optimizer step, keeping training stable.</p>
-  <div class="fb"><div class="fm">Clip by norm: if ||g|| > max_norm → g := g · max_norm / ||g||</div><div class="fd">Rescales the entire gradient vector to have norm ≤ max_norm. Preserves direction.</div></div>
-  <div class="fb c2"><div class="fm">Clip by value: gᵢ := clamp(gᵢ, −clip_val, +clip_val)</div><div class="fd">Clips each element independently. Faster but can change gradient direction.</div></div>
   <div class="va">
     <div class="vl">Gradient norm over training: with and without clipping</div>
     <canvas id="clipCanvas" role="img" aria-label="Gradient Clipping: Gradient norm over training — with and without clipping" height="220"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Max Norm</span><input type="range" aria-label="Max Norm" id="clipMax" min="0.1" max="5" step="0.1" value="1" oninput="drawClip()"><span class="vd" id="clipMaxV">1.0</span></div>
-      <button class="btn" onclick="drawClip()">REDRAW</button>
+      <button class="btn" onclick="newClip()">New run</button>
     </div>
   </div>
+  <p class="prose">In RNNs and deep networks, gradients can <strong>explode exponentially</strong> during backprop. Gradient clipping caps the gradient norm before the optimizer step, keeping training stable.</p>
+  <div class="fb"><div class="fm">Clip by norm: if ||g|| > max_norm → g := g · max_norm / ||g||</div><div class="fd">Rescales the entire gradient vector to have norm ≤ max_norm. Preserves direction.</div></div>
+  <div class="fb c2"><div class="fm">Clip by value: gᵢ := clamp(gᵢ, −clip_val, +clip_val)</div><div class="fd">Clips each element independently. Faster but can change gradient direction.</div></div>
   <div class="code-block"><pre><span class="cm"># Standard training loop with gradient clipping</span>
 loss.backward()
 torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=<span class="st">1.0</span>)  <span class="cm"># clip by norm</span>
@@ -1521,13 +1521,13 @@ function buildSoftmax() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Converting raw scores into a probability distribution</p>
-  <p class="prose">Softmax maps a vector of real-valued logits to probabilities that <strong>sum to 1</strong>. It amplifies the largest logit, making the winner more decisive.</p>
-  <div class="fb"><div class="fm">σ(zᵢ) = e^zᵢ / Σⱼ e^zⱼ</div><div class="fd"><span>zᵢ</span> = logit for class i &nbsp;|&nbsp; numerator = exponentiated score &nbsp;|&nbsp; denominator = normalisation</div></div>
   <div class="va">
     <div class="vl">Adjust logits: watch probabilities redistribute</div>
     <canvas id="smCanvas" role="img" aria-label="Softmax: Adjust logits — watch probabilities redistribute" height="200"></canvas>
     <div class="ctrl" id="smCtrl"></div>
   </div>
+  <p class="prose">Softmax maps a vector of real-valued logits to probabilities that <strong>sum to 1</strong>. It amplifies the largest logit, making the winner more decisive.</p>
+  <div class="fb"><div class="fm">σ(zᵢ) = e^zᵢ / Σⱼ e^zⱼ</div><div class="fd"><span>zᵢ</span> = logit for class i &nbsp;|&nbsp; numerator = exponentiated score &nbsp;|&nbsp; denominator = normalisation</div></div>
   <div class="callout"><strong>Temperature scaling:</strong> σ(z/T). T&lt;1 → sharper (more confident). T&gt;1 → softer (more uniform). Used in knowledge distillation and language model sampling.</div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Converting logits to probabilities that sum to 1 is a <a href="../llm/#sampling">probability distribution</a> in action. Temperature scaling changes the "confidence": hot = uniform = <a href="../markets/psychology/#fear-and-greed">uncertain market</a>, cold = peaked = consensus. Sampling from these probabilities, with temperature, top-k or top-p, is the subject of <a href="../llm/#decoding-strategies">decoding strategies</a>.</div>
   ${depthHtml('softmax')}
@@ -1543,9 +1543,6 @@ function buildMLE() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Maximum Likelihood Estimation: why MSE and Cross-Entropy exist</p>
-  <p class="prose">MLE asks: <strong>what parameters make the observed data most probable?</strong> Most ML training objectives are secretly MLE under a particular assumed distribution.</p>
-  <div class="fb"><div class="fm">θ* = argmax_θ Σ log p(xᵢ | θ)</div><div class="fd">Maximise log-likelihood (summing logs avoids numerical underflow with tiny probabilities)</div></div>
-  <div class="fb c2"><div class="fm">Gaussian: p(x|μ,σ) = (1/√2πσ²) · exp(−(x−μ)²/2σ²)</div><div class="fd">MLE on Gaussian noise assumption → MSE loss. MLE on Bernoulli → Cross-Entropy loss.</div></div>
   <div class="va">
     <div class="vl">Gaussian distribution: adjust mean and variance</div>
     <canvas id="gaussCanvas" role="img" aria-label="MLE &amp; Gaussian: Gaussian distribution — adjust mean and variance" height="220"></canvas>
@@ -1554,6 +1551,9 @@ function buildMLE() {
       <div class="cg"><span class="cl">Std σ</span><input type="range" aria-label="Std σ" id="gaussSig" min="0.2" max="2.5" step="0.1" value="1" oninput="drawGauss()"><span class="vd" id="gaussSigV">1.0</span></div>
     </div>
   </div>
+  <p class="prose">MLE asks: <strong>what parameters make the observed data most probable?</strong> Most ML training objectives are secretly MLE under a particular assumed distribution.</p>
+  <div class="fb"><div class="fm">θ* = argmax_θ Σ log p(xᵢ | θ)</div><div class="fd">Maximise log-likelihood (summing logs avoids numerical underflow with tiny probabilities)</div></div>
+  <div class="fb c2"><div class="fm">Gaussian: p(x|μ,σ) = (1/√2πσ²) · exp(−(x−μ)²/2σ²)</div><div class="fd">MLE on Gaussian noise assumption → MSE loss. MLE on Bernoulli → Cross-Entropy loss.</div></div>
   <div class="callout info"><strong>Key insight:</strong> Training with MSE loss = assuming your errors are Gaussian distributed. Training with Cross-Entropy = assuming Bernoulli/Categorical outputs. The loss function encodes your distributional assumption.</div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Maximum likelihood estimation is the mathematical foundation of <a href="../stats/#distribution-shape">fitting a normal distribution</a> to data. The same principle drives <a href="../markets/indicators/#standard-deviation">volatility estimation</a> in markets: finding the parameters that best explain observed returns.</div>
   ${depthHtml('mle')}
@@ -1569,10 +1569,6 @@ function buildEntropy() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Measuring uncertainty: how much "surprise" is in a distribution</p>
-  <p class="prose"><strong>Entropy</strong> measures the average amount of information (surprise) in a distribution. A fair coin has maximum entropy (1 bit). A loaded coin has lower entropy. Cross-entropy extends this to compare two distributions.</p>
-  <div class="fb"><div class="fm">H(P) = −Σ P(x) · log₂P(x)</div><div class="fd"><span>Shannon Entropy</span>: measured in bits (log₂) or nats (ln). Maximum when uniform, zero when deterministic.</div></div>
-  <div class="fb c2"><div class="fm">H(P,Q) = −Σ P(x) · log Q(x)</div><div class="fd"><span>Cross-Entropy</span>: expected surprise when using Q to encode events from P. Always ≥ H(P).</div></div>
-  <div class="fb c3"><div class="fm">H(P,Q) = H(P) + KL(P||Q)</div><div class="fd">Cross-entropy = entropy of P + extra bits from approximation error. Minimising CE ≡ minimising KL.</div></div>
   <div class="va">
     <div class="vl">Binary entropy: adjust probability of heads</div>
     <canvas id="entropyCanvas" role="img" aria-label="Entropy: Binary entropy — adjust probability of heads" height="220"></canvas>
@@ -1581,6 +1577,10 @@ function buildEntropy() {
       <div class="cg"><span class="cl">Entropy</span><span class="vd" id="entHV" style="color:var(--accent)">1.000 bits</span></div>
     </div>
   </div>
+  <p class="prose"><strong>Entropy</strong> measures the average amount of information (surprise) in a distribution. A fair coin has maximum entropy (1 bit). A loaded coin has lower entropy. Cross-entropy extends this to compare two distributions.</p>
+  <div class="fb"><div class="fm">H(P) = −Σ P(x) · log₂P(x)</div><div class="fd"><span>Shannon Entropy</span>: measured in bits (log₂) or nats (ln). Maximum when uniform, zero when deterministic.</div></div>
+  <div class="fb c2"><div class="fm">H(P,Q) = −Σ P(x) · log Q(x)</div><div class="fd"><span>Cross-Entropy</span>: expected surprise when using Q to encode events from P. Always ≥ H(P).</div></div>
+  <div class="fb c3"><div class="fm">H(P,Q) = H(P) + KL(P||Q)</div><div class="fd">Cross-entropy = entropy of P + extra bits from approximation error. Minimising CE ≡ minimising KL.</div></div>
   <div class="callout"><strong>Why CE loss works:</strong> When labels are one-hot, cross-entropy reduces to −log(ŷ_correct). The model only needs to maximise the probability of the correct class.</div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Shannon entropy measures uncertainty — identical to the <a href="../stats/#information-gain">spread of a distribution</a>. High entropy in <a href="../llm/#sampling">LLM sampling</a> means many plausible next tokens.</div>
   ${depthHtml('entropy')}
@@ -1596,9 +1596,6 @@ function buildKLDiv() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Measuring how different two probability distributions are</p>
-  <p class="prose">KL Divergence measures how much information is <strong>lost when using distribution Q to approximate P</strong>. It is not symmetric: KL(P||Q) ≠ KL(Q||P).</p>
-  <div class="fb"><div class="fm">KL(P||Q) = Σ P(x) · log(P(x)/Q(x))</div><div class="fd">Always ≥ 0 &nbsp;|&nbsp; = 0 only when P = Q exactly</div></div>
-  <div class="fb c2"><div class="fm">KL(P||Q) = ∫ p(x) · log(p(x)/q(x)) dx</div><div class="fd">Continuous case &nbsp;|&nbsp; used in VAE loss, RLHF, variational inference</div></div>
   <div class="va">
     <div class="vl">Visualise KL divergence between two Gaussians</div>
     <canvas id="klCanvas" role="img" aria-label="KL Divergence: Visualise KL divergence between two Gaussians" height="230"></canvas>
@@ -1607,6 +1604,9 @@ function buildKLDiv() {
       <div class="cg"><span class="cl">KL(P||Q)</span><span class="vd" id="klVal" style="color:var(--accent)">—</span></div>
     </div>
   </div>
+  <p class="prose">KL Divergence measures how much information is <strong>lost when using distribution Q to approximate P</strong>. It is not symmetric: KL(P||Q) ≠ KL(Q||P).</p>
+  <div class="fb"><div class="fm">KL(P||Q) = Σ P(x) · log(P(x)/Q(x))</div><div class="fd">Always ≥ 0 &nbsp;|&nbsp; = 0 only when P = Q exactly</div></div>
+  <div class="fb c2"><div class="fm">KL(P||Q) = ∫ p(x) · log(p(x)/q(x)) dx</div><div class="fd">Continuous case &nbsp;|&nbsp; used in VAE loss, RLHF, variational inference</div></div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> KL divergence measures how one distribution diverges from another — the same logic as comparing <a href="../stats/#hypothesis-testing">observed vs. expected</a> in hypothesis testing. In markets, the gap between <a href="../markets/psychology/#smart-money-dumb-money">smart money and dumb money</a> positioning is a kind of divergence signal. The KL term that keeps a <a href="#vae">VAE</a>’s latent space smooth is this divergence to a standard normal.</div>
   ${depthHtml('kl-div')}
   <div class="topic-nav" id="nav-kl-div"></div>
@@ -1621,8 +1621,6 @@ function buildBayes() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Updating beliefs with evidence: the foundation of probabilistic ML</p>
-  <p class="prose">Bayes' Theorem tells us how to <strong>update a prior belief</strong> when we observe new evidence.</p>
-  <div class="fb"><div class="fm">P(A|B) = P(B|A) · P(A) / P(B)</div><div class="fd"><span>P(A|B)</span> = posterior &nbsp;|&nbsp; <span>P(B|A)</span> = likelihood &nbsp;|&nbsp; <span>P(A)</span> = prior &nbsp;|&nbsp; <span>P(B)</span> = evidence</div></div>
   <div class="va">
     <div class="vl">Medical test: posterior probability after positive result</div>
     <canvas id="bayesCanvas" role="img" aria-label="Bayes' Theorem: Medical test — posterior probability after positive result" height="220"></canvas>
@@ -1632,6 +1630,8 @@ function buildBayes() {
       <div class="cg"><span class="cl">Posterior</span><span class="vd" id="postV" style="color:var(--accent)">—</span></div>
     </div>
   </div>
+  <p class="prose">Bayes' Theorem tells us how to <strong>update a prior belief</strong> when we observe new evidence.</p>
+  <div class="fb"><div class="fm">P(A|B) = P(B|A) · P(A) / P(B)</div><div class="fd"><span>P(A|B)</span> = posterior &nbsp;|&nbsp; <span>P(B|A)</span> = likelihood &nbsp;|&nbsp; <span>P(A)</span> = prior &nbsp;|&nbsp; <span>P(B)</span> = evidence</div></div>
   <div class="callout warn"><strong>Base rate fallacy:</strong> 1% disease prevalence + 95% accurate test = only ~16% chance you're actually sick after a positive. Low priors dominate!</div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Updating beliefs with evidence is the core of <a href="../stats/#bayesian-ab">Bayesian statistics</a>. Traders do it intuitively: new data shifts the <a href="../markets/psychology/#confirmation-bias">prior belief</a>, or doesn’t, when confirmation bias blocks the update.</div>
   ${depthHtml('bayes')}
@@ -1647,16 +1647,16 @@ function buildCrossval() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Reliable model evaluation by rotating which data is used for testing</p>
-  <p class="prose"><strong>k-fold cross-validation</strong> averages performance over k splits for a more reliable estimate than a single train/test split.</p>
-  <div class="fb"><div class="fm">CV Score = (1/k) · Σᵢ score(model_i, fold_i)</div><div class="fd">Train k models, each evaluated on a different held-out fold</div></div>
   <div class="va">
     <div class="vl">k-fold cross-validation: click to cycle through folds</div>
     <canvas id="cvCanvas" role="img" aria-label="Cross-Validation: k-fold cross-validation — click to cycle through folds" height="200"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">k folds</span><input type="range" aria-label="k folds" id="cvK" min="2" max="10" step="1" value="5" oninput="drawCV()"><span class="vd" id="cvKV">5</span></div>
-      <button class="btn" onclick="animCV()">▶ CYCLE FOLDS</button>
+      <button class="btn" onclick="animCV()">▶ Cycle folds</button>
     </div>
   </div>
+  <p class="prose"><strong>k-fold cross-validation</strong> averages performance over k splits for a more reliable estimate than a single train/test split.</p>
+  <div class="fb"><div class="fm">CV Score = (1/k) · Σᵢ score(model_i, fold_i)</div><div class="fd">Train k models, each evaluated on a different held-out fold</div></div>
   <div class="steps">
     <div class="step"><div class="sn">1</div><div><h4>Split data into k folds</h4><p>Typically k=5 or k=10</p></div></div>
     <div class="step"><div class="sn">2</div><div><h4>Train on k−1 folds</h4><p>One fold held out as validation set</p></div></div>
@@ -1677,9 +1677,6 @@ function buildMetrics() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// How to actually measure if your model is good</p>
-  <p class="prose">Accuracy alone is misleading for imbalanced classes. <strong>Precision, Recall, F1 and ROC-AUC</strong> give a complete picture.</p>
-  <div class="fb"><div class="fm">Precision = TP/(TP+FP) &nbsp;&nbsp; Recall = TP/(TP+FN)</div><div class="fd"><span>Precision</span> = of predicted positives, how many real? &nbsp;|&nbsp; <span>Recall</span> = of real positives, how many found?</div></div>
-  <div class="fb c2"><div class="fm">F1 = 2·(Precision·Recall)/(Precision+Recall)</div><div class="fd">Harmonic mean: punishes models that sacrifice one for the other</div></div>
   <div class="va">
     <div class="vl">Interactive confusion matrix</div>
     <canvas id="metricsCanvas" role="img" aria-label="Eval Metrics: Interactive confusion matrix" height="260"></canvas>
@@ -1689,6 +1686,9 @@ function buildMetrics() {
       <div class="cg"><span class="cl">False Negatives</span><input type="range" aria-label="False Negatives" id="mFN" min="0" max="50" step="1" value="20" oninput="drawMetrics()"><span class="vd" id="mFNv">20</span></div>
     </div>
   </div>
+  <p class="prose">Accuracy alone is misleading for imbalanced classes. <strong>Precision, Recall, F1 and ROC-AUC</strong> give a complete picture.</p>
+  <div class="fb"><div class="fm">Precision = TP/(TP+FP) &nbsp;&nbsp; Recall = TP/(TP+FN)</div><div class="fd"><span>Precision</span> = of predicted positives, how many real? &nbsp;|&nbsp; <span>Recall</span> = of real positives, how many found?</div></div>
+  <div class="fb c2"><div class="fm">F1 = 2·(Precision·Recall)/(Precision+Recall)</div><div class="fd">Harmonic mean: punishes models that sacrifice one for the other</div></div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Precision and recall trade off like <a href="../stats/#hypothesis-testing">Type I and Type II errors</a> in hypothesis testing. In markets, a <a href="../markets/indicators/#macd">MACD signal</a> has the same tradeoff: too sensitive (false positives) vs. too slow (missed moves).</div>
   ${depthHtml('metrics')}
   <div class="topic-nav" id="nav-metrics"></div>
@@ -1703,9 +1703,6 @@ function buildCosineSim() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Measuring angular similarity between vectors: the backbone of retrieval</p>
-  <p class="prose">Cosine similarity measures the <strong>angle between two vectors</strong>, ignoring magnitude. Two vectors pointing the same direction have similarity 1, opposite = −1, perpendicular = 0. It's the standard metric for embeddings and RAG retrieval.</p>
-  <div class="fb"><div class="fm">cos(θ) = (a · b) / (||a|| · ||b||)</div><div class="fd"><span>a · b</span> = dot product &nbsp;|&nbsp; <span>||a||</span> = L2 norm &nbsp;|&nbsp; Range: [−1, 1]</div></div>
-  <div class="fb c2"><div class="fm">Cosine Distance = 1 − cos(θ)</div><div class="fd">Converts similarity to distance &nbsp;|&nbsp; Range: [0, 2] &nbsp;|&nbsp; 0 = identical direction</div></div>
   <div class="va">
     <div class="vl">Two vectors: adjust angle to see similarity change</div>
     <canvas id="cosCanvas" role="img" aria-label="Cosine Similarity: Two vectors — adjust angle to see similarity change" height="220"></canvas>
@@ -1714,6 +1711,9 @@ function buildCosineSim() {
       <div class="cg"><span class="cl">Cosine Sim</span><span class="vd" id="cosSimV" style="color:var(--accent)">—</span></div>
     </div>
   </div>
+  <p class="prose">Cosine similarity measures the <strong>angle between two vectors</strong>, ignoring magnitude. Two vectors pointing the same direction have similarity 1, opposite = −1, perpendicular = 0. It's the standard metric for embeddings and RAG retrieval.</p>
+  <div class="fb"><div class="fm">cos(θ) = (a · b) / (||a|| · ||b||)</div><div class="fd"><span>a · b</span> = dot product &nbsp;|&nbsp; <span>||a||</span> = L2 norm &nbsp;|&nbsp; Range: [−1, 1]</div></div>
+  <div class="fb c2"><div class="fm">Cosine Distance = 1 − cos(θ)</div><div class="fd">Converts similarity to distance &nbsp;|&nbsp; Range: [0, 2] &nbsp;|&nbsp; 0 = identical direction</div></div>
   <div class="code-block"><pre><span class="cm"># PyTorch cosine similarity</span>
 sim = F.cosine_similarity(a, b, dim=-<span class="st">1</span>)          <span class="cm"># batch-wise</span>
 sim = torch.dot(a, b) / (a.norm() * b.norm())    <span class="cm"># single pair</span>
@@ -1736,18 +1736,18 @@ function buildCNN() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Exploiting spatial structure with shared local filters</p>
-  <p class="prose">Convolutional layers apply a <strong>small learnable filter</strong> across the entire input: translational equivariance.</p>
-  <div class="fb"><div class="fm">(f * g)[i,j] = Σₘ Σₙ f[m,n] · g[i−m, j−n]</div><div class="fd"><span>f</span> = filter/kernel &nbsp;|&nbsp; <span>g</span> = input &nbsp;|&nbsp; slide filter, compute dot product at each position</div></div>
-  <div class="fb c2"><div class="fm">Output size = ⌊(W − K + 2P)/S⌋ + 1</div><div class="fd"><span>W</span> = input width &nbsp;|&nbsp; <span>K</span> = kernel size &nbsp;|&nbsp; <span>P</span> = padding &nbsp;|&nbsp; <span>S</span> = stride</div></div>
   <div class="va">
     <div class="vl">Convolution operation: kernel sliding over input</div>
     <canvas id="cnnCanvas" role="img" aria-label="CNN: Convolution operation — kernel sliding over input" height="240"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Kernel Size</span><input type="range" aria-label="Kernel Size" id="cnnK" min="1" max="5" step="2" value="3" oninput="drawCNN()"><span class="vd" id="cnnKV">3×3</span></div>
       <div class="cg"><span class="cl">Stride</span><input type="range" aria-label="Stride" id="cnnS" min="1" max="3" step="1" value="1" oninput="drawCNN()"><span class="vd" id="cnnSV">1</span></div>
-      <button class="btn" onclick="animCNN()">▶ ANIMATE</button>
+      <button class="btn" onclick="animCNN()">▶ Animate</button>
     </div>
   </div>
+  <p class="prose">Convolutional layers apply a <strong>small learnable filter</strong> across the entire input: translational equivariance.</p>
+  <div class="fb"><div class="fm">(f * g)[i,j] = Σₘ Σₙ f[m,n] · g[i−m, j−n]</div><div class="fd"><span>f</span> = filter/kernel &nbsp;|&nbsp; <span>g</span> = input &nbsp;|&nbsp; slide filter, compute dot product at each position</div></div>
+  <div class="fb c2"><div class="fm">Output size = ⌊(W − K + 2P)/S⌋ + 1</div><div class="fd"><span>W</span> = input width &nbsp;|&nbsp; <span>K</span> = kernel size &nbsp;|&nbsp; <span>P</span> = padding &nbsp;|&nbsp; <span>S</span> = stride</div></div>
   <div class="code-block"><pre>self.conv1 = nn.Conv2d(in_channels=<span class="st">3</span>, out_channels=<span class="st">64</span>, kernel_size=<span class="st">3</span>, padding=<span class="st">1</span>)
 self.pool  = nn.MaxPool2d(kernel_size=<span class="st">2</span>, stride=<span class="st">2</span>)
 self.conv2 = nn.Conv2d(<span class="st">64</span>, <span class="st">128</span>, kernel_size=<span class="st">3</span>, padding=<span class="st">1</span>)</pre></div>
@@ -1765,13 +1765,13 @@ function buildEmbeddings() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Mapping discrete tokens to continuous vector spaces</p>
-  <p class="prose">An embedding maps each discrete token to a dense vector where <strong>semantic similarity = geometric proximity</strong>.</p>
-  <div class="fb"><div class="fm">Skip-gram: max Σ Σ log P(wₒ | wᵢ)</div><div class="fd">Predict surrounding words from centre word: forces similar words to nearby vectors</div></div>
-  <div class="fb c2"><div class="fm">king − man + woman ≈ queen</div><div class="fd">Learned embeddings encode <span>analogical relationships</span> as linear vector arithmetic</div></div>
   <div class="va">
     <div class="vl">2D embedding space: semantic clusters</div>
     <canvas id="embCanvas" role="img" aria-label="Embeddings: 2D embedding space — semantic clusters" height="240"></canvas>
   </div>
+  <p class="prose">An embedding maps each discrete token to a dense vector where <strong>semantic similarity = geometric proximity</strong>.</p>
+  <div class="fb"><div class="fm">Skip-gram: max Σ Σ log P(wₒ | wᵢ)</div><div class="fd">Predict surrounding words from centre word: forces similar words to nearby vectors</div></div>
+  <div class="fb c2"><div class="fm">king − man + woman ≈ queen</div><div class="fd">Learned embeddings encode <span>analogical relationships</span> as linear vector arithmetic</div></div>
   <div class="code-block"><pre>self.embed = nn.Embedding(vocab_size=<span class="st">50000</span>, embedding_dim=<span class="st">256</span>)
 x = self.embed(token_ids)  <span class="cm"># (batch, seq) → (batch, seq, 256)</span></pre></div>
   <div class="callout"><strong>Modern embeddings:</strong> Word2Vec is the ancestor. Today BERT/GPT produce <em>contextual</em> embeddings: the same word gets different vectors depending on context.</div>
@@ -1789,16 +1789,16 @@ function buildAttention() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Selectively focusing on relevant parts of the input</p>
-  <p class="prose">Each token asks: <strong>"which other tokens are most relevant to me?"</strong> via dot-product similarity between queries and keys.</p>
-  <div class="fb"><div class="fm">Attention(Q,K,V) = softmax(QKᵀ / √d) · V</div><div class="fd"><span>Q</span> = Query &nbsp;|&nbsp; <span>K</span> = Key &nbsp;|&nbsp; <span>V</span> = Value &nbsp;|&nbsp; <span>√d</span> = scaling to prevent saturation</div></div>
   <div class="va">
     <div class="vl">Attention heatmap: click cells to boost connections</div>
     <canvas id="attCanvas" role="img" aria-label="Attention heatmap — click cells to boost connections" height="240"></canvas>
     <div class="ctrl">
-      <button class="btn" onclick="rndAtt()">↺ RANDOMIZE</button>
+      <button class="btn" onclick="rndAtt()">↺ Randomize</button>
       <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">Click cells to strengthen</span>
     </div>
   </div>
+  <p class="prose">Each token asks: <strong>"which other tokens are most relevant to me?"</strong> via dot-product similarity between queries and keys.</p>
+  <div class="fb"><div class="fm">Attention(Q,K,V) = softmax(QKᵀ / √d) · V</div><div class="fd"><span>Q</span> = Query &nbsp;|&nbsp; <span>K</span> = Key &nbsp;|&nbsp; <span>V</span> = Value &nbsp;|&nbsp; <span>√d</span> = scaling to prevent saturation</div></div>
   <div class="callout info"><strong>Multi-Head Attention:</strong> Run h attention functions in parallel, each with different learned projections. Allows attending to syntax, semantics, and coreference simultaneously.</div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Selectively weighting inputs by relevance appears in <a href="../markets/indicators/#vwap">VWAP</a> (volume-weighted attention to price) and <a href="../llm/#self-attention">transformer self-attention</a>.</div>
   ${depthHtml('attention')}
@@ -1814,14 +1814,14 @@ function buildTransformer() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The architecture behind BERT, GPT, and all modern LLMs</p>
-  <p class="prose">The Transformer combines <strong>multi-head self-attention</strong> with position-wise feed-forward networks, residual connections, and layer normalisation.</p>
-  <div class="fb"><div class="fm">PE(pos, 2i) = sin(pos/10000^(2i/d))</div><div class="fd"><span>Positional Encoding</span>: sine/cosine waves encode token position</div></div>
-  <div class="fb c2"><div class="fm">FFN(x) = max(0, xW₁+b₁)W₂+b₂</div><div class="fd">Position-wise feed-forward: two linear layers with ReLU/GELU</div></div>
-  <div class="fb c3"><div class="fm">x = LayerNorm(x + Sublayer(x))</div><div class="fd"><span>Residual + LayerNorm</span>: applied around every sublayer</div></div>
   <div class="va">
     <div class="vl">Transformer block diagram</div>
     <canvas id="transCanvas" role="img" aria-label="Transformer block diagram" height="280"></canvas>
   </div>
+  <p class="prose">The Transformer combines <strong>multi-head self-attention</strong> with position-wise feed-forward networks, residual connections, and layer normalisation.</p>
+  <div class="fb"><div class="fm">PE(pos, 2i) = sin(pos/10000^(2i/d))</div><div class="fd"><span>Positional Encoding</span>: sine/cosine waves encode token position</div></div>
+  <div class="fb c2"><div class="fm">FFN(x) = max(0, xW₁+b₁)W₂+b₂</div><div class="fd">Position-wise feed-forward: two linear layers with ReLU/GELU</div></div>
+  <div class="fb c3"><div class="fm">x = LayerNorm(x + Sublayer(x))</div><div class="fd"><span>Residual + LayerNorm</span>: applied around every sublayer</div></div>
   <div class="code-block"><pre>encoder_layer = nn.TransformerEncoderLayer(
     d_model=<span class="st">512</span>, nhead=<span class="st">8</span>, dim_feedforward=<span class="st">2048</span>,
     dropout=<span class="st">0.1</span>, norm_first=<span class="st">True</span>  <span class="cm"># Pre-LN (modern default)</span>
@@ -1879,18 +1879,18 @@ function buildRNN() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Processing sequences by passing hidden state through time</p>
-  <p class="prose">RNNs process sequences step-by-step, maintaining a <strong>hidden state h</strong> that carries memory of previous inputs.</p>
-  <div class="fb"><div class="fm">hₜ = tanh(Wₕ·hₜ₋₁ + Wₓ·xₜ + b)</div><div class="fd"><span>hₜ</span> = new hidden state &nbsp;|&nbsp; same weights reused at every timestep</div></div>
   <div class="va">
     <div class="vl">RNN unrolled through time</div>
     <canvas id="rnnCanvas" role="img" aria-label="RNN unrolled through time" height="250"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Seq length</span><input type="range" aria-label="Seq length" id="rnnLen" min="3" max="6" step="1" value="4" oninput="document.getElementById('rnnLenV').textContent=this.value;drawRNN()"><span class="vd" id="rnnLenV">4</span></div>
-      <button class="btn" onclick="animRNN()">▶ ANIMATE</button>
-      <button class="btn" onclick="resetRNN()">↺ RESET</button>
+      <button class="btn" onclick="animRNN()">▶ Animate</button>
+      <button class="btn" onclick="resetRNN()">↺ Reset</button>
       <span id="rnnMsg" style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-left:8px">Click Animate</span>
     </div>
   </div>
+  <p class="prose">RNNs process sequences step-by-step, maintaining a <strong>hidden state h</strong> that carries memory of previous inputs.</p>
+  <div class="fb"><div class="fm">hₜ = tanh(Wₕ·hₜ₋₁ + Wₓ·xₜ + b)</div><div class="fd"><span>hₜ</span> = new hidden state &nbsp;|&nbsp; same weights reused at every timestep</div></div>
   <div class="callout warn"><strong>Vanishing gradient:</strong> Gradients shrink exponentially over many timesteps. LSTM and GRU solve this with gated memory.</div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Hidden state flowing through time steps is sequential memory, like <a href="../markets/indicators/#ema">exponential moving averages</a> where each value inherits from the past.</div>
   ${depthHtml('rnn')}
@@ -1906,20 +1906,20 @@ function buildLSTM() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Gated memory cells that solve the vanishing gradient problem</p>
-  <p class="prose">LSTMs add a <strong>cell state c</strong>, a "memory highway", alongside the hidden state. Three gates control information flow.</p>
-  <div class="fb"><div class="fm">fₜ=σ(Wf·[hₜ₋₁,xₜ]) &nbsp; iₜ=σ(Wi·[hₜ₋₁,xₜ]) &nbsp; oₜ=σ(Wo·[hₜ₋₁,xₜ])</div><div class="fd"><span>f</span> = forget &nbsp;|&nbsp; <span>i</span> = input &nbsp;|&nbsp; <span>o</span> = output gates</div></div>
-  <div class="fb c2"><div class="fm">cₜ = fₜ ⊙ cₜ₋₁ + iₜ ⊙ tanh(Wc·[hₜ₋₁,xₜ])</div><div class="fd">Cell state update: forget old + write new candidate</div></div>
-  <div class="fb c3"><div class="fm">hₜ = oₜ ⊙ tanh(cₜ)</div><div class="fd">Hidden state = filtered cell state</div></div>
   <div class="va">
     <div class="vl">LSTM gate diagram</div>
     <canvas id="lstmCanvas" role="img" aria-label="LSTM gate diagram" height="280"></canvas>
     <div class="ctrl">
-      <button class="btn" onclick="highlightGate('forget')">FORGET</button>
-      <button class="btn b2" onclick="highlightGate('input')">INPUT</button>
-      <button class="btn b3" onclick="highlightGate('output')">OUTPUT</button>
-      <button class="btn b4" onclick="highlightGate('all')">ALL</button>
+      <button class="btn" onclick="highlightGate('forget')">Forget</button>
+      <button class="btn b2" onclick="highlightGate('input')">Input</button>
+      <button class="btn b3" onclick="highlightGate('output')">Output</button>
+      <button class="btn b4" onclick="highlightGate('all')">All</button>
     </div>
   </div>
+  <p class="prose">LSTMs add a <strong>cell state c</strong>, a "memory highway", alongside the hidden state. Three gates control information flow.</p>
+  <div class="fb"><div class="fm">fₜ=σ(Wf·[hₜ₋₁,xₜ]) &nbsp; iₜ=σ(Wi·[hₜ₋₁,xₜ]) &nbsp; oₜ=σ(Wo·[hₜ₋₁,xₜ])</div><div class="fd"><span>f</span> = forget &nbsp;|&nbsp; <span>i</span> = input &nbsp;|&nbsp; <span>o</span> = output gates</div></div>
+  <div class="fb c2"><div class="fm">cₜ = fₜ ⊙ cₜ₋₁ + iₜ ⊙ tanh(Wc·[hₜ₋₁,xₜ])</div><div class="fd">Cell state update: forget old + write new candidate</div></div>
+  <div class="fb c3"><div class="fm">hₜ = oₜ ⊙ tanh(cₜ)</div><div class="fd">Hidden state = filtered cell state</div></div>
   <div class="code-block"><pre>self.lstm = nn.LSTM(input_size=<span class="st">10</span>, hidden_size=<span class="st">64</span>, num_layers=<span class="st">2</span>,
                     batch_first=<span class="st">True</span>, dropout=<span class="st">0.2</span>)
 out, (hn, cn) = self.lstm(x)</pre></div>
@@ -1937,14 +1937,14 @@ function buildGRU() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// LSTM's streamlined sibling: two gates, one state vector</p>
-  <p class="prose">GRU simplifies LSTM by merging cell+hidden state and using only <strong>two gates</strong>: update and reset.</p>
-  <div class="fb"><div class="fm">zₜ = σ(Wz·[hₜ₋₁,xₜ]) &nbsp;&nbsp; rₜ = σ(Wr·[hₜ₋₁,xₜ])</div><div class="fd"><span>z</span> = update gate &nbsp;|&nbsp; <span>r</span> = reset gate</div></div>
-  <div class="fb c2"><div class="fm">h̃ₜ = tanh(W·[rₜ⊙hₜ₋₁, xₜ])</div><div class="fd">Candidate hidden state: gated by reset</div></div>
-  <div class="fb c3"><div class="fm">hₜ = (1−zₜ)⊙hₜ₋₁ + zₜ⊙h̃ₜ</div><div class="fd">Interpolate between old and new state via update gate</div></div>
   <div class="va">
     <div class="vl">RNN vs GRU vs LSTM: parameter count comparison</div>
     <canvas id="gruCanvas" role="img" aria-label="GRU: RNN vs GRU vs LSTM — parameter count comparison" height="230"></canvas>
   </div>
+  <p class="prose">GRU simplifies LSTM by merging cell+hidden state and using only <strong>two gates</strong>: update and reset.</p>
+  <div class="fb"><div class="fm">zₜ = σ(Wz·[hₜ₋₁,xₜ]) &nbsp;&nbsp; rₜ = σ(Wr·[hₜ₋₁,xₜ])</div><div class="fd"><span>z</span> = update gate &nbsp;|&nbsp; <span>r</span> = reset gate</div></div>
+  <div class="fb c2"><div class="fm">h̃ₜ = tanh(W·[rₜ⊙hₜ₋₁, xₜ])</div><div class="fd">Candidate hidden state: gated by reset</div></div>
+  <div class="fb c3"><div class="fm">hₜ = (1−zₜ)⊙hₜ₋₁ + zₜ⊙h̃ₜ</div><div class="fd">Interpolate between old and new state via update gate</div></div>
   <div class="callout"><strong>When to use which:</strong> <strong style="color:var(--accent)">RNN</strong> — quick baseline. <strong style="color:var(--accent2)">GRU</strong>: best default for seq tasks. <strong style="color:var(--accent3)">LSTM</strong> — complex long-range deps. <strong style="color:var(--accent4)">Transformer</strong>: lots of data + GPU.</div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> GRU merges forget and input into a single update gate — elegant reduction. In markets, <a href="../markets/indicators/#rsi">RSI</a> compresses momentum into one number.</div>
   ${depthHtml('gru')}
@@ -1960,8 +1960,6 @@ function buildPCA() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Finding the directions of maximum variance for dimensionality reduction</p>
-  <p class="prose">PCA finds the axes along which data <strong>varies the most</strong>. These are the eigenvectors of the covariance matrix.</p>
-  <div class="fb"><div class="fm">C = (1/n)·XᵀX &nbsp;&nbsp;&nbsp; Cv = λv</div><div class="fd"><span>C</span> = covariance matrix &nbsp;|&nbsp; <span>v</span> = eigenvector &nbsp;|&nbsp; <span>λ</span> = eigenvalue (variance explained)</div></div>
   <div class="va">
     <div class="vl">2D data with principal components: adjust correlation</div>
     <canvas id="pcaCanvas" role="img" aria-label="PCA: 2D data with principal components — adjust correlation" height="240"></canvas>
@@ -1971,6 +1969,8 @@ function buildPCA() {
       <div class="cg"><span class="cl">PC2 explains</span><span class="vd" id="pc2V" style="color:var(--accent)">—</span></div>
     </div>
   </div>
+  <p class="prose">PCA finds the axes along which data <strong>varies the most</strong>. These are the eigenvectors of the covariance matrix.</p>
+  <div class="fb"><div class="fm">C = (1/n)·XᵀX &nbsp;&nbsp;&nbsp; Cv = λv</div><div class="fd"><span>C</span> = covariance matrix &nbsp;|&nbsp; <span>v</span> = eigenvector &nbsp;|&nbsp; <span>λ</span> = eigenvalue (variance explained)</div></div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Finding the axis of maximum variance is the geometric core of <a href="../markets/indicators/#standard-deviation">variance</a> itself. In markets, <a href="../markets/indicators/#adx">ADX</a> extracts the principal direction of trend from noisy price data.</div>
   ${depthHtml('pca')}
   <div class="topic-nav" id="nav-pca"></div>
@@ -1985,9 +1985,6 @@ function buildSVD() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Decomposing any matrix into rotation, scaling, and rotation</p>
-  <p class="prose">SVD factors <strong>any matrix</strong> into three parts: A = UΣVᵀ. It's the Swiss Army knife of linear algebra: used in PCA, compression, recommenders, and the mathematical foundation of LoRA.</p>
-  <div class="fb"><div class="fm">A = UΣVᵀ</div><div class="fd"><span>U</span> = left singular vectors (m×m) &nbsp;|&nbsp; <span>Σ</span> = diagonal singular values &nbsp;|&nbsp; <span>Vᵀ</span> = right singular vectors (n×n)</div></div>
-  <div class="fb c2"><div class="fm">A ≈ U_r · Σ_r · V_r^T &nbsp;&nbsp; (rank-r approximation)</div><div class="fd">Keep only top-r singular values → best rank-r approximation (Eckart-Young theorem)</div></div>
   <div class="va">
     <div class="vl">Low-rank approximation: how many singular values do you need?</div>
     <canvas id="svdCanvas" role="img" aria-label="SVD: Low-rank approximation — how many singular values do you need?" height="240"></canvas>
@@ -1996,6 +1993,9 @@ function buildSVD() {
       <div class="cg"><span class="cl">Energy kept</span><span class="vd" id="svdEnergy" style="color:var(--accent)">—</span></div>
     </div>
   </div>
+  <p class="prose">SVD factors <strong>any matrix</strong> into three parts: A = UΣVᵀ. It's the Swiss Army knife of linear algebra: used in PCA, compression, recommenders, and the mathematical foundation of LoRA.</p>
+  <div class="fb"><div class="fm">A = UΣVᵀ</div><div class="fd"><span>U</span> = left singular vectors (m×m) &nbsp;|&nbsp; <span>Σ</span> = diagonal singular values &nbsp;|&nbsp; <span>Vᵀ</span> = right singular vectors (n×n)</div></div>
+  <div class="fb c2"><div class="fm">A ≈ U_r · Σ_r · V_r^T &nbsp;&nbsp; (rank-r approximation)</div><div class="fd">Keep only top-r singular values → best rank-r approximation (Eckart-Young theorem)</div></div>
   <div class="code-block"><pre>U, S, Vt = torch.linalg.svd(A)           <span class="cm"># full SVD</span>
 A_approx = U[:, :r] @ torch.diag(S[:r]) @ Vt[:r, :]  <span class="cm"># rank-r</span>
 
@@ -2016,13 +2016,13 @@ function buildVAE() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Learning a structured latent space for generation and interpolation</p>
-  <p class="prose">A VAE encodes inputs to a <strong>distribution over latent vectors</strong>, then decodes samples. The KL term forces a smooth, continuous latent space.</p>
-  <div class="fb"><div class="fm">ELBO = E[log p(x|z)] − KL(q(z|x) || p(z))</div><div class="fd"><span>ELBO</span> = reconstruction + KL regularization</div></div>
-  <div class="fb c2"><div class="fm">z = μ + σ·ε &nbsp;&nbsp; ε ~ N(0,1)</div><div class="fd"><span>Reparameterization trick:</span> makes sampling differentiable</div></div>
   <div class="va">
     <div class="vl">VAE architecture diagram</div>
     <canvas id="vaeCanvas" role="img" aria-label="VAE architecture diagram" height="240"></canvas>
   </div>
+  <p class="prose">A VAE encodes inputs to a <strong>distribution over latent vectors</strong>, then decodes samples. The KL term forces a smooth, continuous latent space.</p>
+  <div class="fb"><div class="fm">ELBO = E[log p(x|z)] − KL(q(z|x) || p(z))</div><div class="fd"><span>ELBO</span> = reconstruction + KL regularization</div></div>
+  <div class="fb c2"><div class="fm">z = μ + σ·ε &nbsp;&nbsp; ε ~ N(0,1)</div><div class="fd"><span>Reparameterization trick:</span> makes sampling differentiable</div></div>
   <div class="code-block"><pre><span class="kw">class</span> <span class="cl2">VAE</span>(nn.Module):
     <span class="kw">def</span> <span class="fn">forward</span>(self, x):
         mu, log_var = self.encode(x)
@@ -2047,18 +2047,18 @@ function buildDiffusion() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Generating by learning to reverse a noise process (DDPM, Stable Diffusion)</p>
-  <p class="prose">Diffusion models learn to <strong>denoise data</strong>. The forward process adds noise; a neural network learns to reverse it.</p>
-  <div class="fb"><div class="fm">Forward: q(xₜ|xₜ₋₁) = N(xₜ; √(1−β)·xₜ₋₁, β·I)</div><div class="fd">Adds noise β at each step. After T steps, data ≈ pure Gaussian noise.</div></div>
-  <div class="fb c2"><div class="fm">xₜ = √ᾱₜ·x₀ + √(1−ᾱₜ)·ε &nbsp;&nbsp; ε~N(0,I)</div><div class="fd">Closed form for any timestep t.</div></div>
-  <div class="fb c3"><div class="fm">L = E[||ε − εθ(xₜ,t)||²]</div><div class="fd">Training: predict the noise ε that was added.</div></div>
   <div class="va">
     <div class="vl">Forward diffusion: noise being added over timesteps</div>
     <canvas id="diffCanvas" role="img" aria-label="Diffusion Models: Forward diffusion — noise being added over timesteps" height="240"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Timestep t</span><input type="range" aria-label="Timestep t" id="diffT" min="0" max="100" step="1" value="0" oninput="drawDiffusion(this.value)"><span class="vd" id="diffTV">0</span></div>
-      <button class="btn" onclick="animDiff()">▶ FORWARD PROCESS</button>
+      <button class="btn" onclick="animDiff()">▶ Forward process</button>
     </div>
   </div>
+  <p class="prose">Diffusion models learn to <strong>denoise data</strong>. The forward process adds noise; a neural network learns to reverse it.</p>
+  <div class="fb"><div class="fm">Forward: q(xₜ|xₜ₋₁) = N(xₜ; √(1−β)·xₜ₋₁, β·I)</div><div class="fd">Adds noise β at each step. After T steps, data ≈ pure Gaussian noise.</div></div>
+  <div class="fb c2"><div class="fm">xₜ = √ᾱₜ·x₀ + √(1−ᾱₜ)·ε &nbsp;&nbsp; ε~N(0,I)</div><div class="fd">Closed form for any timestep t.</div></div>
+  <div class="fb c3"><div class="fm">L = E[||ε − εθ(xₜ,t)||²]</div><div class="fd">Training: predict the noise ε that was added.</div></div>
   <div class="callout info"><strong>DDPM → DDIM → Latent Diffusion:</strong> DDPM (2020). DDIM made sampling 10–50× faster. Latent Diffusion (Stable Diffusion) runs in compressed latent space: enabling image generation on consumer GPUs.</div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Adding noise then learning to reverse it mirrors <a href="../stats/#clt-sampling">the central limit theorem</a> in reverse — from Gaussian noise back to structured signal. In markets, <a href="../markets/psychology/#euphoria-panic">euphoria and panic</a> inject noise that mean-reverts to equilibrium.</div>
   ${depthHtml('diffusion')}
@@ -2074,17 +2074,17 @@ function buildGAN() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Two networks competing: generator vs discriminator</p>
-  <p class="prose">GANs pit a <strong>Generator G</strong> against a <strong>Discriminator D</strong> in a minimax game.</p>
-  <div class="fb"><div class="fm">min_G max_D V(D,G) = E[log D(x)] + E[log(1−D(G(z)))]</div><div class="fd">Minimax objective: at equilibrium D(x) = 0.5 everywhere.</div></div>
   <div class="va">
     <div class="vl">GAN training dynamics</div>
     <canvas id="ganCanvas" role="img" aria-label="GANs: GAN training dynamics" height="240"></canvas>
     <div class="ctrl">
-      <button class="btn" onclick="animGAN()">▶ SIMULATE TRAINING</button>
-      <button class="btn" onclick="resetGAN()">↺ RESET</button>
+      <button class="btn" onclick="animGAN()">▶ Simulate training</button>
+      <button class="btn" onclick="resetGAN()">↺ Reset</button>
       <span id="ganMsg" style="font-family:var(--mono);font-size:10px;color:var(--muted)"></span>
     </div>
   </div>
+  <p class="prose">GANs pit a <strong>Generator G</strong> against a <strong>Discriminator D</strong> in a minimax game.</p>
+  <div class="fb"><div class="fm">min_G max_D V(D,G) = E[log D(x)] + E[log(1−D(G(z)))]</div><div class="fd">Minimax objective: at equilibrium D(x) = 0.5 everywhere.</div></div>
   <div class="callout warn"><strong>Mode collapse:</strong> The biggest GAN failure — G learns only a few convincing samples. WGAN and gradient penalty (WGAN-GP) are the standard fixes.</div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> The generator-discriminator game is two opposing forces that produce something neither could alone. In markets, <a href="../markets/psychology/#contrarian-thinking">contrarian vs. herd</a> is the same adversarial dynamic.</div>
   ${depthHtml('gan')}
@@ -2100,18 +2100,18 @@ function buildTokenization() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// How text becomes numbers: the first step in every language model</p>
-  <p class="prose">Byte Pair Encoding (BPE) builds a vocabulary by <strong>iteratively merging the most frequent pair</strong> of tokens. It handles unseen words via subword splitting: no unknown tokens needed.</p>
-  <div class="fb"><div class="fm">BPE: repeatedly merge most frequent adjacent pair</div><div class="fd">"lowest" → ["low", "est"] or ["l", "ow", "est"] depending on learned merges</div></div>
-  <div class="fb c2"><div class="fm">Vocab size: typically 32k–128k tokens</div><div class="fd">GPT-2: 50,257 &nbsp;|&nbsp; LLaMA: 32,000 &nbsp;|&nbsp; GPT-4: ~100,000</div></div>
   <div class="va">
     <div class="vl">BPE merge process: watch vocabulary build up</div>
     <canvas id="bpeCanvas" role="img" aria-label="Tokenization (BPE): BPE merge process — watch vocabulary build up" height="220"></canvas>
     <div class="ctrl">
-      <button class="btn" onclick="animBPE()">▶ RUN MERGES</button>
-      <button class="btn" onclick="resetBPE()">↺ RESET</button>
+      <button class="btn" onclick="animBPE()">▶ Run merges</button>
+      <button class="btn" onclick="resetBPE()">↺ Reset</button>
       <span id="bpeMsg" style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:8px"></span>
     </div>
   </div>
+  <p class="prose">Byte Pair Encoding (BPE) builds a vocabulary by <strong>iteratively merging the most frequent pair</strong> of tokens. It handles unseen words via subword splitting: no unknown tokens needed.</p>
+  <div class="fb"><div class="fm">BPE: repeatedly merge most frequent adjacent pair</div><div class="fd">"lowest" → ["low", "est"] or ["l", "ow", "est"] depending on learned merges</div></div>
+  <div class="fb c2"><div class="fm">Vocab size: typically 32k–128k tokens</div><div class="fd">GPT-2: 50,257 &nbsp;|&nbsp; LLaMA: 32,000 &nbsp;|&nbsp; GPT-4: ~100,000</div></div>
   <div class="steps">
     <div class="step"><div class="sn">1</div><div><h4>Start with characters</h4><p>Initial vocabulary = all unique bytes/characters in corpus</p></div></div>
     <div class="step"><div class="sn">2</div><div><h4>Count adjacent pairs</h4><p>Find the most frequent pair of consecutive tokens</p></div></div>
@@ -2142,9 +2142,6 @@ function buildLoRA() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Training billion-parameter models by updating only tiny low-rank matrices</p>
-  <p class="prose">LoRA freezes the original weights and injects <strong>small trainable rank-r matrices</strong> alongside each layer. Instead of updating a d×d weight matrix (millions of params), you update d×r + r×d (thousands).</p>
-  <div class="fb"><div class="fm">W' = W + ΔW = W + B·A &nbsp;&nbsp; B ∈ ℝ^(d×r), A ∈ ℝ^(r×d)</div><div class="fd"><span>W</span> = frozen original weights &nbsp;|&nbsp; <span>B·A</span> = low-rank update &nbsp;|&nbsp; <span>r</span> = rank (4–64 typical)</div></div>
-  <div class="fb c2"><div class="fm">Params: d² → 2·d·r &nbsp;&nbsp; (e.g., 4096² = 16.7M → 2·4096·16 = 131K)</div><div class="fd">A 99.2% reduction in trainable parameters for rank r=16</div></div>
   <div class="va">
     <div class="vl">Parameter savings: full fine-tuning vs LoRA</div>
     <canvas id="loraCanvas" role="img" aria-label="LoRA: Parameter savings — full fine-tuning vs LoRA" height="220"></canvas>
@@ -2154,6 +2151,9 @@ function buildLoRA() {
       <div class="cg"><span class="cl">Savings</span><span class="vd" id="loraSave" style="color:var(--accent2)">—</span></div>
     </div>
   </div>
+  <p class="prose">LoRA freezes the original weights and injects <strong>small trainable rank-r matrices</strong> alongside each layer. Instead of updating a d×d weight matrix (millions of params), you update d×r + r×d (thousands).</p>
+  <div class="fb"><div class="fm">W' = W + ΔW = W + B·A &nbsp;&nbsp; B ∈ ℝ^(d×r), A ∈ ℝ^(r×d)</div><div class="fd"><span>W</span> = frozen original weights &nbsp;|&nbsp; <span>B·A</span> = low-rank update &nbsp;|&nbsp; <span>r</span> = rank (4–64 typical)</div></div>
+  <div class="fb c2"><div class="fm">Params: d² → 2·d·r &nbsp;&nbsp; (e.g., 4096² = 16.7M → 2·4096·16 = 131K)</div><div class="fd">A 99.2% reduction in trainable parameters for rank r=16</div></div>
   <div class="code-block"><pre><span class="cm"># Using PEFT library</span>
 <span class="kw">from</span> peft <span class="kw">import</span> LoraConfig, get_peft_model
 
@@ -2180,20 +2180,20 @@ function buildRLHF() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Making language models helpful, harmless, and honest with human feedback</p>
+  <div class="va">
+    <div class="vl">RLHF pipeline: three-stage process</div>
+    <canvas id="rlhfCanvas" role="img" aria-label="RLHF pipeline — three-stage process" height="260"></canvas>
+    <div class="ctrl">
+      <button class="btn" onclick="playRLHF()">▶ Play</button>
+      <button class="btn" onclick="nextRLHF()">Next stage</button>
+      <span id="rlhfMsg" style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:8px"></span>
+    </div>
+  </div>
   <p class="prose">RLHF aligns a pretrained LLM with human preferences in three stages: supervised fine-tuning, reward model training, and PPO optimization. <strong>DPO</strong> simplifies this to a single training step.</p>
   <div class="fb"><div class="fm">Stage 1: SFT — fine-tune on high-quality demonstrations</div><div class="fd">Supervised fine-tuning on curated instruction-response pairs</div></div>
   <div class="fb c2"><div class="fm">Stage 2: Reward Model — R(x,y) trained on human preferences</div><div class="fd">Human annotators rank outputs; model learns to predict which response humans prefer</div></div>
   <div class="fb c3"><div class="fm">Stage 3: PPO — max E[R(x,y)] − β·KL(π||π_ref)</div><div class="fd">Optimise policy to maximise reward while staying close to SFT model (prevents reward hacking)</div></div>
   <div class="fb c4"><div class="fm">DPO: L = −log σ(β(log π(y_w|x)/π_ref(y_w|x) − log π(y_l|x)/π_ref(y_l|x)))</div><div class="fd"><span>DPO</span> = Direct Preference Optimization: no reward model needed. Simpler, more stable.</div></div>
-  <div class="va">
-    <div class="vl">RLHF pipeline: three-stage process</div>
-    <canvas id="rlhfCanvas" role="img" aria-label="RLHF pipeline — three-stage process" height="260"></canvas>
-    <div class="ctrl">
-      <button class="btn" onclick="animRLHF()">▶ WALK THROUGH</button>
-      <button class="btn" onclick="resetRLHF()">↺ RESET</button>
-      <span id="rlhfMsg" style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:8px"></span>
-    </div>
-  </div>
   <div class="callout info"><strong>DPO vs RLHF:</strong> DPO reformulates RLHF as a simple classification loss on preference pairs — no reward model, no PPO, no RL instability. LLaMA 2, Zephyr, and many modern models use DPO.</div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Training a reward model from human preferences connects to <a href="../llm/#rlhf">RLHF in LLM alignment</a> and <a href="../stats/#hypothesis-testing">preference testing</a> in statistics. In markets, <a href="../markets/psychology/#herd-behavior">herd behavior</a> is collective preference shaping price: the market’s reward signal. The one-step alternative has its own topic: <a href="../llm/#dpo">DPO</a>.</div>
   ${depthHtml('rlhf')}

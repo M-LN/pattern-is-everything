@@ -7,6 +7,18 @@ const DRAWS={};
    not match what the reader will show once the topic is back on screen. */
 function setupCanvas(id){const c=document.getElementById(id);if(!c)return null;const w=c.clientWidth,h=c.clientHeight;if(w<1||h<1)return null;const x=c.getContext('2d');const dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;x.scale(dpr,dpr);x.clearRect(0,0,w,h);return{c,x,w,h};}
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+/* A label that may lie across a line: the ground is cleared around its letters,
+   and it is moved in from the edge where it would run past it. */
+function textOver(ctx, text, x, y) {
+  const w = ctx.canvas.width / ctx.getTransform().a, tw = ctx.measureText(text).width;
+  const start = { left: 0, center: tw / 2, right: tw }[ctx.textAlign] || 0;
+  x = Math.max(4 + start, Math.min(x, w - 4 - tw + start));
+  ctx.save();
+  ctx.setLineDash([]); ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = css('--bg');
+  ctx.strokeText(text, x, y);
+  ctx.restore();
+  ctx.fillText(text, x, y);
+}
 function lerp(a,b,t){return a+(b-a)*t;}
 function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
 const ACCENT=()=>css('--accent')||'#2a44b8';
@@ -27,6 +39,7 @@ function gaussian(x,mu,sigma){return Math.exp(-0.5*((x-mu)/sigma)**2)/(sigma*Mat
    1 — Value at Risk
    ═══════════════════════════════════════ */
 DRAWS['value-at-risk']=function(){
+updateVaRPlayground();
 const s=setupCanvas('cvs-value-at-risk');if(!s)return;const{x,w,h}=s;
 const ctrl=document.querySelector('[data-ctrl="varConf"]');
 const conf=(ctrl?+ctrl.value:95)/100;
@@ -59,7 +72,7 @@ x.beginPath();x.moveTo(toX(varLine),toY(0));x.lineTo(toX(varLine),toY(gaussian(v
 x.strokeStyle=RED;x.lineWidth=2;x.setLineDash([4,4]);x.stroke();x.setLineDash([]);
 // labels
 x.font='bold 12px sans-serif';x.fillStyle=RED;
-x.fillText(`VaR ${Math.round(conf*100)}% = ${z.toFixed(2)}σ`,toX(varLine)-40,pad.t+15);
+x.textAlign='left';textOver(x, `VaR ${Math.round(conf*100)}% = ${z.toFixed(2)}σ`,w<480?10:pad.l+10,pad.t+15);
 x.font='11px sans-serif';x.fillStyle=MUTED();
 x.fillText('Loss ←',pad.l+5,h-10);
 x.textAlign='right';x.fillText('→ Gain',w-pad.r-5,h-10);x.textAlign='left';
@@ -106,8 +119,8 @@ x.beginPath();x.moveTo(toX(esLine),toY(0));x.lineTo(toX(esLine),toY(0)-30);
 x.strokeStyle=ORANGE;x.lineWidth=2.5;x.stroke();
 // labels
 x.font='bold 11px sans-serif';x.fillStyle=RED;
-x.fillText(`VaR (${Math.round(alpha*100)}%)`,toX(varLine)+4,pad.t+20);
-x.fillStyle=ORANGE;x.fillText(`ES = ${es_val.toFixed(2)}σ`,toX(esLine)+4,pad.t+36);
+x.textAlign='left';textOver(x, `VaR (${Math.round(alpha*100)}%)`,pad.l+10,pad.t+20);
+x.fillStyle=ORANGE;textOver(x, `ES = ${es_val.toFixed(2)}σ`,pad.l+10,pad.t+36);
 x.font='10px sans-serif';x.fillStyle=MUTED();
 x.fillText('ES = avg of shaded tail',pad.l+10,h-10);
 if(ctrl)ctrl.oninput=()=>DRAWS['expected-shortfall']();
@@ -257,7 +270,7 @@ x.beginPath();x.moveTo(pad.l,pad.t);x.lineTo(pad.l,pad.t+ph);x.lineTo(pad.l+pw,p
 x.font='10px sans-serif';x.fillStyle=MUTED();x.textAlign='right';
 for(let r=0;r<=maxRet;r+=4){x.fillText(r+'%',pad.l-6,toY(r)+3);x.beginPath();x.moveTo(pad.l,toY(r));x.lineTo(pad.l+pw,toY(r));x.strokeStyle=BORDER()+'60';x.stroke();}
 x.textAlign='center';
-for(let v=0;v<=maxVol;v+=5){x.fillText(v+'%',toX(v),h-10);}
+for(let v=0;v<=maxVol;v+=5){x.fillText(v+'%',toX(v),h-pad.b+16);}
 // frontier curve
 x.beginPath();pts.forEach((p,i)=>{const px=toX(p.vol),py=toY(p.ret);i===0?x.moveTo(px,py):x.lineTo(px,py);});
 x.strokeStyle=ACCENT();x.lineWidth=2.5;x.stroke();
@@ -271,9 +284,9 @@ x.strokeStyle=GREEN;x.lineWidth=1.5;x.setLineDash([4,3]);x.stroke();x.setLineDas
 // labels
 x.font='bold 11px sans-serif';x.fillStyle=ACCENT();x.textAlign='left';
 x.textAlign='right';x.fillText('Efficient frontier',Math.min(w-6,toX(pts[80].vol)+80),toY(pts[80].ret)+22);x.textAlign='left';
-x.fillStyle=GREEN;x.fillText('CML',toX(tp.vol*0.5)+5,toY(1+(tp.ret-1)/tp.vol*tp.vol*0.5)-8);
+x.fillStyle=GREEN;textOver(x, 'CML',toX(tp.vol*0.5)+5,toY(1+(tp.ret-1)/tp.vol*tp.vol*0.5)-8);
 x.fillStyle=MUTED();x.font='10px sans-serif';
-x.fillText('Risk (σ) →',pad.l+pw/2-30,h-2);
+x.textAlign='right';x.fillText('Risk (σ) →',pad.l+pw,h-pad.b+34);x.textAlign='left';
 x.save();x.translate(12,pad.t+ph/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText('Return →',0,0);x.restore();
 if(ctrl)ctrl.oninput=()=>DRAWS['mean-variance']();
 };
@@ -379,7 +392,7 @@ x.strokeStyle=RED+'60';x.lineWidth=1;x.setLineDash([3,3]);x.stroke();x.setLineDa
 x.beginPath();weights.forEach((wv,i)=>{const px=toX(i),py=toY(wv);i===0?x.moveTo(px,py):x.lineTo(px,py);});
 x.strokeStyle=ACCENT();x.lineWidth=2;x.stroke();
 // labels
-x.font='11px sans-serif';x.fillStyle=GREEN;x.fillText(`Target: ${(target*100).toFixed(0)}%`,pad.l+5,toY(target)-8);
+x.font='11px sans-serif';x.fillStyle=GREEN;textOver(x, `Target: ${(target*100).toFixed(0)}%`,pad.l+5,toY(target+band)-8);
 x.fillStyle=RED;x.fillText(`±${(band*100).toFixed(0)}% band`,pad.l+pw-90,toY(target+band)-8);
 x.fillStyle=MUTED();x.font='10px sans-serif';x.fillText('Time →',pad.l+pw/2,h-8);
 if(ctrl)ctrl.oninput=()=>DRAWS['rebalancing']();
@@ -414,7 +427,7 @@ const volN=sigma/Math.sqrt(N);
 x.beginPath();x.arc(toX(N),toY(volN),5,0,Math.PI*2);x.fillStyle=ACCENT();x.fill();
 // axis labels
 x.font='10px sans-serif';x.fillStyle=MUTED();x.textAlign='center';
-for(let n=1;n<=maxN;n+=10){x.fillText(n,toX(n),h-10);}
+for(let n=1;n<=maxN;n+=10){x.fillText(n,toX(n),h-pad.b+16);}
 x.textAlign='right';
 for(let v=0;v<=sigma;v+=5){x.fillText(v+'%',pad.l-6,toY(v)+3);}
 // legend
@@ -423,7 +436,7 @@ x.fillStyle=BLUE;x.fillText('Uncorrelated (ρ=0)',pad.l+pw-180,pad.t+15);
 x.fillStyle=RED;x.fillText('Correlated (ρ=0.3)',pad.l+pw-180,pad.t+30);
 x.fillStyle=ACCENT();const nText=`N=${N}: σ=${volN.toFixed(1)}%`;x.fillText(nText,Math.min(toX(N)+10,w-6-x.measureText(nText).width),toY(volN)-9);
 x.fillStyle=MUTED();x.font='10px sans-serif';x.textAlign='center';
-x.fillText('Number of assets',pad.l+pw/2,h-2);
+x.fillText('Number of assets',pad.l+pw/2,h-pad.b+34);
 if(ctrl)ctrl.oninput=()=>DRAWS['diversification']();
 };
 
@@ -460,8 +473,8 @@ if(kelly>0&&kelly<1){
   // half kelly
   const hk=kelly/2;
   x.beginPath();x.arc(toX(hk),toY(gRate(hk)),4,0,Math.PI*2);x.fillStyle=BLUE;x.fill();
-  x.font='10px sans-serif';x.fillStyle=GREEN;x.fillText(`Full Kelly: ${(kelly*100).toFixed(1)}%`,toX(kelly)+8,toY(gRate(kelly))-8);
-  x.fillStyle=BLUE;x.fillText(`Half Kelly: ${(hk*100).toFixed(1)}%`,toX(hk)+8,toY(gRate(hk))+14);
+  x.font='10px sans-serif';x.fillStyle=GREEN;textOver(x, `Full Kelly: ${(kelly*100).toFixed(1)}%`,toX(kelly)+8,toY(gRate(kelly))-8);
+  x.fillStyle=BLUE;textOver(x, `Half Kelly: ${(hk*100).toFixed(1)}%`,toX(hk)+8,toY(gRate(hk))+14);
 }
 x.font='11px sans-serif';x.fillStyle=MUTED();x.textAlign='center';
 x.fillText('Bet fraction (f)',pad.l+pw/2,h-8);
@@ -500,7 +513,7 @@ x.strokeStyle=MUTED()+'60';x.lineWidth=1;x.setLineDash([3,3]);x.stroke();x.setLi
 x.font='11px sans-serif';x.fillStyle=ACCENT();x.textAlign='left';
 x.fillText(`Risk: ${(frac*100).toFixed(1)}% per trade`,pad.l+10,pad.t+15);
 x.fillStyle=MUTED();x.font='10px sans-serif';
-x.fillText(`Final: $${curve[curve.length-1].toFixed(0)}`,pad.l+pw-100,pad.t+15);
+textOver(x, `Final: $${curve[curve.length-1].toFixed(0)}`,pad.l+pw-100,pad.t+15);
 x.textAlign='center';x.fillText('Trades →',pad.l+pw/2,h-8);
 if(ctrl)ctrl.oninput=()=>DRAWS['fixed-fractional']();
 };
@@ -526,7 +539,7 @@ assets.forEach((a,i)=>{
   x.fillText(`${a.shares} sh`,cx,pad.t+ph-bh-8);
   x.font='9px sans-serif';x.fillStyle=MUTED();
   x.fillText(`ATR=$${a.atr}`,cx,pad.t+ph-bh-22);
-  x.fillText(a.name,cx,h-20);
+  x.fillText(pw/assets.length<80?a.name.replace(' Stock','').replace(' ETF',''):a.name,cx,h-20);
   x.fillText(`$risk≈$${a.dollarRisk}`,cx,h-8);
 });
 x.font='11px sans-serif';x.fillStyle=ACCENT();x.textAlign='right';
@@ -611,7 +624,7 @@ slices.forEach(sl=>{
   ly+=16;
 });
 x.fillStyle=RED;x.font='bold 11px sans-serif';
-x.fillText('Max single-name limit',cx+radius+10,cy-10,w-cx-radius-16);
+x.textAlign='center';x.fillText('Dashed circle: 5%, a limit for one name',cx,h-10);x.textAlign='left';
 };
 
 /* ═══════════════════════════════════════
@@ -646,8 +659,8 @@ x.strokeStyle=RED+'60';x.lineWidth=1;x.setLineDash([3,3]);x.stroke();x.setLineDa
 // labels
 x.font='11px sans-serif';x.fillStyle=BLUE;x.textAlign='left';
 x.fillText('Stock only',pad.l+10,pad.t+15);
-x.fillStyle=GREEN;x.fillText(`Protected (put @ ${putK})`,pad.l+10,pad.t+30);
-x.fillStyle=RED;x.fillText(`K=${putK}`,toX(putK)+4,pad.t+45);
+x.fillStyle=GREEN;textOver(x, `Protected (put @ ${putK})`,pad.l+10,pad.t+30);
+x.fillStyle=RED;textOver(x, `K=${putK}`,toX(putK)+4,pad.t+45);
 x.fillStyle=MUTED();x.font='10px sans-serif';x.textAlign='center';
 x.fillText('Stock Price at Expiry',pad.l+pw/2,h-8);
 if(ctrl)ctrl.oninput=()=>DRAWS['options-hedging']();
@@ -680,7 +693,7 @@ x.strokeStyle=RED;x.lineWidth=1.5;x.setLineDash([4,3]);x.stroke();x.setLineDash(
 // labels
 x.font='11px sans-serif';x.fillStyle=ACCENT();x.textAlign='left';
 x.fillText('Price',pad.l+5,pad.t+15);
-x.fillStyle=RED;x.fillText(`Trailing stop (${mult.toFixed(1)}× ATR)`,pad.l+5,pad.t+30);
+x.fillStyle=RED;textOver(x, `Trailing stop (${mult.toFixed(1)}× ATR)`,pad.l+5,pad.t+30);
 if(ctrl)ctrl.oninput=()=>DRAWS['stop-losses']();
 };
 
@@ -854,7 +867,7 @@ const teAnn=(Math.sqrt(diffs.reduce((s,d)=>s+d*d,0)/diffs.length)*Math.sqrt(252)
 x.font='11px sans-serif';x.fillStyle=BLUE;x.textAlign='left';
 x.fillText('Benchmark',pad.l+5,pad.t+15);
 x.fillStyle=ACCENT();x.fillText('Portfolio',pad.l+5,pad.t+30);
-x.fillStyle=MUTED();x.fillText(`TE ≈ ${teAnn}% | Active Share: ${Math.round(as*100)}%`,pad.l+5,pad.t+45);
+x.fillStyle=MUTED();x.fillText(`TE ≈ ${teAnn}% | Active Share: ${Math.round(as*100)}%`,pad.l+5,h-12);
 if(ctrl)ctrl.oninput=()=>DRAWS['benchmark-tracking']();
 };
 
@@ -886,7 +899,7 @@ pts.forEach(p=>{
 // alpha intercept
 x.beginPath();x.arc(toX(0),toY(alpha),5,0,Math.PI*2);x.fillStyle=GREEN;x.fill();
 x.font='bold 11px sans-serif';x.fillStyle=GREEN;x.textAlign='left';
-x.fillText(`α = +${alpha.toFixed(1)}%`,toX(0)+8,toY(alpha)-6);
+textOver(x, `α = +${alpha.toFixed(1)}%`,toX(0)+8,toY(alpha)-6);
 x.fillStyle=MUTED();x.font='10px sans-serif';x.textAlign='center';
 x.fillText('Factor Return →',pad.l+pw/2,h-8);
 x.save();x.translate(14,pad.t+ph/2);x.rotate(-Math.PI/2);x.fillText('Portfolio Excess Return',0,0);x.restore();
@@ -966,35 +979,6 @@ if(ctrl)ctrl.oninput=()=>DRAWS['drawdown-analysis']();
 };
 
 /* ── VaR Playground ── */
-window.updateVaRPlayground = function() {
-  const portfolio = parseInt(document.getElementById('varPortfolio')?.value || 100000);
-  const vol = parseInt(document.getElementById('varVol')?.value || 20) / 100;
-  const conf = parseInt(document.getElementById('varConfPg')?.value || 95) / 100;
-
-  const pv = document.getElementById('varPortV'); if (pv) pv.textContent = '$' + (portfolio >= 1000000 ? (portfolio/1000000).toFixed(1) + 'M' : (portfolio/1000).toFixed(0) + 'K');
-  const vv = document.getElementById('varVolV'); if (vv) vv.textContent = (vol*100).toFixed(0) + '%';
-  const cv = document.getElementById('varConfV'); if (cv) cv.textContent = (conf*100).toFixed(0) + '%';
-
-  // z-scores for common confidence levels
-  const zScores = {0.90:1.282, 0.91:1.341, 0.92:1.405, 0.93:1.476, 0.94:1.555, 0.95:1.645, 0.96:1.751, 0.97:1.881, 0.98:2.054, 0.99:2.326};
-  const z = zScores[conf] || 1.645;
-  const dailyVol = vol / Math.sqrt(252);
-  const var1d = portfolio * z * dailyVol;
-  const var10d = var1d * Math.sqrt(10);
-
-  const el = document.getElementById('varResult'); if (!el) return;
-  let html = '<strong>Parametric VaR (' + (conf*100).toFixed(0) + '% confidence):</strong><br>';
-  html += '📊 1-day VaR: <strong>$' + var1d.toLocaleString('en-US', {maximumFractionDigits:0}) + '</strong> — on 95 out of 100 trading days, you won\'t lose more than this<br>';
-  html += '📊 10-day VaR: <strong>$' + var10d.toLocaleString('en-US', {maximumFractionDigits:0}) + '</strong> — Basel III regulatory horizon<br>';
-  html += '<span style="color:var(--muted);font-size:11px">Daily σ = ' + (dailyVol*100).toFixed(2) + '% | z = ' + z.toFixed(3) + ' | Annual σ = ' + (vol*100).toFixed(0) + '%</span>';
-
-  if (vol > 0.4) html += '<br>⚠️ Very high volatility — typical of crypto or leveraged positions. Consider reducing exposure.';
-  else if (vol < 0.1) html += '<br>✓ Low volatility — typical of bonds or money market instruments.';
-
-  el.innerHTML = html;
-};
-
-// ── VaR Playground ──
 window.updateVaRPlayground = function() {
   const portfolio = +document.getElementById('varPortfolio').value;
   const vol = +document.getElementById('varVol').value;

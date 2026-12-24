@@ -819,13 +819,13 @@ function buildTokenization() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Breaking text into the atomic units a model can process</p>
+  <div class="va"><div class="vl">Interactive: type text to see BPE tokenization</div><canvas id="tokenCanvas" role="img" aria-label="Tokenization: Interactive: type text to see BPE tokenization" style="height:242px"></canvas>
+  <div class="ctrl"><label>Input: <input type="text" id="tokenInput" value="Hello, tokenization is fascinating!" style="width:260px;font-family:var(--mono);font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text)"></label></div></div>
   <p class="prose">LLMs don't see characters or words: they see <strong>tokens</strong>. A tokenizer maps raw text to integer IDs from a fixed vocabulary. The dominant algorithm is <strong>Byte Pair Encoding (BPE)</strong>: start with individual bytes, iteratively merge the most frequent adjacent pair until the vocabulary reaches the target size (typically 32k–128k).</p>
   <div class="fb"><div class="fm">BPE: Repeat → find most frequent pair (a, b) → merge into ab → until |V| = target</div><div class="fd">Each merge creates a new subword token. Rare words get split into multiple tokens.</div></div>
   <div class="fb"><div class="fm">Compression ratio = bytes / tokens ≈ 3–4× for English</div><div class="fd">A good tokenizer compresses text efficiently: fewer tokens per sentence means more context fits in the window.</div></div>
   <p class="prose"><strong>WordPiece</strong> (BERT) maximizes likelihood instead of frequency. <strong>Unigram</strong> (SentencePiece) starts with a large vocabulary and prunes. <strong>Byte-level BPE</strong> (GPT-2+) operates on UTF-8 bytes, needing no pre-tokenization: handles any language/script.</p>
   <div class="callout">Vocab size is a key tradeoff: larger vocab → fewer tokens per text but bigger embedding table. GPT-4 uses ~100k tokens; LLaMA 2 uses ~32k.</div>
-  <div class="va"><div class="vl">Interactive: type text to see BPE tokenization</div><canvas id="tokenCanvas" role="img" aria-label="Tokenization: Interactive: type text to see BPE tokenization" width="700" height="220"></canvas>
-  <div class="ctrl"><label>Input: <input type="text" id="tokenInput" value="Hello, tokenization is fascinating!" style="width:260px;font-family:var(--mono);font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text)"></label></div></div>
   <h3>Python: BPE from scratch</h3>
   <div class="code-block"><pre><code>def train_bpe(text, vocab_size):
     tokens = list(text.encode('utf-8'))
@@ -864,13 +864,13 @@ function buildEmbeddings() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Mapping discrete token IDs to continuous vector space</p>
+  <div class="va"><div class="vl">Interactive: 2D embedding projection</div><canvas id="embedCanvas" role="img" aria-label="Token Embeddings: Interactive: 2D embedding projection" style="height:330px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="resetEmbed()">Regenerate</button></div></div>
   <p class="prose">Each token ID indexes into a <strong>learned embedding table</strong> of shape <code>(vocab_size, d_model)</code>. The result is a dense vector that captures semantic meaning. Similar tokens end up near each other in this space: "king" and "queen" are close, "cat" and "automobile" are far.</p>
   <div class="fb"><div class="fm">E = Embedding(token_id) ∈ ℝ^d_model</div><div class="fd">Simple lookup: row token_id from the embedding matrix. No computation, just indexing.</div></div>
   <div class="fb"><div class="fm">Scaled: E' = E · √d_model</div><div class="fd">Some architectures scale embeddings so their magnitude matches positional encodings.</div></div>
   <p class="prose">Typical dimensions: GPT-2 uses d=768 (small) to d=1600 (XL). LLaMA-70B uses d=8192. The embedding table is often <strong>tied</strong> with the output projection (weight tying), reducing parameter count.</p>
   <div class="callout">For GPT-3 (a 50,257-token vocabulary, d_model = 12,288) the embedding table is about 0.6B parameters: under 0.4% of its 175B. In small models the share is far larger: about 31% in GPT-2 small.</div>
-  <div class="va"><div class="vl">Interactive: 2D embedding projection</div><canvas id="embedCanvas" role="img" aria-label="Token Embeddings: Interactive: 2D embedding projection" width="700" height="300"></canvas>
-  <div class="ctrl"><button class="btn" onclick="resetEmbed()">Regenerate</button></div></div>
   <h3>Python: embedding layer</h3>
   <div class="code-block"><pre><code>import torch
 import torch.nn as nn
@@ -900,14 +900,14 @@ function buildPositionalEncoding() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Giving transformers a sense of token order</p>
+  <div class="va"><div class="vl">Interactive: positional encoding patterns</div><canvas id="posEncCanvas" role="img" aria-label="Positional Encoding: Interactive: positional encoding patterns" style="height:308px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="drawPosEnc('sin')">Sinusoidal</button> <button class="btn b2" onclick="drawPosEnc('rope')">RoPE</button> <button class="btn b3" onclick="drawPosEnc('alibi')">ALiBi</button></div></div>
   <p class="prose">Self-attention is <strong>permutation-equivariant</strong>: it treats "the cat sat" identically to "sat cat the" without positional information. We need to inject position somehow.</p>
   <div class="fb"><div class="fm">Sinusoidal: PE(pos,2i) = sin(pos / 10000^(2i/d))  &nbsp;  PE(pos,2i+1) = cos(pos / 10000^(2i/d))</div><div class="fd">Original Transformer (2017). Fixed, not learned. Each dimension has a different frequency.</div></div>
   <div class="fb"><div class="fm">RoPE: q'ₘ = Rθ,m · qₘ    k'ₙ = Rθ,n · kₙ    →  q'ₘᵀk'ₙ depends on (m−n)</div><div class="fd">Rotary Position Embedding. Rotates Q,K vectors: attention depends on relative distance. Used in LLaMA, Mistral.</div></div>
   <div class="fb"><div class="fm">ALiBi: attention(i,j) = qᵢᵀkⱼ − m · |i − j|</div><div class="fd">Attention with Linear Biases. No learned parameters: just subtract a slope × distance. Used in BLOOM.</div></div>
   <p class="prose"><strong>RoPE</strong> dominates modern LLMs because it encodes relative position and can be extrapolated beyond training length via NTK-aware scaling or YaRN.</p>
   <div class="callout">Learned absolute position embeddings (GPT-2) can't extrapolate beyond training length. Relative methods (RoPE, ALiBi) handle longer sequences naturally.</div>
-  <div class="va"><div class="vl">Interactive: positional encoding patterns</div><canvas id="posEncCanvas" role="img" aria-label="Positional Encoding: Interactive: positional encoding patterns" width="700" height="280"></canvas>
-  <div class="ctrl"><button class="btn" onclick="drawPosEnc('sin')">Sinusoidal</button> <button class="btn b2" onclick="drawPosEnc('rope')">RoPE</button> <button class="btn b3" onclick="drawPosEnc('alibi')">ALiBi</button></div></div>
   <h3>Python: sinusoidal positional encoding</h3>
   <div class="code-block"><pre><code>import torch, math
 
@@ -936,13 +936,13 @@ function buildSelfAttention() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The mechanism that lets every token look at every other token</p>
+  <div class="va"><div class="vl">Interactive: attention weight heatmap</div><canvas id="selfAttnCanvas" role="img" aria-label="Self-Attention: Interactive: attention weight heatmap" style="height:352px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="drawSelfAttn()">New random sequence</button> <label>Temperature: <input type="range" id="attnTemp" min="0.1" max="3" step="0.1" value="1" oninput="drawSelfAttn()"></label></div></div>
   <p class="prose">Self-attention is the <strong>core operation</strong> of transformers. Each token produces a <strong>Query</strong> (what am I looking for?), a <strong>Key</strong> (what do I contain?), and a <strong>Value</strong> (what do I output?). Attention weights are the softmax of query-key dot products.</p>
   <div class="fb"><div class="fm">Attention(Q, K, V) = softmax(QKᵀ / √d_k) · V</div><div class="fd">Scale by √d_k to prevent softmax saturation as dimension grows. Output is a weighted mix of value vectors.</div></div>
   <div class="fb"><div class="fm">Q = XW_Q    K = XW_K    V = XW_V    where W ∈ ℝ^(d_model × d_k)</div><div class="fd">Linear projections from the input. No bias in most modern architectures.</div></div>
   <p class="prose">Complexity is <strong>O(n² · d)</strong>: quadratic in sequence length. This is the fundamental bottleneck that drives context window research. Each attention weight tells you how much token i "pays attention to" token j.</p>
   <div class="callout">The √d_k scaling is crucial. Without it, dot products grow proportionally with dimension, pushing softmax into regions with tiny gradients.</div>
-  <div class="va"><div class="vl">Interactive: attention weight heatmap</div><canvas id="selfAttnCanvas" role="img" aria-label="Self-Attention: Interactive: attention weight heatmap" width="700" height="320"></canvas>
-  <div class="ctrl"><button class="btn" onclick="drawSelfAttn()">New Random Sequence</button> <label>Temperature: <input type="range" id="attnTemp" min="0.1" max="3" step="0.1" value="1" oninput="drawSelfAttn()"></label></div></div>
   <h3>Python: self-attention from scratch</h3>
   <div class="code-block"><pre><code>import torch
 import torch.nn.functional as F
@@ -983,13 +983,13 @@ function buildMultiHeadAttention() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Running multiple attention computations in parallel</p>
+  <div class="va"><div class="vl">Interactive: compare MHA, MQA, GQA head layouts</div><canvas id="mhaCanvas" role="img" aria-label="Multi-Head Attention: Interactive: compare MHA, MQA, GQA head layouts" style="height:308px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="drawMHA('mha')">MHA</button> <button class="btn b2" onclick="drawMHA('mqa')">MQA</button> <button class="btn b3" onclick="drawMHA('gqa')">GQA</button></div></div>
   <p class="prose">Instead of one big attention operation, we split into <strong>h heads</strong>, each with dimension d_k = d_model / h. Each head learns different patterns: one might track syntax, another coreference, another positional relationships.</p>
   <div class="fb"><div class="fm">MultiHead(Q,K,V) = Concat(head₁, ..., headₕ) · W_O</div><div class="fd">Run h parallel attention ops with different projections, concat results, project back to d_model.</div></div>
   <div class="fb"><div class="fm">MQA: all heads share K,V — only Q varies per head</div><div class="fd">Multi-Query Attention. Massive KV-cache savings (÷ h). Used in PaLM, Falcon.</div></div>
   <div class="fb"><div class="fm">GQA: groups of heads share K,V — middle ground</div><div class="fd">Grouped-Query Attention. G groups, each with h/G query heads. LLaMA 2 70B uses 8 KV heads for 64 query heads.</div></div>
   <p class="prose">Standard MHA with 32 heads and d_model=4096 → d_k=128 per head. <strong>GQA</strong> is now the default for large models: it trades a tiny quality hit for huge inference speedups via smaller KV caches.</p>
-  <div class="va"><div class="vl">Interactive: compare MHA, MQA, GQA head layouts</div><canvas id="mhaCanvas" role="img" aria-label="Multi-Head Attention: Interactive: compare MHA, MQA, GQA head layouts" width="700" height="280"></canvas>
-  <div class="ctrl"><button class="btn" onclick="drawMHA('mha')">MHA</button> <button class="btn b2" onclick="drawMHA('mqa')">MQA</button> <button class="btn b3" onclick="drawMHA('gqa')">GQA</button></div></div>
   <h3>Python: grouped-query attention</h3>
   <div class="code-block"><pre><code>import torch, torch.nn as nn, torch.nn.functional as F
 
@@ -1028,13 +1028,13 @@ function buildFeedForward() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The per-token MLP after every attention layer</p>
+  <div class="va"><div class="vl">Interactive: activation functions comparison</div><canvas id="ffnCanvas" role="img" aria-label="Feed-Forward Networks: Interactive: activation functions comparison" style="height:286px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="drawFFN('relu')">ReLU</button> <button class="btn b2" onclick="drawFFN('gelu')">GELU</button> <button class="btn b3" onclick="drawFFN('swish')">Swish</button> <button class="btn b4" onclick="drawFFN('swiglu')">SwiGLU gate</button></div></div>
   <p class="prose">After attention mixes information across tokens, the <strong>feed-forward network (FFN)</strong> processes each token independently. It expands to a higher dimension, applies a nonlinearity, and projects back down. Much of the model’s factual recall appears to live here (Geva et al. 2021).</p>
   <div class="fb"><div class="fm">FFN(x) = W₂ · σ(W₁x + b₁) + b₂    where W₁ ∈ ℝ^(d × 4d)</div><div class="fd">Classic design: expand 4×, activate, contract. About 2/3 of transformer parameters live here.</div></div>
   <div class="fb"><div class="fm">SwiGLU(x) = (W₁x ⊙ Swish(W_gate·x)) · W₂    where W₁,W_gate ∈ ℝ^(d × ⅔·4d)</div><div class="fd">Gated variant used in LLaMA, Mistral, Gemma. ⅔ factor keeps parameter count equal to standard 4d expansion.</div></div>
   <p class="prose"><strong>SwiGLU</strong> consistently outperforms ReLU and GELU. The gating mechanism lets the network learn to suppress/amplify features multiplicatively: more expressive than additive bias alone.</p>
   <div class="callout">In Llama 2 70B the feed-forward layers hold about 56B of its 69B parameters. They act as massive key-value memories: keys are W₁ rows, values are W₂ columns.</div>
-  <div class="va"><div class="vl">Interactive: activation functions comparison</div><canvas id="ffnCanvas" role="img" aria-label="Feed-Forward Networks: Interactive: activation functions comparison" width="700" height="260"></canvas>
-  <div class="ctrl"><button class="btn" onclick="drawFFN('relu')">ReLU</button> <button class="btn b2" onclick="drawFFN('gelu')">GELU</button> <button class="btn b3" onclick="drawFFN('swish')">Swish</button> <button class="btn b4" onclick="drawFFN('swiglu')">SwiGLU gate</button></div></div>
   <h3>Python: SwiGLU FFN</h3>
   <div class="code-block"><pre><code>import torch, torch.nn as nn, torch.nn.functional as F
 
@@ -1062,13 +1062,13 @@ function buildTransformerBlock() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The fundamental repeating unit of every LLM</p>
+  <div class="va"><div class="vl">Interactive: data flow through a transformer block</div><canvas id="tfBlockCanvas" role="img" aria-label="Transformer Block: Interactive: data flow through a transformer block" style="height:374px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="stepPlay('transformer-block')">▶ Play</button> <button class="btn b2" onclick="stepNext('transformer-block')">Next step</button></div></div>
   <p class="prose">A transformer block combines attention and FFN with <strong>residual connections</strong> and <strong>layer normalization</strong>. Modern LLMs use <strong>Pre-Norm</strong> (normalize before each sublayer) rather than Post-Norm, which stabilizes training at scale.</p>
   <div class="fb"><div class="fm">Pre-Norm block:  x → x + Attn(LN(x)) → x + FFN(LN(x))</div><div class="fd">LayerNorm before sublayer, residual after. Gradients flow cleanly through the skip connection.</div></div>
   <div class="fb"><div class="fm">RMSNorm(x) = x / RMS(x) · γ    where RMS(x) = √(mean(x²))</div><div class="fd">Root Mean Square normalization: no mean subtraction. Faster, used in LLaMA, Mistral.</div></div>
   <p class="prose">A 70B model stacks <strong>80 blocks</strong>. Each block adds about 856M parameters (Llama 2 70B). The residual stream acts as a highway: early layers write features, later layers read and refine them. This is the <strong>residual stream</strong> mental model.</p>
   <div class="callout">The residual connection is why deep transformers work at all. Without it, gradients vanish through 80+ layers. With it, there's always a direct path from output to any layer.</div>
-  <div class="va"><div class="vl">Interactive: data flow through a transformer block</div><canvas id="tfBlockCanvas" role="img" aria-label="Transformer Block: Interactive: data flow through a transformer block" width="700" height="340"></canvas>
-  <div class="ctrl"><button class="btn" onclick="animTFBlock()">Animate Forward Pass</button> <button class="btn b2" onclick="drawTFBlock()">Reset</button></div></div>
   <h3>Python: transformer block</h3>
   <div class="code-block"><pre><code>import torch.nn as nn
 
@@ -1098,13 +1098,13 @@ function buildDecoderOnly() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The dominant architecture behind GPT, LLaMA, Mistral, and most modern LLMs</p>
+  <div class="va"><div class="vl">Interactive: causal mask & autoregressive generation</div><canvas id="decoderCanvas" role="img" aria-label="Decoder-Only Models: Interactive: causal mask &amp; autoregressive generation" style="height:330px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="stepPlay('decoder-only')">▶ Play</button> <button class="btn b2" onclick="stepNext('decoder-only')">Next step</button></div></div>
   <p class="prose">Decoder-only models use <strong>causal (left-to-right) masking</strong> so each token can only attend to itself and previous tokens: never the future. This enables <strong>autoregressive generation</strong>: predict next token, append, repeat.</p>
   <div class="fb"><div class="fm">Causal mask: M_ij = 0 if j ≤ i, else −∞</div><div class="fd">Upper triangle set to −∞ before softmax → zeroes out future attention weights.</div></div>
   <div class="fb"><div class="fm">P(text) = ∏ P(token_t | token_1, ..., token_{t-1})</div><div class="fd">Autoregressive factorization: the probability of text as a product of conditional probabilities.</div></div>
   <p class="prose">Why decoder-only won: (1) simpler than encoder-decoder, (2) scales better with compute, (3) naturally handles both understanding and generation in a single architecture. The "decoder" name comes from the original Transformer paper where this half decoded outputs.</p>
   <div class="callout">GPT, LLaMA, Mistral, Gemma and most other published LLMs are decoder-only. The encoder-decoder style (T5, BART) is now mainly used for specialized tasks like translation.</div>
-  <div class="va"><div class="vl">Interactive: causal mask & autoregressive generation</div><canvas id="decoderCanvas" role="img" aria-label="Decoder-Only Models: Interactive: causal mask &amp; autoregressive generation" width="700" height="300"></canvas>
-  <div class="ctrl"><button class="btn" onclick="animDecoder()">Generate Token</button> <button class="btn b2" onclick="resetDecoder()">Reset</button></div></div>
   <h3>Python: causal attention mask</h3>
   <div class="code-block"><pre><code>import torch
 
@@ -1132,13 +1132,13 @@ function buildKVCache() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Cache once, reuse forever: the key to fast autoregressive generation</p>
+  <div class="va"><div class="vl">Interactive: KV-cache growth during generation</div><canvas id="kvCacheCanvas" role="img" aria-label="KV-Cache: Interactive: KV-cache growth during generation" style="height:308px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="animKVCache()">Generate token</button> <button class="btn b2" onclick="resetKVCache()">Reset</button> <label>Layers: <input type="range" id="kvLayers" min="4" max="32" step="4" value="16" oninput="drawKVCache()"></label></div></div>
   <p class="prose">During generation, each new token only needs to compute its own Q, K, V, but it attends to <strong>all previous K and V vectors</strong>. Without caching, we'd recompute K,V for all prior tokens at every step. The <strong>KV-cache</strong> stores these, turning generation from O(n²) to O(n) per step.</p>
   <div class="fb"><div class="fm">Step t: K_cache = [K₁, K₂, ..., K_t],  V_cache = [V₁, V₂, ..., V_t]</div><div class="fd">Append new K_t, V_t each step. Only compute attention for the new query against cached K,V.</div></div>
   <div class="fb"><div class="fm">Memory: 2 · n_layers · seq_len · n_kv_heads · d_k · bytes_per_param</div><div class="fd">For Llama 2 70B with 4K context in FP16: about 1.3 GB per request with its 8 KV heads, and 10.7 GB if every head had its own.</div></div>
   <p class="prose">KV-cache is why <strong>batch size</strong> during inference is heavily memory-constrained. GQA (fewer KV heads) directly reduces this cost. This is the main motivation behind MQA and GQA research.</p>
   <div class="callout warn">KV-cache memory scales linearly with sequence length × batch size. For long contexts (128K+), a single request can consume 40+ GB. This dominates GPU memory during serving.</div>
-  <div class="va"><div class="vl">Interactive: KV-cache growth during generation</div><canvas id="kvCacheCanvas" role="img" aria-label="KV-Cache: Interactive: KV-cache growth during generation" width="700" height="280"></canvas>
-  <div class="ctrl"><button class="btn" onclick="animKVCache()">Generate Token</button> <button class="btn b2" onclick="resetKVCache()">Reset</button> <label>Layers: <input type="range" id="kvLayers" min="4" max="32" step="4" value="16" oninput="resetKVCache()"></label></div></div>
   <h3>Python: KV-cache in generation loop</h3>
   <div class="code-block"><pre><code>def generate_with_cache(model, prompt_ids, max_new=50):
     past_kv = None  # will hold cached K,V tensors
@@ -1166,13 +1166,13 @@ function buildContextWindows() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// How much text can a model see at once, and how to push the limits</p>
+  <div class="va"><div class="vl">Interactive: attention patterns at different context lengths</div><canvas id="ctxCanvas" role="img" aria-label="Context Windows: Interactive: attention patterns at different context lengths" style="height:308px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="drawCtx('full')">Full attention</button> <button class="btn b2" onclick="drawCtx('sliding')">Sliding window</button> <button class="btn b3" onclick="drawCtx('sparse')">Sparse</button> <label>Context: <input type="range" id="ctxLen" min="16" max="128" step="16" value="32" oninput="drawCtx()"></label></div></div>
   <p class="prose">The context window is the maximum number of tokens a model can process in one forward pass. GPT-3 (2020) had 2K tokens; by 2024 GPT-4 Turbo offered 128K and Gemini 1.5 1M or more. Expanding context is critical for document analysis, code understanding, and long conversations.</p>
   <div class="fb"><div class="fm">Attention cost: O(n²) time, O(n) KV-cache memory</div><div class="fd">Quadratic compute + linear memory = context length is the fundamental bottleneck.</div></div>
   <div class="fb"><div class="fm">RoPE scaling: θ' = θ · α    where α = target_len / train_len</div><div class="fd">NTK-aware interpolation stretches RoPE frequencies to extrapolate beyond training length.</div></div>
   <p class="prose"><strong>Approaches to longer context:</strong> (1) RoPE scaling (NTK, YaRN) — cheapest, (2) Sliding window attention (Mistral), each layer sees a local window, (3) Sparse attention patterns — attend to subset, (4) Ring attention — distribute across GPUs, (5) Simply train on more context.</p>
   <div class="callout">Doubling context length quadruples attention compute but only doubles KV-cache memory. Long-context models primarily fight the compute cost, not the memory cost.</div>
-  <div class="va"><div class="vl">Interactive: attention patterns at different context lengths</div><canvas id="ctxCanvas" role="img" aria-label="Context Windows: Interactive: attention patterns at different context lengths" width="700" height="280"></canvas>
-  <div class="ctrl"><button class="btn" onclick="drawCtx('full')">Full Attention</button> <button class="btn b2" onclick="drawCtx('sliding')">Sliding Window</button> <button class="btn b3" onclick="drawCtx('sparse')">Sparse</button> <label>Context: <input type="range" id="ctxLen" min="16" max="128" step="16" value="32" oninput="drawCtx()"></label></div></div>
   <h3>Python: sliding window attention</h3>
   <div class="code-block"><pre><code>def sliding_window_mask(seq_len, window_size):
     """Causal + sliding window: attend to last W tokens only"""
@@ -1198,13 +1198,13 @@ function buildMixtureOfExperts() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// More parameters without proportionally more compute</p>
+  <div class="va"><div class="vl">Interactive: expert routing animation</div><canvas id="moeCanvas" role="img" aria-label="Mixture of Experts: Interactive: expert routing animation" style="height:330px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="animMoE()">Route new token</button> <button class="btn b2" onclick="resetMoE()">Reset</button> <label>Experts: <input type="range" id="moeExperts" min="4" max="16" step="4" value="8" oninput="resetMoE()"></label></div></div>
   <p class="prose"><strong>Mixture of Experts (MoE)</strong> replaces the single FFN with multiple "expert" FFNs and a <strong>router</strong> that selects which experts process each token. Only the top-K experts activate per token: typically K=2 out of 8–64 experts.</p>
   <div class="fb"><div class="fm">MoE(x) = Σᵢ gᵢ(x) · Expertᵢ(x)    where g(x) = TopK(softmax(W_router · x))</div><div class="fd">Router assigns weights to top-K experts. Each expert is a standard FFN. Inactive experts skip computation entirely.</div></div>
   <div class="fb"><div class="fm">Mixtral 8×7B: 8 experts, top-2 routing → 47B total, ~13B active per token</div><div class="fd">Its authors report it matching or beating Llama 2 70B on most benchmarks, at the compute of a ~13B model.</div></div>
   <p class="prose"><strong>Key challenges:</strong> (1) <em>Load balancing</em> — prevent all tokens routing to the same expert, fixed with auxiliary loss. (2) <em>Expert collapse</em>: some experts never activate. (3) <em>Communication</em>: experts on different GPUs need token routing across devices.</p>
   <div class="callout">MoE models need more RAM (all experts loaded) but less compute (only K active). This makes them memory-bound, not compute-bound: great for inference on high-memory hardware.</div>
-  <div class="va"><div class="vl">Interactive: expert routing animation</div><canvas id="moeCanvas" role="img" aria-label="Mixture of Experts: Interactive: expert routing animation" width="700" height="300"></canvas>
-  <div class="ctrl"><button class="btn" onclick="animMoE()">Route New Token</button> <button class="btn b2" onclick="resetMoE()">Reset</button> <label>Experts: <input type="range" id="moeExperts" min="4" max="16" step="4" value="8" oninput="resetMoE()"></label></div></div>
   <h3>Python: simplified MoE layer</h3>
   <div class="code-block"><pre><code>import torch, torch.nn as nn, torch.nn.functional as F
 
@@ -1244,14 +1244,14 @@ function buildScalingLaws() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Predicting performance before spending millions on compute</p>
+  <div class="va"><div class="vl">Interactive: scaling law curves</div><canvas id="scalingCanvas" role="img" aria-label="Scaling Laws: Interactive: scaling law curves" style="height:308px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="drawScaling('params')">Parameters</button> <button class="btn b2" onclick="drawScaling('data')">Data</button> <button class="btn b3" onclick="drawScaling('compute')">Compute</button></div></div>
   <p class="prose"><strong>Scaling laws</strong> reveal that LLM loss follows <strong>power laws</strong> in parameters (N), data (D), and compute (C). The <strong>Chinchilla paper</strong> showed that most models were trained on too little data: the optimal ratio is roughly 20 tokens per parameter.</p>
   <div class="fb"><div class="fm">L(N) ≈ (N_c / N)^α_N    L(D) ≈ (D_c / D)^α_D</div><div class="fd">Loss decreases as a power law. α_N ≈ 0.076, α_D ≈ 0.095 from Kaplan et al.</div></div>
   <div class="fb"><div class="fm">Chinchilla optimal: D_opt ≈ 20 · N</div><div class="fd">For a 70B model, train on ~1.4T tokens. GPT-3 (175B) was undertrained at 300B tokens.</div></div>
   <div class="fb"><div class="fm">Compute: C ≈ 6 · N · D  (FLOPs)</div><div class="fd">Rough approximation: 6 FLOPs per parameter per token for a forward+backward pass.</div></div>
   <p class="prose">In practice, modern models (LLaMA 3, Gemma) train <em>way beyond</em> Chinchilla-optimal because <strong>inference cost matters more</strong>: a smaller model trained on more data is cheap to serve. LLaMA 3 8B trains on 15T tokens (1875× parameter count).</p>
   <div class="callout">Scaling laws let you predict the loss of a large run from much smaller ones: the GPT-4 report predicted its final loss from runs with up to 10,000× less compute. Run small models, fit the power law, extrapolate: this is how frontier labs plan training.</div>
-  <div class="va"><div class="vl">Interactive: scaling law curves</div><canvas id="scalingCanvas" role="img" aria-label="Scaling Laws: Interactive: scaling law curves" width="700" height="280"></canvas>
-  <div class="ctrl"><button class="btn" onclick="drawScaling('params')">Parameters</button> <button class="btn b2" onclick="drawScaling('data')">Data</button> <button class="btn b3" onclick="drawScaling('compute')">Compute</button></div></div>
   <h3>Python: fit scaling law</h3>
   <div class="code-block"><pre><code>import numpy as np
 from scipy.optimize import curve_fit
@@ -1281,13 +1281,13 @@ function buildPreTraining() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Learning language from trillions of tokens</p>
+  <div class="va"><div class="vl">Interactive: training loss curve</div><canvas id="pretrainCanvas" role="img" aria-label="Pre-Training: Interactive: training loss curve" style="height:286px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="animPretrain()">▶ Play the training</button></div></div>
   <p class="prose">Pre-training is the foundation: train a randomly-initialized transformer to predict the next token on a massive text corpus. The <strong>cross-entropy loss</strong> between predicted and actual next tokens drives all learning. The model develops grammar, facts, reasoning, and code, all from this single objective.</p>
   <div class="fb"><div class="fm">L = −(1/T) Σ log P(token_t | token_1, ..., token_{t−1})</div><div class="fd">Average negative log-likelihood over all positions. Lower loss = better predictions.</div></div>
   <div class="fb"><div class="fm">Perplexity = e^L = 2^(L/ln2)</div><div class="fd">Intuition: average number of "choices" the model is uncertain between. PPL of 10 ≈ choosing among 10 options.</div></div>
   <p class="prose"><strong>Training recipe:</strong> AdamW optimizer (β₁=0.9, β₂=0.95), cosine learning rate schedule with warmup, weight decay 0.1, gradient clipping at 1.0, bf16 mixed precision, sequence packing, batch size ramp-up.</p>
   <div class="callout">Llama 3 70B: about 15T tokens, roughly 6×10²⁴ FLOPs (6 × N × D), and about 6.4 million H100 GPU-hours as reported by Meta. Frontier pre-training runs cost tens of millions of dollars or more in compute alone.</div>
-  <div class="va"><div class="vl">Interactive: training loss curve</div><canvas id="pretrainCanvas" role="img" aria-label="Pre-Training: Interactive: training loss curve" width="700" height="260"></canvas>
-  <div class="ctrl"><button class="btn" onclick="animPretrain()">Animate Training</button> <button class="btn b2" onclick="resetPretrain()">Reset</button></div></div>
   <h3>Python: pre-training loop skeleton</h3>
   <div class="code-block"><pre><code>import torch
 from torch.nn import CrossEntropyLoss
@@ -1323,13 +1323,13 @@ function buildFineTuning() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Turning a base model into a helpful assistant</p>
+  <div class="va"><div class="vl">Interactive: fine-tuning effect on output distribution</div><canvas id="finetuneCanvas" role="img" aria-label="Fine-Tuning: Interactive: fine-tuning effect on output distribution" style="height:286px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="drawFinetune('base')">Base model</button> <button class="btn b2" onclick="drawFinetune('sft')">After SFT</button> <button class="btn b3" onclick="drawFinetune('overfit')">Overfit</button></div></div>
   <p class="prose">A pre-trained model predicts next tokens but doesn't follow instructions. <strong>Supervised Fine-Tuning (SFT)</strong> trains on curated (instruction, response) pairs: teaching the model to converse, follow directions, and output structured answers.</p>
   <div class="fb"><div class="fm">L_SFT = −Σ log P(response_t | instruction, response_{&lt;t})</div><div class="fd">Only compute loss on the response tokens: the instruction tokens are context, not targets.</div></div>
   <div class="fb"><div class="fm">Dataset: ~10K–100K high-quality (instruction, response) pairs</div><div class="fd">Quality >> quantity. Careful curation matters more than scale for SFT.</div></div>
   <p class="prose"><strong>Catastrophic forgetting</strong> is the main risk: fine-tuning too aggressively overwrites pre-training knowledge. Mitigations: low learning rate (1e-5 to 5e-5), few epochs (1–3), mixing pre-training data.</p>
   <div class="callout">The gap between a base model (random-feeling completions) and a fine-tuned model (helpful assistant) is dramatic: SFT is what makes "chat" models work.</div>
-  <div class="va"><div class="vl">Interactive: fine-tuning effect on output distribution</div><canvas id="finetuneCanvas" role="img" aria-label="Fine-Tuning: Interactive: fine-tuning effect on output distribution" width="700" height="260"></canvas>
-  <div class="ctrl"><button class="btn" onclick="drawFinetune('base')">Base Model</button> <button class="btn b2" onclick="drawFinetune('sft')">After SFT</button> <button class="btn b3" onclick="drawFinetune('overfit')">Overfit</button></div></div>
   <h3>Python: SFT with masking</h3>
   <div class="code-block"><pre><code># SFT training: only compute loss on response tokens
 def sft_loss(model, input_ids, response_start_idx):
@@ -1389,13 +1389,13 @@ function buildLoRA() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Fine-tune a 70B model on a single GPU</p>
+  <div class="va"><div class="vl">Interactive: low-rank decomposition</div><canvas id="loraCanvas" role="img" aria-label="LoRA &amp; QLoRA: Interactive: low-rank decomposition" style="height:308px"></canvas>
+  <div class="ctrl"><label>Rank r: <input type="range" id="loraRank" min="1" max="32" step="1" value="8" oninput="drawLoRA()"></label> <label>Alpha α: <input type="range" id="loraAlpha" min="1" max="64" step="1" value="16" oninput="drawLoRA()"></label></div></div>
   <p class="prose"><strong>LoRA (Low-Rank Adaptation)</strong> freezes all pre-trained weights and injects small trainable rank-decomposition matrices. Instead of updating W ∈ ℝ^(d×d), we learn W' = W + BA where B ∈ ℝ^(d×r), A ∈ ℝ^(r×d) with rank r ≪ d (typically 8–64).</p>
   <div class="fb"><div class="fm">W' = W₀ + (α/r) · B · A    where B ∈ ℝ^(d×r), A ∈ ℝ^(r×d)</div><div class="fd">Only B and A are trained. W₀ stays frozen. α/r scales the adapter contribution.</div></div>
   <div class="fb"><div class="fm">Trainable params: 2 · d · r per adapter ≪ d²</div><div class="fd">For d=4096, r=16: 131K params per adapter vs 16.7M for the full matrix — 128× reduction.</div></div>
   <p class="prose"><strong>QLoRA</strong> goes further: quantize W₀ to 4-bit (NF4 format), keep adapters in bf16, and use paged optimizers to handle memory spikes. This makes fine-tuning a 65B model possible on a single 48GB GPU.</p>
   <div class="callout">LoRA adapters can be merged back into the base weights for zero-cost inference: W_merged = W₀ + (α/r)·B·A. Multiple LoRA adapters can be served simultaneously by switching the small adapter weights per request.</div>
-  <div class="va"><div class="vl">Interactive: low-rank decomposition</div><canvas id="loraCanvas" role="img" aria-label="LoRA &amp; QLoRA: Interactive: low-rank decomposition" width="700" height="280"></canvas>
-  <div class="ctrl"><label>Rank r: <input type="range" id="loraRank" min="1" max="32" step="1" value="8" oninput="drawLoRA()"></label> <label>Alpha α: <input type="range" id="loraAlpha" min="1" max="64" step="1" value="16" oninput="drawLoRA()"></label></div></div>
   <h3>Python: LoRA with PEFT</h3>
   <div class="code-block"><pre><code>from peft import LoraConfig, get_peft_model
 
@@ -1425,13 +1425,13 @@ function buildRLHF() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Aligning language models with human preferences</p>
+  <div class="va"><div class="vl">Interactive: RLHF pipeline stages</div><canvas id="rlhfCanvas" role="img" aria-label="RLHF: Interactive: RLHF pipeline stages" style="height:330px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="drawRLHF(1)">Stage 1: SFT</button> <button class="btn b2" onclick="drawRLHF(2)">Stage 2: Reward</button> <button class="btn b3" onclick="drawRLHF(3)">Stage 3: PPO</button></div></div>
   <p class="prose"><strong>RLHF (Reinforcement Learning from Human Feedback)</strong> is a 3-stage process: (1) SFT the base model, (2) train a <strong>reward model</strong> on human comparison data, (3) optimize the SFT model with <strong>PPO</strong> against the reward model while staying close to the SFT policy.</p>
   <div class="fb"><div class="fm">Stage 2 — Reward: L_RM = −log σ(r(x, y_w) − r(x, y_l))</div><div class="fd">Bradley-Terry model: chosen response y_w should score higher than rejected y_l.</div></div>
   <div class="fb"><div class="fm">Stage 3 — PPO: max E[r(x,y)] − β · KL(π_θ || π_ref)</div><div class="fd">Maximize reward while staying close to the reference policy. β controls the KL penalty.</div></div>
   <p class="prose">The KL penalty is crucial — without it, the model "reward hacks": finds adversarial outputs that fool the reward model. Typical β values: 0.01–0.2. RLHF produces noticeably better outputs than SFT alone, but adds significant training complexity.</p>
   <div class="callout">RLHF was a key ingredient of ChatGPT. InstructGPT showed that labellers preferred a 1.3B RLHF model's outputs to those of the 175B GPT-3.</div>
-  <div class="va"><div class="vl">Interactive: RLHF pipeline stages</div><canvas id="rlhfCanvas" role="img" aria-label="RLHF: Interactive: RLHF pipeline stages" width="700" height="300"></canvas>
-  <div class="ctrl"><button class="btn" onclick="drawRLHF(1)">Stage 1: SFT</button> <button class="btn b2" onclick="drawRLHF(2)">Stage 2: Reward</button> <button class="btn b3" onclick="drawRLHF(3)">Stage 3: PPO</button></div></div>
   <h3>Python: reward model training</h3>
   <div class="code-block"><pre><code>import torch.nn.functional as F
 
@@ -1463,13 +1463,13 @@ function buildDPO() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Skip the reward model: optimize preferences directly</p>
+  <div class="va"><div class="vl">Interactive: DPO preference optimization</div><canvas id="dpoCanvas" role="img" aria-label="DPO: Interactive: DPO preference optimization" style="height:286px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="animDPO()">Optimization step</button> <button class="btn b2" onclick="resetDPO()">Reset</button> <label>β: <input type="range" id="dpoBeta" min="0.05" max="0.5" step="0.05" value="0.1" oninput="resetDPO()"></label></div></div>
   <p class="prose"><strong>DPO</strong> reformulates RLHF as a simple classification problem: given (chosen, rejected) pairs, directly optimize the policy — no reward model, no PPO, no RL. The key insight: the optimal RLHF solution has a closed-form mapping between reward and policy.</p>
   <div class="fb"><div class="fm">L_DPO = −log σ( β · [log π_θ(y_w|x)/π_ref(y_w|x) − log π_θ(y_l|x)/π_ref(y_l|x)] )</div><div class="fd">Increase probability of chosen, decrease rejected, relative to the reference model.</div></div>
   <div class="fb"><div class="fm">Implicit reward: r(x,y) = β · log[π_θ(y|x) / π_ref(y|x)] + const</div><div class="fd">DPO learns the reward implicitly: the policy IS the reward model.</div></div>
   <p class="prose"><strong>Why DPO took over:</strong> (1) simpler pipeline (just SFT then DPO, (2) more stable than PPO, (3) cheaper) no separate reward model forward passes, (4) competitive or better quality. Variants: IPO (no sigmoid), KTO (unpaired), ORPO (combines SFT+DPO).</p>
   <div class="callout">DPO needs a frozen reference model in memory alongside the training model: essentially doubling memory cost. Efficient implementations use LoRA or offload the reference to CPU.</div>
-  <div class="va"><div class="vl">Interactive: DPO preference optimization</div><canvas id="dpoCanvas" role="img" aria-label="DPO: Interactive: DPO preference optimization" width="700" height="260"></canvas>
-  <div class="ctrl"><button class="btn" onclick="animDPO()">Optimization Step</button> <button class="btn b2" onclick="resetDPO()">Reset</button> <label>β: <input type="range" id="dpoBeta" min="0.05" max="0.5" step="0.05" value="0.1" oninput="resetDPO()"></label></div></div>
   <h3>Python: DPO loss</h3>
   <div class="code-block"><pre><code>def dpo_loss(pi_chosen, pi_rejected, ref_chosen, ref_rejected, beta=0.1):
     """All inputs are log-probabilities of the full sequences"""
@@ -1494,13 +1494,13 @@ function buildDataCuration() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The most impactful and least glamorous part of LLM training</p>
+  <div class="va"><div class="vl">Interactive: data filtering funnel</div><canvas id="dataCanvas" role="img" aria-label="Data Curation: Interactive: data filtering funnel" style="height:308px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="stepPlay('data-curation')">▶ Play</button> <button class="btn b2" onclick="stepNext('data-curation')">Next step</button></div></div>
   <p class="prose">Data quality determines model quality. The pipeline: <strong>crawl → filter → deduplicate → classify → mix</strong>. Common Crawl’s archive spans more than 250 billion pages collected since 2008, but only a small fraction is high-quality. Aggressive filtering and deduplication are essential.</p>
   <div class="fb"><div class="fm">Quality filter pipeline: URL → language ID → perplexity → toxicity → heuristic rules</div><div class="fd">Each stage drops data. Llama 3 was trained on over 15T tokens selected with heuristic filters, deduplication and model-based quality classifiers.</div></div>
   <div class="fb"><div class="fm">Dedup: MinHash + LSH for fuzzy, exact-match for verbatim</div><div class="fd">Duplicates hurt training: models memorize repeated passages, wasting capacity. A large share of web text is near-duplicate (Lee et al. 2022).</div></div>
   <p class="prose"><strong>Data mixing</strong> is critical: model capabilities depend on training data composition. Meta reported Llama 3’s mix as roughly 50% general knowledge, 25% maths and reasoning, 17% code and 8% multilingual text. More code has been linked to better reasoning, though the evidence is mixed.</p>
   <div class="callout warn">Benchmark contamination is a real problem, if test questions appear in training data, benchmarks are meaningless. Modern data pipelines include decontamination stages that remove known benchmarks.</div>
-  <div class="va"><div class="vl">Interactive: data filtering funnel</div><canvas id="dataCanvas" role="img" aria-label="Data Curation: Interactive: data filtering funnel" width="700" height="280"></canvas>
-  <div class="ctrl"><button class="btn" onclick="animData()">Animate Pipeline</button> <button class="btn b2" onclick="resetData()">Reset</button></div></div>
   <h3>Python: MinHash deduplication</h3>
   <div class="code-block"><pre><code>from datasketch import MinHash, MinHashLSH
 
@@ -1532,13 +1532,13 @@ function buildDecodingStrategies() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Deterministic methods for converting logits to text</p>
+  <div class="va"><div class="vl">Interactive: beam search tree</div><canvas id="decodingCanvas" role="img" aria-label="Decoding Strategies: Interactive: beam search tree" style="height:330px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="stepPlay('decoding-strategies')">▶ Play</button> <button class="btn b2" onclick="stepNext('decoding-strategies')">Next step</button> <label>Beam width: <input type="range" id="beamWidth" min="1" max="5" step="1" value="3" oninput="drawDecoding()"></label></div></div>
   <p class="prose"><strong>Greedy decoding</strong> picks the highest-probability token at each step. Simple but often suboptimal: it can miss globally better sequences. <strong>Beam search</strong> maintains K candidate sequences (beams) and prunes at each step.</p>
   <div class="fb"><div class="fm">Greedy: token_t = argmax P(token | context)</div><div class="fd">Fastest, but prone to repetitive or locally-trapped outputs.</div></div>
   <div class="fb"><div class="fm">Beam search: maintain top-K partial sequences ranked by Σ log P</div><div class="fd">At each step, expand all K beams, score, keep top K. Beam width K=4–5 is typical.</div></div>
   <p class="prose">Beam search was dominant pre-LLM (translation, summarization) but is rarely used for chat/creative generation: it produces <em>too safe</em>, repetitive text. Modern LLMs use <strong>sampling</strong> (next topic) for most tasks.</p>
   <div class="callout">Beam search still wins for tasks with a "correct" answer: code generation, math, structured output. For open-ended text, sampling produces more natural and diverse output.</div>
-  <div class="va"><div class="vl">Interactive: beam search tree</div><canvas id="decodingCanvas" role="img" aria-label="Decoding Strategies: Interactive: beam search tree" width="700" height="300"></canvas>
-  <div class="ctrl"><button class="btn" onclick="animDecoding()">Next Step</button> <button class="btn b2" onclick="resetDecoding()">Reset</button> <label>Beam width: <input type="range" id="beamWidth" min="1" max="5" step="1" value="3" oninput="resetDecoding()"></label></div></div>
   <h3>Python: beam search</h3>
   <div class="code-block"><pre><code>def beam_search(model, prompt_ids, beam_width=4, max_len=50):
     beams = [(prompt_ids, 0.0)]  # (sequence, log_prob)
@@ -1569,14 +1569,14 @@ function buildSampling() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Controlling creativity by shaping the probability distribution</p>
+  <div class="va"><div class="vl">Interactive: probability distribution shaping</div><canvas id="samplingCanvas" role="img" aria-label="Sampling: Interactive: probability distribution shaping" style="height:330px"></canvas>
+  <div class="ctrl"><label>Temp: <input type="range" id="sampTemp" min="0.1" max="2" step="0.1" value="1" oninput="drawSampling()"></label> <label>Top-K: <input type="range" id="sampTopK" min="1" max="50" step="1" value="50" oninput="drawSampling()"></label> <label>Top-P: <input type="range" id="sampTopP" min="0.1" max="1" step="0.05" value="1" oninput="drawSampling()"></label></div></div>
   <p class="prose">Instead of argmax, <strong>sample</strong> from the distribution, but shape it first. <strong>Temperature</strong> sharpens or flattens. <strong>Top-K</strong> limits to K most likely tokens. <strong>Top-P (nucleus)</strong> limits to the smallest set that sums to P probability.</p>
   <div class="fb"><div class="fm">Temperature: P'(token) = softmax(logit / T)</div><div class="fd">T<1 → sharper (more confident). T>1 → flatter (more random). T→0 = greedy.</div></div>
   <div class="fb"><div class="fm">Top-K: zero out all but top K logits, renormalize</div><div class="fd">K=50 is common. Prevents sampling very unlikely tokens (garbage).</div></div>
   <div class="fb"><div class="fm">Top-P (nucleus): keep tokens until cumulative P ≥ p, zero rest</div><div class="fd">Adaptive: for confident predictions, keeps few tokens. For uncertain, keeps many. p=0.9–0.95 typical.</div></div>
   <p class="prose">In practice, combine them: temperature + top-P is the standard. <strong>Repetition penalty</strong> divides logits of recently-generated tokens by a factor (1.1–1.3) to reduce loops. <strong>Min-P</strong> is a newer approach that scales the threshold with the top token's probability.</p>
   <div class="callout">Temperature 0.0–0.3 for code/math (deterministic). Temperature 0.7–1.0 for creative writing. Top-P 0.9 is a solid default for most tasks.</div>
-  <div class="va"><div class="vl">Interactive: probability distribution shaping</div><canvas id="samplingCanvas" role="img" aria-label="Sampling: Interactive: probability distribution shaping" width="700" height="300"></canvas>
-  <div class="ctrl"><label>Temp: <input type="range" id="sampTemp" min="0.1" max="2" step="0.1" value="1" oninput="drawSampling()"></label> <label>Top-K: <input type="range" id="sampTopK" min="1" max="50" step="1" value="50" oninput="drawSampling()"></label> <label>Top-P: <input type="range" id="sampTopP" min="0.1" max="1" step="0.05" value="1" oninput="drawSampling()"></label></div></div>
   <h3>Python: sampling with temperature + top-p</h3>
   <div class="code-block"><pre><code>def sample(logits, temperature=0.8, top_p=0.9, top_k=50):
     logits = logits / temperature
@@ -1606,13 +1606,13 @@ function buildSpeculativeDecoding() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Use a fast model to draft, a large model to verify: 2–3× speedup</p>
+  <div class="va"><div class="vl">Interactive: speculative decoding timeline</div><canvas id="specCanvas" role="img" aria-label="Speculative Decoding: Interactive: speculative decoding timeline" style="height:308px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="drawSpec()">Generate batch</button> <label>Draft tokens K: <input type="range" id="specK" min="2" max="8" step="1" value="4" oninput="setSpecK()"></label></div></div>
   <p class="prose">Autoregressive generation is <strong>memory-bound</strong>: each token requires loading all model weights but does minimal computation. <strong>Speculative decoding</strong> uses a small draft model to generate K candidate tokens, then the large model verifies all K in one forward pass (which is compute-bound, so it's fast).</p>
   <div class="fb"><div class="fm">Draft: generate K tokens with small model M_s (fast)</div><div class="fd">The draft model is usually much smaller, 10× to 100×, e.g. a 1B draft for a 70B target.</div></div>
   <div class="fb"><div class="fm">Verify: run target model M_t on all K tokens in parallel → accept/reject each</div><div class="fd">Accept token i if P_target(token_i) ≥ P_draft(token_i). On rejection, resample from adjusted distribution.</div></div>
   <p class="prose">The key guarantee: speculative decoding produces <strong>exactly the same distribution</strong> as standard generation. It's lossless. Speedup depends on draft model quality (acceptance rate). Leviathan et al. report 2–3× faster generation.</p>
   <div class="callout">Medusa and Eagle add extra heads to the model itself instead of using a separate draft model: eliminating the need for draft-target distribution matching.</div>
-  <div class="va"><div class="vl">Interactive: speculative decoding timeline</div><canvas id="specCanvas" role="img" aria-label="Speculative Decoding: Interactive: speculative decoding timeline" width="700" height="280"></canvas>
-  <div class="ctrl"><button class="btn" onclick="animSpec()">Generate Batch</button> <button class="btn b2" onclick="resetSpec()">Reset</button> <label>Draft tokens K: <input type="range" id="specK" min="2" max="8" step="1" value="4" oninput="resetSpec()"></label></div></div>
   <h3>Python: speculative decoding loop</h3>
   <div class="code-block"><pre><code>def speculative_decode(target, draft, prompt, K=4):
     tokens = prompt.clone()
@@ -1655,13 +1655,13 @@ function buildQuantization() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Shrink models 2–4× with minimal quality loss</p>
+  <div class="va"><div class="vl">Interactive: precision comparison</div><canvas id="quantCanvas" role="img" aria-label="Quantization: Interactive: precision comparison" style="height:308px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="drawQuant('fp16')">FP16</button> <button class="btn b2" onclick="drawQuant('int8')">INT8</button> <button class="btn b3" onclick="drawQuant('int4')">INT4</button></div></div>
   <p class="prose"><strong>Quantization</strong> reduces the precision of model weights from 16-bit floats to 8-bit or 4-bit integers. This halves (or quarters) memory usage and speeds up memory-bound inference. The challenge: preserving output quality.</p>
   <div class="fb"><div class="fm">Linear quantization: q = round((x − zero) / scale)    x ≈ q · scale + zero</div><div class="fd">Map continuous weights to discrete integer grid. Scale and zero-point define the mapping.</div></div>
   <div class="fb"><div class="fm">Model sizes: FP16=2B/param → INT8=1B/param → INT4=0.5B/param</div><div class="fd">A 70B model: 140GB (FP16) → 70GB (INT8) → 35GB (INT4). In INT4 it fits on a single 80 GB GPU; FP16 needs at least two.</div></div>
   <p class="prose"><strong>Methods:</strong> (1) <em>GPTQ</em> — weight-only, layer-by-layer with Hessian info, (2) <em>AWQ</em> — activation-aware, protects salient weights, (3) <em>GGUF</em> — CPU-friendly mixed-precision, (4) <em>bitsandbytes</em> — NF4 datatype for QLoRA. Weight-only quantization (activations stay in fp16) is most common for LLMs.</p>
   <div class="callout">INT8 quantization has virtually no quality loss for most tasks. INT4 shows small degradation but is the sweet spot for serving: 4× memory savings are too compelling to ignore.</div>
-  <div class="va"><div class="vl">Interactive: precision comparison</div><canvas id="quantCanvas" role="img" aria-label="Quantization: Interactive: precision comparison" width="700" height="280"></canvas>
-  <div class="ctrl"><button class="btn" onclick="drawQuant('fp16')">FP16</button> <button class="btn b2" onclick="drawQuant('int8')">INT8</button> <button class="btn b3" onclick="drawQuant('int4')">INT4</button></div></div>
   <h3>Python: quantize with bitsandbytes</h3>
   <div class="code-block"><pre><code>from transformers import AutoModelForCausalLM, BitsAndBytesConfig
 
@@ -1707,13 +1707,13 @@ function buildKVCacheOpt() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Eliminating the memory fragmentation that limits batch size</p>
+  <div class="va"><div class="vl">Interactive: paged vs contiguous KV-cache allocation</div><canvas id="kvOptCanvas" role="img" aria-label="KV-Cache Optimization: Interactive: paged vs contiguous KV-cache allocation" style="height:308px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="drawKVOpt('contiguous')">Contiguous (naive)</button> <button class="btn b2" onclick="drawKVOpt('paged')">PagedAttention</button> <button class="btn b3" onclick="animKVOpt()">Add request</button></div></div>
   <p class="prose">Standard KV-cache allocates a contiguous buffer for the maximum sequence length per request: this wastes memory (most sequences are shorter). <strong>PagedAttention</strong> (vLLM) allocates KV-cache in <em>fixed-size blocks</em> (like OS virtual memory pages), eliminating fragmentation.</p>
   <div class="fb"><div class="fm">PagedAttention: KV-cache = non-contiguous blocks of size B tokens each</div><div class="fd">Physical blocks allocated on demand. Block table maps logical → physical. No wasted pre-allocation.</div></div>
   <div class="fb"><div class="fm">Prefix caching: shared prompts → shared KV blocks (copy-on-write)</div><div class="fd">If 100 requests share a system prompt, its KV is stored once instead of 100 times; the saving grows with the prompt’s share of each request.</div></div>
   <p class="prose"><strong>Impact:</strong> vLLM achieves 2–4× higher throughput than naive serving by fitting more requests in the same GPU memory. Additional optimizations: <em>KV-cache quantization</em> (FP8 per KV), <em>sliding window eviction</em>, and <em>radix tree prefix sharing</em>.</p>
   <div class="callout">PagedAttention is one of the most important serving optimisations of recent years; vLLM introduced it, and other serving frameworks have adopted similar paged KV-caches.</div>
-  <div class="va"><div class="vl">Interactive: paged vs contiguous KV-cache allocation</div><canvas id="kvOptCanvas" role="img" aria-label="KV-Cache Optimization: Interactive: paged vs contiguous KV-cache allocation" width="700" height="280"></canvas>
-  <div class="ctrl"><button class="btn" onclick="drawKVOpt('contiguous')">Contiguous (naive)</button> <button class="btn b2" onclick="drawKVOpt('paged')">PagedAttention</button> <button class="btn b3" onclick="animKVOpt()">Add Request</button></div></div>
   <h3>Python: vLLM serving</h3>
   <div class="code-block"><pre><code>from vllm import LLM, SamplingParams
 
@@ -1742,13 +1742,13 @@ function buildBatching() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Serving hundreds of concurrent requests efficiently</p>
+  <div class="va"><div class="vl">Interactive: static vs continuous batching timeline</div><canvas id="batchCanvas" role="img" aria-label="Batching &amp; Throughput: Interactive: static vs continuous batching timeline" style="height:308px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="drawBatch('static')">Static batching</button> <button class="btn b2" onclick="drawBatch('continuous')">Continuous batching</button></div></div>
   <p class="prose">LLM inference has two distinct phases: <strong>prefill</strong> (process the full prompt, compute-bound, fast per token) and <strong>decode</strong> (generate one token, memory-bound, slow per token). <strong>Continuous batching</strong> dynamically adds/removes requests from a batch as they finish, rather than waiting for the longest sequence.</p>
   <div class="fb"><div class="fm">Static batching: all requests padded to same length, wait for slowest</div><div class="fd">Wastes GPU cycles on padding. Throughput = 1/longest_sequence.</div></div>
   <div class="fb"><div class="fm">Continuous batching: new requests join mid-batch, finished ones leave</div><div class="fd">GPU is always busy. Throughput can rise several-fold over static batching (Yu et al. 2022).</div></div>
   <p class="prose"><strong>Key metrics:</strong> <em>TTFT</em> (time to first token, mainly prefill), <em>TPS</em> (tokens per second, decode speed), <em>throughput</em> (total tokens/sec across all requests). Disaggregating prefill and decode to separate GPU pools (prefill cluster + decode cluster) is the latest frontier.</p>
   <div class="callout">The fundamental LLM serving insight: prefill is compute-bound, decode is memory-bound. They have opposite optimization strategies. Modern serving engines schedule them separately.</div>
-  <div class="va"><div class="vl">Interactive: static vs continuous batching timeline</div><canvas id="batchCanvas" role="img" aria-label="Batching &amp; Throughput: Interactive: static vs continuous batching timeline" width="700" height="280"></canvas>
-  <div class="ctrl"><button class="btn" onclick="drawBatch('static')">Static Batching</button> <button class="btn b2" onclick="drawBatch('continuous')">Continuous Batching</button></div></div>
   <h3>Python: throughput benchmark</h3>
   <div class="code-block"><pre><code>import time, asyncio
 from openai import AsyncOpenAI
@@ -1785,14 +1785,14 @@ function buildPromptEngineering() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The craft of asking questions that get the best answers</p>
+  <div class="va"><div class="vl">Interactive: prompt structure diagram</div><canvas id="promptCanvas" role="img" aria-label="Prompt Engineering: Interactive: prompt structure diagram" style="height:308px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="drawPrompt('zero')">Zero-shot</button> <button class="btn b2" onclick="drawPrompt('few')">Few-shot</button> <button class="btn b3" onclick="drawPrompt('cot')">Chain-of-thought</button></div></div>
   <p class="prose">Prompt engineering is the art of structuring inputs to maximize output quality. The key tools: <strong>system prompts</strong> (set behavior), <strong>few-shot examples</strong> (show by example), and <strong>chain-of-thought</strong> (encourage step-by-step reasoning).</p>
   <div class="fb"><div class="fm">Zero-shot: Direct instruction → answer</div><div class="fd">Works for simple tasks. "Translate to French: Hello world"</div></div>
   <div class="fb"><div class="fm">Few-shot: Example₁, Example₂, ..., Query → answer</div><div class="fd">Provide 2-5 examples of input→output. Model infers the pattern.</div></div>
   <div class="fb"><div class="fm">Chain-of-Thought: "Think step by step" → reasoning → answer</div><div class="fd">Dramatically improves math, logic, and multi-step reasoning. Model "shows its work."</div></div>
   <p class="prose">Advanced techniques: <em>self-consistency</em> (sample N times, majority vote), <em>tree-of-thought</em> (explore multiple reasoning paths), <em>structured output</em> (ask for JSON with a schema), <em>persona prompting</em> (act as expert in X).</p>
   <div class="callout">Few-shot chain-of-thought prompting raised PaLM 540B’s GSM8K accuracy from about 18% to about 57% (Wei et al. 2022); simply adding “Let’s think step by step” also helps (Kojima et al. 2022).</div>
-  <div class="va"><div class="vl">Interactive: prompt structure diagram</div><canvas id="promptCanvas" role="img" aria-label="Prompt Engineering: Interactive: prompt structure diagram" width="700" height="280"></canvas>
-  <div class="ctrl"><button class="btn" onclick="drawPrompt('zero')">Zero-Shot</button> <button class="btn b2" onclick="drawPrompt('few')">Few-Shot</button> <button class="btn b3" onclick="drawPrompt('cot')">Chain-of-Thought</button></div></div>
   <h3>Python: structured prompting</h3>
   <div class="code-block"><pre><code>from openai import OpenAI
 client = OpenAI()
@@ -1824,13 +1824,13 @@ function buildRAG() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Grounding LLM answers in your own documents</p>
+  <div class="va"><div class="vl">Interactive: RAG pipeline flow</div><canvas id="ragCanvas" role="img" aria-label="RAG: Interactive: RAG pipeline flow" style="height:415px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="stepPlay('rag')">▶ Play</button> <button class="btn b2" onclick="stepNext('rag')">Next step</button></div></div>
   <p class="prose"><strong>RAG</strong> reduces hallucination by retrieving relevant documents before generation. The pipeline: <strong>Chunk</strong> documents → <strong>Embed</strong> chunks → <strong>Store</strong> in vector DB → At query time: <strong>Embed</strong> query → <strong>Retrieve</strong> top-K chunks → <strong>Generate</strong> answer with chunks as context.</p>
   <div class="fb"><div class="fm">Pipeline: Query → Embed → Search → Rerank → Augment Prompt → Generate</div><div class="fd">Each stage has design choices: chunk size, overlap, embedding model, retriever, reranker, prompt template.</div></div>
   <div class="fb"><div class="fm">Chunk size: 256–512 tokens with 10–20% overlap</div><div class="fd">Too small → lost context. Too large → diluted relevance. Semantic chunking (split at paragraph breaks) works better than fixed-size.</div></div>
   <p class="prose"><strong>Common pitfalls:</strong> (1) Chunking destroys context — tables, lists split mid-content. (2) Embedding model mismatch: query embeddings must match document embeddings. (3) Top-K too small: misses relevant but lower-ranked chunks. (4) No reranking: embedding similarity ≠ answer relevance.</p>
   <div class="callout">Reranking is often one of the most effective improvements to a RAG system: a cross-encoder re-scores the top 20–100 retrieved passages more accurately than the first-stage search.</div>
-  <div class="va"><div class="vl">Interactive: RAG pipeline flow</div><canvas id="ragCanvas" role="img" aria-label="RAG: Interactive: RAG pipeline flow" width="780" height="420"></canvas>
-  <div class="ctrl"><button class="btn" onclick="animRAG()">Run Query</button> <button class="btn b2" onclick="resetRAG()">Reset</button></div></div>
   <h3>Python: RAG with LangChain</h3>
   <div class="code-block"><pre><code>from langchain_community.vectorstores import FAISS
 from langchain_openai import OpenAIEmbeddings, ChatOpenAI
@@ -1865,13 +1865,13 @@ function buildEmbeddingSearch() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Finding semantically similar content at scale</p>
+  <div class="va"><div class="vl">Interactive: vector space nearest neighbor search</div><canvas id="searchCanvas" role="img" aria-label="Embedding Search: Interactive: vector space nearest neighbor search" style="height:330px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="drawSearch()">New query</button> <label>K neighbors: <input type="range" id="searchK" min="1" max="10" step="1" value="3" oninput="drawSearch()"></label></div></div>
   <p class="prose">Embedding search converts text to vectors and finds nearest neighbors. The embedding model maps text to a dense vector (768–1536 dimensions). <strong>Cosine similarity</strong> or <strong>dot product</strong> measures closeness. For millions of vectors, exact search is too slow: we use <strong>Approximate Nearest Neighbors (ANN)</strong>.</p>
   <div class="fb"><div class="fm">cosine_sim(a, b) = (a · b) / (‖a‖ · ‖b‖) ∈ [−1, 1]</div><div class="fd">1 = identical direction, 0 = orthogonal, −1 = opposite. Most embedding models are L2-normalized.</div></div>
   <div class="fb"><div class="fm">HNSW: hierarchical navigable small world graph</div><div class="fd">Multi-layer graph: top layers for coarse search, bottom layers for precise. Roughly logarithmic query time, with high recall (often above 95%) at typical settings.</div></div>
   <p class="prose"><strong>Vector databases:</strong> Pinecone (managed), Qdrant (open-source), pgvector (PostgreSQL), Chroma (lightweight), Weaviate (hybrid search). For smaller datasets (<100K vectors), brute-force exact search in FAISS is fast enough.</p>
   <div class="callout">Hybrid search (BM25 keyword + semantic embedding) consistently outperforms either alone. Most production systems combine both with reciprocal rank fusion.</div>
-  <div class="va"><div class="vl">Interactive: vector space nearest neighbor search</div><canvas id="searchCanvas" role="img" aria-label="Embedding Search: Interactive: vector space nearest neighbor search" width="700" height="300"></canvas>
-  <div class="ctrl"><button class="btn" onclick="drawSearch()">New Query</button> <label>K neighbors: <input type="range" id="searchK" min="1" max="10" step="1" value="3" oninput="drawSearch()"></label></div></div>
   <h3>Python: embedding search with FAISS</h3>
   <div class="code-block"><pre><code>import faiss
 import numpy as np
@@ -1907,13 +1907,13 @@ function buildFunctionCalling() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Extending LLMs with real-world capabilities via tool use</p>
+  <div class="va"><div class="vl">Interactive: function call flow</div><canvas id="funcCanvas" role="img" aria-label="Function Calling: Interactive: function call flow" style="height:330px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="stepPlay('function-calling')">▶ Play</button> <button class="btn b2" onclick="stepNext('function-calling')">Next step</button></div></div>
   <p class="prose"><strong>Function calling</strong> lets an LLM request the execution of external functions (APIs, databases, calculations) by outputting structured JSON matching a schema you define. The model decides <em>when</em> to call a function, <em>which</em> function, and with what <em>arguments</em>.</p>
   <div class="fb"><div class="fm">Input: tools=[{name, description, parameters}] + user message</div><div class="fd">You define available tools as JSON Schema. Model chooses to call one (or more) based on the query.</div></div>
   <div class="fb"><div class="fm">Output: tool_calls=[{function: {name, arguments}}]</div><div class="fd">Structured JSON that your code parses and executes. Return the result as a tool message for the next turn.</div></div>
   <p class="prose"><strong>Parallel function calling:</strong> models can request multiple tool calls in one response. <strong>Structured output / JSON mode:</strong> forces the model to output valid JSON matching a schema — useful even without external tools for data extraction, classification, etc.</p>
   <div class="callout">Function calling is the foundation of agents. Without it, LLMs can only output text. With it, they can search the web, query databases, send emails, write code: anything with an API.</div>
-  <div class="va"><div class="vl">Interactive: function call flow</div><canvas id="funcCanvas" role="img" aria-label="Function Calling: Interactive: function call flow" width="700" height="300"></canvas>
-  <div class="ctrl"><button class="btn" onclick="animFunc()">Simulate Call</button> <button class="btn b2" onclick="resetFunc()">Reset</button></div></div>
   <h3>Python: OpenAI function calling</h3>
   <div class="code-block"><pre><code>from openai import OpenAI
 import json
@@ -1958,13 +1958,13 @@ function buildAgents() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Autonomous multi-step reasoning with tools and memory</p>
+  <div class="va"><div class="vl">Interactive: ReAct agent loop</div><canvas id="agentCanvas" role="img" aria-label="Agents &amp; Planning: Interactive: ReAct agent loop" style="height:330px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="stepPlay('agents')">▶ Play</button> <button class="btn b2" onclick="stepNext('agents')">Next step</button></div></div>
   <p class="prose">An <strong>agent</strong> is an LLM that reasons about what to do, takes actions (tool calls), observes results, and iterates. The <strong>ReAct</strong> pattern (Reason + Act) interleaves thinking and tool use: Thought → Action → Observation → Thought → ...</p>
   <div class="fb"><div class="fm">ReAct loop: Thought → Action(tool, args) → Observation → Thought → ... → Final Answer</div><div class="fd">Each iteration: reason about what's needed, call a tool, process the result, decide next step.</div></div>
   <div class="fb"><div class="fm">Planning: Decompose task → subtasks → execute sequentially or in parallel</div><div class="fd">Complex tasks need planning: break "book a trip" into search flights, compare prices, book, confirm.</div></div>
   <p class="prose"><strong>Memory types:</strong> (1) <em>Short-term</em> — conversation history in context window. (2) <em>Long-term</em>: vector store of past interactions, retrieved as needed. (3) <em>Working memory</em>: scratchpad for current task state. Key challenge: agents can be <em>unreliable</em>. They get stuck in loops, hallucinate tool calls, or lose track of the plan.</p>
   <div class="callout">The best agent systems use simple, constrained loops, not complex multi-agent frameworks. Simple baselines are often hard to beat, and complex agent setups add cost (Kapoor et al. 2024).</div>
-  <div class="va"><div class="vl">Interactive: ReAct agent loop</div><canvas id="agentCanvas" role="img" aria-label="Agents &amp; Planning: Interactive: ReAct agent loop" width="700" height="300"></canvas>
-  <div class="ctrl"><button class="btn" onclick="animAgent()">Next Step</button> <button class="btn b2" onclick="resetAgent()">Reset Task</button></div></div>
   <h3>Python: ReAct agent</h3>
   <div class="code-block"><pre><code>def react_agent(query, tools, max_steps=5):
     messages = [
@@ -2005,13 +2005,13 @@ function buildEvaluation() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Measuring what matters, and what doesn't</p>
+  <div class="va"><div class="vl">Interactive: benchmark comparison radar chart</div><canvas id="evalCanvas" role="img" aria-label="Evaluation &amp; Benchmarks: Interactive: benchmark comparison radar chart" style="height:352px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="drawEval('gpt4')">GPT-4</button> <button class="btn b2" onclick="drawEval('llama3')">LLaMA-3-70B</button> <button class="btn b3" onclick="drawEval('mistral')">Mistral-Large</button> <button class="btn b4" onclick="drawEval('compare')">Compare all</button></div></div>
   <p class="prose">How do you know if an LLM is good? <strong>Perplexity</strong> measures language modeling quality. <strong>Benchmarks</strong> test specific skills. <strong>Human evaluation</strong> and <strong>arena rankings</strong> capture overall helpfulness. Each has blind spots.</p>
   <div class="fb"><div class="fm">Perplexity = e^(−1/T · Σ log P(token_t))</div><div class="fd">Average surprisal. Lower = better at predicting text. Only measures language modeling, not task ability.</div></div>
   <div class="fb"><div class="fm">MMLU: 57 subjects, multiple choice (humanities, STEM, social sciences)</div><div class="fd">Knowledge breadth. GPT-4: ~86%, LLaMA-3-70B: ~82%. But multiple-choice ≠ open-ended ability.</div></div>
   <p class="prose"><strong>Key benchmarks:</strong> <em>MMLU</em> (knowledge), <em>HumanEval</em> (code generation), <em>GSM8K</em> (math), <em>HellaSwag</em> (common sense), <em>ARC</em> (reasoning), <em>TruthfulQA</em> (hallucination). <strong>Chatbot Arena</strong> uses live ELO rankings from anonymous human votes: a widely watched evaluation, with biases of its own.</p>
   <div class="callout warn">Benchmark contamination is rampant, if test questions leak into training data, scores are meaningless. Private held-out test sets and Arena rankings are more reliable than public benchmark scores.</div>
-  <div class="va"><div class="vl">Interactive: benchmark comparison radar chart</div><canvas id="evalCanvas" role="img" aria-label="Evaluation &amp; Benchmarks: Interactive: benchmark comparison radar chart" width="700" height="320"></canvas>
-  <div class="ctrl"><button class="btn" onclick="drawEval('gpt4')">GPT-4</button> <button class="btn b2" onclick="drawEval('llama3')">LLaMA-3-70B</button> <button class="btn b3" onclick="drawEval('mistral')">Mistral-Large</button> <button class="btn b4" onclick="drawEval('compare')">Compare All</button></div></div>
   <h3>Python: evaluation with lm-harness</h3>
   <div class="code-block"><pre><code># Using EleutherAI lm-evaluation-harness
 # pip install lm-eval

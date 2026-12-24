@@ -108,7 +108,7 @@ function shell({ title, desc, canonical, ogImage, body, extraHead = '' }) {
   <meta name="twitter:image" content="${ogImage}">
 ${extraHead}  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/ibm-plex-sans-var.woff2" crossorigin>
   <link rel="stylesheet" href="/css/fonts.css?v=3">
-  <link rel="stylesheet" href="/css/main.css?v=50">
+  <link rel="stylesheet" href="/css/main.css?v=51">
   <link rel="preconnect" href="https://patterniseverything.goatcounter.com">
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
