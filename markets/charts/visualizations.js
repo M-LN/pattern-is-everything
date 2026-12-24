@@ -26,6 +26,29 @@ function getColor(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
+/* Candlesticks: one scale for body and wicks, so they always belong together.
+   A candle is [open, close, high, low] on a price scale from 0 to 1; without
+   high and low it gets short wicks. `c.at(price)` is the y of a price. */
+function candles(ctx, { top, bottom, body }) {
+  const at = p => bottom - p * (bottom - top);
+  const up = getColor('--c-green'), down = getColor('--c-red');
+  const draw = (x, [o, cl, hi, lo], color) => {
+    const t = Math.max(o, cl), b = Math.min(o, cl);
+    ctx.fillStyle = ctx.strokeStyle = color || (cl >= o ? up : down);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, at(hi === undefined ? t + .03 : hi)); ctx.lineTo(x, at(t));
+    ctx.moveTo(x, at(b)); ctx.lineTo(x, at(lo === undefined ? b - .03 : lo));
+    ctx.stroke();
+    ctx.fillRect(x - body / 2, at(t), body, Math.max(2, at(b) - at(t)));
+  };
+  return { at, up, down, draw };
+}
+function caption(ctx, text, x, y, color, size) {
+  ctx.fillStyle = color; ctx.font = (size || 11) + 'px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(text, x, y);
+}
+
 const DRAWS = {
 /* ─────────── 01 Head & Shoulders ─────────── */
 'head-and-shoulders'(canvas) {
@@ -400,156 +423,84 @@ rectangle(canvas) {
 doji(canvas) {
   const s = setupCanvas('dojiCanvas'); if (!s) return;
   const { ctx, w, h } = s;
-  const fg = getColor('--text') || '#c9c9c9';
-  const muted = getColor('--muted') || '#666';
-  const accent = getColor('--accent3') || '#8a5a00';
-  const types = [
-    { name:'Standard', x:w*0.15, wh:0, upperW:30, lowerW:30 },
-    { name:'Long-legged', x:w*0.38, wh:0, upperW:45, lowerW:45 },
-    { name:'Dragonfly', x:w*0.62, wh:0, upperW:3, lowerW:50 },
-    { name:'Gravestone', x:w*0.85, wh:0, upperW:50, lowerW:3 },
-  ];
-  const cy = h*0.5;
-  types.forEach(({name, x, upperW, lowerW}) => {
-    // Upper wick
-    ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x, cy-upperW);
-    ctx.strokeStyle = fg; ctx.lineWidth = 1.5; ctx.stroke();
-    // Lower wick
-    ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x, cy+lowerW);
-    ctx.stroke();
-    // Body (thin line for doji)
-    ctx.beginPath(); ctx.moveTo(x-8, cy); ctx.lineTo(x+8, cy);
-    ctx.strokeStyle = accent; ctx.lineWidth = 2; ctx.stroke();
-    // Label
-    ctx.fillStyle = muted; ctx.font = '9px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(name, x, h-10);
+  const fg = getColor('--text'), muted = getColor('--muted');
+  const c = candles(ctx, { top: 34, bottom: h - 34, body: Math.min(34, w * .07) });
+  [['Standard', .72, .28], ['Long-legged', .95, .05], ['Dragonfly', .5, .08], ['Gravestone', .92, .5]].forEach(([name, hi, lo], i) => {
+    const x = w * (.14 + i * .24);
+    c.draw(x, [.5, .5, hi, lo], fg);
+    caption(ctx, name, x, h - 12, muted);
   });
-  ctx.fillStyle = fg; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Open ≈ Close — indecision', w*0.5, 16);
+  caption(ctx, 'Open ≈ close: neither side won', w * .5, 18, fg, 12);
 },
 
 /* ─────────── 17 Hammer ─────────── */
 hammer(canvas) {
   const s = setupCanvas('hammerCanvas'); if (!s) return;
   const { ctx, w, h } = s;
-  const green = getColor('--accent2') || '#2a7d5f';
-  const red = getColor('--accent') || '#2a44b8';
-  const fg = getColor('--text') || '#c9c9c9';
-  const muted = getColor('--muted') || '#666';
-  // Hammer (bullish at bottom)
-  const hx = w*0.3, hy = h*0.35;
-  ctx.fillStyle = green; ctx.fillRect(hx-10, hy, 20, 15);
-  ctx.beginPath(); ctx.moveTo(hx, hy+15); ctx.lineTo(hx, h*0.85);
-  ctx.strokeStyle = fg; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.fillStyle = fg; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Hammer', hx, h*0.22);
-  ctx.fillStyle = muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif';
-  ctx.fillText('(at bottom = bullish)', hx, h*0.95);
-  // Hanging Man (bearish at top)
-  const mx = w*0.7;
-  ctx.fillStyle = red; ctx.fillRect(mx-10, hy, 20, 15);
-  ctx.beginPath(); ctx.moveTo(mx, hy+15); ctx.lineTo(mx, h*0.85);
-  ctx.strokeStyle = fg; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.fillStyle = fg; ctx.font = '11px \"IBM Plex Sans\", sans-serif';
-  ctx.fillText('Hanging Man', mx, h*0.22);
-  ctx.fillStyle = muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif';
-  ctx.fillText('(at top = bearish)', mx, h*0.95);
-  // Annotation
-  ctx.fillStyle = muted; ctx.fillText('Same shape, different context', w*0.5, 12);
+  const fg = getColor('--text'), muted = getColor('--muted');
+  const step = Math.min(44, w * .07);
+  const c = candles(ctx, { top: 60, bottom: h - 40, body: step * .6 });
+  // The same candle, after a fall and after a rise.
+  const panel = (mid, name, note, before, last) => {
+    const x0 = mid - step * before.length / 2;
+    before.forEach((k, i) => c.draw(x0 + i * step, k, muted + '88'));
+    c.draw(x0 + before.length * step, last, fg);
+    caption(ctx, name, mid, 42, fg, 13);
+    caption(ctx, note, mid, h - 14, muted);
+  };
+  panel(w * .26, 'Hammer', 'after a fall: bullish',
+    [[.97, .84], [.86, .72], [.74, .58], [.6, .44]], [.38, .43, .44, .1]);
+  panel(w * .74, 'Hanging Man', 'after a rise: bearish',
+    [[.12, .27], [.25, .41], [.39, .56], [.54, .71]], [.8, .85, .86, .5]);
+  caption(ctx, 'Same shape, different context', w * .5, 16, muted);
 },
 
 /* ─────────── 18 Engulfing ─────────── */
 engulfing(canvas) {
   const s = setupCanvas('engulfingCanvas'); if (!s) return;
   const { ctx, w, h } = s;
-  const green = getColor('--accent2') || '#2a7d5f';
-  const red = getColor('--accent') || '#2a44b8';
-  const fg = getColor('--text') || '#c9c9c9';
-  const muted = getColor('--muted') || '#666';
-  // Bullish engulfing (left)
-  const bx = w*0.25;
-  // Small red candle
-  ctx.fillStyle = red; ctx.fillRect(bx-6, h*0.4, 12, 20);
-  ctx.beginPath(); ctx.moveTo(bx, h*0.35); ctx.lineTo(bx, h*0.4); ctx.moveTo(bx, h*0.6); ctx.lineTo(bx, h*0.65);
-  ctx.strokeStyle = red; ctx.lineWidth = 1; ctx.stroke();
-  // Large green candle
-  ctx.fillStyle = green+'80'; ctx.fillRect(bx+16, h*0.3, 18, 40);
-  ctx.strokeStyle = green; ctx.lineWidth = 1.5; ctx.strokeRect(bx+16, h*0.3, 18, 40);
-  ctx.beginPath(); ctx.moveTo(bx+25, h*0.22); ctx.lineTo(bx+25, h*0.3); ctx.moveTo(bx+25, h*0.7); ctx.lineTo(bx+25, h*0.78);
-  ctx.strokeStyle = green; ctx.stroke();
-  ctx.fillStyle = fg; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Bullish Engulfing', bx+12, h*0.15);
-  // Bearish engulfing (right)
-  const sx = w*0.7;
-  ctx.fillStyle = green; ctx.fillRect(sx-6, h*0.4, 12, 20);
-  ctx.fillStyle = red+'80'; ctx.fillRect(sx+16, h*0.3, 18, 40);
-  ctx.strokeStyle = red; ctx.lineWidth = 1.5; ctx.strokeRect(sx+16, h*0.3, 18, 40);
-  ctx.fillStyle = fg; ctx.fillText('Bearish Engulfing', sx+12, h*0.15);
-  ctx.fillStyle = muted; ctx.font = '9px \"IBM Plex Sans\", sans-serif';
-  ctx.fillText('Second body completely covers the first', w*0.5, h-8);
+  const fg = getColor('--text'), muted = getColor('--muted');
+  const step = Math.min(56, w * .09);
+  const c = candles(ctx, { top: 46, bottom: h - 34, body: step * .62 });
+  const panel = (mid, name, before, pair) => {
+    const x0 = mid - step * 1.5;
+    before.forEach((k, i) => c.draw(x0 + i * step, k, muted + '88'));
+    pair.forEach((k, i) => c.draw(x0 + (i + 2) * step, k));
+    caption(ctx, name, mid, 28, fg, 13);
+  };
+  panel(w * .26, 'Bullish Engulfing', [[.92, .76], [.77, .6]], [[.5, .34], [.24, .66]]);
+  panel(w * .74, 'Bearish Engulfing', [[.1, .26], [.25, .42]], [[.52, .68], [.78, .36]]);
+  caption(ctx, 'The second body covers the first', w * .5, h - 12, muted);
 },
 
 /* ─────────── 19 Morning Star ─────────── */
 'morning-star'(canvas) {
   const s = setupCanvas('morningStarCanvas'); if (!s) return;
   const { ctx, w, h } = s;
-  const green = getColor('--accent2') || '#2a7d5f';
-  const red = getColor('--accent') || '#2a44b8';
-  const fg = getColor('--text') || '#c9c9c9';
-  const muted = getColor('--muted') || '#666';
-  const cx = w*0.5;
-  // Candle 1: long red
-  const c1x = cx-60;
-  ctx.fillStyle = red; ctx.fillRect(c1x-8, h*0.2, 16, 50);
-  ctx.beginPath(); ctx.moveTo(c1x, h*0.15); ctx.lineTo(c1x, h*0.2); ctx.moveTo(c1x, h*0.7); ctx.lineTo(c1x, h*0.75);
-  ctx.strokeStyle = red; ctx.lineWidth = 1; ctx.stroke();
-  // Candle 2: star (small)
-  const c2x = cx;
-  ctx.fillStyle = fg; ctx.fillRect(c2x-4, h*0.68, 8, 6);
-  ctx.beginPath(); ctx.moveTo(c2x, h*0.6); ctx.lineTo(c2x, h*0.68); ctx.moveTo(c2x, h*0.74); ctx.lineTo(c2x, h*0.82);
-  ctx.strokeStyle = fg; ctx.lineWidth = 1; ctx.stroke();
-  // Candle 3: long green
-  const c3x = cx+60;
-  ctx.fillStyle = green; ctx.fillRect(c3x-8, h*0.22, 16, 48);
-  ctx.beginPath(); ctx.moveTo(c3x, h*0.15); ctx.lineTo(c3x, h*0.22); ctx.moveTo(c3x, h*0.7); ctx.lineTo(c3x, h*0.76);
-  ctx.strokeStyle = green; ctx.lineWidth = 1; ctx.stroke();
-  // Labels
-  ctx.fillStyle = muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Long Red', c1x, h*0.1);
-  ctx.fillText('Star', c2x, h*0.55);
-  ctx.fillText('Long Green', c3x, h*0.1);
-  ctx.fillText('↑ Bullish reversal', cx, h-8);
+  const fg = getColor('--text'), muted = getColor('--muted');
+  const step = Math.min(96, w * .19);
+  const c = candles(ctx, { top: 28, bottom: h - 44, body: step * .42 });
+  const x = i => w * .5 + (i - 1) * step;
+  c.draw(x(0), [.92, .42, .97, .37]); c.draw(x(1), [.24, .28, .34, .14], fg); c.draw(x(2), [.36, .84, .9, .31]);
+  caption(ctx, 'Long red', x(0), c.at(.37) + 18, muted, 12);
+  caption(ctx, 'Star', x(1), c.at(.14) + 16, fg, 12);
+  caption(ctx, 'Long green', x(2), c.at(.31) + 18, muted, 12);
+  caption(ctx, '↑ Bullish reversal', w * .5, h - 12, muted);
 },
 
 /* ─────────── 20 Evening Star ─────────── */
 'evening-star'(canvas) {
   const s = setupCanvas('eveningStarCanvas'); if (!s) return;
   const { ctx, w, h } = s;
-  const green = getColor('--accent2') || '#2a7d5f';
-  const red = getColor('--accent') || '#2a44b8';
-  const fg = getColor('--text') || '#c9c9c9';
-  const muted = getColor('--muted') || '#666';
-  const cx = w*0.5;
-  // Candle 1: long green
-  const c1x = cx-60;
-  ctx.fillStyle = green; ctx.fillRect(c1x-8, h*0.35, 16, 45);
-  ctx.beginPath(); ctx.moveTo(c1x, h*0.28); ctx.lineTo(c1x, h*0.35); ctx.moveTo(c1x, h*0.8); ctx.lineTo(c1x, h*0.85);
-  ctx.strokeStyle = green; ctx.lineWidth = 1; ctx.stroke();
-  // Candle 2: star
-  const c2x = cx;
-  ctx.fillStyle = fg; ctx.fillRect(c2x-4, h*0.2, 8, 6);
-  ctx.beginPath(); ctx.moveTo(c2x, h*0.14); ctx.lineTo(c2x, h*0.2); ctx.moveTo(c2x, h*0.26); ctx.lineTo(c2x, h*0.34);
-  ctx.strokeStyle = fg; ctx.lineWidth = 1; ctx.stroke();
-  // Candle 3: long red
-  const c3x = cx+60;
-  ctx.fillStyle = red; ctx.fillRect(c3x-8, h*0.3, 16, 48);
-  ctx.beginPath(); ctx.moveTo(c3x, h*0.22); ctx.lineTo(c3x, h*0.3); ctx.moveTo(c3x, h*0.78); ctx.lineTo(c3x, h*0.85);
-  ctx.strokeStyle = red; ctx.lineWidth = 1; ctx.stroke();
-  ctx.fillStyle = muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Long Green', c1x, h*0.92);
-  ctx.fillText('Star', c2x, h*0.42);
-  ctx.fillText('Long Red', c3x, h*0.92);
-  ctx.fillText('↓ Bearish reversal', cx, h-8);
+  const fg = getColor('--text'), muted = getColor('--muted');
+  const step = Math.min(96, w * .19);
+  const c = candles(ctx, { top: 28, bottom: h - 44, body: step * .42 });
+  const x = i => w * .5 + (i - 1) * step;
+  c.draw(x(0), [.14, .64, .69, .09]); c.draw(x(1), [.78, .82, .92, .72], fg); c.draw(x(2), [.7, .22, .75, .16]);
+  caption(ctx, 'Long green', x(0), c.at(.69) - 8, muted, 12);
+  caption(ctx, 'Star', x(1), c.at(.92) - 8, fg, 12);
+  caption(ctx, 'Long red', x(2), c.at(.75) - 8, muted, 12);
+  caption(ctx, '↓ Bearish reversal', w * .5, h - 12, muted);
 },
 
 /* ─────────── 21 Support & Resistance ─────────── */
@@ -635,34 +586,24 @@ channels(canvas) {
 gaps(canvas) {
   const s = setupCanvas('gapsCanvas'); if (!s) return;
   const { ctx, w, h } = s;
-  const green = getColor('--accent2') || '#2a7d5f';
-  const fg = getColor('--text') || '#c9c9c9';
-  const muted = getColor('--muted') || '#666';
-  const accent3 = getColor('--accent3') || '#8a5a00';
-  const types = [
-    { name:'Common', x:w*0.12, color:muted },
-    { name:'Breakaway', x:w*0.35, color:green },
-    { name:'Runaway', x:w*0.58, color:accent3 },
-    { name:'Exhaustion', x:w*0.82, color:getColor('--accent')||'#2a44b8' },
-  ];
-  types.forEach(({name, x, color}) => {
-    // Two candle bodies with gap between
-    ctx.fillStyle = color+'60';
-    ctx.fillRect(x-8, h*0.55, 16, 30); // lower candle
-    ctx.fillRect(x-8, h*0.15, 16, 25); // upper candle (gapped up)
-    // Gap zone
-    ctx.fillStyle = color+'15';
-    ctx.fillRect(x-15, h*0.4, 30, 15);
-    ctx.strokeStyle = color; ctx.lineWidth = 1;
-    ctx.setLineDash([2,2]);
-    ctx.strokeRect(x-15, h*0.4, 30, 15);
-    ctx.setLineDash([]);
-    // Label
-    ctx.fillStyle = fg; ctx.font = '9px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(name, x, h-10);
+  const fg = getColor('--text'), muted = getColor('--muted'), mark = getColor('--c-orange');
+  const wide = w * .25, step = wide / 7;
+  const c = candles(ctx, { top: 38, bottom: h - 46, body: step * .62 });
+  // Three candles, the gap, three candles: where it falls gives it its name.
+  [['Common', 'soon filled', [[.42, .5], [.5, .43], [.43, .5]], [[.66, .6], [.6, .5], [.51, .42]]],
+   ['Breakaway', 'starts a move', [[.22, .28], [.28, .21], [.21, .28]], [[.42, .54], [.53, .66], [.65, .78]]],
+   ['Runaway', 'mid-move', [[.06, .18], [.17, .29], [.28, .4]], [[.54, .66], [.65, .77], [.76, .88]]],
+   ['Exhaustion', 'the last push', [[.22, .36], [.35, .49], [.48, .62]], [[.76, .84], [.84, .66], [.66, .44]]]
+  ].forEach(([name, note, before, after], i) => {
+    const x0 = i * wide + step, at = k => x0 + k * step;
+    const low = Math.max(...before[2]) + .03, high = Math.min(...after[0]) - .03;
+    ctx.fillStyle = mark + '44';
+    ctx.fillRect(at(1.6), c.at(high), step * 1.8, c.at(low) - c.at(high));
+    before.concat(after).forEach((k, j) => c.draw(at(j), k));
+    caption(ctx, name, at(2.5), h - 28, fg, w < 420 ? 11 : 12);
+    caption(ctx, note, at(2.5), h - 12, muted, w < 420 ? 10 : 11);
   });
-  ctx.fillStyle = muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Four gap types — context determines meaning', w*0.5, h*0.08);
+  caption(ctx, 'Four gaps: where each one falls gives it its name', w * .5, 18, muted, w < 420 ? 10 : 11);
 },
 
 /* ─────────── 25 Cup & Handle ─────────── */

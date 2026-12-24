@@ -142,7 +142,7 @@ DRAWS['confusion-matrix'] = function() {
     ctx.beginPath(); ctx.moveTo(tx, my); ctx.lineTo(tx, my + dh); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = ACCENT(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'center';
-    ctx.fillText('threshold', tx, my + dh + 14);
+    ctx.fillText('threshold', Math.min(tx, w - 32), my + dh + 14);
 
     // Plot scores as dots
     const dotR = 3;
@@ -378,7 +378,7 @@ DRAWS['comparing-runs'] = function() {
     document.getElementById('compAv').textContent = muA.toFixed(2);
     document.getElementById('compBv').textContent = muB.toFixed(2);
     ctx.clearRect(0, 0, w, h);
-    const pad = 30, pw = w - pad * 2, ph = h - 50;
+    const pad = 30, pw = w - pad * 2, ph = h - 76; // room below for the scores and their label
     const sigA = 0.03, sigB = 0.03;
 
     // Generate 10-fold scores
@@ -524,9 +524,9 @@ DRAWS['shap-values'] = function() {
       shapData.sort((a, b) => Math.abs(b.val) - Math.abs(a.val));
     }
     ctx.clearRect(0, 0, w, h);
-    const pad = 80, barH = Math.min(28, (h - 30) / n - 4);
+    const pad = 80, barH = Math.min(28, (h - 42) / n - 4);
     const maxAbs = Math.max(...shapData.map(d => Math.abs(d.val)), 0.01);
-    const scale = (w - pad - 40) / 2 / maxAbs;
+    const scale = ((w - pad - 40) / 2 - 42) / maxAbs; // room for the value beside the longest bar
     const cx = pad + (w - pad - 40) / 2;
 
     // Centre line
@@ -550,9 +550,9 @@ DRAWS['shap-values'] = function() {
     });
 
     ctx.fillStyle = RED; ctx.font = `9px ${MONO()}`; ctx.textAlign = 'center';
-    ctx.fillText('→ pushes higher', cx + (w - pad - 40) / 4, h - 2);
+    ctx.fillText('→ pushes higher', cx + (w - pad - 40) / 4, h - 10);
     ctx.fillStyle = BLUE;
-    ctx.fillText('← pushes lower', cx - (w - pad - 40) / 4, h - 2);
+    ctx.fillText('← pushes lower', cx - (w - pad - 40) / 4, h - 10);
   }
 
   nSlider.oninput = () => { shapData = null; draw(); };
@@ -585,7 +585,7 @@ DRAWS['permutation-importance'] = function() {
 
     piData.forEach((d, i) => {
       const y = 10 + i * (barH + 4);
-      const bw = (d.imp / maxImp) * (w - pad - 30);
+      const bw = (d.imp / maxImp) * (w - pad - 50);
       ctx.fillStyle = ACCENT(); ctx.globalAlpha = 0.4 + 0.6 * (d.imp / maxImp);
       ctx.fillRect(pad, y, bw, barH);
       ctx.globalAlpha = 1;
@@ -930,7 +930,7 @@ DRAWS['missing-data'] = function() {
 
     // Data grid (8 cols x 10 rows)
     const cols = 8, rows = 10;
-    const pad = 20, cellW = Math.min(40, (w - pad * 2) / cols - 2), cellH = Math.min(22, (h - pad) / rows - 2);
+    const pad = 20, cellW = Math.min(40, (w - pad * 2) / cols - 2), cellH = Math.min(22, (h - 38) / rows - 2);
     const gx = pad, gy = 10;
 
     // Generate a mask of missing
@@ -2162,10 +2162,10 @@ DRAWS['hypothesis-testing'] = function() {
     ctx.beginPath(); ctx.moveTo(ox, py); ctx.lineTo(ox, py + ph); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = ACCENT(); ctx.textAlign = 'center';
-    ctx.fillText('observed z', ox, py + ph + 28);
+    ctx.fillText('observed z', ox, py + 26);
 
     ctx.fillStyle = MUTED(); ctx.textAlign = 'left';
-    ctx.fillText('H₀ distribution — red tails = rejection region (α)', px + 4, h - 6);
+    ctx.fillText('H₀ distribution — red tails = rejection region (α)', px + 4, h - 4, w - px - 12);
   }
   zS.oninput = draw; aS.oninput = draw;
   draw();
@@ -2206,7 +2206,7 @@ DRAWS['stat-tests'] = function() {
     const cw = gw / cols, chh = gh / rows;
 
     ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'left';
-    ctx.fillText('// decision map — your situation highlights the test to reach for', gx, 18);
+    ctx.fillText('// decision map — your situation highlights the test to reach for', gx, 18, w - gx - 8);
 
     cells.forEach((cell, i) => {
       const r = Math.floor(i / cols), c = i % cols;
@@ -2220,7 +2220,7 @@ DRAWS['stat-tests'] = function() {
       ctx.font = `${hot ? 'bold ' : ''}12px ${MONO()}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(cell.name, x + bw / 2, y + bh / 2 - 8);
       ctx.font = `9px ${MONO()}`; ctx.fillStyle = MUTED();
-      ctx.fillText(cell.sub, x + bw / 2, y + bh / 2 + 10);
+      ctx.fillText(cell.sub, x + bw / 2, y + bh / 2 + 10, bw - 10);
       ctx.textBaseline = 'alphabetic';
     });
   }
@@ -2388,7 +2388,7 @@ DRAWS['correlation-causation'] = function() {
     ctx.setLineDash([]);
 
     ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'left';
-    ctx.fillText('colored = subgroups (each trends up) · dashed = pooled trend', px, h - 8);
+    ctx.fillText('colored = subgroups (each trends up) · dashed = pooled trend', px, h - 8, w - px - 8);
   }
   cS.oninput = draw;
   draw();
@@ -2472,7 +2472,7 @@ DRAWS['eda-workflow'] = function() {
       ctx.beginPath(); ctx.arc(px + v * pw, by + bh2 / 2, 2.5, 0, Math.PI * 2); ctx.fill();
     });
     ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'left';
-    ctx.fillText('// box plot — IQR box, whiskers, outliers beyond 1.5×IQR in red', px, by + bh2 + 14);
+    ctx.fillText('// box plot — IQR box, whiskers, outliers beyond 1.5×IQR in red', px, by + bh2 + 14, w - px - 8);
   }
   skS.oninput = draw; oS.oninput = draw;
   draw();
@@ -2506,8 +2506,8 @@ DRAWS['groupby-aggregation'] = function() {
     const py = 30, ph = h - 60;
 
     ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'left';
-    ctx.fillText('// raw rows (grouped by color)', 20, 18);
-    ctx.fillText('// one bar per group — ' + aggName, midX + 30, 18);
+    ctx.fillText('// raw rows (grouped by color)', 20, 18, midX - 4);
+    ctx.fillText('// one bar per group — ' + aggName, midX + 30, 18, w - midX - 38);
 
     // Raw rows as small bars, left panel
     const rows = gbData.length;
@@ -2607,7 +2607,7 @@ DRAWS['cohort-retention'] = function() {
       });
     });
     ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'left';
-    ctx.fillText('// rows = signup cohorts · columns = months since signup', lx, h - 4);
+    ctx.fillText('// rows = signup cohorts · columns = months since signup', 10, h - 4, w - 18);
   }
   cS.oninput = draw; iS.oninput = draw;
   draw();
@@ -2668,7 +2668,7 @@ DRAWS['funnel-analysis'] = function() {
       ctx.fillText(cnt.toLocaleString() + '  (' + pct + (hot ? ' ← biggest leak' : '') + ')', x + bw + 8, y + rowH / 2 + 1);
     });
     ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'left';
-    ctx.fillText('// bar width = share of initial visitors still in the funnel', 30, h - 8);
+    ctx.fillText('// bar width = share of initial visitors still in the funnel', 30, h - 8, w - 38);
   }
   mS.oninput = draw; cS.oninput = draw;
   draw();

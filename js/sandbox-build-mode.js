@@ -6,7 +6,7 @@
   const storageKey = `pattern-build-runs:${lab}`;
 
   const PY_TEMPLATES = {
-    'linear-regression': `# Linear regression experiment exported from Pattern Portal
+    'linear-regression': `# Linear regression experiment exported from Pattern is Everything
 import json
 import numpy as np
 from sklearn.linear_model import LinearRegression
@@ -20,7 +20,7 @@ if len(points) >= 2:
     model = LinearRegression().fit(X, y)
     pred = model.predict(X)
     print({'slope': model.coef_[0], 'intercept': model.intercept_, 'mse': mean_squared_error(y, pred)})`,
-    'classification-boundary': `# Classification boundary starter exported from Pattern Portal
+    'classification-boundary': `# Classification boundary starter exported from Pattern is Everything
 import json
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.model_selection import train_test_split
@@ -32,7 +32,7 @@ print('Metrics:', experiment['metrics'])
 # Recreate with your dataset: X_train, X_test, y_train, y_test = train_test_split(X, y, stratify=y)
 # model = KNeighborsClassifier(n_neighbors=int(experiment['controls'].get('K (for KNN)', 5))).fit(X_train, y_train)
 # print(classification_report(y_test, model.predict(X_test)))`,
-    'timeseries-forecast': `# Time-series forecast starter exported from Pattern Portal
+    'timeseries-forecast': `# Time-series forecast starter exported from Pattern is Everything
 import json
 from sklearn.metrics import mean_absolute_error, mean_squared_error
 
@@ -40,7 +40,7 @@ experiment = __EXPERIMENT_JSON__
 print('Forecast setup:', experiment['controls'])
 print('Sandbox metrics:', experiment['metrics'])
 # Use the same discipline in notebooks: split by time, compare against a naive baseline, report MAE/RMSE by horizon.`,
-    'paper-trading': `# Market backtest starter exported from Pattern Portal
+    'paper-trading': `# Market backtest starter exported from Pattern is Everything
 import json
 
 experiment = __EXPERIMENT_JSON__
@@ -167,7 +167,7 @@ print('Run metrics:', experiment['metrics'])
     const experiment = currentExperiment();
     if (!experiment) return;
     const json = JSON.stringify(experiment, null, 2);
-    const template = PY_TEMPLATES[experiment.topicId] || `# Pattern Portal sandbox experiment\nimport json\n\nexperiment = __EXPERIMENT_JSON__\nprint(experiment['topic'])\nprint(experiment['controls'])\nprint(experiment['metrics'])`;
+    const template = PY_TEMPLATES[experiment.topicId] || `# Pattern is Everything: sandbox experiment\nimport json\n\nexperiment = __EXPERIMENT_JSON__\nprint(experiment['topic'])\nprint(experiment['controls'])\nprint(experiment['metrics'])`;
     copyText(template.replace('__EXPERIMENT_JSON__', json), button);
   }
 

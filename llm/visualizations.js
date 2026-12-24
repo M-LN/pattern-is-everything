@@ -7,16 +7,37 @@ const DPR = window.devicePixelRatio || 1;
 function getCSS(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
 function lerp(a,b,t){ return a+(b-a)*t; }
 
+// The words of a text on lines no wider than max, in the current font.
+function wrapText(ctx, text, max){
+  const lines = [''];
+  text.split(' ').forEach(word => {
+    const line = lines[lines.length-1], next = line ? line+' '+word : word;
+    if(line && ctx.measureText(next).width > max) lines.push(word); else lines[lines.length-1] = next;
+  });
+  return lines;
+}
+// A text cut to max, with an ellipsis.
+function clipText(ctx, text, max){
+  if(ctx.measureText(text).width <= max) return text;
+  while(text && ctx.measureText(text+'…').width > max) text = text.slice(0,-1);
+  return text.trimEnd()+'…';
+}
+
+const COLUMN = 770; // px: a visualization's width in the reader and on a topic page
 function setupCanvas(id){
   const c = document.getElementById(id);
   if(!c) return null;
   const r = c.getBoundingClientRect();
   if(r.width < 1 || r.height < 1) return null;
-  c.width = r.width * DPR;
-  c.height = r.height * DPR;
+  // The drawings are laid out for the height they have in a full column. On a
+  // narrow screen they keep it, or their lower part would be cut away.
+  if(!c.dataset.h) c.dataset.h = Math.round(COLUMN * c.height / c.width);
+  const w = r.width, h = Math.max(r.width < COLUMN ? 0 : r.height, +c.dataset.h);
+  c.width = w * DPR;
+  c.height = h * DPR;
   const ctx = c.getContext('2d');
   ctx.scale(DPR, DPR);
-  return { c, ctx, w: r.width, h: r.height };
+  return { c, ctx, w, h };
 }
 
 /* ── Seeded PRNG ── */
@@ -65,14 +86,14 @@ const DRAWS = {
   });
 
   // Draw tokens
-  ctx.font = '15px "IBM Plex Mono"';
+  ctx.font = '15px "IBM Plex Mono", monospace';
   let x = 20, y = 50;
-  ctx.fillStyle = C.fg; ctx.font = '11px \"IBM Plex Sans\", sans-serif';
-  ctx.fillText('Tokens (' + tokens.length + '):', 20, 24);
-  ctx.font = '15px "IBM Plex Mono"';
+  ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif';
+  ctx.fillText('Tokens (' + tokens.length + '), with their ids:', 20, 24);
+  ctx.font = '15px "IBM Plex Mono", monospace';
   tokens.forEach((t, i) => {
-    const tw = ctx.measureText(t).width + 16;
-    if(x + tw > w - 20){ x = 20; y += 36; }
+    const shown = t.trim() ? t : '␣', tw = Math.max(28, ctx.measureText(shown).width + 16);
+    if(x + tw > w - 20){ x = 20; y += 46; }
     const col = tokenColors[i % tokenColors.length];
     // Background pill
     ctx.fillStyle = col + '22';
@@ -82,17 +103,19 @@ const DRAWS = {
     ctx.beginPath(); ctx.roundRect(x, y - 14, tw, 26, rr); ctx.fill(); ctx.stroke();
     // Text
     ctx.fillStyle = col;
-    ctx.fillText(t, x + 8, y + 4);
+    ctx.textAlign = 'center';
+    ctx.fillText(shown, x + tw/2, y + 4);
     // ID below
-    ctx.fillStyle = C.muted; ctx.font = '9px "IBM Plex Mono"';
-    ctx.fillText('id:' + (1000 + i*7), x + 4, y + 18);
-    ctx.font = '15px "IBM Plex Mono"';
+    ctx.fillStyle = C.muted; ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.fillText(1000 + i*7, x + tw/2, y + 23);
+    ctx.textAlign = 'left';
+    ctx.font = '15px "IBM Plex Mono", monospace';
     x += tw + 6;
   });
 
   // Show bytes vs tokens ratio
   const ratio = (new TextEncoder().encode(input).length / tokens.length).toFixed(1);
-  ctx.fillStyle = C.muted; ctx.font = '11px \"IBM Plex Sans\", sans-serif';
+  ctx.fillStyle = C.muted; ctx.font = '11px "IBM Plex Sans", sans-serif';
   ctx.fillText(`Compression: ${new TextEncoder().encode(input).length} bytes → ${tokens.length} tokens (${ratio} bytes/token)`, 20, h - 16);
 },
 
@@ -130,13 +153,14 @@ const DRAWS = {
       ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI*2);
       ctx.fillStyle = cl.color; ctx.fill();
       // Label
-      ctx.fillStyle = cl.color; ctx.font = '10px "IBM Plex Mono"';
+      ctx.fillStyle = cl.color; ctx.font = '10px "IBM Plex Mono", monospace';
       ctx.textAlign = 'center';
       ctx.fillText(word, px, py - 8);
     });
-    // Cluster label
-    ctx.fillStyle = cl.color + '44'; ctx.font = '12px \"IBM Plex Sans\", sans-serif';
-    ctx.fillText(cl.label, pad + cl.cx*(w-2*pad), pad + cl.cy*(h-2*pad) - 50);
+    // The cluster's name, in its own corner of the plot
+    ctx.fillStyle = cl.color; ctx.font = '12px "IBM Plex Sans", sans-serif';
+    ctx.textAlign = cl.cx < .5 ? 'left' : 'right';
+    ctx.fillText(cl.label, cl.cx < .5 ? 12 : w-12, cl.cy < .5 ? 20 : h-10);
   });
   ctx.textAlign = 'left';
   // Axes
@@ -145,9 +169,9 @@ const DRAWS = {
   ctx.beginPath(); ctx.moveTo(pad,h/2); ctx.lineTo(w-pad,h/2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(w/2,pad); ctx.lineTo(w/2,h-pad); ctx.stroke();
   ctx.setLineDash([]);
-  ctx.fillStyle = C.muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif';
+  ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif';
   ctx.fillText('dim 1 →', w-80, h/2-6);
-  ctx.fillText('dim 2 →', w/2+6, pad+12);
+  ctx.fillText('dim 2 ↑', w/2+6, h-pad+4);
 },
 
 /* ── 03 Positional Encoding ── */
@@ -184,12 +208,12 @@ const DRAWS = {
     }
   }
   // Labels
-  ctx.fillStyle = C.fg; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('Position →', w/2, h-8);
   ctx.save(); ctx.translate(14, h/2); ctx.rotate(-Math.PI/2);
   ctx.fillText('Dimension →', 0, 0); ctx.restore();
   const titles = { sin:'Sinusoidal', rope:'RoPE', alibi:'ALiBi' };
-  ctx.font = '13px \"IBM Plex Sans\", sans-serif'; ctx.fillStyle = C.fg;
+  ctx.font = '13px "IBM Plex Sans", sans-serif'; ctx.fillStyle = C.fg;
   ctx.fillText(titles[m] + ' Positional Encoding', w/2, pad-10);
   ctx.textAlign = 'left';
 },
@@ -205,7 +229,7 @@ const DRAWS = {
   srand(Date.now() & 0xFF);
   const tokens = ['The','cat','sat','on','the','mat','.']; // fixed sequence
   const n = tokens.length;
-  const pad = 90, sz = Math.min((w-2*pad)/n, (h-pad-50)/n, 30);
+  const pad = 40, sz = Math.min((w-2*pad)/n, (h-pad-60)/n, 36);
   const ox = (w - n*sz)/2, oy = 50;
 
   // Random Q*K scores
@@ -237,24 +261,25 @@ const DRAWS = {
       ctx.fillRect(ox+j*sz, oy+i*sz, sz-1, sz-1);
       // Show value
       if(sz > 20){
-        ctx.fillStyle = v > 0.3 ? '#fff' : C.muted;
-        ctx.font = '9px "IBM Plex Mono"'; ctx.textAlign = 'center';
+        ctx.fillStyle = v > 0.3 ? '#fff' : '#ffffffbb'; // the cells are dark in both themes
+        ctx.font = '9px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
         ctx.fillText(v.toFixed(2), ox+j*sz+sz/2, oy+i*sz+sz/2+3);
       }
     }
   }
   // Labels
-  ctx.textAlign = 'center'; ctx.font = '11px "IBM Plex Mono"';
+  ctx.textAlign = 'center'; ctx.font = '11px "IBM Plex Mono", monospace';
   tokens.forEach((t,i) => {
     ctx.fillStyle = C.fg;
     ctx.fillText(t, ox+i*sz+sz/2, oy-6);
     ctx.save(); ctx.translate(ox-6, oy+i*sz+sz/2);
     ctx.rotate(-Math.PI/2); ctx.fillText(t, 0, 0); ctx.restore();
   });
-  ctx.textAlign = 'left'; ctx.fillStyle = C.accent; ctx.font = '11px \"IBM Plex Sans\", sans-serif';
-  ctx.fillText('Q (rows) attending to K (cols) — softmax(QKᵀ/√d)', ox, h-12);
-  ctx.fillStyle = C.muted;
-  ctx.fillText(`temperature: ${temp.toFixed(1)}`, w-140, h-12);
+  ctx.fillStyle = C.muted; ctx.font = '11px "IBM Plex Sans", sans-serif';
+  ctx.fillText(`temperature: ${temp.toFixed(1)}`, w/2, h-28);
+  ctx.fillStyle = C.accent;
+  ctx.fillText('Q (rows) attending to K (cols) — softmax(QKᵀ/√d)', w/2, h-11);
+  ctx.textAlign = 'left';
 },
 
 /* ── 05 Multi-Head Attention ── */
@@ -271,17 +296,17 @@ const DRAWS = {
     gqa: { qh:8, kvh:2, label:'GQA — 8 Q heads, 2 KV groups' },
   };
   const cfg = configs[m];
-  const boxW = 50, boxH = 30, gap = 12;
+  const gap = w < 620 ? 5 : 12, boxH = 30, boxW = Math.min(50, (w-20-(cfg.qh-1)*gap)/cfg.qh);
   const totalW = cfg.qh * (boxW + gap) - gap;
   const startX = (w - totalW)/2;
-  const qY = 50, kvY = 140;
+  const qY = 70, kvY = 170;
 
   // Title
-  ctx.fillStyle = C.fg; ctx.font = '13px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(cfg.label, w/2, 28);
 
   // Draw Q heads
-  ctx.font = '10px "IBM Plex Mono"';
+  ctx.font = '10px "IBM Plex Mono", monospace';
   for(let i=0; i<cfg.qh; i++){
     const x = startX + i*(boxW+gap);
     ctx.fillStyle = C.accent + '33'; ctx.strokeStyle = C.accent; ctx.lineWidth = 1.5;
@@ -289,8 +314,8 @@ const DRAWS = {
     ctx.fillStyle = C.accent; ctx.textAlign = 'center';
     ctx.fillText('Q'+i, x+boxW/2, qY+boxH/2+4);
   }
-  ctx.fillStyle = C.fg; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText('Query heads', 10, qY+boxH/2+4);
+  ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('Query heads', startX, qY-8);
 
   // Draw KV heads
   const kvW = m === 'mqa' ? boxW*2 : (m === 'gqa' ? (totalW - (cfg.kvh-1)*gap)/cfg.kvh : boxW);
@@ -299,11 +324,11 @@ const DRAWS = {
     const x = kvStartX + i*(kvW+gap);
     ctx.fillStyle = C.accent2 + '33'; ctx.strokeStyle = C.accent2; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.roundRect(x, kvY, kvW, boxH, 4); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = C.accent2; ctx.font = '10px "IBM Plex Mono"'; ctx.textAlign = 'center';
+    ctx.fillStyle = C.accent2; ctx.font = '10px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
     ctx.fillText('K'+i+'/V'+i, x+kvW/2, kvY+boxH/2+4);
   }
-  ctx.fillStyle = C.fg; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText('KV heads', 10, kvY+boxH/2+4);
+  ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('KV heads', startX, kvY+boxH+18);
 
   // Draw connections
   ctx.globalAlpha = 0.4;
@@ -318,7 +343,7 @@ const DRAWS = {
 
   // Memory label
   const kvMem = cfg.kvh;
-  ctx.fillStyle = C.muted; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.muted; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(`KV-cache: ${kvMem}/${cfg.qh} of MHA memory (${(kvMem/cfg.qh*100).toFixed(0)}%)`, w/2, h-20);
   ctx.textAlign = 'left';
 },
@@ -349,13 +374,14 @@ const DRAWS = {
   ctx.beginPath(); ctx.moveTo(zeroX,pad); ctx.lineTo(zeroX,h-pad); ctx.stroke();
 
   // Ticks
-  ctx.fillStyle = C.muted; ctx.font = '9px "IBM Plex Mono"'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.muted; ctx.font = '9px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
   for(let t=xMin; t<=xMax; t++){
     const x = pad+(t-xMin)/(xMax-xMin)*pw;
     ctx.fillText(t, x, zeroY+14);
   }
 
-  // Draw function
+  // Draw function, inside the frame
+  ctx.save(); ctx.beginPath(); ctx.rect(0, pad, w, h-pad); ctx.clip();
   ctx.strokeStyle = C.accent; ctx.lineWidth = 2.5;
   ctx.beginPath();
   for(let px=0; px<=pw; px++){
@@ -365,11 +391,12 @@ const DRAWS = {
     if(px===0) ctx.moveTo(pad+px, sy); else ctx.lineTo(pad+px, sy);
   }
   ctx.stroke();
+  ctx.restore();
 
   // Label
   const titles = { relu:'ReLU(x) = max(0, x)', gelu:'GELU(x) ≈ 0.5x(1+tanh(...))', swish:'Swish(x) = x·σ(x)', swiglu:'SwiGLU gate visualization' };
-  ctx.fillStyle = C.fg; ctx.font = '13px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(titles[m], w/2, pad-8);
+  ctx.fillStyle = C.fg; ctx.font = '13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(titles[m], w/2, 30);
   ctx.textAlign = 'left';
 },
 
@@ -397,7 +424,7 @@ const DRAWS = {
     // Box
     ctx.fillStyle = st.color + '22'; ctx.strokeStyle = st.color; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.roundRect(x, st.y, boxW, boxH, 6); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = st.color; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = st.color; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(st.label, cx, st.y + boxH/2 + 4);
     // Arrow down
     if(i < stages.length-1){
@@ -424,7 +451,7 @@ const DRAWS = {
   ctx.setLineDash([]);
 
   // Labels for skip connections
-  ctx.fillStyle = C.accent2; ctx.font = '9px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'left';
+  ctx.fillStyle = C.accent2; ctx.font = '9px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
   ctx.fillText('residual', cx+boxW/2+44, stages[1].y+boxH);
   ctx.fillText('residual', cx+boxW/2+44, stages[4].y+boxH);
   ctx.textAlign = 'left';
@@ -440,11 +467,11 @@ const DRAWS = {
   const tokens = ['The','cat','sat','on','the','mat'];
   const n = tokens.length;
   const sz = 36, pad = 80;
-  const ox = (w - n*sz)/2, oy = 40;
+  const ox = (w - n*sz)/2, oy = 54;
 
   // Draw causal mask
-  ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = C.fg;
-  ctx.fillText('Causal Attention Mask', w/2, 24);
+  ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = C.fg;
+  ctx.fillText('Causal Attention Mask', w/2, 22);
 
   for(let i=0;i<n;i++){
     for(let j=0;j<n;j++){
@@ -452,12 +479,12 @@ const DRAWS = {
       ctx.fillStyle = canAttend ? C.accent2 + '55' : C.accent + '15';
       ctx.fillRect(ox+j*sz, oy+i*sz, sz-2, sz-2);
       ctx.fillStyle = canAttend ? C.accent2 : C.muted + '44';
-      ctx.font = '10px "IBM Plex Mono"';
+      ctx.font = '10px "IBM Plex Mono", monospace';
       ctx.fillText(canAttend ? '✓' : '×', ox+j*sz+sz/2, oy+i*sz+sz/2+4);
     }
   }
   // Token labels
-  ctx.font = '10px "IBM Plex Mono"'; ctx.fillStyle = C.fg;
+  ctx.font = '10px "IBM Plex Mono", monospace'; ctx.fillStyle = C.fg;
   tokens.forEach((t,i) => {
     ctx.fillText(t, ox+i*sz+sz/2, oy-6);
     ctx.save(); ctx.translate(ox-8, oy+i*sz+sz/2); ctx.rotate(-Math.PI/2);
@@ -465,8 +492,9 @@ const DRAWS = {
   });
 
   // Autoregressive arrow at bottom
-  ctx.fillStyle = C.muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText('← can attend to    |    × masked (future tokens)', ox, oy+n*sz+20);
+  ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
+  ctx.textAlign = 'center';
+  ctx.fillText('✓ can attend to    |    × masked (future tokens)', w/2, oy+n*sz+20);
   ctx.textAlign = 'left';
 },
 
@@ -483,13 +511,13 @@ const DRAWS = {
   const barH = Math.min(16, (h-padT-padB)/layers - 2);
   const maxTokens = 20;
 
-  ctx.fillStyle = C.fg; ctx.font = '12px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(`KV-Cache — ${layers} layers, ${step} tokens generated`, w/2, 22);
 
   for(let l=0; l<layers; l++){
     const y = padT + l*(barH+2);
     // Layer label
-    ctx.fillStyle = C.muted; ctx.font = '9px "IBM Plex Mono"'; ctx.textAlign = 'right';
+    ctx.fillStyle = C.muted; ctx.font = '9px "IBM Plex Mono", monospace'; ctx.textAlign = 'right';
     ctx.fillText('Layer '+l, padL-6, y+barH/2+3);
     // Background bar
     const barW = w - padL - padR;
@@ -504,11 +532,12 @@ const DRAWS = {
     ctx.fillRect(padL, y+barH/2, fillW, barH/2);
   }
   // Legend
-  ctx.textAlign = 'left'; ctx.font = '10px \"IBM Plex Sans\", sans-serif';
+  ctx.textAlign = 'left'; ctx.font = '10px "IBM Plex Sans", sans-serif';
   ctx.fillStyle = C.accent3; ctx.fillText('■ K cache', padL, h-8);
-  ctx.fillStyle = C.accent4; ctx.fillText('■ V cache', padL+80, h-8);
+  ctx.fillStyle = C.accent4; ctx.fillText('■ V cache', padL+68, h-8);
   const mem = (2 * layers * step * 128 * 2 / 1024).toFixed(1);
-  ctx.fillStyle = C.muted; ctx.fillText(`~${mem} KB (d_k=128, FP16)`, padL+170, h-8);
+  ctx.fillStyle = C.muted; ctx.textAlign = 'right';
+  ctx.fillText(`~${mem} KB`+(w < 480 ? '' : ' (d_k=128, FP16)'), w-padR, h-8);
   ctx.textAlign = 'left';
 },
 
@@ -523,7 +552,7 @@ const DRAWS = {
   const pad = 50, sz = Math.min((w-2*pad)/n, (h-80)/n, 8);
   const ox = (w-n*sz)/2, oy = 40;
 
-  ctx.fillStyle = C.fg; ctx.font = '12px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   const titles = {full:'Full Attention (O(n²))', sliding:'Sliding Window (w=8)', sparse:'Sparse Attention'};
   ctx.fillText(titles[m]+` — n=${n}`, w/2, 24);
 
@@ -538,7 +567,7 @@ const DRAWS = {
     }
   }
   const active = m==='full' ? n*(n+1)/2 : m==='sliding' ? Math.min(8,n)*n : 'fewer';
-  ctx.fillStyle = C.muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(`Active cells: ${active}${typeof active==='number'?'/'+n*n:''}`, w/2, h-10);
   ctx.textAlign = 'left';
 },
@@ -552,13 +581,13 @@ const DRAWS = {
   const nExperts = parseInt(document.getElementById('moeExperts')?.value||8);
 
   // Token at top
-  ctx.fillStyle = C.fg; ctx.font = '12px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('Token x', w/2, 30);
 
   // Router
   ctx.fillStyle = C.accent4+'22'; ctx.strokeStyle = C.accent4; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.roundRect(w/2-50, 40, 100, 28, 6); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = C.accent4; ctx.font = '11px \"IBM Plex Sans\", sans-serif';
+  ctx.fillStyle = C.accent4; ctx.font = '11px "IBM Plex Sans", sans-serif';
   ctx.fillText('Router', w/2, 58);
 
   // Experts
@@ -582,9 +611,9 @@ const DRAWS = {
     ctx.lineWidth = isActive ? 2 : 1;
     ctx.beginPath(); ctx.roundRect(x, eY, ew, 36, 4); ctx.fill(); ctx.stroke();
     ctx.fillStyle = isActive ? C.accent2 : C.muted;
-    ctx.font = '10px "IBM Plex Mono"'; ctx.textAlign = 'center';
+    ctx.font = '10px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
     ctx.fillText('E'+e, x+ew/2, eY+16);
-    ctx.font = '8px "IBM Plex Mono"';
+    ctx.font = '8px "IBM Plex Mono", monospace';
     ctx.fillText((probs[e]*100).toFixed(0)+'%', x+ew/2, eY+28);
     // Line from router
     ctx.strokeStyle = isActive ? C.accent2 : C.border+'44';
@@ -593,9 +622,9 @@ const DRAWS = {
   }
 
   // Output
-  ctx.fillStyle = C.fg; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('→ Weighted sum of top-2 expert outputs →', w/2, eY+60);
-  ctx.fillStyle = C.muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif';
+  ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif';
   ctx.fillText(`${nExperts} experts, top-2 active → ${(2/nExperts*100).toFixed(0)}% compute used`, w/2, h-14);
   ctx.textAlign = 'left';
 },
@@ -619,7 +648,7 @@ const DRAWS = {
   // Axes
   ctx.strokeStyle = C.muted; ctx.lineWidth = 0.5;
   ctx.beginPath(); ctx.moveTo(pad,pad); ctx.lineTo(pad,h-pad); ctx.lineTo(w-pad,h-pad); ctx.stroke();
-  ctx.fillStyle = C.fg; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(cfg.xlabel, w/2, h-12);
   ctx.fillText(cfg.title, w/2, pad-10);
   ctx.save(); ctx.translate(16,h/2); ctx.rotate(-Math.PI/2);
@@ -663,7 +692,7 @@ const DRAWS = {
   // Axes
   ctx.strokeStyle = C.muted; ctx.lineWidth = 0.5;
   ctx.beginPath(); ctx.moveTo(pad,pad); ctx.lineTo(pad,h-pad); ctx.lineTo(w-pad,h-pad); ctx.stroke();
-  ctx.fillStyle = C.fg; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('Training Steps', w/2, h-10);
   ctx.fillText('Training Loss Curve', w/2, pad-10);
   ctx.save(); ctx.translate(16,h/2); ctx.rotate(-Math.PI/2);
@@ -695,7 +724,7 @@ const DRAWS = {
       if(t===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
     }
     ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = C.accent3; ctx.font = '9px \"IBM Plex Sans\", sans-serif';
+    ctx.fillStyle = C.accent3; ctx.font = '9px "IBM Plex Sans", sans-serif';
     ctx.textAlign = 'right'; ctx.fillText('LR schedule', w-pad, pad+12);
   }
   ctx.textAlign = 'left';
@@ -709,13 +738,13 @@ const DRAWS = {
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
   const m = mode || 'base';
 
-  const pad = 50, pw = w-2*pad;
+  const pad = 68, pw = w-pad-(w < 480 ? 20 : 50);
   const labels = ['helpful','code','math','creative','toxic','refusal','factual','concise'];
   const n = labels.length;
   const barH = 18, gap = 6;
   const startY = 50;
 
-  ctx.fillStyle = C.fg; ctx.font = '12px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   const titles = {base:'Base Model Distribution', sft:'After SFT', overfit:'Overfitted (catastrophic forgetting)'};
   ctx.fillText(titles[m], w/2, 30);
 
@@ -728,7 +757,7 @@ const DRAWS = {
 
   labels.forEach((label, i) => {
     const y = startY + i*(barH+gap);
-    ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Mono"'; ctx.textAlign = 'right';
+    ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Mono", monospace'; ctx.textAlign = 'right';
     ctx.fillText(label, pad-6, y+barH/2+4);
     // Bar bg
     ctx.fillStyle = C.surface;
@@ -739,7 +768,7 @@ const DRAWS = {
     ctx.fillStyle = col + '88';
     ctx.fillRect(pad, y, pw*v, barH);
     // Value
-    ctx.fillStyle = C.fg; ctx.font = '9px "IBM Plex Mono"'; ctx.textAlign = 'left';
+    ctx.fillStyle = C.fg; ctx.font = '9px "IBM Plex Mono", monospace'; ctx.textAlign = 'left';
     ctx.fillText((v*100).toFixed(0)+'%', pad+pw*v+4, y+barH/2+3);
   });
   ctx.textAlign = 'left';
@@ -754,57 +783,33 @@ const DRAWS = {
   const rank = parseInt(document.getElementById('loraRank')?.value||8);
   const alpha = parseInt(document.getElementById('loraAlpha')?.value||16);
 
-  const d = 64; // visual dimension
-  const cx = w/2, cy = h/2;
-  const scale = 3;
+  // W₀ + B × A, drawn to one scale: d is S px long, the rank is r.
+  const d = 64, sign = 34, thin = rank/d;
+  const S = Math.min(170, h-150, (w-24-2*sign)/(2+thin)), r = Math.max(4, S*thin);
+  let x = (w - (2*S+r+2*sign))/2;
+  const top = 44, mid = top+S/2;
+  const matrix = (mx, my, mw, mh, color, name, size) => {
+    ctx.fillStyle = color+'44'; ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+    ctx.fillRect(mx, my, mw, mh); ctx.strokeRect(mx, my, mw, mh);
+    ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.font = '13px "IBM Plex Sans", sans-serif';
+    ctx.fillText(name, mx+mw/2, my-10);
+    ctx.font = '11px "IBM Plex Mono", monospace';
+    ctx.fillText(size, mx+mw/2, my+mh+18);
+  };
+  const operator = (text, ox) => {
+    ctx.fillStyle = C.fg; ctx.textAlign = 'center'; ctx.font = '20px "IBM Plex Sans", sans-serif';
+    ctx.fillText(text, ox, mid+7);
+  };
+  matrix(x, top, S, S, C.muted, 'W₀ (frozen)', `${d}×${d}`); x += S;
+  operator('+', x+sign/2); x += sign;
+  matrix(x, top, r, S, C.accent, 'B', `${d}×${rank}`); x += r;
+  operator('×', x+sign/2); x += sign;
+  matrix(x, mid-r/2, S, r, C.accent3, 'A', `${rank}×${d}`);
 
-  // Draw W₀ (large, frozen)
-  const w0x = 80, w0y = 40, w0w = d*scale, w0h = d*scale;
-  ctx.fillStyle = C.muted + '22'; ctx.strokeStyle = C.muted; ctx.lineWidth = 1;
-  ctx.fillRect(w0x, w0y, Math.min(w0w,160), Math.min(w0h,160));
-  ctx.strokeRect(w0x, w0y, Math.min(w0w,160), Math.min(w0h,160));
-  ctx.fillStyle = C.muted; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('W₀ (frozen)', w0x+80, w0y-6);
-  ctx.font = '9px "IBM Plex Mono"';
-  ctx.fillText(`${d}×${d}`, w0x+80, w0y+85);
-
-  // Plus sign
-  ctx.fillStyle = C.fg; ctx.font = '20px \"IBM Plex Sans\", sans-serif';
-  ctx.fillText('+', w0x+190, w0y+80);
-
-  // Draw B matrix
-  const bx = w0x+220, by = w0y;
-  const bw = rank*scale, bh = Math.min(d*scale,160);
-  ctx.fillStyle = C.accent+'33'; ctx.strokeStyle = C.accent; ctx.lineWidth = 1.5;
-  ctx.fillRect(bx, by, Math.max(bw,20), bh);
-  ctx.strokeRect(bx, by, Math.max(bw,20), bh);
-  ctx.fillStyle = C.accent; ctx.font = '11px \"IBM Plex Sans\", sans-serif';
-  ctx.fillText('B', bx+Math.max(bw,20)/2, by-6);
-  ctx.font = '9px "IBM Plex Mono"';
-  ctx.fillText(`${d}×${rank}`, bx+Math.max(bw,20)/2, by+bh+14);
-
-  // × sign
-  ctx.fillStyle = C.fg; ctx.font = '16px \"IBM Plex Sans\", sans-serif';
-  ctx.fillText('×', bx+Math.max(bw,20)+14, by+80);
-
-  // Draw A matrix
-  const ax = bx+Math.max(bw,20)+30, ay = w0y+40;
-  const aw = Math.min(d*scale,160), ah = rank*scale;
-  ctx.fillStyle = C.accent3+'33'; ctx.strokeStyle = C.accent3; ctx.lineWidth = 1.5;
-  ctx.fillRect(ax, ay, aw, Math.max(ah,16));
-  ctx.strokeRect(ax, ay, aw, Math.max(ah,16));
-  ctx.fillStyle = C.accent3; ctx.font = '11px \"IBM Plex Sans\", sans-serif';
-  ctx.fillText('A', ax+aw/2, ay-6);
-  ctx.font = '9px "IBM Plex Mono"';
-  ctx.fillText(`${rank}×${d}`, ax+aw/2, ay+Math.max(ah,16)+14);
-
-  // Stats
-  const fullParams = d*d;
-  const loraParams = 2*d*rank;
-  const pct = (loraParams/fullParams*100).toFixed(1);
-  ctx.fillStyle = C.fg; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText(`Rank r=${rank}, α=${alpha}, scale=α/r=${(alpha/rank).toFixed(1)}`, 20, h-30);
-  ctx.fillText(`Trainable: ${loraParams} / ${fullParams} = ${pct}% of full matrix`, 20, h-12);
+  const full = d*d, lora = 2*d*rank;
+  ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(`Rank r=${rank}, α=${alpha}, scale=α/r=${(alpha/rank).toFixed(1)}`, w/2, h-32);
+  ctx.fillText(`Trainable: ${lora} / ${full} = ${(lora/full*100).toFixed(1)}% of full matrix`, w/2, h-14);
   ctx.textAlign = 'left';
 },
 
@@ -823,41 +828,43 @@ const DRAWS = {
       { x:480, y:40, w:140, h:36, label:'SFT Model', color:C.accent2 },
     ],
     [
-      { x:40, y:120, w:120, h:36, label:'Prompt', color:C.muted },
-      { x:190, y:100, w:120, h:30, label:'Response A ✓', color:C.accent2 },
-      { x:190, y:140, w:120, h:30, label:'Response B ✗', color:C.accent },
-      { x:380, y:120, w:140, h:36, label:'Reward Model', color:C.accent4 },
+      { x:40, y:134, w:120, h:36, label:'Prompt', color:C.muted },
+      { x:180, y:114, w:150, h:30, label:'Response A ✓', color:C.accent2 },
+      { x:180, y:154, w:150, h:30, label:'Response B ✗', color:C.accent },
+      { x:380, y:134, w:140, h:36, label:'Reward Model', color:C.accent4 },
     ],
     [
-      { x:40, y:210, w:120, h:36, label:'SFT Model', color:C.accent2 },
-      { x:210, y:210, w:130, h:36, label:'Reward Model', color:C.accent4 },
-      { x:390, y:210, w:100, h:36, label:'PPO', color:C.accent3 },
-      { x:540, y:210, w:120, h:36, label:'RLHF Model', color:C.accent },
+      { x:40, y:234, w:120, h:36, label:'SFT Model', color:C.accent2 },
+      { x:210, y:234, w:130, h:36, label:'Reward Model', color:C.accent4 },
+      { x:390, y:234, w:100, h:36, label:'PPO', color:C.accent3 },
+      { x:540, y:234, w:120, h:36, label:'RLHF Model', color:C.accent },
     ],
   ];
+
+  // Laid out 700 px wide; which boxes lead to which.
+  const unit = Math.min(1.1, w/700), left = (w-700*unit)/2;
+  const edges = [[[0,1],[1,2]], [[0,1],[0,2],[1,3],[2,3]], [[0,1],[1,2],[2,3]]];
+  boxes.flat().forEach(b => { b.x = left + b.x*unit; b.w *= unit; });
 
   const titles = ['Stage 1: Supervised Fine-Tuning', 'Stage 2: Reward Model Training', 'Stage 3: PPO Optimization'];
 
   boxes.forEach((stage_boxes, si) => {
     const isActive = si < st;
     const opacity = isActive ? 'ff' : '44';
-    ctx.fillStyle = (isActive ? C.fg : C.muted); ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText(titles[si], 10, stage_boxes[0].y - 4);
+    ctx.fillStyle = (isActive ? C.fg : C.muted); ctx.font = '10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(titles[si], left+40*unit, Math.min(...stage_boxes.map(b => b.y)) - 9);
 
-    stage_boxes.forEach((b, bi) => {
+    stage_boxes.forEach(b => {
       ctx.fillStyle = b.color + (isActive ? '33' : '11');
       ctx.strokeStyle = b.color + opacity; ctx.lineWidth = isActive ? 1.5 : 0.5;
       ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 4); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = b.color + opacity; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = b.color + opacity; ctx.font = (w < 480 ? '9px' : '11px')+' "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(b.label, b.x+b.w/2, b.y+b.h/2+4);
-      // Arrow to next
-      if(bi < stage_boxes.length-1){
-        const nb = stage_boxes[bi+1];
-        const fromX = b.x+b.w, toX = nb.x;
-        const fromY = b.y+b.h/2, toY = nb.y+nb.h/2;
-        ctx.strokeStyle = C.muted + opacity; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(fromX, fromY); ctx.lineTo(toX, toY); ctx.stroke();
-      }
+    });
+    edges[si].forEach(([a, b]) => {
+      const from = stage_boxes[a], to = stage_boxes[b];
+      ctx.strokeStyle = C.muted + opacity; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(from.x+from.w, from.y+from.h/2); ctx.lineTo(to.x, to.y+to.h/2); ctx.stroke();
     });
   });
   ctx.textAlign = 'left';
@@ -879,33 +886,33 @@ const DRAWS = {
   const rejectedNow = rejectedBase - step*0.1;
   const margin = chosenNow - rejectedNow;
 
-  ctx.fillStyle = C.fg; ctx.font = '12px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(`DPO Optimization — β=${beta.toFixed(2)}, step ${step}`, w/2, 26);
 
   // Chosen bar
-  const barY1 = 60, barY2 = 100, barH = 28;
+  const barY1 = 72, barY2 = 130, barH = 24;
   const mapX = v => pad + (v+4)/5*pw;
 
   ctx.fillStyle = C.accent2+'33'; ctx.strokeStyle = C.accent2; ctx.lineWidth = 1.5;
   ctx.fillRect(pad, barY1, mapX(chosenNow)-pad, barH);
   ctx.strokeRect(pad, barY1, mapX(chosenNow)-pad, barH);
-  ctx.fillStyle = C.accent2; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText(`Chosen: log π(y_w) = ${chosenNow.toFixed(2)}`, pad+6, barY1+barH/2+4);
+  ctx.fillStyle = C.accent2; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(`Chosen: log π(y_w) = ${chosenNow.toFixed(2)}`, pad, barY1-8);
 
   ctx.fillStyle = C.accent+'33'; ctx.strokeStyle = C.accent; ctx.lineWidth = 1.5;
   ctx.fillRect(pad, barY2, mapX(rejectedNow)-pad, barH);
   ctx.strokeRect(pad, barY2, mapX(rejectedNow)-pad, barH);
-  ctx.fillStyle = C.accent; ctx.font = '11px \"IBM Plex Sans\", sans-serif';
-  ctx.fillText(`Rejected: log π(y_l) = ${rejectedNow.toFixed(2)}`, pad+6, barY2+barH/2+4);
+  ctx.fillStyle = C.accent; ctx.font = '11px "IBM Plex Sans", sans-serif';
+  ctx.fillText(`Rejected: log π(y_l) = ${rejectedNow.toFixed(2)}`, pad, barY2-8);
 
   // Margin
-  ctx.fillStyle = C.fg; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(`Margin: ${margin.toFixed(2)} (higher = better separation)`, w/2, barY2+barH+24);
 
   // Sigmoid of margin
   const sigVal = 1/(1+Math.exp(-beta*margin));
   const lossVal = -Math.log(sigVal);
-  ctx.fillStyle = C.muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif';
+  ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif';
   ctx.fillText(`σ(β·margin) = ${sigVal.toFixed(3)}    Loss = ${lossVal.toFixed(3)}`, w/2, h-14);
   ctx.textAlign = 'left';
 },
@@ -918,34 +925,28 @@ const DRAWS = {
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
 
   const stages = [
-    { label:'Raw Crawl', count:'250B pages', pct:1.0, color:C.muted },
-    { label:'Language Filter', count:'~150B', pct:0.6, color:C.accent3 },
-    { label:'Quality Classifier', count:'~40B', pct:0.16, color:C.accent },
+    { label:'Raw crawl', count:'250B pages', pct:1.0, color:C.muted },
+    { label:'Language filter', count:'~150B', pct:0.6, color:C.accent3 },
+    { label:'Quality classifier', count:'~40B', pct:0.16, color:C.accent },
     { label:'Deduplication', count:'~25B', pct:0.10, color:C.accent4 },
     { label:'Decontamination', count:'~24B', pct:0.096, color:C.accent2 },
-    { label:'Final Dataset', count:'~15T tokens', pct:0.08, color:C.accent2 },
+    { label:'Final dataset', count:'~15T tokens', pct:0.08, color:C.accent2 },
   ];
+  // Names to the left, what is left to the right, the funnel between them.
+  const pad = w < 480 ? 10 : 30, nameW = 104, countW = 82;
+  const x0 = pad+nameW, maxW = w-2*pad-nameW-countW, barH = 28, gap = 12, startY = 44;
 
-  const pad = 40, maxW = w-2*pad-120;
-  const barH = 28, gap = 10;
-  const startY = 30;
-
-  ctx.fillStyle = C.fg; ctx.font = '12px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Data Curation Pipeline — Funnel', w/2, 18);
+  ctx.fillStyle = C.fg; ctx.font = '13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('What is left after each step', w/2, 22);
 
   stages.forEach((st, i) => {
-    const y = startY + i*(barH+gap);
-    const barW = maxW * st.pct;
-    const x = pad + (maxW-barW)/2;
-    // Bar
-    ctx.fillStyle = st.color + '33'; ctx.strokeStyle = st.color; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.roundRect(x, y, barW, barH, 4); ctx.fill(); ctx.stroke();
-    // Label
-    ctx.fillStyle = st.color; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(st.label, pad+maxW/2, y+barH/2+4);
-    // Count
-    ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Mono"'; ctx.textAlign = 'left';
-    ctx.fillText(st.count, x+barW+8, y+barH/2+4);
+    const y = startY + i*(barH+gap), barW = maxW*st.pct;
+    ctx.fillStyle = st.color + '55'; ctx.strokeStyle = st.color; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(x0+(maxW-barW)/2, y, barW, barH, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(st.label, pad, y+barH/2+4);
+    ctx.fillStyle = C.muted; ctx.textAlign = 'right';
+    ctx.fillText(st.count, w-pad, y+barH/2+4);
   });
   ctx.textAlign = 'left';
 },
@@ -959,7 +960,7 @@ const DRAWS = {
   const beamW = parseInt(document.getElementById('beamWidth')?.value||3);
   const step = window._decodingStep || 0;
 
-  ctx.fillStyle = C.fg; ctx.font = '12px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(`Beam Search — width=${beamW}`, w/2, 20);
 
   // Draw beam search tree
@@ -974,9 +975,9 @@ const DRAWS = {
     ctx.lineWidth = active ? 2 : 1;
     ctx.beginPath(); ctx.arc(x, y, nodeR, 0, Math.PI*2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = active ? C.accent2 : C.fg;
-    ctx.font = '8px "IBM Plex Mono"'; ctx.textAlign = 'center';
+    ctx.font = '8px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
     ctx.fillText(word, x, y+3);
-    ctx.fillStyle = C.muted; ctx.font = '7px "IBM Plex Mono"';
+    ctx.fillStyle = C.muted; ctx.font = '7px "IBM Plex Mono", monospace';
     ctx.fillText(score.toFixed(1), x, y+nodeR+10);
   }
 
@@ -1081,17 +1082,17 @@ const DRAWS = {
     ctx.fillRect(x, h-50-barH, barW, barH);
     // Label
     ctx.fillStyle = isActive ? C.fg : C.muted+'66';
-    ctx.font = '7px "IBM Plex Mono"'; ctx.textAlign = 'center';
+    ctx.font = '7px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
     ctx.save(); ctx.translate(x+barW/2, h-36); ctx.rotate(-Math.PI/4);
     ctx.fillText(tokenLabels[i], 0, 0); ctx.restore();
     // Prob value
     if(p > 0.01){
-      ctx.fillStyle = C.accent; ctx.font = '7px "IBM Plex Mono"'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.accent; ctx.font = '7px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
       ctx.fillText((p*100).toFixed(0)+'%', x+barW/2, h-52-barH);
     }
   });
 
-  ctx.fillStyle = C.fg; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(`T=${temp.toFixed(1)}  top-K=${topK}  top-P=${topP.toFixed(2)}`, w/2, 20);
   ctx.textAlign = 'left';
 },
@@ -1104,54 +1105,44 @@ const DRAWS = {
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
   const K = parseInt(document.getElementById('specK')?.value||4);
 
-  ctx.fillStyle = C.fg; ctx.font = '12px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(`Speculative Decoding — K=${K} draft tokens`, w/2, 22);
 
-  const pad = 40, rowH = 40;
+  const pad = w < 480 ? 12 : 40, gap = w < 480 ? 5 : 10, boxH = 30, inner = w-2*pad;
+  const box = (x, y, bw, color, lines) => {
+    ctx.fillStyle = color+'33'; ctx.strokeStyle = color; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(x, y, bw, boxH, 3); ctx.fill(); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.font = '9px "IBM Plex Mono", monospace';
+    lines.forEach(([text, col], i) => { ctx.fillStyle = col; ctx.fillText(text, x+bw/2, y+boxH/2+3+(i-(lines.length-1)/2)*12); });
+  };
+  const heading = (text, y) => {
+    ctx.fillStyle = C.muted; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(text, pad, y);
+  };
+
   // Standard autoregressive
-  const stdY = 55;
-  ctx.fillStyle = C.muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText('Standard:', pad, stdY+14);
-  for(let i=0; i<6; i++){
-    const x = pad+80 + i*85;
-    ctx.fillStyle = C.accent+'33'; ctx.strokeStyle = C.accent; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.roundRect(x, stdY, 75, 24, 3); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = C.accent; ctx.font = '9px "IBM Plex Mono"'; ctx.textAlign = 'center';
-    ctx.fillText(`token ${i+1}`, x+37, stdY+15);
-    ctx.fillStyle = C.muted; ctx.font = '7px \"IBM Plex Sans\", sans-serif';
-    ctx.fillText('full model', x+37, stdY+36);
-  }
+  const stdY = 62, tokenW = (inner-5*gap)/6;
+  heading('Standard: one pass of the full model per token', stdY-8);
+  for(let i=0; i<6; i++) box(pad+i*(tokenW+gap), stdY, tokenW, C.accent, [[`token ${i+1}`, C.accent]]);
 
-  // Speculative
-  const specY = 130;
-  ctx.fillStyle = C.muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText('Speculative:', pad, specY+14);
-
-  // Draft phase
+  // Speculative: K cheap drafts, then one pass that checks them all
+  const specY = 136, draftW = (inner-K*gap)/(K+1.4);
+  heading('Speculative: a small model drafts, the full model checks once', specY-8);
   srand(Date.now()&0xFF);
   const accepted = Math.floor(rand()*K) + 1;
   for(let i=0; i<K; i++){
-    const x = pad+80 + i*65;
     const ok = i < accepted;
-    ctx.fillStyle = C.accent3+'33'; ctx.strokeStyle = C.accent3; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.roundRect(x, specY, 55, 24, 3); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = C.accent3; ctx.font = '8px "IBM Plex Mono"'; ctx.textAlign = 'center';
-    ctx.fillText(`draft ${i+1}`, x+27, specY+10);
-    ctx.fillStyle = ok ? C.accent2 : C.accent;
-    ctx.fillText(ok ? '✓ accept' : '✗ reject', x+27, specY+22);
+    box(pad+i*(draftW+gap), specY, draftW, C.accent3, [
+      [draftW < 44 ? String(i+1) : `draft ${i+1}`, C.accent3],
+      [(ok ? '✓' : '✗')+(draftW < 52 ? '' : ok ? ' accept' : ' reject'), ok ? C.accent2 : C.accent]]);
   }
-  // Verify block
-  const vx = pad+80 + K*65 + 10;
-  ctx.fillStyle = C.accent2+'33'; ctx.strokeStyle = C.accent2; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.roundRect(vx, specY, 80, 24, 3); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = C.accent2; ctx.font = '8px "IBM Plex Mono"'; ctx.textAlign = 'center';
-  ctx.fillText('verify all', vx+40, specY+15);
+  box(pad+K*(draftW+gap), specY, draftW*1.4, C.accent2, [[draftW*1.4 < 60 ? 'verify' : 'verify all', C.accent2]]);
 
   // Summary
-  ctx.fillStyle = C.fg; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(`Result: ${accepted}/${K} accepted → ${accepted+1} tokens in ~1 forward pass`, w/2, specY+60);
-  ctx.fillStyle = C.accent2; ctx.font = '10px \"IBM Plex Sans\", sans-serif';
-  ctx.fillText(`Speedup: ~${((accepted+1)/1).toFixed(1)}× vs standard`, w/2, specY+78);
+  ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(`Result: ${accepted}/${K} accepted → ${accepted+1} tokens in ~1 forward pass`, w/2, specY+66);
+  ctx.fillStyle = C.accent2;
+  ctx.fillText(`Speedup: ~${(accepted+1).toFixed(1)}× vs standard`, w/2, specY+86);
   ctx.textAlign = 'left';
 },
 
@@ -1218,14 +1209,14 @@ const DRAWS = {
   });
   const avgErr = errors.reduce((a,b)=>a+b)/errors.length;
 
-  ctx.fillStyle = C.fg; ctx.font = '12px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(cfg.label, w/2, 22);
-  ctx.fillStyle = C.muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif';
+  ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif';
   ctx.fillText(`${cfg.bits}-bit → ${cfg.levels} distinct levels → ${cfg.bytes}B per weight → avg error: ${avgErr.toFixed(4)}`, w/2, h-16);
   ctx.fillText(`70B model: ${(70*cfg.bytes).toFixed(0)} GB`, w/2, h-34);
 
   // Legend
-  ctx.font = '9px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'left';
+  ctx.font = '9px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
   ctx.fillStyle = C.muted; ctx.fillText('— original (continuous)', pad, h-50);
   ctx.fillStyle = cfg.color; ctx.fillText('— quantized', pad+150, h-50);
   ctx.textAlign = 'left';
@@ -1239,7 +1230,7 @@ const DRAWS = {
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
   const m = mode || 'paged';
 
-  ctx.fillStyle = C.fg; ctx.font = '12px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   const titles = { contiguous:'Contiguous Allocation (naive)', paged:'PagedAttention' };
   ctx.fillText(titles[m] || 'PagedAttention', w/2, 22);
 
@@ -1267,11 +1258,11 @@ const DRAWS = {
         ctx.fillRect(x, y, blockW, blockH);
         ctx.strokeRect(x, y, blockW, blockH);
       }
-      ctx.fillStyle = C.muted; ctx.font = '9px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'left';
+      ctx.fillStyle = C.muted; ctx.font = '9px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
       ctx.fillText(`Req ${ri+1}: ${req.len}/${req.max} used → ${((1-req.len/req.max)*100).toFixed(0)}% wasted`, pad, startY+row*(blockH+gap+20)+blockH+14);
       row++;
     });
-    ctx.fillStyle = C.accent; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = C.accent; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('⚠ Pre-allocates max_len per request → memory fragmentation', w/2, h-14);
   } else {
     // Paged: blocks allocated on-demand, interleaved
@@ -1297,7 +1288,7 @@ const DRAWS = {
         ctx.lineWidth = 1;
         ctx.fillRect(x, y, blockW, blockH);
         ctx.strokeRect(x, y, blockW, blockH);
-        ctx.fillStyle = blocks[i].color; ctx.font = '7px "IBM Plex Mono"'; ctx.textAlign = 'center';
+        ctx.fillStyle = blocks[i].color; ctx.font = '7px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
         ctx.fillText('R'+blocks[i].req, x+blockW/2, y+blockH/2+3);
       } else {
         ctx.fillStyle = C.surface;
@@ -1306,7 +1297,7 @@ const DRAWS = {
         ctx.strokeRect(x, y, blockW, blockH);
       }
     }
-    ctx.fillStyle = C.accent2; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = C.accent2; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('✓ Blocks allocated on-demand, no fragmentation, ~0% waste', w/2, h-14);
   }
   ctx.textAlign = 'left';
@@ -1320,7 +1311,7 @@ const DRAWS = {
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
   const m = mode || 'continuous';
 
-  ctx.fillStyle = C.fg; ctx.font = '12px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(m==='static' ? 'Static Batching' : 'Continuous Batching', w/2, 22);
 
   const pad = 70, pw = w-pad-20;
@@ -1340,7 +1331,7 @@ const DRAWS = {
     for(let i=0;i<3;i++){
       const y = 45 + i*(rowH+gap);
       const r = reqs[i];
-      ctx.fillStyle = C.muted; ctx.font = '9px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'right';
+      ctx.fillStyle = C.muted; ctx.font = '9px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'right';
       ctx.fillText(`Req ${i+1}`, pad-6, y+rowH/2+3);
       // Prefill
       const scale = pw/maxEnd;
@@ -1355,7 +1346,7 @@ const DRAWS = {
       ctx.strokeStyle = C.border; ctx.lineWidth = 0.5;
       ctx.strokeRect(pad, y, maxEnd*scale, rowH);
     }
-    ctx.fillStyle = C.accent; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = C.accent; ctx.font = '10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('⚠ Batch 2 waits for Batch 1 to finish. GPU idle on padding.', w/2, h-14);
   } else {
     // Continuous: requests arrive and leave dynamically
@@ -1363,7 +1354,7 @@ const DRAWS = {
     for(let i=0;i<5;i++){
       const y = 40 + i*(rowH+gap);
       const r = reqs[i];
-      ctx.fillStyle = C.muted; ctx.font = '9px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'right';
+      ctx.fillStyle = C.muted; ctx.font = '9px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'right';
       ctx.fillText(`Req ${i+1}`, pad-6, y+rowH/2+3);
       // Prefill
       ctx.fillStyle = reqColors[i]+'88';
@@ -1377,9 +1368,9 @@ const DRAWS = {
     // Time axis
     ctx.strokeStyle = C.muted; ctx.lineWidth = 0.5;
     ctx.beginPath(); ctx.moveTo(pad, h-30); ctx.lineTo(w-20, h-30); ctx.stroke();
-    ctx.fillStyle = C.muted; ctx.font = '9px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = C.muted; ctx.font = '9px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
     for(let t=0;t<=16;t+=2) ctx.fillText(t, pad+t*scale, h-18);
-    ctx.fillStyle = C.accent2; ctx.font = '10px \"IBM Plex Sans\", sans-serif';
+    ctx.fillStyle = C.accent2; ctx.font = '10px "IBM Plex Sans", sans-serif';
     ctx.fillText('✓ New requests join mid-batch. GPU always busy.', w/2, h-4);
   }
   ctx.textAlign = 'left';
@@ -1393,7 +1384,7 @@ const DRAWS = {
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
   const m = mode || 'zero';
 
-  const pad = 30;
+  const pad = w < 480 ? 10 : 30;
   const blocks = {
     zero: [
       { label:'System', text:'You are a helpful assistant.', color:C.accent4, h:40 },
@@ -1417,20 +1408,24 @@ const DRAWS = {
   };
   const items = blocks[m] || blocks.zero;
 
-  ctx.fillStyle = C.fg; ctx.font = '12px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   const titles = { zero:'Zero-Shot Prompting', few:'Few-Shot Prompting', cot:'Chain-of-Thought' };
   ctx.fillText(titles[m], w/2, 22);
 
   let y = 40;
   items.forEach(item => {
+    // A box is as tall as its text, where that takes two lines.
+    ctx.font = '11px "IBM Plex Mono", monospace';
+    const lines = wrapText(ctx, item.text, w-2*pad-80);
+    item.h += (lines.length-1)*15;
     ctx.fillStyle = item.color+'22'; ctx.strokeStyle = item.color; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.roundRect(pad, y, w-2*pad, item.h, 6); ctx.fill(); ctx.stroke();
     if(item.label){
-      ctx.fillStyle = item.color; ctx.font = 'bold 10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'left';
+      ctx.fillStyle = item.color; ctx.font = 'bold 10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
       ctx.fillText(item.label, pad+10, y+16);
     }
-    ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Mono"'; ctx.textAlign = 'left';
-    ctx.fillText(item.text, pad+10+(item.label?60:0), y+item.h/2+4);
+    ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Mono", monospace'; ctx.textAlign = 'left';
+    lines.forEach((line, i) => ctx.fillText(line, pad+70, y+item.h/2+4+(i-(lines.length-1)/2)*15));
     y += item.h + 6;
   });
   ctx.textAlign = 'left';
@@ -1445,7 +1440,9 @@ const DRAWS = {
   const step = window._ragStep || 0;
 
   // Spread stages across full width with padding
-  const pad = 30, boxW = 90, boxH = 50;
+  // (on a phone: narrower boxes, so that the arrows still have room)
+  const pad = w < 620 ? 8 : 30, boxH = 50;
+  const boxW = Math.min(90, (w - 2*pad) / 6 - 12);
   const gap = (w - 2*pad - 6*boxW) / 5;
   const stages = [
     { label:'Query', icon:'?', color:C.accent3 },
@@ -1466,9 +1463,9 @@ const DRAWS = {
     ctx.lineWidth = active ? 2.5 : 1.5;
     ctx.beginPath(); ctx.roundRect(st.x, y, boxW, boxH, 6); ctx.fill(); ctx.stroke();
     ctx.fillStyle = reached ? st.color : C.muted+'66';
-    ctx.font = active ? 'bold 20px \"IBM Plex Sans\", sans-serif' : '18px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+    ctx.font = active ? 'bold 20px "IBM Plex Sans", sans-serif' : '18px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(st.icon, st.x+boxW/2, y+24);
-    ctx.font = active ? 'bold 11px \"IBM Plex Sans\", sans-serif' : '11px \"IBM Plex Sans\", sans-serif';
+    ctx.font = (active ? 'bold ' : '') + (boxW < 56 ? 9 : 11) + 'px "IBM Plex Sans", sans-serif';
     ctx.fillText(st.label, st.x+boxW/2, y+43);
     // Arrow
     if(i < stages.length-1){
@@ -1483,7 +1480,7 @@ const DRAWS = {
   // Document chunks below — appear at Search stage (step >= 2)
   if(step >= 2){
     const chY = 120;
-    ctx.fillStyle = C.fg; ctx.font = '12px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'left';
+    ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
     ctx.fillText('Retrieved chunks:', pad, chY);
     const chunks = ['doc1 §3: "The refund policy allows returns within 30 days of purchase..."','doc2 §1: "Returns are accepted for unopened items in original packaging..."','doc4 §7: "No refunds on digital purchases, subscriptions, or gift cards..."'];
     const showReranked = step >= 3;
@@ -1493,10 +1490,10 @@ const DRAWS = {
       ctx.strokeStyle = (showReranked && i===0) ? C.accent2 : C.border; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.roundRect(pad+10, cy, w-2*pad-20, 24, 3); ctx.fill(); ctx.stroke();
       ctx.fillStyle = (showReranked && i===0) ? C.accent2 : C.muted;
-      ctx.font = '10px "IBM Plex Mono"';
-      ctx.fillText(ch, pad+18, cy+16);
+      ctx.font = '10px "IBM Plex Mono", monospace';
+      ctx.fillText(clipText(ctx, ch, w-2*pad-36-(showReranked ? 74 : 0)), pad+18, cy+16);
       if(showReranked){
-        ctx.fillStyle = C.muted; ctx.font = '9px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'right';
+        ctx.fillStyle = C.muted; ctx.font = '9px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'right';
         const scores = [0.94, 0.87, 0.62];
         ctx.fillText('score: '+scores[i].toFixed(2), w-pad-18, cy+16);
         ctx.textAlign = 'left';
@@ -1504,23 +1501,21 @@ const DRAWS = {
     });
   }
 
-  // Augmented prompt — appears at step >= 4
-  if(step >= 4){
-    ctx.fillStyle = C.accent3+'22'; ctx.strokeStyle = C.accent3; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.roundRect(pad, 240, w-2*pad, 30, 4); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = C.accent3; ctx.font = '11px "IBM Plex Mono"'; ctx.textAlign = 'left';
-    ctx.fillText('Prompt: "Given context: [doc1§3, doc2§1, doc4§7] — Question: What is the refund policy?"', pad+12, 260);
-  }
+  // The augmented prompt (step >= 4) and the answer (step 5), each as tall as its text
+  let top = 240;
+  const panel = (text, color) => {
+    ctx.font = '11px "IBM Plex Mono", monospace'; ctx.textAlign = 'left';
+    const lines = wrapText(ctx, text, w-2*pad-24), boxHeight = 14+lines.length*16;
+    ctx.fillStyle = color+'22'; ctx.strokeStyle = color; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(pad, top, w-2*pad, boxHeight, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = color;
+    lines.forEach((line, i) => ctx.fillText(line, pad+12, top+20+i*16));
+    top += boxHeight+10;
+  };
+  if(step >= 4) panel('Prompt: "Given context: [doc1§3, doc2§1, doc4§7] — Question: What is the refund policy?"', C.accent3);
+  if(step >= 5) panel('Answer: "Returns are accepted within 30 days. Digital purchases are non-refundable."', C.accent2);
 
-  // Generated answer — appears at step 5
-  if(step >= 5){
-    ctx.fillStyle = C.accent2+'22'; ctx.strokeStyle = C.accent2; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.roundRect(pad, 280, w-2*pad, 30, 4); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = C.accent2; ctx.font = '11px "IBM Plex Mono"'; ctx.textAlign = 'left';
-    ctx.fillText('Answer: "Returns are accepted within 30 days. Digital purchases are non-refundable."', pad+12, 300);
-  }
-
-  ctx.fillStyle = C.muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(`Stage ${step+1}/${stages.length}`, w/2, h-10);
   ctx.textAlign = 'left';
 },
@@ -1564,7 +1559,7 @@ const DRAWS = {
   // Query point
   ctx.fillStyle = C.accent; ctx.strokeStyle = C.accent; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(pad+qx*pw, pad+qy*ph, 8, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('Q', pad+qx*pw, pad+qy*ph+4);
 
   // Radius circle
@@ -1573,7 +1568,7 @@ const DRAWS = {
   ctx.strokeStyle = C.accent+'44'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.arc(pad+qx*pw, pad+qy*ph, radiusR, 0, Math.PI*2); ctx.stroke();
 
-  ctx.fillStyle = C.fg; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(`K=${K} nearest neighbors (cosine similarity in embedding space)`, w/2, h-8);
   ctx.textAlign = 'left';
 },
@@ -1594,6 +1589,7 @@ const DRAWS = {
     { label:'LLM: "It\'s 12°C in Oslo."', x:50, y:230, w:220, color:C.accent2, note:'Result fed back as tool message' },
   ];
 
+  flow.forEach(st => { if(w < 480) st.x = 10; st.w = Math.min(st.w, w-2*st.x); });
   const visible = Math.min(step+1, flow.length);
   for(let i=0; i<visible; i++){
     const st = flow[i];
@@ -1602,7 +1598,7 @@ const DRAWS = {
     ctx.strokeStyle = st.color;
     ctx.lineWidth = active ? 2.5 : 1.5;
     ctx.beginPath(); ctx.roundRect(st.x, st.y, st.w, 34, 6); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = st.color; ctx.font = (active?'bold ':'')+' 11px "IBM Plex Mono"'; ctx.textAlign = 'left';
+    ctx.fillStyle = st.color; ctx.font = (active?'bold ':'')+' 11px "IBM Plex Mono", monospace'; ctx.textAlign = 'left';
     ctx.fillText(st.label, st.x+10, st.y+21);
     // Arrow to next
     if(i < visible-1){
@@ -1612,12 +1608,14 @@ const DRAWS = {
     }
     // Side note
     if(active && st.note){
-      ctx.fillStyle = C.muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif';
-      ctx.fillText('← '+st.note, st.x+st.w+16, st.y+21);
+      ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif';
+      const beside = st.x+st.w+16+ctx.measureText('← '+st.note).width < w-8;
+      if(beside) ctx.fillText('← '+st.note, st.x+st.w+16, st.y+21);
+      else ctx.fillText('↑ '+st.note, st.x+10, st.y+48);
     }
   }
 
-  ctx.fillStyle = C.muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(`Step ${step+1}/${flow.length}`, w/2, h-8);
   ctx.textAlign = 'left';
 },
@@ -1640,41 +1638,42 @@ const DRAWS = {
     { label:'Final Answer', sub:'Scaling laws show...', color:C.accent2 },
   ];
 
-  const cx = w/2, radius = 90;
+  const cx = w/2, cy = h/2+4, radius = Math.min(112, h/2-56), nodeR = 27;
   const visible = Math.min(step+1, loop.length);
 
   // Draw circle path
   ctx.strokeStyle = C.border; ctx.lineWidth = 1; ctx.setLineDash([4,4]);
-  ctx.beginPath(); ctx.arc(cx, h/2-10, radius, 0, Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI*2); ctx.stroke();
   ctx.setLineDash([]);
 
   // Draw nodes
   for(let i=0; i<visible; i++){
     const angle = -Math.PI/2 + (i/loop.length)*Math.PI*2;
     const x = cx + Math.cos(angle)*radius;
-    const y = h/2-10 + Math.sin(angle)*radius;
+    const y = cy + Math.sin(angle)*radius;
     const item = loop[i];
     const isActive = i === step;
 
+    ctx.fillStyle = C.bg; ctx.beginPath(); ctx.arc(x, y, nodeR, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = item.color + (isActive?'44':'22');
     ctx.strokeStyle = item.color + (isActive?'ff':'66');
     ctx.lineWidth = isActive ? 2 : 1;
-    ctx.beginPath(); ctx.arc(x, y, 20, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = item.color; ctx.font = '8px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(item.label, x, y+3);
+    ctx.beginPath(); ctx.arc(x, y, nodeR, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = item.color; ctx.font = '9px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
+    item.label.split(' ').forEach((word, k, all) => ctx.fillText(word, x, y+3+(k-(all.length-1)/2)*11));
 
-    // Subtitle outside
+    // The step itself, in the middle of the loop
     if(isActive){
-      const ox = cx + Math.cos(angle)*(radius+50);
-      const oy = h/2-10 + Math.sin(angle)*(radius+50);
-      ctx.fillStyle = C.fg; ctx.font = '10px "IBM Plex Mono"';
-      ctx.fillText(item.sub, ox, oy);
+      ctx.font = 'bold 13px "IBM Plex Sans", sans-serif';
+      ctx.fillText(item.label, cx, cy-8);
+      ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif';
+      wrapText(ctx, item.sub, 130).forEach((line, k) => ctx.fillText(line, cx, cy+12+k*15));
     }
   }
 
-  ctx.fillStyle = C.fg; ctx.font = '12px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('ReAct Loop', cx, 18);
-  ctx.fillStyle = C.muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif';
+  ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('ReAct Loop', cx, 20);
+  ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif';
   ctx.fillText(`Step ${step+1}/${loop.length}`, cx, h-10);
   ctx.textAlign = 'left';
 },
@@ -1711,7 +1710,7 @@ const DRAWS = {
     }
     ctx.closePath(); ctx.stroke();
     // Ring label
-    ctx.fillStyle = C.muted; ctx.font = '8px "IBM Plex Mono"'; ctx.textAlign = 'center';
+    ctx.fillStyle = C.muted; ctx.font = '8px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
     ctx.fillText(ring+'%', cx+4, cy-radius*ring/100-2);
   }
 
@@ -1725,7 +1724,7 @@ const DRAWS = {
     // Label
     const lx = cx + Math.cos(angle)*(radius+18);
     const ly = cy + Math.sin(angle)*(radius+18);
-    ctx.fillStyle = C.fg; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = C.fg; ctx.font = '10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(b, lx, ly+4);
   });
 
@@ -1755,7 +1754,7 @@ const DRAWS = {
   ctx.textAlign = 'left'; let lx = 10, ly = h-16;
   show.forEach(key => {
     const mod = models[key];
-    ctx.fillStyle = mod.color; ctx.font = '10px \"IBM Plex Sans\", sans-serif';
+    ctx.fillStyle = mod.color; ctx.font = '10px "IBM Plex Sans", sans-serif';
     ctx.fillText('■ '+mod.label, lx, ly);
     lx += ctx.measureText('■ '+mod.label).width + 16;
   });

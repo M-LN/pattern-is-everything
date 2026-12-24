@@ -1025,12 +1025,13 @@ window.drawCV = function() {
   const k = +(document.getElementById('cvK')?.value || 5);
   document.getElementById('cvKV').textContent = k;
   ctx.clearRect(0, 0, w, h);
-  const pad = 20, bh = 30, gap = 6;
+  // The rows share the height above the legend; their names stand to the left.
+  const pad = 12, left = 58, gap = k > 7 ? 3 : 6, bh = Math.min(30, (h - pad - 26) / k - gap);
   for (let f = 0; f < k; f++) {
     const y = pad + f * (bh + gap);
-    const foldW = (w - pad * 2) / k;
+    const foldW = (w - left - pad) / k;
     for (let i = 0; i < k; i++) {
-      const x = pad + i * foldW;
+      const x = left + i * foldW;
       const isTest = i === (f % k);
       ctx.fillStyle = isTest ? getCSS('--accent') : getCSS('--accent3');
       ctx.globalAlpha = f === cvFold % k ? 1 : 0.3;
@@ -1038,15 +1039,15 @@ window.drawCV = function() {
     }
     ctx.globalAlpha = 1;
     ctx.font = '10px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--muted');
-    ctx.fillText('Fold ' + (f + 1), w - pad - 40, y + bh / 2 + 4);
+    ctx.fillText('Fold ' + (f + 1), pad, y + bh / 2 + 4);
   }
   // legend
   ctx.globalAlpha = 1;
-  ctx.fillStyle = getCSS('--accent3'); ctx.fillRect(pad, h - 18, 12, 12);
-  ctx.fillStyle = getCSS('--accent'); ctx.fillRect(pad + 80, h - 18, 12, 12);
+  ctx.fillStyle = getCSS('--accent3'); ctx.fillRect(left, h - 18, 12, 12);
+  ctx.fillStyle = getCSS('--accent'); ctx.fillRect(left + 80, h - 18, 12, 12);
   ctx.font = '10px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--muted');
-  ctx.fillText('Train', pad + 16, h - 8);
-  ctx.fillText('Test', pad + 96, h - 8);
+  ctx.fillText('Train', left + 16, h - 8);
+  ctx.fillText('Test', left + 96, h - 8);
 };
 
 window.animCV = function() {
@@ -1549,7 +1550,7 @@ window.onPCA = function(corr) {
   ctx.setLineDash([]);
   // labels
   ctx.font = '11px ' + getCSS('--mono');
-  ctx.fillStyle = getCSS('--accent'); ctx.fillText('PC1', toSx(3 * pc1x) + 4, toSy(3 * pc1y) - 4);
+  ctx.fillStyle = getCSS('--accent'); ctx.fillText('PC1', Math.min(toSx(3 * pc1x) + 4, w - 26), Math.max(12, toSy(3 * pc1y) - 4));
   ctx.fillStyle = getCSS('--accent4'); ctx.fillText('PC2', toSx(2 * pc1y) + 4, toSy(-2 * pc1x) - 4);
   // explained variance (approximate)
   const pc1Pct = (50 + c * 45).toFixed(0);
@@ -1599,34 +1600,36 @@ DRAWS['vae'] = function() {
   const s = setupCanvas('vaeCanvas'); if (!s) return;
   const { ctx, w, h } = s;
   ctx.clearRect(0, 0, w, h);
-  const cy = h / 2;
+  // The six parts share the width; the names stand under the boxes, which are too narrow for them on a phone.
+  const pad = w < 480 ? 10 : 30, cell = (w - 2 * pad) / 6, boxW = Math.min(80, cell - 14), cy = h / 2 - 10;
   const blocks = [
-    { label: 'x (input)', x: 40, w: 50, h: 60, color: getCSS('--accent3') },
-    { label: 'Encoder', x: 120, w: 70, h: 50, color: getCSS('--accent') },
-    { label: 'μ, σ²', x: 220, w: 50, h: 30, color: getCSS('--accent4') },
-    { label: 'z ~ N(μ,σ²)', x: 300, w: 60, h: 40, color: getCSS('--accent2') },
-    { label: 'Decoder', x: 390, w: 70, h: 50, color: getCSS('--accent') },
-    { label: 'x̂ (recon)', x: 490, w: 50, h: 60, color: getCSS('--accent3') },
-  ];
+    { label: 'x', name: 'input', h: 90, color: '--accent3' },
+    { label: 'Enc', name: 'encoder', h: 66, color: '--accent' },
+    { label: 'μ, σ²', name: 'two vectors', h: 34, color: '--accent4' },
+    { label: 'z', name: 'sample', h: 34, color: '--accent2' },
+    { label: 'Dec', name: 'decoder', h: 66, color: '--accent' },
+    { label: 'x̂', name: 'output', h: 90, color: '--accent3' },
+  ].map((b, i) => ({ ...b, color: getCSS(b.color), cx: pad + (i + .5) * cell }));
+  ctx.textAlign = 'center';
   blocks.forEach((b, i) => {
-    const y = cy - b.h / 2;
-    ctx.fillStyle = b.color; ctx.globalAlpha = 0.15;
-    ctx.fillRect(b.x, y, b.w, b.h);
-    ctx.globalAlpha = 1; ctx.strokeStyle = b.color; ctx.lineWidth = 1.5;
-    ctx.strokeRect(b.x, y, b.w, b.h);
-    ctx.font = '10px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--text');
-    ctx.textAlign = 'center'; ctx.fillText(b.label, b.x + b.w / 2, y + b.h / 2 + 4);
+    const x = b.cx - boxW / 2, y = cy - b.h / 2;
+    ctx.fillStyle = b.color; ctx.globalAlpha = 0.18; ctx.fillRect(x, y, boxW, b.h);
+    ctx.globalAlpha = 1; ctx.strokeStyle = b.color; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, boxW, b.h);
+    ctx.font = '13px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--text');
+    ctx.fillText(b.label, b.cx, cy + 5, boxW - 4);
+    ctx.font = '11px ' + getCSS('--sans'); ctx.fillStyle = getCSS('--muted');
+    ctx.fillText(b.name, b.cx, cy + 66, cell - 4);
     if (i < blocks.length - 1) {
       ctx.strokeStyle = getCSS('--muted'); ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(b.x + b.w, cy); ctx.lineTo(blocks[i + 1].x, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + boxW, cy); ctx.lineTo(blocks[i + 1].cx - boxW / 2, cy); ctx.stroke();
     }
   });
-  // KL arrow
-  ctx.strokeStyle = getCSS('--accent4'); ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
-  ctx.beginPath(); ctx.moveTo(300, cy + 30); ctx.lineTo(300, cy + 55); ctx.stroke();
+  // The KL term pulls μ and σ² towards the standard normal.
+  ctx.strokeStyle = ctx.fillStyle = getCSS('--accent4'); ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(blocks[2].cx, cy - 18); ctx.lineTo(blocks[2].cx, cy - 54); ctx.stroke();
   ctx.setLineDash([]);
-  ctx.font = '9px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--accent4');
-  ctx.fillText('KL(q||p)', 280, cy + 68);
+  ctx.font = '11px ' + getCSS('--mono');
+  ctx.fillText('KL(q‖p): keep it near N(0, 1)', w / 2, cy - 62);
   ctx.textAlign = 'start';
 };
 
@@ -1864,9 +1867,10 @@ function drawRLHFState(stage) {
     { label: 'Stage 2: Reward Model', desc: 'Train on human preferences', color: getCSS('--accent') },
     { label: 'Stage 3: PPO/DPO', desc: 'Optimise policy with reward', color: getCSS('--accent2') },
   ];
-  const boxW = (w - 60) / 3, boxH = 80, oy = h / 2 - boxH / 2;
+  // Side by side, or one above the other where the canvas is narrow.
+  const down = w < 600, boxW = down ? w - 40 : (w - 60) / 3, boxH = down ? (h - 60) / 3 : 80;
   stages.forEach((st, i) => {
-    const x = 20 + i * (boxW + 10);
+    const x = down ? 20 : 20 + i * (boxW + 10), oy = down ? 12 + i * (boxH + 10) : h / 2 - boxH / 2;
     const active = stage >= i;
     ctx.fillStyle = st.color; ctx.globalAlpha = active ? 0.2 : 0.05;
     ctx.fillRect(x, oy, boxW, boxH);
@@ -1875,13 +1879,16 @@ function drawRLHFState(stage) {
     ctx.strokeRect(x, oy, boxW, boxH);
     ctx.font = 'bold 11px ' + getCSS('--mono'); ctx.fillStyle = active ? st.color : getCSS('--muted');
     ctx.textAlign = 'center';
-    ctx.fillText(st.label, x + boxW / 2, oy + 30);
+    ctx.fillText(st.label, x + boxW / 2, oy + boxH / 2 - 10);
     ctx.font = '10px ' + getCSS('--sans');
-    ctx.fillText(st.desc, x + boxW / 2, oy + 50);
+    ctx.fillText(st.desc, x + boxW / 2, oy + boxH / 2 + 10);
     // arrow
     if (i < 2) {
       ctx.strokeStyle = getCSS('--muted'); ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x + boxW, h / 2); ctx.lineTo(x + boxW + 10, h / 2); ctx.stroke();
+      ctx.beginPath();
+      if (down) { ctx.moveTo(w / 2, oy + boxH); ctx.lineTo(w / 2, oy + boxH + 10); }
+      else { ctx.moveTo(x + boxW, h / 2); ctx.lineTo(x + boxW + 10, h / 2); }
+      ctx.stroke();
     }
   });
   ctx.textAlign = 'start';

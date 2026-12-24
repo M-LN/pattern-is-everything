@@ -61,7 +61,7 @@ Long-form visual essays that connect pattern thinking across machine learning, m
 ## Project Map
 
 ```text
-Pattern Portal/
+pattern-is-everything/
 ├── index.html                 # Homepage
 ├── css/main.css               # Shared design system
 ├── js/                        # Shared homepage and learning-path behavior

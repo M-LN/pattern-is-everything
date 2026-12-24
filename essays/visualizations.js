@@ -3,9 +3,15 @@
    Interactive generative canvases — read slider values on each draw
    ═══════════════════════════════════════════════════════════════ */
 
-const ACCENT4 = '#8b4fa8';
-const ACCENT4_25 = 'rgba(139,79,168,.25)';
-const ACCENT4_10 = 'rgba(139,79,168,.10)';
+/* Colours, read when they are drawn so they follow the theme (css/main.css). */
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+Object.defineProperties(window, {
+  ACCENT4:    { get: () => cssVar('--c-purple') },
+  ACCENT4_25: { get: () => cssVar('--c-purple') + '66' },
+  ACCENT4_10: { get: () => cssVar('--c-purple') + '33' },
+  INK:        { get: () => cssVar('--muted') },
+  RULE:       { get: () => cssVar('--border') },
+});
 
 function setupCanvas(id) {
   const c = document.getElementById(id);
@@ -104,9 +110,7 @@ const DRAWS = {
     const rolls = 800;
 
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(139,79,168,.06)';
-    ctx.fillRect(0, 0, w, h);
-
+    
     const maxSum = nDice * 6;
     const minSum = nDice * 1;
     const range = maxSum - minSum;
@@ -134,13 +138,13 @@ const DRAWS = {
     });
 
     /* bell outline overlay */
-    const sigma = Math.sqrt(nDice * 35 / 36);
+    const sigma = Math.sqrt(nDice * 35 / 12); // one die has variance 35/12
     ctx.beginPath();
     for (let i = 0; i < bins.length; i++) {
       const x = 20 + (i + 0.5) * barW;
       const z = (i - (mu - minSum)) / sigma;
       const pdf = Math.exp(-0.5 * z * z) / (sigma * Math.sqrt(2 * Math.PI));
-      const y = h - 20 - pdf * rolls * barW * 0.85;
+      const y = h - 20 - (pdf * rolls / maxBin) * (h - 40) * 0.85; // on the bars' own scale
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.strokeStyle = ACCENT4;
@@ -153,13 +157,13 @@ const DRAWS = {
     ctx.beginPath();
     ctx.moveTo(20, h - 20);
     ctx.lineTo(w - 20, h - 20);
-    ctx.strokeStyle = 'var(--border)';
+    ctx.strokeStyle = RULE;
     ctx.lineWidth = 0.5;
     ctx.stroke();
 
     /* label */
-    ctx.font = '9px "IBM Plex Mono", monospace';
-    ctx.fillStyle = 'var(--muted)';
+    ctx.font = '12px "IBM Plex Sans", sans-serif';
+    ctx.fillStyle = INK;
     ctx.textAlign = 'center';
     ctx.fillText(nDice === 1 ? 'flat (1 die)' : nDice >= 8 ? 'bell curve!' : 'emerging bell', w / 2, 14);
   },
@@ -176,11 +180,9 @@ const DRAWS = {
     const n = 120;
 
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(139,79,168,.04)';
-    ctx.fillRect(0, 0, w, h);
-
+    
     /* axes */
-    ctx.strokeStyle = 'var(--border)';
+    ctx.strokeStyle = RULE;
     ctx.lineWidth = 0.5;
     ctx.beginPath();
     ctx.moveTo(pad, pad); ctx.lineTo(pad, h - pad);
@@ -217,8 +219,8 @@ const DRAWS = {
       ctx.fill();
     }
 
-    ctx.font = '9px "IBM Plex Mono", monospace';
-    ctx.fillStyle = 'var(--muted)';
+    ctx.font = '12px "IBM Plex Sans", sans-serif';
+    ctx.fillStyle = INK;
     ctx.textAlign = 'center';
     ctx.fillText('1st measurement', w / 2, h - 8);
     ctx.save();
@@ -238,9 +240,7 @@ const DRAWS = {
     const pad = 30;
 
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(139,79,168,.04)';
-    ctx.fillRect(0, 0, w, h);
-
+    
     const steps = w - pad * 2;
     const pts = [];
     for (let i = 0; i < steps; i++) {
@@ -273,12 +273,12 @@ const DRAWS = {
     ctx.beginPath();
     ctx.moveTo(pad, h - pad);
     ctx.lineTo(w - pad, h - pad);
-    ctx.strokeStyle = 'var(--border)';
+    ctx.strokeStyle = RULE;
     ctx.lineWidth = 0.5;
     ctx.stroke();
 
-    ctx.font = '9px "IBM Plex Mono", monospace';
-    ctx.fillStyle = 'var(--muted)';
+    ctx.font = '12px "IBM Plex Sans", sans-serif';
+    ctx.fillStyle = INK;
     ctx.textAlign = 'left';
     ctx.fillText('the few', pad + 4, pad + 14);
     ctx.textAlign = 'right';
@@ -295,9 +295,7 @@ const DRAWS = {
     const mid = h / 2;
 
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(139,79,168,.04)';
-    ctx.fillRect(0, 0, w, h);
-
+    
     /* noise floor — more dots = more noise */
     const nDots = Math.round(noisePct * 1200);
     for (let i = 0; i < nDots; i++) {
@@ -305,7 +303,7 @@ const DRAWS = {
       const y = mid + gaussRandom(0, h * 0.28);
       ctx.beginPath();
       ctx.arc(x, y, 0.8, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(139,79,168,.09)';
+      ctx.fillStyle = ACCENT4_10;
       ctx.fill();
     }
 
@@ -335,9 +333,7 @@ const DRAWS = {
     const n = 40;
 
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(139,79,168,.04)';
-    ctx.fillRect(0, 0, w, h);
-
+    
     /* fixed seed-like data via deterministic-ish generation */
     const pts = [];
     for (let i = 0; i < n; i++) {
@@ -388,8 +384,8 @@ const DRAWS = {
 
     /* label */
     const labels = ['linear map', 'quadratic', 'cubic', 'degree 4', 'overfit!'];
-    ctx.font = '9px "IBM Plex Mono", monospace';
-    ctx.fillStyle = deg === 5 ? ACCENT4 : 'var(--muted)';
+    ctx.font = '12px "IBM Plex Sans", sans-serif';
+    ctx.fillStyle = deg === 5 ? ACCENT4 : INK;
     ctx.textAlign = 'right';
     ctx.fillText(labels[deg - 1], w - pad - 4, pad + 12);
   },
@@ -405,9 +401,7 @@ const DRAWS = {
     const steps = 60;
 
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(139,79,168,.04)';
-    ctx.fillRect(0, 0, w, h);
-
+    
     /* generate logistic growth: N(t+1) = r·N(t)·(1 - N(t)/K) */
     const K = 1.0;
     let N = 0.02;
@@ -457,12 +451,12 @@ const DRAWS = {
     ctx.beginPath();
     ctx.moveTo(pad, h - pad);
     ctx.lineTo(w - pad, h - pad);
-    ctx.strokeStyle = 'var(--border)';
+    ctx.strokeStyle = RULE;
     ctx.lineWidth = 0.5;
     ctx.stroke();
 
-    ctx.font = '9px "IBM Plex Mono", monospace';
-    ctx.fillStyle = 'var(--muted)';
+    ctx.font = '12px "IBM Plex Sans", sans-serif';
+    ctx.fillStyle = INK;
     ctx.textAlign = 'left';
     ctx.fillText('carrying capacity', pad + 4, h - pad - area_h * 0.9 - 4);
     ctx.textAlign = 'center';
@@ -482,15 +476,13 @@ const DRAWS = {
     const stepSize = (w - pad * 2) / steps;
 
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(139,79,168,.04)';
-    ctx.fillRect(0, 0, w, h);
-
+    
     /* centre line */
     ctx.beginPath();
     ctx.moveTo(pad, mid);
     ctx.lineTo(w - pad, mid);
     ctx.setLineDash([3, 3]);
-    ctx.strokeStyle = 'var(--border)';
+    ctx.strokeStyle = RULE;
     ctx.lineWidth = 0.5;
     ctx.stroke();
     ctx.setLineDash([]);
@@ -512,8 +504,8 @@ const DRAWS = {
     }
     ctx.globalAlpha = 1;
 
-    ctx.font = '9px "IBM Plex Mono", monospace';
-    ctx.fillStyle = 'var(--muted)';
+    ctx.font = '12px "IBM Plex Sans", sans-serif';
+    ctx.fillStyle = INK;
     ctx.textAlign = 'left';
     ctx.fillText('start', pad + 2, mid - 6);
     ctx.textAlign = 'right';
@@ -532,9 +524,7 @@ const DRAWS = {
     const area_h = h - pad * 2;
 
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(139,79,168,.04)';
-    ctx.fillRect(0, 0, w, h);
-
+    
     /* sigmoid: 1 / (1 + e^(-12*(x - 0.5))) */
     const sigmoid = x => 1 / (1 + Math.exp(-12 * (x - 0.5)));
 
@@ -583,7 +573,7 @@ const DRAWS = {
 
     /* output label */
     const outputPct = Math.round(sigmoid(inputVal) * 100);
-    ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.font = '12px "IBM Plex Sans", sans-serif';
     ctx.fillStyle = ACCENT4;
     ctx.textAlign = markerX > w / 2 ? 'right' : 'left';
     const labelX = markerX > w / 2 ? markerX - 8 : markerX + 8;
@@ -593,12 +583,12 @@ const DRAWS = {
     ctx.beginPath();
     ctx.moveTo(pad, h - pad);
     ctx.lineTo(w - pad, h - pad);
-    ctx.strokeStyle = 'var(--border)';
+    ctx.strokeStyle = RULE;
     ctx.lineWidth = 0.5;
     ctx.stroke();
 
-    ctx.font = '9px "IBM Plex Mono", monospace';
-    ctx.fillStyle = 'var(--muted)';
+    ctx.font = '12px "IBM Plex Sans", sans-serif';
+    ctx.fillStyle = INK;
     ctx.textAlign = 'center';
     ctx.fillText('input →', w / 2, h - 8);
 
@@ -608,7 +598,7 @@ const DRAWS = {
     ctx.moveTo(threshX, pad + 4);
     ctx.lineTo(threshX, h - pad);
     ctx.setLineDash([3, 3]);
-    ctx.strokeStyle = 'var(--muted)';
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 0.5;
     ctx.globalAlpha = 0.4;
     ctx.stroke();
@@ -629,9 +619,7 @@ const DRAWS = {
     const areaH = h - pad * 2;
 
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(139,79,168,.04)';
-    ctx.fillRect(0, 0, w, h);
-
+    
     /* deterministic point cloud (stable across slider drags) */
     let seed = 20240601;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -659,7 +647,7 @@ const DRAWS = {
     ctx.beginPath();
     ctx.moveTo(pad, cutY); ctx.lineTo(w - pad, cutY);
     ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = 'var(--muted)';
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 0.75;
     ctx.globalAlpha = 0.5;
     ctx.stroke();
@@ -672,7 +660,7 @@ const DRAWS = {
       ctx.beginPath();
       ctx.arc(p.fx, py, 2.4, 0, Math.PI * 2);
       if (p.val >= cut) { ctx.fillStyle = ACCENT4; ctx.fill(); }
-      else { ctx.strokeStyle = 'var(--muted)'; ctx.globalAlpha = 0.3; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1; }
+      else { ctx.strokeStyle = INK; ctx.globalAlpha = 0.3; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1; }
     });
 
     /* mean lines */
@@ -682,20 +670,20 @@ const DRAWS = {
       ctx.moveTo(pad, my); ctx.lineTo(w - pad, my);
       ctx.strokeStyle = color; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.8;
       ctx.stroke(); ctx.globalAlpha = 1;
-      ctx.font = '9px "IBM Plex Mono", monospace';
+      ctx.font = '12px "IBM Plex Sans", sans-serif';
       ctx.fillStyle = color;
       ctx.textAlign = align;
       const lx = align === 'left' ? pad + 4 : w - pad - 4;
       ctx.fillText(`${label}: ${val.toFixed(0)}`, lx, my - 5);
     };
-    drawMean(trueMean, 'var(--muted)', 'true avg', 'left');
+    drawMean(trueMean, INK, 'true avg', 'left');
     drawMean(obsMean, ACCENT4, 'visible avg', 'right');
 
     /* cutoff label */
-    ctx.font = '9px "IBM Plex Mono", monospace';
-    ctx.fillStyle = 'var(--muted)';
-    ctx.textAlign = 'left';
-    ctx.fillText('survival cutoff', pad + 4, cutY - 5);
+    ctx.font = '12px "IBM Plex Sans", sans-serif';
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'right';
+    ctx.fillText('survival cutoff', w - pad - 4, cutY + 14);
   },
 
   /* E10 — The Fractal
@@ -707,9 +695,7 @@ const DRAWS = {
     const depth = parseInt(document.getElementById('fractalDepthSlider')?.value || 6);
 
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(139,79,168,.04)';
-    ctx.fillRect(0, 0, w, h);
-
+    
     const len0 = h * 0.27;
     const spread = 0.42;
 
@@ -743,11 +729,9 @@ const DRAWS = {
     const areaH = h - pad * 2;
 
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(139,79,168,.04)';
-    ctx.fillRect(0, 0, w, h);
-
-    const C_A = '#8a5a00';
-    const C_B = '#2a44b8';
+    
+    const C_A = cssVar('--c-orange');
+    const C_B = cssVar('--c-blue');
     const slope = 0.55;
 
     let seed = 991733;
@@ -804,12 +788,12 @@ const DRAWS = {
     /* axes */
     ctx.beginPath();
     ctx.moveTo(pad, h - pad); ctx.lineTo(w - pad, h - pad);
-    ctx.strokeStyle = 'var(--border)';
+    ctx.strokeStyle = RULE;
     ctx.lineWidth = 0.5;
     ctx.stroke();
 
     /* legend */
-    ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.font = '12px "IBM Plex Sans", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillStyle = C_A; ctx.fillText('group A \u2197', pad + 4, pad + 12);
     ctx.fillStyle = C_B; ctx.fillText('group B \u2197', pad + 4, pad + 24);
@@ -831,9 +815,7 @@ const DRAWS = {
     const areaH = h - pad * 2;
 
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(139,79,168,.04)';
-    ctx.fillRect(0, 0, w, h);
-
+    
     /* deterministic noise so the cloud is stable across slider drags */
     let seed = 71531;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -888,7 +870,7 @@ const DRAWS = {
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     ctx.setLineDash([5, 4]);
-    ctx.strokeStyle = 'var(--muted)';
+    ctx.strokeStyle = INK;
     ctx.globalAlpha = 0.55;
     ctx.lineWidth = 1.4;
     ctx.stroke();
@@ -896,7 +878,7 @@ const DRAWS = {
     ctx.globalAlpha = 1;
 
     /* noisy sensor readings — faint dots */
-    ctx.fillStyle = 'var(--muted)';
+    ctx.fillStyle = INK;
     ctx.globalAlpha = 0.32;
     for (let i = 0; i < N; i++) {
       ctx.beginPath();
@@ -918,20 +900,20 @@ const DRAWS = {
     /* baseline */
     ctx.beginPath();
     ctx.moveTo(pad, h - pad); ctx.lineTo(w - pad, h - pad);
-    ctx.strokeStyle = 'var(--border)';
+    ctx.strokeStyle = RULE;
     ctx.lineWidth = 0.5;
     ctx.stroke();
 
     /* legend */
-    ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.font = '12px "IBM Plex Sans", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillStyle = 'var(--muted)'; ctx.fillText('\u2504 hidden hotspot', pad + 4, pad + 10);
-    ctx.fillStyle = 'var(--muted)'; ctx.globalAlpha = 0.6; ctx.fillText('\u00b7 sensor', pad + 4, pad + 22); ctx.globalAlpha = 1;
+    ctx.fillStyle = INK; ctx.fillText('\u2504 hidden hotspot', pad + 4, pad + 10);
+    ctx.fillStyle = INK; ctx.globalAlpha = 0.6; ctx.fillText('\u00b7 sensor', pad + 4, pad + 22); ctx.globalAlpha = 1;
     ctx.fillStyle = ACCENT4; ctx.fillText('\u2014 filter estimate', pad + 4, pad + 34);
 
     /* mode hint */
     ctx.textAlign = 'right';
-    ctx.fillStyle = 'var(--muted)';
+    ctx.fillStyle = INK;
     const hint = trust < 0.25 ? 'trusts model \u2192 smooth, slow' : trust > 0.7 ? 'trusts sensor \u2192 jumpy' : 'balanced blend';
     ctx.fillText(hint, w - pad - 2, pad + 10);
   },
@@ -949,7 +931,6 @@ const DRAWS = {
     const ink = essayInk();
     const pad = 30, N = 150;
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = ACCENT4_10; ctx.globalAlpha = 0.4; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1;
 
     const rnd = seededRandom(31);
     const q0 = 55, q1 = 100;                       // the quiet phase
@@ -987,7 +968,7 @@ const DRAWS = {
     for (let i = 0; i < N; i++) (i ? ctx.lineTo : ctx.moveTo).call(ctx, x(i), y(p[i]));
     ctx.strokeStyle = ACCENT4; ctx.lineWidth = 1.6; ctx.stroke();
 
-    ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.font = '12px "IBM Plex Sans", sans-serif';
     ctx.fillStyle = ink.muted; ctx.textAlign = 'center';
     ctx.fillText('quiet', (x(q0) + x(q1)) / 2, pad - 10);
     ctx.textAlign = 'left';
@@ -1031,7 +1012,7 @@ const DRAWS = {
     ctx.strokeStyle = ink.border; ctx.lineWidth = 0.6; ctx.stroke();
 
     const pAny = 1 - Math.pow(0.95, n);
-    ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.font = '12px "IBM Plex Sans", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillStyle = ACCENT4; ctx.fillText('— best of ' + n + ': ' + (shown[best][T - 1] > 0 ? '+' : '') + shown[best][T - 1], pad + 4, pad - 8);
     ctx.textAlign = 'right'; ctx.fillStyle = ink.muted;
@@ -1078,7 +1059,7 @@ const DRAWS = {
       ctx.fillRect(w - pad - (k + 1) * bw + 1, h - pad + 4 - bh, bw - 2, bh);
     }
     ctx.globalAlpha = 1;
-    ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.font = '12px "IBM Plex Sans", sans-serif';
     ctx.fillStyle = ink.muted; ctx.textAlign = 'left';
     ctx.fillText('· observations   — average', pad + 4, pad - 10);
     ctx.textAlign = 'right';
@@ -1105,7 +1086,7 @@ const DRAWS = {
 
     ctx.beginPath(); ctx.moveTo(pad, h - pad); ctx.lineTo(w - pad, h - pad);
     ctx.strokeStyle = ink.border; ctx.lineWidth = 0.6; ctx.stroke();
-    ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.font = '12px "IBM Plex Sans", sans-serif';
     ctx.fillStyle = ink.muted;
     [0, 0.25, 0.5, 0.75, 1].forEach(r => { ctx.textAlign = 'center'; ctx.fillText(Math.round(r * 100) + '%', x(r), h - pad + 13); });
 
@@ -1148,7 +1129,7 @@ const DRAWS = {
       ctx.beginPath(); ctx.moveTo(x(0), y(0));
       r.forEach((won, t) => { lw += Math.log10(won ? 1 + f : 1 - f); ctx.lineTo(x(t + 1), y(lw)); });
       finals.push(lw);
-      ctx.strokeStyle = lw < -1 ? '#c0392b' : ACCENT4; ctx.globalAlpha = 0.35; ctx.stroke();
+      ctx.strokeStyle = lw < -1 ? cssVar('--c-red') : ACCENT4; ctx.globalAlpha = 0.35; ctx.stroke();
     });
     ctx.globalAlpha = 1;
 
@@ -1159,9 +1140,9 @@ const DRAWS = {
     const median = Math.pow(10, (finals[P / 2 - 1] + finals[P / 2]) / 2);
     const ruined = finals.filter(v => v < -1).length;
     const fmt = m => m >= 10 ? Math.round(m) + '×' : m >= 1 ? m.toFixed(1) + '×' : m >= 0.01 ? m.toFixed(2) + '×' : '<0.01×';
-    ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.font = '12px "IBM Plex Sans", sans-serif';
     ctx.textAlign = 'left'; ctx.fillStyle = ink.muted;
-    ctx.fillText('wealth (log scale) · start = 1×', pad + 4, pad - 12);
+    ctx.fillText('wealth (log scale) · start = 1×', pad + 4, h - 8);
     ctx.textAlign = 'right'; ctx.fillStyle = ink.text;
     ctx.fillText('median ' + fmt(median) + '   below 0.1×: ' + ruined + ' of ' + P + (Math.abs(f - 0.10) < 0.005 ? '   (Kelly)' : ''), w - pad, pad - 12);
   },

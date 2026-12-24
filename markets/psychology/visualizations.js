@@ -274,8 +274,7 @@ DRAWS['hindsight-bias'] = () => {
   ctx.lineWidth = 2;
   const peak = { x: w * 0.55, y: h * 0.2 };
   for (let i = 0; i < 3; i++) {
-    const sx = peak.x + 20 + i * 15;
-    const sy = peak.y - 20 - i * 8;
+    const sx = peak.x + 40 + i * 6, sy = peak.y - 20 + i * 12;
     ctx.beginPath();
     ctx.moveTo(sx, sy);
     ctx.lineTo(peak.x + 5, peak.y - 5);
@@ -285,7 +284,7 @@ DRAWS['hindsight-bias'] = () => {
   ctx.fillStyle = accent;
   ctx.font = 'italic bold 11px sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('"Obviously the top"', peak.x + 15, peak.y - 35);
+  ctx.fillText('"Obviously the top"', peak.x + 56, peak.y - 4, w - peak.x - 62);
 
   ctx.fillStyle = muted;
   ctx.font = '10px sans-serif';
@@ -482,10 +481,10 @@ DRAWS['overconfidence'] = () => {
     { label: '99%', conf: 0.99, actual: 0.75 },
   ];
 
-  const bw = w * 0.08, gap = w * 0.1;
-  const baseY = h * 0.85, topY = h * 0.1;
+  const bw = w * 0.07, gap = w * 0.045; // five pairs across the width
+  const baseY = h * 0.85, topY = h * 0.14;
   const maxH = baseY - topY;
-  const startX = w * 0.12;
+  const startX = w * 0.06;
 
   bars.forEach((b, i) => {
     const x = startX + i * (bw * 2 + gap);
@@ -1132,9 +1131,13 @@ DRAWS['market-sentiment-cycle'] = () => {
   phases.forEach(p => {
     const x = w * p.x, y = h * p.y;
     ctx.fillStyle = p.label === 'EUPHORIA' ? accent : p.label === 'CAPITULATION' ? accent2 : muted;
-    ctx.font = p.label === 'EUPHORIA' || p.label === 'CAPITULATION' ? 'bold 10px sans-serif' : '8px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(p.label, x, y - 8);
+    const turn = p.label === 'EUPHORIA' || p.label === 'CAPITULATION';
+    ctx.font = turn ? 'bold 11px sans-serif' : '10px sans-serif';
+    // Names stand outside the curve: to the left on the way up, to the right on the way down.
+    if (p.label === 'EUPHORIA') { ctx.textAlign = 'center'; ctx.fillText(p.label, x, y - 10); }
+    else if (turn) { ctx.textAlign = 'right'; ctx.fillText(p.label, x - 8, y + 6); }
+    else if (p.x < 0.5) { ctx.textAlign = p.x < 0.1 ? 'left' : 'right'; ctx.fillText(p.label, p.x < 0.1 ? x - 6 : x - 8, p.x < 0.1 ? y + 16 : y - 4); }
+    else { const end = p.x > 0.9; ctx.textAlign = end ? 'center' : 'left'; ctx.fillText(p.label, end ? x - 2 : x + 12, end ? y - 10 : y + 2); }
 
     // Dot
     ctx.beginPath();
@@ -1144,10 +1147,12 @@ DRAWS['market-sentiment-cycle'] = () => {
 
   // Risk / Opportunity markers
   ctx.fillStyle = accent;
-  ctx.font = 'bold 8px sans-serif';
-  ctx.fillText('MAX RISK ↑', w * 0.5, h * 0.08);
+  ctx.font = 'bold 10px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('MAX RISK', w * 0.5 + 40, h * 0.12 - 10);
   ctx.fillStyle = accent2;
-  ctx.fillText('MAX OPPORTUNITY ↓', w * 0.88, h * 0.92);
+  ctx.textAlign = 'right';
+  ctx.fillText('MAX OPPORTUNITY', w * 0.88 - 8, h * 0.82 + 20);
 };
 
 /* 22 — Accumulation & Distribution: Wyckoff 4-phase diagram */
@@ -1420,7 +1425,8 @@ DRAWS['mean-reversion-psychology'] = () => {
   ctx.font = 'bold 10px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = muted;
-  ctx.fillText('MEAN', w * 0.96, my - 5);
+  ctx.textAlign = 'right';
+  ctx.fillText('MEAN', w - 6, my - 5);
   ctx.fillStyle = accent;
   ctx.fillText('Overshoot', w * 0.25, h * 0.12);
   ctx.fillStyle = accent2;

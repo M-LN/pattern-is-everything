@@ -24,6 +24,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { siteHeader } from './header.mjs';
+import { sectionCard } from './section-card.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://patterniseverything.com';
@@ -60,7 +61,7 @@ const collectionsOf = trail => [...new Set(trail.stops.map(s => topics[s.key].c)
 const cardPath = trail => join(ROOT, 'assets', 'og', 'trails', `${trail.id}.jpg`);
 const ogImageOf = trail => existsSync(cardPath(trail))
   ? `${SITE}/assets/og/trails/${trail.id}.jpg?v=${hash8(cardPath(trail))}`
-  : `${SITE}/assets/og/og-start.png`;
+  : `${SITE}/${sectionCard('assets/og/og-start.png')}`;
 
 /* A trail as a card: the homepage block and the /trails/ index share it. */
 /* The first four stops' pictures, side by side. */
@@ -207,7 +208,7 @@ function indexPage() {
   return shell({
     title: 'Pattern trails — Pattern is Everything',
     desc: 'Guided routes that follow one pattern across statistics, machine learning and markets.',
-    canonical: `${SITE}/trails/`, ogImage: `${SITE}/assets/og/og-start.png`,
+    canonical: `${SITE}/trails/`, ogImage: `${SITE}/${sectionCard('assets/og/og-start.png')}`,
     body,
   });
 }
@@ -278,12 +279,11 @@ async function buildCards(only) {
     await card.send('Page.bringToFront');
     await card.goto(`${base}/scripts/og-card.html`);
     for (const trail of only) {
-      // The stop whose visualization shows the most — the largest thumbnail,
-      // since a near-empty picture compresses to almost nothing.
+      // The first stop's picture, passing over any that are close to empty
+      // (they compress to almost nothing).
       const thumbFile = trail.stops
         .map(s => join(ROOT, 'assets', 'thumbs', `${s.key.slice(1).replace('/#', '/')}.webp`))
-        .filter(f => existsSync(f))
-        .sort((a, b) => readFileSync(b).length - readFileSync(a).length)[0];
+        .find(f => existsSync(f) && readFileSync(f).length > 3400);
       const src = thumbFile ? `data:image/webp;base64,${readFileSync(thumbFile).toString('base64')}` : '';
       const f = JSON.stringify({ collection: `Pattern trail · ${trail.stops.length} stops`, title: trail.title,
         pattern: collectionsOf(trail).join(' → '), src });
@@ -296,7 +296,7 @@ async function buildCards(only) {
         const img = document.querySelector('.viz img');
         img.src = f.src;
         if (f.src) await img.decode();
-        document.body.classList.toggle('side', !!f.src && img.naturalWidth / img.naturalHeight < 2.2);
+        document.body.classList.toggle('side', !!f.src && img.naturalWidth / img.naturalHeight < 3.4);
         await document.fonts.ready;
         return true;
       })()`);
