@@ -4,11 +4,6 @@
    ═══════════════════════════════════════════════════════════════ */
 
 /* ── Formula Decoder helper ─────────────────────────────────── */
-function T(symbol, def) {
-  const safe = def.replace(/"/g, '&quot;');
-  return `<span class="fd-term" data-def="${safe}" data-sym="${symbol}">${symbol}</span>`;
-}
-
 /* ── Narrator ────────────────────────────────────────────────── */
 const NARRATIONS = {
   'logistic-map': [
@@ -55,41 +50,6 @@ const NARRATIONS = {
   ],
 };
 
-const _narratorStep = {};
-function showNarration(topicId, stepIdx) {
-  const steps = NARRATIONS[topicId];
-  if (!steps) return;
-  const bar = document.getElementById('narrator-' + topicId);
-  if (!bar) return;
-  _narratorStep[topicId] = stepIdx;
-  bar.classList.add('active');
-  bar.querySelector('.narrator-step').textContent = `Step ${stepIdx + 1} of ${steps.length}`;
-  bar.querySelector('.narrator-text').textContent = steps[stepIdx] || '';
-  bar.querySelectorAll('.narrator-dot').forEach((d, i) => d.classList.toggle('active', i === stepIdx));
-  const btn = bar.querySelector('.narrator-next');
-  if (btn) btn.textContent = stepIdx < steps.length - 1 ? 'Next →' : '✓ Done';
-}
-function hideNarration(topicId) {
-  const bar = document.getElementById('narrator-' + topicId);
-  if (bar) bar.classList.remove('active');
-}
-function buildNarratorBar(topicId) {
-  const dots = (NARRATIONS[topicId] || []).map(() => '<div class="narrator-dot"></div>').join('');
-  return `
-    <div class="narrator-bar" id="narrator-${topicId}">
-      <div class="narrator-icon">💡</div>
-      <div class="narrator-body">
-        <div class="narrator-step"></div>
-        <div class="narrator-text"></div>
-        <div class="narrator-dots">${dots}</div>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0;">
-        <button class="narrator-next" onclick="(function(){const steps=NARRATIONS['${topicId}'];const cur=_narratorStep['${topicId}']||0;if(cur<steps.length-1){showNarration('${topicId}',cur+1);}else{hideNarration('${topicId}');}})()">Next →</button>
-        <button class="narrator-close" onclick="hideNarration('${topicId}')" title="Close">✕</button>
-      </div>
-    </div>`;
-}
-
 const SECTIONS = [
   { id:'sec-chaos-lab', title:'Chaos Lab', topics:['logistic-map','butterfly-effect','bifurcation','lorenz-attractor','wolfram-rules','game-of-life'] },
 ];
@@ -118,12 +78,12 @@ const TOPIC_DATA = [
 const EXPLAINERS = {
   'logistic-map': `
     <details class="sandbox-explainer">
-      <summary>How it Works</summary>
+      <summary>How it works</summary>
       <h3>The Logistic Map</h3>
       <p>The logistic map is a recursion, each value is computed from the last. It models a population that grows proportionally to its size but is limited by carrying capacity.</p>
       <div class="exp-formula">${T('xₜ₊₁','The next value in the sequence: the population at the next time step.')} = ${T('r','The growth rate parameter. Controls whether the system is stable, periodic, or chaotic.')} · ${T('xₜ','The current value (a number between 0 and 1 representing population as a fraction of carrying capacity.')} · (1 − ${T('xₜ','The current value) subtracted to model resource limits: the closer to 1, the less room to grow.')})</div>
       <p>The single parameter <strong>r</strong> controls everything. Below 3: stable. Near 3: period-2. Near 3.45: period-4. Above ≈3.57: chaos.</p>
-      <h3>What to Observe</h3>
+      <h3>What to look for</h3>
       <ul>
         <li>At r = 2.5 the series converges to a fixed point: always.</li>
         <li>Cross r = 3.0 and two alternating values appear. Period has doubled.</li>
@@ -134,12 +94,12 @@ const EXPLAINERS = {
 
   'butterfly-effect': `
     <details class="sandbox-explainer">
-      <summary>How it Works</summary>
+      <summary>How it works</summary>
       <h3>Sensitive Dependence on Initial Conditions</h3>
       <p>In a chaotic system, nearby trajectories diverge exponentially. The rate of divergence is measured by the <strong>Lyapunov exponent</strong> λ, if λ > 0, the system is chaotic.</p>
       <div class="exp-formula">${T('|δx(t)|','The separation between two trajectories at time t, how different the two paths have become.')} ≈ ${T('e','Euler\'s number ≈ 2.718, the base of exponential growth.')}^(${T('λ','Lyapunov exponent, positive means chaos. The larger λ, the faster nearby trajectories diverge.')} · ${T('t','Time (the number of iterations elapsed.')}) · ${T('|δx₀|','The initial separation) how similar the two starting conditions were.')}</div>
       <p>This is not due to errors or randomness: it is a property of the deterministic equations themselves. Perfect knowledge of the initial state would still fail after enough iterations.</p>
-      <h3>What to Observe</h3>
+      <h3>What to look for</h3>
       <ul>
         <li>Below r = 3.57 the two trajectories stay close: no chaos, no divergence.</li>
         <li>In the chaos zone they match for ~15–25 steps then peel apart suddenly.</li>
@@ -150,12 +110,12 @@ const EXPLAINERS = {
 
   'bifurcation': `
     <details class="sandbox-explainer">
-      <summary>How it Works</summary>
+      <summary>How it works</summary>
       <h3>The Bifurcation Diagram</h3>
       <p>For each value of r we run the logistic map for 300 steps to let it settle, then record the next 150 values. Every recorded value becomes a dot in the diagram. The result is a complete portrait of every attractor at every r.</p>
       <div class="exp-formula">${T('δₙ','The gap between the nth and (n+1)th bifurcation point in r.')} / ${T('δₙ₊₁','The next gap.')} → ${T('δ','Feigenbaum\'s delta constant ≈ 4.66920…: universal across all maps with a quadratic maximum. Discovered by Mitchell Feigenbaum in 1975.')}</div>
       <p>The ratio between successive bifurcation widths converges to Feigenbaum's constant δ ≈ 4.669: the same value appears in any smooth one-humped map, from population models to electronic circuits.</p>
-      <h3>What to Observe</h3>
+      <h3>What to look for</h3>
       <ul>
         <li>Each split is a period-doubling bifurcation: the number of stable states doubles.</li>
         <li>The splits arrive faster and faster (the Feigenbaum cascade).</li>
@@ -166,12 +126,12 @@ const EXPLAINERS = {
 
   'lorenz-attractor': `
     <details class="sandbox-explainer">
-      <summary>How it Works</summary>
+      <summary>How it works</summary>
       <h3>The Lorenz System</h3>
       <p>Three coupled ordinary differential equations model convection in a fluid heated from below. Edward Lorenz discovered in 1963 that even this simple system had unpredictable long-term behaviour.</p>
       <div class="exp-formula">d${T('X','Convection rate, how vigorously the fluid circulates.')}/dt = ${T('σ','Sigma (Prandtl number), ratio of fluid viscosity to thermal diffusivity. Default: 10.')}(${T('Y','Temperature difference between ascending and descending currents.')} − X) &nbsp;&nbsp; d${T('Y','Temperature difference between ascending and descending fluid.')}/dt = X(${T('ρ','Rho (Rayleigh number) — ratio of buoyancy to damping. Default: 28. Above 24.74 the fixed points become unstable.')} − ${T('Z','Distortion of the vertical temperature profile.')}) − Y &nbsp;&nbsp; d${T('Z','Vertical temperature profile distortion.')}/dt = XY − ${T('β','Beta: a geometric factor. Default: 8/3.')}Z</div>
       <p>The trajectory is attracted to a two-lobed fractal surface: it spirals around one lobe, then switches to the other unpredictably. It never crosses itself and never repeats.</p>
-      <h3>What to Observe</h3>
+      <h3>What to look for</h3>
       <ul>
         <li>The butterfly shape emerges after the first few hundred steps.</li>
         <li>The trajectory never visits the centre: that unstable fixed point repels it.</li>
@@ -182,12 +142,12 @@ const EXPLAINERS = {
 
   'wolfram-rules': `
     <details class="sandbox-explainer">
-      <summary>How it Works</summary>
+      <summary>How it works</summary>
       <h3>Elementary Cellular Automata</h3>
       <p>Each cell is black (1) or white (0). At each step every cell looks at its left neighbour, itself, and its right neighbour: 8 possible patterns. The rule number in binary defines the new state for each pattern.</p>
       <div class="exp-formula">Rule ${T('N','The rule number 0–255. Its 8-bit binary representation lists the output for each of the 8 neighbourhood patterns (111, 110, 101, 100, 011, 010, 001, 000).')}: bit ${T('k','The pattern index (0–7) formed by reading left·centre·right as a 3-bit number.')} of binary(N) → new state for pattern k</div>
       <p>The 256 rules cover four qualitative classes (Wolfram's classification): Class I — uniform, Class II — periodic, Class III — chaotic, Class IV — complex (capable of computation). Class IV contains Rule 110.</p>
-      <h3>What to Observe</h3>
+      <h3>What to look for</h3>
       <ul>
         <li>Rule 90: a perfect Sierpiński triangle — global fractal from local rules.</li>
         <li>Rule 30: looks random even though it is perfectly deterministic.</li>
@@ -198,12 +158,12 @@ const EXPLAINERS = {
 
   'game-of-life': `
     <details class="sandbox-explainer">
-      <summary>How it Works</summary>
+      <summary>How it works</summary>
       <h3>Conway's Game of Life</h3>
       <p>Four deterministic rules apply simultaneously to every cell every generation. No exceptions, no randomness, no designer. The rules interact to produce an astonishing variety of behaviour.</p>
       <div class="exp-formula">Live cell + ${T('2–3','The survival range. Fewer than 2 neighbours: death by underpopulation. More than 3: death by overcrowding.')} neighbours → survives &nbsp;|&nbsp; Dead cell + ${T('exactly 3','Birth rule. Exactly 3 live neighbours generate exactly enough "pressure" to create new life.')} neighbours → born &nbsp;|&nbsp; all other → unchanged</div>
       <p>Conway proved the Game of Life is Turing complete: it can simulate any computation. The Glider Gun was the first proof that self-replicating structures were possible.</p>
-      <h3>What to Observe</h3>
+      <h3>What to look for</h3>
       <ul>
         <li>Still lifes (Block, Beehive) are fixed: they satisfy all four rules every step.</li>
         <li>Oscillators (Blinker, Pulsar) return to their start after a fixed number of steps.</li>
@@ -214,49 +174,20 @@ const EXPLAINERS = {
 };
 
 /* ── Build page content ── */
-function buildContent() {
-  const nav = document.getElementById('mainNav');
-  const main = document.getElementById('mainContent');
-
-  SECTIONS.forEach(sec => {
-    const secDiv = document.createElement('div');
-    secDiv.className = 'nav-section';
-    secDiv.innerHTML = `<div class="ns-title" onclick="this.parentElement.classList.toggle('collapsed')">${sec.title} <span class="ns-arrow">▾</span></div>`;
-    sec.topics.forEach((id, i) => {
-      const ni = document.createElement('div');
-      ni.className = 'ni';
-      ni.dataset.topic = id;
-      ni.innerHTML = `<span class="ni-num">${String(i + 1).padStart(2, '0')}</span>${TOPIC_NAMES[id]}`;
-      ni.onclick = () => show(id);
-      secDiv.appendChild(ni);
-    });
-    nav.appendChild(secDiv);
-  });
-
-  TOPICS.forEach(id => {
-    const div = document.createElement('div');
-    div.className = 'topic';
-    div.id = id;
-
-    if (id === 'logistic-map')     div.innerHTML = buildLogisticMap();
-    else if (id === 'butterfly-effect') div.innerHTML = buildButterflyEffect();
-    else if (id === 'bifurcation')      div.innerHTML = buildBifurcation();
-    else if (id === 'lorenz-attractor') div.innerHTML = buildLorenzAttractor();
-    else if (id === 'wolfram-rules')    div.innerHTML = buildWolframRules();
-    else if (id === 'game-of-life')     div.innerHTML = buildGameOfLife();
-
-    div.innerHTML += buildNarratorBar(id);
-    div.innerHTML += EXPLAINERS[id] || '';
-    main.appendChild(div);
-  });
-}
+const BUILDERS = {
+  'logistic-map':     buildLogisticMap,
+  'butterfly-effect': buildButterflyEffect,
+  'bifurcation':      buildBifurcation,
+  'lorenz-attractor': buildLorenzAttractor,
+  'wolfram-rules':    buildWolframRules,
+  'game-of-life':     buildGameOfLife,
+};
 
 /* ── Activity builders ─────────────────────────────────────── */
 
 function buildLogisticMap() {
   return `
-    <h2 style="font-family:var(--serif);font-size:clamp(22px,4vw,34px);font-weight:400;margin-bottom:8px;">The Logistic <em style="font-style:italic;color:var(--lab-ink);">Map</em></h2>
-    <p class="sub" style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:20px;line-height:1.6;">
+    <p class="lab-intro">
       A single formula, one parameter. Drag ${T('r','Growth rate: the single parameter that controls the entire system. Below 3: stable. Near 3.45: period doubling. Above 3.57: chaos.')} from left to right and watch order give way to chaos.
     </p>
     <div class="sandbox-canvas-wrap">
@@ -275,17 +206,16 @@ function buildLogisticMap() {
                oninput="document.getElementById('lmX0V').textContent=parseFloat(this.value).toFixed(2);ENGINE.drawLogisticMap()">
         <span class="ctrl-val" id="lmX0V">0.50</span>
       </div>
-      <div class="ctrl-row">
-        <button class="sb-btn teach-btn" onclick="ENGINE.teachLogisticMap()">🎓 Teach Me</button>
-        <button class="sb-btn" onclick="ENGINE.drawLogisticMap()">↺ Reset</button>
+      <div class="ctrl-buttons">
+        <button type="button" class="sb-btn" onclick="ENGINE.drawLogisticMap()">Reset</button>
+        <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachLogisticMap()">Teach me</button>
       </div>
     </div>`;
 }
 
 function buildButterflyEffect() {
   return `
-    <h2 style="font-family:var(--serif);font-size:clamp(22px,4vw,34px);font-weight:400;margin-bottom:8px;">The Butterfly <em style="font-style:italic;color:var(--lab-ink);">Effect</em></h2>
-    <p class="sub" style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:20px;line-height:1.6;">
+    <p class="lab-intro">
       Two simulations, almost identical starts. Watch them track together, then diverge completely.
     </p>
     <div class="sandbox-canvas-wrap">
@@ -300,7 +230,7 @@ function buildButterflyEffect() {
       </div>
       <div class="ctrl-row">
         <label class="ctrl-label">Initial separation ${T('ε','Epsilon: the tiny difference between the two starting values. Even ε = 0.000001 eventually causes complete divergence in a chaotic system.')}</label>
-        <select aria-label="Initial separation ε" id="beEps" onchange="ENGINE.drawButterflyEffect()" style="font-family:var(--mono);font-size:12px;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:4px;">
+        <select aria-label="Initial separation ε" id="beEps" onchange="ENGINE.drawButterflyEffect()" class="sb-select">
           <option value="0.1">ε = 0.1</option>
           <option value="0.01">ε = 0.01</option>
           <option value="0.001" selected>ε = 0.001</option>
@@ -308,37 +238,35 @@ function buildButterflyEffect() {
           <option value="0.00001">ε = 0.00001</option>
         </select>
       </div>
-      <div class="ctrl-row">
-        <button class="sb-btn teach-btn" onclick="ENGINE.teachButterflyEffect()">🎓 Teach Me</button>
-        <button class="sb-btn" onclick="ENGINE.drawButterflyEffect()">↺ Reset</button>
+      <div class="ctrl-buttons">
+        <button type="button" class="sb-btn" onclick="ENGINE.drawButterflyEffect()">Reset</button>
+        <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachButterflyEffect()">Teach me</button>
       </div>
     </div>`;
 }
 
 function buildBifurcation() {
   return `
-    <h2 style="font-family:var(--serif);font-size:clamp(22px,4vw,34px);font-weight:400;margin-bottom:8px;">Bifurcation <em style="font-style:italic;color:var(--lab-ink);">Diagram</em></h2>
-    <p class="sub" style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:20px;line-height:1.6;">
+    <p class="lab-intro">
       Every stable state for every ${T('r','Growth rate: x-axis runs from r = 2.5 to r = 4.0. Each vertical slice shows all values the system visits at that r.')}: the complete portrait of the logistic map. The onset of chaos, rendered all at once.
     </p>
     <div class="sandbox-canvas-wrap">
-      <canvas id="bifCanvas" role="img" aria-label="Bifurcation Diagram — visualization" height="340" style="cursor:crosshair;"></canvas>
+      <canvas id="bifCanvas" role="img" aria-label="Bifurcation Diagram — visualization" height="340" class="is-clickable"></canvas>
     </div>
     <div class="sandbox-controls">
-      <div class="ctrl-row" id="bifInfo" style="font-family:var(--mono);font-size:12px;color:var(--muted);">
+      <div class="lab-readout" id="bifInfo">
         Hover over the diagram to read r and x values
       </div>
-      <div class="ctrl-row">
-        <button class="sb-btn teach-btn" onclick="ENGINE.teachBifurcation()">🎓 Teach Me</button>
-        <button class="sb-btn" onclick="ENGINE.renderBifurcation()">↺ Re-render</button>
+      <div class="ctrl-buttons">
+        <button type="button" class="sb-btn" onclick="ENGINE.renderBifurcation()">Re-render</button>
+        <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachBifurcation()">Teach me</button>
       </div>
     </div>`;
 }
 
 function buildLorenzAttractor() {
   return `
-    <h2 style="font-family:var(--serif);font-size:clamp(22px,4vw,34px);font-weight:400;margin-bottom:8px;">The Lorenz <em style="font-style:italic;color:var(--lab-ink);">Attractor</em></h2>
-    <p class="sub" style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:20px;line-height:1.6;">
+    <p class="lab-intro">
       Deterministic equations, infinite non-repeating path. The butterfly that started chaos theory.
     </p>
     <div class="sandbox-canvas-wrap">
@@ -357,18 +285,17 @@ function buildLorenzAttractor() {
                oninput="document.getElementById('lorSpeedV').textContent=this.value+'×'">
         <span class="ctrl-val" id="lorSpeedV">3×</span>
       </div>
-      <div class="ctrl-row">
-        <button class="sb-btn" id="lorPlayBtn" onclick="ENGINE.toggleLorenz()">⏸ Pause</button>
-        <button class="sb-btn" onclick="ENGINE.restartLorenz()">↺ Restart</button>
-        <button class="sb-btn teach-btn" onclick="ENGINE.teachLorenz()">🎓 Teach Me</button>
+      <div class="ctrl-buttons">
+        <button type="button" class="sb-btn" id="lorPlayBtn" onclick="ENGINE.toggleLorenz()">Pause</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.restartLorenz()">Restart</button>
+        <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachLorenz()">Teach me</button>
       </div>
     </div>`;
 }
 
 function buildWolframRules() {
   return `
-    <h2 style="font-family:var(--serif);font-size:clamp(22px,4vw,34px);font-weight:400;margin-bottom:8px;">Wolfram's <em style="font-style:italic;color:var(--lab-ink);">Rules</em></h2>
-    <p class="sub" style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:20px;line-height:1.6;">
+    <p class="lab-intro">
       256 rules. Each a universe. From uniform grey to universal computation.
     </p>
     <div class="sandbox-canvas-wrap">
@@ -381,55 +308,51 @@ function buildWolframRules() {
                oninput="document.getElementById('wolRuleV').textContent=this.value;ENGINE.drawWolfram()">
         <span class="ctrl-val" id="wolRuleV">90</span>
       </div>
-      <div class="ctrl-row" style="flex-wrap:wrap;gap:6px;">
-        <span style="font-family:var(--mono);font-size:11px;color:var(--muted);width:100%;margin-bottom:2px;">Famous rules:</span>
-        <button class="sb-btn" onclick="ENGINE.setRule(30)">Rule 30 — chaos</button>
-        <button class="sb-btn" onclick="ENGINE.setRule(90)">Rule 90 — fractal</button>
-        <button class="sb-btn" onclick="ENGINE.setRule(110)">Rule 110 — universal</button>
-        <button class="sb-btn" onclick="ENGINE.setRule(184)">Rule 184 — traffic</button>
+      <div class="ctrl-buttons">
+        <span class="ctrl-label">Famous rules:</span>
+        <button type="button" class="sb-btn" onclick="ENGINE.setRule(30)">30: chaos</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.setRule(90)">90: fractal</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.setRule(110)">110: universal</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.setRule(184)">184: traffic</button>
       </div>
-      <div class="ctrl-row">
-        <button class="sb-btn teach-btn" onclick="ENGINE.teachWolfram()">🎓 Teach Me</button>
+      <div class="ctrl-buttons">
+        <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachWolfram()">Teach me</button>
       </div>
     </div>`;
 }
 
 function buildGameOfLife() {
   return `
-    <h2 style="font-family:var(--serif);font-size:clamp(22px,4vw,34px);font-weight:400;margin-bottom:8px;">Conway's Game <em style="font-style:italic;color:var(--lab-ink);">of Life</em></h2>
-    <p class="sub" style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:20px;line-height:1.6;">
+    <p class="lab-intro">
       Four rules. Click to paint cells, then press Run. No designer — only emergence.
     </p>
     <div class="sandbox-canvas-wrap gol-grid-wrap">
-      <canvas id="golCanvas" role="img" aria-label="Conway's Game of Life — visualization" height="360" style="cursor:crosshair;display:block;width:100%;"></canvas>
+      <canvas id="golCanvas" role="img" aria-label="Conway's Game of Life — visualization" height="360" class="is-clickable"></canvas>
     </div>
     <div class="sandbox-controls">
-      <div class="ctrl-row">
-        <span style="font-family:var(--mono);font-size:12px;color:var(--muted);">Generation: <strong id="golGen">0</strong></span>
-        <span style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:16px;">Live cells: <strong id="golPop">0</strong></span>
-      </div>
+      <div class="lab-readout">Generation: <strong id="golGen">0</strong> · Live cells: <strong id="golPop">0</strong></div>
       <div class="ctrl-row">
         <label class="ctrl-label">Speed</label>
         <input aria-label="Speed" type="range" id="golSpeed" min="1" max="20" step="1" value="6"
                oninput="document.getElementById('golSpeedV').textContent=this.value+'fps'">
         <span class="ctrl-val" id="golSpeedV">6fps</span>
       </div>
-      <div class="ctrl-row">
-        <button class="sb-btn" id="golRunBtn" onclick="ENGINE.golToggle()">▶ Run</button>
-        <button class="sb-btn" onclick="ENGINE.golStep()">⏭ Step</button>
-        <button class="sb-btn" onclick="ENGINE.golClear()">✕ Clear</button>
+      <div class="ctrl-buttons">
+        <button type="button" class="sb-btn primary" id="golRunBtn" onclick="ENGINE.golToggle()">Run</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.golStep()">Step</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.golClear()">Clear</button>
       </div>
-      <div class="ctrl-row" style="flex-wrap:wrap;gap:6px;">
-        <span style="font-family:var(--mono);font-size:11px;color:var(--muted);width:100%;margin-bottom:2px;">Presets:</span>
-        <button class="sb-btn" onclick="ENGINE.golPreset('glider')">Glider</button>
-        <button class="sb-btn" onclick="ENGINE.golPreset('blinker')">Blinker</button>
-        <button class="sb-btn" onclick="ENGINE.golPreset('pulsar')">Pulsar</button>
-        <button class="sb-btn" onclick="ENGINE.golPreset('rpentomino')">R-Pentomino</button>
-        <button class="sb-btn" onclick="ENGINE.golPreset('glidergun')">Glider Gun</button>
-        <button class="sb-btn" onclick="ENGINE.golPreset('random')">Random</button>
+      <div class="ctrl-buttons">
+        <span class="ctrl-label">Presets:</span>
+        <button type="button" class="sb-btn" onclick="ENGINE.golPreset('glider')">Glider</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.golPreset('blinker')">Blinker</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.golPreset('pulsar')">Pulsar</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.golPreset('rpentomino')">R-Pentomino</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.golPreset('glidergun')">Glider gun</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.golPreset('random')">Random</button>
       </div>
-      <div class="ctrl-row">
-        <button class="sb-btn teach-btn" onclick="ENGINE.teachGameOfLife()">🎓 Teach Me</button>
+      <div class="ctrl-buttons">
+        <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachGameOfLife()">Teach me</button>
       </div>
     </div>`;
 }

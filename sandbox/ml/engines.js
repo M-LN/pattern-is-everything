@@ -3,39 +3,7 @@
    Canvas-based ML sandbox activities
    ═══════════════════════════════════════════════════════════════ */
 
-const DPR = window.devicePixelRatio || 1;
 const ENGINE = {};
-
-/* ── Helpers ── */
-function setupCanvas(id) {
-  const c = document.getElementById(id);
-  if (!c) return null;
-  const rect = c.parentElement.getBoundingClientRect();
-  const w = rect.width - 2;
-  c.style.width = w + 'px';
-  c.width = w * DPR;
-  const h = parseInt(c.getAttribute('height') || 400);
-  c.height = h * DPR;
-  const ctx = c.getContext('2d');
-  ctx.scale(DPR, DPR);
-  return { c, ctx, w, h };
-}
-
-function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
-function lerp(a, b, t) { return a + (b - a) * t; }
-function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-
-const BLUE = '#4fc3f7';
-const RED = '#e57373';
-const GREEN = '#81c784';
-const COLORS = ['#4fc3f7', '#81c784', '#e57373', '#ffb74d', '#ce93d8', '#4dd0e1'];
-const MUTED = () => css('--muted') || '#666';
-const BORDER = () => css('--border') || '#222';
-const BG = () => css('--bg') || '#fff';
-const SURFACE = () => css('--surface') || '#f5f5f5';
-const TEXT = () => css('--text') || '#1a1a1a';
-const MONO = () => css('--mono') || 'IBM Plex Mono, monospace';
 
 /* ═══════════════════════════════════════════════════════════════
    LINEAR REGRESSION
@@ -107,7 +75,7 @@ function drawLR() {
 
   // Axis labels
   ctx.fillStyle = MUTED();
-  ctx.font = `10px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'center';
   for (let i = 0; i <= 10; i += 2) {
     const p = lrToPixel(s, i, 0);
@@ -121,17 +89,21 @@ function drawLR() {
 
   // Draw regression line (if fitted)
   if (LR.fitted || LR.animating) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padX, padY, plotW, plotH);
+    ctx.clip();
     const p1 = lrToPixel(s, LR.xMin, LR.m * LR.xMin + LR.b);
     const p2 = lrToPixel(s, LR.xMax, LR.m * LR.xMax + LR.b);
-    ctx.strokeStyle = '#e57373';
+    ctx.strokeStyle = RED;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(clamp(p1.px, padX, padX + plotW), clamp(p1.py, padY, padY + plotH));
-    ctx.lineTo(clamp(p2.px, padX, padX + plotW), clamp(p2.py, padY, padY + plotH));
+    ctx.moveTo(p1.px, p1.py);
+    ctx.lineTo(p2.px, p2.py);
     ctx.stroke();
 
     // Residual lines
-    ctx.strokeStyle = 'rgba(229,115,115,0.3)';
+    ctx.strokeStyle = tint(RED, 0.3);
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 3]);
     LR.points.forEach(pt => {
@@ -144,6 +116,7 @@ function drawLR() {
       ctx.stroke();
     });
     ctx.setLineDash([]);
+    ctx.restore();
   }
 
   // Draw data points
@@ -161,7 +134,7 @@ function drawLR() {
   // Empty state message
   if (LR.points.length === 0) {
     ctx.fillStyle = MUTED();
-    ctx.font = `14px ${MONO()}`;
+    ctx.font = `14px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText('Click anywhere to place data points', w / 2, h / 2);
   }
@@ -185,68 +158,61 @@ function onLRClick(e) {
   }
 }
 
-// Gradient descent animation
-ENGINE.fitLine = function() {
-  if (LR.points.length < 2 || LR.animating) return;
-  const lr = parseFloat(document.getElementById('lrRate').value);
-  const maxIter = parseInt(document.getElementById('lrIter').value);
+/* Gradient descent on the points, one drawn step at a time. The line is moved
+   as "height above the points' middle" and slope: with the middle taken out, a
+   step in one does not undo a step in the other, so the default rate settles
+   within the default number of steps. Stops when the error is within 1% of the
+   smallest any line can reach, or when the steps make it grow without end. */
+function lrDescend(rate, maxSteps, delay, onStep, onDone) {
   const n = LR.points.length;
+  const mean = key => LR.points.reduce((sum, p) => sum + p[key], 0) / n;
+  const midX = mean('x'), midY = mean('y');
+  const varX = LR.points.reduce((sum, p) => sum + (p.x - midX) ** 2, 0) / n;
+  const covXY = LR.points.reduce((sum, p) => sum + (p.x - midX) * (p.y - midY), 0) / n;
+  const errorOf = (m, height) =>
+    LR.points.reduce((sum, p) => sum + (p.y - height - m * (p.x - midX)) ** 2, 0) / n;
+  const best = errorOf(varX ? covXY / varX : 0, midY);
 
-  LR.m = 0;
-  LR.b = 0;
-  LR.iteration = 0;
-  LR.animating = true;
-  LR.fitted = false;
-
-  function step() {
-    // Compute gradients
-    let dm = 0, db = 0;
-    LR.points.forEach(pt => {
-      const pred = LR.m * pt.x + LR.b;
-      const err = pred - pt.y;
-      dm += (2 / n) * err * pt.x;
-      db += (2 / n) * err;
-    });
-
-    LR.m -= lr * dm;
-    LR.b -= lr * db;
+  Object.assign(LR, { m: 0, b: 0, iteration: 0, animating: true, fitted: false });
+  const run = LR.run = {}; // Reset puts an end to it
+  let height = 0;
+  const step = () => {
+    if (LR.run !== run) return;
+    LR.m -= rate * 2 * (LR.m * varX - covXY);
+    height -= rate * 2 * (height - midY);
+    LR.b = height - LR.m * midX;
+    LR.mse = errorOf(LR.m, height);
     LR.iteration++;
 
-    // Compute MSE
-    let totalErr = 0;
-    LR.points.forEach(pt => {
-      totalErr += (pt.y - (LR.m * pt.x + LR.b)) ** 2;
-    });
-    LR.mse = totalErr / n;
-
-    // Update display
-    document.getElementById('lrMSE').textContent = LR.mse.toFixed(4);
-    document.getElementById('lrSlope').textContent = LR.m.toFixed(4);
-    document.getElementById('lrIntercept').textContent = LR.b.toFixed(4);
+    const converged = LR.mse <= best * 1.01 + 0.001, diverged = LR.mse > 1e4;
+    document.getElementById('lrMSE').textContent = diverged ? 'too large' : LR.mse.toFixed(3);
+    document.getElementById('lrSlope').textContent = LR.m.toFixed(2);
+    document.getElementById('lrIntercept').textContent = LR.b.toFixed(2);
     document.getElementById('lrIterC').textContent = LR.iteration;
-
     drawLR();
+    if (onStep) onStep(LR.iteration);
 
-    if (LR.iteration < maxIter) {
-      requestAnimationFrame(step);
-    } else {
-      LR.animating = false;
-      LR.fitted = true;
-      checkHints('linear-regression', {
-        pointCount: LR.points.length,
-        mse: LR.mse,
-        learningRate: lr,
-        fitted: true,
-      });
-      checkChallenges('linear-regression', {
-        mse: LR.mse,
-        fitted: true,
-        iterations: LR.iteration,
-      });
+    if (!converged && !diverged && LR.iteration < maxSteps) {
+      setTimeout(step, delay);
+      return;
     }
-  }
+    LR.animating = false;
+    LR.fitted = true;
+    onDone({ converged, diverged });
+  };
+  step();
+}
 
-  requestAnimationFrame(step);
+ENGINE.fitLine = function() {
+  if (LR.points.length < 2 || LR.animating) return;
+  const rate = parseFloat(document.getElementById('lrRate').value);
+  const maxSteps = parseInt(document.getElementById('lrIter').value, 10);
+  lrDescend(rate, maxSteps, 30, null, ({ converged, diverged }) => {
+    checkHints('linear-regression', {
+      pointCount: LR.points.length, mse: LR.mse, learningRate: rate, fitted: true, converged, diverged,
+    });
+    checkChallenges('linear-regression', { mse: LR.mse, fitted: true, iterations: LR.iteration, converged });
+  });
 };
 
 ENGINE.addNoise = function() {
@@ -270,6 +236,7 @@ ENGINE.addNoise = function() {
 };
 
 ENGINE.resetLR = function() {
+  LR.run = null;
   LR.points = [];
   LR.m = 0;
   LR.b = 0;
@@ -409,7 +376,7 @@ function drawKM() {
     ctx.fill();
     // Label
     ctx.fillStyle = COLORS[i % COLORS.length];
-    ctx.font = `bold 11px ${MONO()}`;
+    ctx.font = `bold 12px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText(`C${i + 1}`, p.px, p.py - 16);
   });
@@ -417,7 +384,7 @@ function drawKM() {
   // Empty state
   if (KM.points.length === 0) {
     ctx.fillStyle = MUTED();
-    ctx.font = `14px ${MONO()}`;
+    ctx.font = `14px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText('Click anywhere to place data points', w / 2, h / 2);
   }
@@ -500,7 +467,7 @@ ENGINE.stepKM = function() {
   const changed = kmStep();
   if (!changed && KM.stepCount > 1) {
     KM.converged = true;
-    document.getElementById('kmStatus').textContent = 'Converged ✓';
+    document.getElementById('kmStatus').textContent = 'Converged';
   } else {
     document.getElementById('kmStatus').textContent = 'Iterating…';
   }
@@ -542,7 +509,7 @@ ENGINE.runKM = function() {
     } else {
       KM.converged = true;
       KM.animating = false;
-      document.getElementById('kmStatus').textContent = 'Converged ✓';
+      document.getElementById('kmStatus').textContent = 'Converged';
       checkHints('k-means', {
         pointCount: KM.points.length,
         k: KM.k,
@@ -608,207 +575,6 @@ function estimateGroups() {
 
 
 /* ═══════════════════════════════════════════════════════════════
-   HINTS SYSTEM
-   ═══════════════════════════════════════════════════════════════ */
-
-const shownHints = JSON.parse(sessionStorage.getItem('sb-ml-hints') || '{}');
-
-function checkHints(activityId, state) {
-  const activityHints = HINTS[activityId];
-  if (!activityHints) return;
-
-  activityHints.forEach(hint => {
-    if (shownHints[hint.id]) return;
-
-    let triggered = false;
-    try {
-      // Evaluate simple trigger conditions
-      const trigger = hint.trigger;
-      if (trigger.includes('>=')) {
-        const [key, val] = trigger.split('>=');
-        triggered = (state[key.trim()] >= parseFloat(val));
-      } else if (trigger.includes('<=')) {
-        const [key, val] = trigger.split('<=');
-        triggered = (state[key.trim()] <= parseFloat(val));
-      } else if (trigger.includes('>')) {
-        const [key, val] = trigger.split('>');
-        triggered = (state[key.trim()] > parseFloat(val));
-      } else if (trigger.includes('<')) {
-        const [key, val] = trigger.split('<');
-        triggered = (state[key.trim()] < parseFloat(val));
-      } else if (trigger.includes('==')) {
-        const [key, val] = trigger.split('==');
-        triggered = (state[key.trim()] == val.trim());
-      } else if (state[trigger]) {
-        triggered = true;
-      }
-    } catch (_) {}
-
-    if (triggered) {
-      showHint(activityId, hint);
-      shownHints[hint.id] = true;
-      sessionStorage.setItem('sb-ml-hints', JSON.stringify(shownHints));
-    }
-  });
-}
-
-function showHint(activityId, hint) {
-  const panel = document.getElementById('hints-' + activityId);
-  if (!panel) return;
-
-  const hintEl = document.createElement('div');
-  hintEl.className = 'hint-item hint-enter';
-  hintEl.innerHTML = `<span class="hint-icon">💡</span><span class="hint-text">${hint.message}</span>`;
-  panel.appendChild(hintEl);
-
-  // Animate in
-  requestAnimationFrame(() => {
-    hintEl.classList.remove('hint-enter');
-    hintEl.classList.add('hint-visible');
-  });
-
-  // Auto-hide after 10s
-  setTimeout(() => {
-    hintEl.classList.add('hint-exit');
-    setTimeout(() => hintEl.remove(), 400);
-  }, 10000);
-}
-
-
-/* ═══════════════════════════════════════════════════════════════
-   CHALLENGES SYSTEM
-   ═══════════════════════════════════════════════════════════════ */
-
-const challengeProgress = JSON.parse(localStorage.getItem('sb-ml-challenges') || '{}');
-let activeChallenge = {};
-
-function toggleChallenge(activityId) {
-  const panel = document.getElementById('challenge-' + activityId);
-  if (!panel) return;
-
-  if (panel.style.display === 'none') {
-    panel.style.display = 'block';
-    renderChallenges(activityId);
-  } else {
-    panel.style.display = 'none';
-    activeChallenge[activityId] = null;
-  }
-}
-
-function renderChallenges(activityId) {
-  const panel = document.getElementById('challenge-' + activityId);
-  const challenges = CHALLENGES[activityId];
-  if (!challenges || !panel) return;
-
-  panel.innerHTML = '<div class="challenge-header">🎯 Challenges</div>' +
-    challenges.map(ch => {
-      const done = challengeProgress[ch.id];
-      const isActive = activeChallenge[activityId] === ch.id;
-      return `<div class="challenge-item ${done ? 'done' : ''} ${isActive ? 'active' : ''}">
-        <div class="challenge-status">${done ? '✓' : isActive ? '▶' : '○'}</div>
-        <div class="challenge-info">
-          <div class="challenge-title">${ch.title}</div>
-          <div class="challenge-obj">${ch.objective}</div>
-        </div>
-        ${!done ? `<button class="challenge-start" onclick="startChallenge('${activityId}','${ch.id}')">
-          ${isActive ? 'Active' : 'Start'}
-        </button>` : ''}
-      </div>`;
-    }).join('');
-}
-
-function startChallenge(activityId, challengeId) {
-  activeChallenge[activityId] = challengeId;
-  renderChallenges(activityId);
-}
-
-function checkChallenges(activityId, state) {
-  const chId = activeChallenge[activityId];
-  if (!chId) return;
-  const challenges = CHALLENGES[activityId];
-  const ch = challenges.find(c => c.id === chId);
-  if (!ch || challengeProgress[ch.id]) return;
-
-  let passed = false;
-  try {
-    // Evaluate check function
-    const parts = ch.checkFn.split('&&');
-    passed = parts.every(part => {
-      part = part.trim();
-      if (part.includes('<')) {
-        const [key, val] = part.split('<');
-        return state[key.trim()] < parseFloat(val);
-      } else if (part.includes('>')) {
-        const [key, val] = part.split('>');
-        return state[key.trim()] > parseFloat(val);
-      } else if (part.includes('==')) {
-        const [key, val] = part.split('==');
-        return state[key.trim()] == val.trim();
-      } else {
-        return !!state[part.trim()];
-      }
-    });
-  } catch (_) {}
-
-  if (passed) {
-    challengeProgress[ch.id] = true;
-    localStorage.setItem('sb-ml-challenges', JSON.stringify(challengeProgress));
-    activeChallenge[activityId] = null;
-    renderChallenges(activityId);
-    showChallengeComplete(activityId);
-  }
-}
-
-function showChallengeComplete(activityId) {
-  // Draw celebration particles on the active canvas
-  const canvasId = activityId === 'linear-regression' ? 'lrCanvas' : 'kmCanvas';
-  const canvas = document.getElementById(canvasId);
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const w = canvas.width / DPR;
-  const h = canvas.height / DPR;
-
-  let particles = [];
-  for (let i = 0; i < 40; i++) {
-    particles.push({
-      x: w / 2, y: h / 2,
-      vx: (Math.random() - 0.5) * 8,
-      vy: (Math.random() - 0.5) * 8 - 3,
-      r: 2 + Math.random() * 3,
-      color: COLORS[Math.floor(Math.random() * COLORS.length)],
-      life: 1,
-    });
-  }
-
-  let frame = 0;
-  function animateParticles() {
-    // Redraw underlying canvas first
-    if (activityId === 'linear-regression') drawLR();
-    else drawKM();
-
-    particles.forEach(p => {
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += 0.15;
-      p.life -= 0.02;
-      if (p.life > 0) {
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = p.color;
-        ctx.globalAlpha = p.life;
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      }
-    });
-
-    frame++;
-    if (frame < 60) requestAnimationFrame(animateParticles);
-  }
-  animateParticles();
-}
-
-
-/* ═══════════════════════════════════════════════════════════════
    CLASSIFICATION BOUNDARY
    ═══════════════════════════════════════════════════════════════ */
 
@@ -816,7 +582,8 @@ const CB = {
   points: [],   // {x, y, label: 0|1}
   algo: 'knn',
   trained: false,
-  boundary: null,  // ImageData cache
+  boundary: null,  // predicted class per grid cell, row by row
+  currentClass: 0, // the class a click places
   accuracy: 0,
 };
 
@@ -839,7 +606,13 @@ function drawCB() {
 
   // Draw boundary if trained
   if (CB.trained && CB.boundary) {
-    ctx.putImageData(CB.boundary, 0, 0);
+    const cells = Math.sqrt(CB.boundary.length), cw = plotW / cells, ch = plotH / cells;
+    const fills = [tint(BLUE, 0.14), tint(RED, 0.14)];
+    CB.boundary.forEach((label, i) => {
+      ctx.fillStyle = fills[label];
+      const col = i % cells, row = Math.floor(i / cells), left = Math.round(col * cw), top = Math.round(plotH - (row + 1) * ch);
+      ctx.fillRect(padX + left, padY + top, Math.round((col + 1) * cw) - left, Math.round(plotH - row * ch) - top);
+    });
   }
 
   // Grid
@@ -859,7 +632,7 @@ function drawCB() {
     const p = cbToPixel(s, pt.x, pt.y);
     ctx.beginPath();
     ctx.arc(p.px, p.py, 6, 0, Math.PI * 2);
-    ctx.fillStyle = pt.label === 0 ? BLUE : '#e57373';
+    ctx.fillStyle = pt.label === 0 ? BLUE : RED;
     ctx.fill();
     ctx.strokeStyle = BG();
     ctx.lineWidth = 2;
@@ -868,9 +641,9 @@ function drawCB() {
 
   if (CB.points.length === 0) {
     ctx.fillStyle = MUTED();
-    ctx.font = `14px ${MONO()}`;
+    ctx.font = `14px ${SANS()}`;
     ctx.textAlign = 'center';
-    ctx.fillText('Click = Class A (blue) | Shift+Click = Class B (red)', w / 2, h / 2);
+    ctx.fillText('Click to add points', w / 2, h / 2);
   }
 }
 
@@ -882,7 +655,7 @@ function onCBClick(e) {
   const s = { w: rect.width, h: rect.height };
   const d = cbFromPixel(s, px, py);
   if (d.dx >= 0.2 && d.dx <= 9.8 && d.dy >= 0.2 && d.dy <= 9.8) {
-    CB.points.push({ x: d.dx, y: d.dy, label: e.shiftKey ? 1 : 0 });
+    CB.points.push({ x: d.dx, y: d.dy, label: e.shiftKey ? 1 - CB.currentClass : CB.currentClass });
     CB.trained = false;
     CB.boundary = null;
     updateCBMetrics();
@@ -937,36 +710,17 @@ ENGINE.trainCB = function() {
   const countB = CB.points.filter(p => p.label === 1).length;
   if (countA === 0 || countB === 0) return;
 
-  const canvas = document.getElementById('cbCanvas');
-  if (!canvas) return;
-  const w = canvas.width / DPR, h = canvas.height / DPR;
   const k = parseInt(document.getElementById('cbK').value);
+  const weights = CB.algo === 'logistic' ? trainLogistic() : null;
 
-  let weights = null;
-  if (CB.algo === 'logistic') weights = trainLogistic();
-
-  const imgData = canvas.getContext('2d').createImageData(w * DPR, h * DPR);
-
-  // Paint boundary at every 3rd pixel
-  for (let px = 0; px < w; px += 2) {
-    for (let py = 0; py < h; py += 2) {
-      const d = cbFromPixel({ w, h }, px, py);
-      if (d.dx < 0 || d.dx > 10 || d.dy < 0 || d.dy > 10) continue;
-      const label = CB.algo === 'knn' ? knnClassify(d.dx, d.dy, k) : logisticClassify(d.dx, d.dy, weights);
-      const r = label === 0 ? 79 : 229, g = label === 0 ? 195 : 115, b = label === 0 ? 247 : 115;
-      for (let dx = 0; dx < 2 * DPR && (px * DPR + dx) < w * DPR; dx++) {
-        for (let dy = 0; dy < 2 * DPR && (py * DPR + dy) < h * DPR; dy++) {
-          const idx = ((py * DPR + dy) * w * DPR + (px * DPR + dx)) * 4;
-          imgData.data[idx] = r;
-          imgData.data[idx + 1] = g;
-          imgData.data[idx + 2] = b;
-          imgData.data[idx + 3] = 25;
-        }
-      }
+  // The predicted class on a grid over the whole plane (data runs 0-10).
+  const cells = 120;
+  CB.boundary = [];
+  for (let row = 0; row < cells; row++)
+    for (let col = 0; col < cells; col++) {
+      const x = (col + 0.5) * 10 / cells, y = (row + 0.5) * 10 / cells;
+      CB.boundary.push(CB.algo === 'knn' ? knnClassify(x, y, k) : logisticClassify(x, y, weights));
     }
-  }
-
-  CB.boundary = imgData;
   CB.trained = true;
 
   // Compute accuracy
@@ -1001,6 +755,11 @@ ENGINE.sampleCB = function() {
   }
   updateCBMetrics();
   drawCB();
+};
+
+ENGINE.toggleCBClass = function() {
+  CB.currentClass = 1 - CB.currentClass;
+  document.getElementById('cbClassToggle').textContent = CB.currentClass === 0 ? 'Placing class A' : 'Placing class B';
 };
 
 ENGINE.resetCB = function() {
@@ -1166,10 +925,7 @@ function drawNN() {
         const dx = ((px - bx) / bw) * 2 - 1;
         const dy = ((py - by) / bh) * 2 - 1;
         const { out } = nnForward(dx, dy);
-        const r = Math.round(79 + (229 - 79) * out);
-        const g = Math.round(195 + (115 - 195) * out);
-        const b2 = Math.round(247 + (115 - 247) * out);
-        ctx.fillStyle = `rgba(${r},${g},${b2},0.15)`;
+        ctx.fillStyle = tint(mix(BLUE, RED, out), 0.18);
         ctx.fillRect(px, py, resolution, resolution);
       }
     }
@@ -1186,13 +942,13 @@ function drawNN() {
     const py = by + ((pt.y + 1) / 2) * bh;
     ctx.beginPath();
     ctx.arc(px, py, 3, 0, Math.PI * 2);
-    ctx.fillStyle = pt.label === 0 ? BLUE : '#e57373';
+    ctx.fillStyle = pt.label === 0 ? BLUE : RED;
     ctx.fill();
   });
 
   // Label
   ctx.fillStyle = MUTED();
-  ctx.font = `10px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'center';
   ctx.fillText('Decision Boundary', bx + bw / 2, by - 8);
 
@@ -1203,13 +959,13 @@ function drawNN() {
   ctx.strokeRect(lx, ly, lw, lh);
 
   ctx.fillStyle = MUTED();
-  ctx.font = `10px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'center';
   ctx.fillText('Loss Curve', lx + lw / 2, ly - 8);
 
   if (NN.lossHistory.length > 1) {
     const maxLoss = Math.max(...NN.lossHistory, 0.01);
-    ctx.strokeStyle = '#e57373';
+    ctx.strokeStyle = RED;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     NN.lossHistory.forEach((loss, i) => {
@@ -1220,7 +976,7 @@ function drawNN() {
     ctx.stroke();
 
     ctx.fillStyle = MUTED();
-    ctx.font = `9px ${MONO()}`;
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'right';
     ctx.fillText(maxLoss.toFixed(2), lx - 4, ly + 10);
     ctx.fillText('0', lx - 4, ly + lh);
@@ -1281,27 +1037,19 @@ ENGINE.resetNN = function() {
    ═══════════════════════════════════════════════════════════════ */
 
 const FS = {
-  rawData: [],     // {f1, f2, y}
+  rawData: [],      // {f1, f2, y}
   method: 'minmax',
-  rawPath: [],     // GD path on raw data
-  scaledPath: [],  // GD path on scaled data
-  rawConverged: false,
-  scaledConverged: false,
+  ran: false,       // show the paths, or only the bowls they run in
   triedMethods: {},
 };
 
+/* The first feature spans six times as much as the second. */
 function fsGenerateData() {
-  FS.rawData = [];
-  for (let i = 0; i < 30; i++) {
-    const f1 = 100 + Math.random() * 900;   // large scale
-    const f2 = 0.1 + Math.random() * 0.9;   // small scale
-    const y = 0.02 * f1 + 3 * f2 + gauss() * 2;
-    FS.rawData.push({ f1, f2, y });
-  }
-  FS.rawPath = [];
-  FS.scaledPath = [];
-  FS.rawConverged = false;
-  FS.scaledConverged = false;
+  FS.ran = false;
+  FS.rawData = Array.from({ length: 30 }, () => {
+    const f1 = Math.random() * 6, f2 = Math.random();
+    return { f1, f2, y: 0.5 * f1 + 3 * f2 + gauss() * 0.3 };
+  });
 }
 
 function fsScale(data, method) {
@@ -1334,135 +1082,126 @@ function fsScale(data, method) {
   }
 }
 
-function fsGradientDescent(data, maxIter) {
-  let w1 = 0, w2 = 0;
-  const lr = 0.01;
-  const path = [{ w1, w2 }];
-  for (let iter = 0; iter < maxIter; iter++) {
-    let dw1 = 0, dw2 = 0;
-    data.forEach(d => {
-      const pred = w1 * d.f1 + w2 * d.f2;
-      const err = pred - d.y;
-      dw1 += err * d.f1;
-      dw2 += err * d.f2;
+/* Fit y = w1·f1 + w2·f2 + b by gradient descent. With b set to its best value
+   at every step, the error is a bowl over the two weights: as steep in each
+   direction as the features' variances and covariance make it. Every run takes
+   the fixed step that suits its own bowl best, 2 / (steepest + flattest), so a
+   difference in steps comes from the scaling and from nothing else. */
+function fsDescend(data) {
+  const n = data.length;
+  const mean = key => data.reduce((sum, d) => sum + d[key], 0) / n;
+  const m = { f1: mean('f1'), f2: mean('f2'), y: mean('y') };
+  const cov = (a, b) => data.reduce((sum, d) => sum + (d[a] - m[a]) * (d[b] - m[b]), 0) / n;
+  const a = cov('f1', 'f1'), b = cov('f1', 'f2'), c = cov('f2', 'f2');
+  const g1 = cov('f1', 'y'), g2 = cov('f2', 'y');
+
+  const det = a * c - b * b;
+  const best = { w1: (c * g1 - b * g2) / det, w2: (a * g2 - b * g1) / det };
+  const mid = (a + c) / 2, half = Math.hypot((a - c) / 2, b);
+  const steepest = mid + half, flattest = mid - half;
+  const angle = Math.atan2(2 * b, a - c) / 2; // of the steepest direction
+
+  const excess = w => {
+    const u = w.w1 - best.w1, v = w.w2 - best.w2;
+    return a * u * u + 2 * b * u * v + c * v * v;
+  };
+  const rate = 2 / (steepest + flattest);
+  const path = [{ w1: 0, w2: 0 }];
+  const start = excess(path[0]);
+  while (path.length <= 5000) {
+    const at = path[path.length - 1];
+    if (excess(at) <= start / 10000) break;
+    path.push({
+      w1: at.w1 - rate * (a * at.w1 + b * at.w2 - g1),
+      w2: at.w2 - rate * (b * at.w1 + c * at.w2 - g2),
     });
-    dw1 /= data.length;
-    dw2 /= data.length;
-    w1 -= lr * dw1;
-    w2 -= lr * dw2;
-    path.push({ w1, w2 });
-    if (Math.abs(dw1) < 1e-6 && Math.abs(dw2) < 1e-6) break;
   }
-  return path;
+  return { best, steepest, flattest, angle, start, path, steps: path.length - 1 };
 }
 
 function drawFS() {
   const s = setupCanvas('fsCanvas');
   if (!s) return;
   const { ctx, w, h } = s;
-
   if (FS.rawData.length === 0) fsGenerateData();
-
   ctx.clearRect(0, 0, w, h);
-  const halfW = Math.floor(w / 2) - 15;
-
-  // Draw two scatter plots side by side
-  drawFSPanel(ctx, 10, 30, halfW, h - 50, 'Raw Data', FS.rawData, FS.rawPath, '#e57373');
-  const scaled = fsScale(FS.rawData, FS.method);
-  drawFSPanel(ctx, halfW + 25, 30, halfW, h - 50, 'Scaled (' + FS.method + ')', scaled, FS.scaledPath, '#81c784');
-
-  // Divider
-  ctx.strokeStyle = BORDER();
-  ctx.setLineDash([4, 4]);
-  ctx.beginPath();
-  ctx.moveTo(w / 2, 20);
-  ctx.lineTo(w / 2, h - 10);
-  ctx.stroke();
-  ctx.setLineDash([]);
+  const panelW = (w - 36) / 2, panelH = h - 70;
+  drawFSPanel(ctx, 12, 34, panelW, panelH, 'Raw features', fsDescend(FS.rawData), ORANGE);
+  drawFSPanel(ctx, 24 + panelW, 34, panelW, panelH, 'Scaled features', fsDescend(fsScale(FS.rawData, FS.method)), BLUE);
 }
 
-function drawFSPanel(ctx, ox, oy, pw, ph, label, data, gdPath, color) {
-  const f1s = data.map(d => d.f1), f2s = data.map(d => d.f2);
-  const f1Min = Math.min(...f1s), f1Max = Math.max(...f1s);
-  const f2Min = Math.min(...f2s), f2Max = Math.max(...f2s);
-  const f1R = f1Max - f1Min || 1, f2R = f2Max - f2Min || 1;
+/* One bowl seen from above. Both weights are drawn to the same scale, so the
+   rings show its true shape. */
+function drawFSPanel(ctx, ox, oy, pw, ph, label, run, color) {
+  const w1s = run.path.map(p => p.w1).concat(run.best.w1), w2s = run.path.map(p => p.w2).concat(run.best.w2);
+  const lo1 = Math.min(...w1s), hi1 = Math.max(...w1s), lo2 = Math.min(...w2s), hi2 = Math.max(...w2s);
+  const scale = Math.min(pw / ((hi1 - lo1) * 1.5), ph / ((hi2 - lo2) * 1.25));
+  const X = v => ox + pw / 2 + (v - (lo1 + hi1) / 2) * scale;
+  const Y = v => oy + ph / 2 - (v - (lo2 + hi2) / 2) * scale;
+
+  ctx.font = `12px ${SANS()}`;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = MUTED();
+  ctx.fillText(label, ox + pw / 2, oy - 12);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(ox, oy, pw, ph);
+  ctx.clip();
+  ctx.strokeStyle = MUTED() + '66';
+  ctx.lineWidth = 1;
+  [1.6, 1, 0.5, 0.2, 0.05].forEach(level => {
+    ctx.beginPath();
+    ctx.ellipse(X(run.best.w1), Y(run.best.w2),
+      Math.sqrt(run.start * level / run.steepest) * scale,
+      Math.sqrt(run.start * level / run.flattest) * scale, -run.angle, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+  const path = FS.ran ? run.path : run.path.slice(0, 1);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  path.forEach(p => ctx.lineTo(X(p.w1), Y(p.w2)));
+  ctx.stroke();
+  path.forEach((p, i) => {
+    ctx.beginPath();
+    ctx.arc(X(p.w1), Y(p.w2), i ? 2 : 5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.strokeStyle = TEXT();
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(X(run.best.w1) - 6, Y(run.best.w2)); ctx.lineTo(X(run.best.w1) + 6, Y(run.best.w2));
+  ctx.moveTo(X(run.best.w1), Y(run.best.w2) - 6); ctx.lineTo(X(run.best.w1), Y(run.best.w2) + 6);
+  ctx.stroke();
+  ctx.restore();
 
   ctx.strokeStyle = BORDER();
   ctx.lineWidth = 1;
   ctx.strokeRect(ox, oy, pw, ph);
+  ctx.fillStyle = FS.ran ? color : MUTED();
+  ctx.font = `${FS.ran ? 'bold ' : ''}12px ${SANS()}`;
+  ctx.fillText(FS.ran ? run.steps + ' steps' : 'dot: start, cross: best fit', ox + pw / 2, oy + ph + 20);
+}
 
-  ctx.fillStyle = MUTED();
-  ctx.font = `10px ${MONO()}`;
-  ctx.textAlign = 'center';
-  ctx.fillText(label, ox + pw / 2, oy - 8);
-
-  // Data points
-  data.forEach(d => {
-    const x = ox + 10 + ((d.f1 - f1Min) / f1R) * (pw - 20);
-    const y = oy + ph - 10 - ((d.f2 - f2Min) / f2R) * (ph - 20);
-    ctx.beginPath();
-    ctx.arc(x, y, 3, 0, Math.PI * 2);
-    ctx.fillStyle = BLUE;
-    ctx.fill();
-  });
-
-  // GD path
-  if (gdPath.length > 1) {
-    const wRange = gdPath.reduce((acc, p) => ({
-      w1Min: Math.min(acc.w1Min, p.w1), w1Max: Math.max(acc.w1Max, p.w1),
-      w2Min: Math.min(acc.w2Min, p.w2), w2Max: Math.max(acc.w2Max, p.w2),
-    }), { w1Min: Infinity, w1Max: -Infinity, w2Min: Infinity, w2Max: -Infinity });
-    const w1R = wRange.w1Max - wRange.w1Min || 1;
-    const w2R = wRange.w2Max - wRange.w2Min || 1;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    gdPath.forEach((p, i) => {
-      const x = ox + 10 + ((p.w1 - wRange.w1Min) / w1R) * (pw - 20);
-      const y = oy + ph - 10 - ((p.w2 - wRange.w2Min) / w2R) * (ph - 20);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-
-    // End dot
-    const last = gdPath[gdPath.length - 1];
-    const lx = ox + 10 + ((last.w1 - wRange.w1Min) / w1R) * (pw - 20);
-    const ly = oy + ph - 10 - ((last.w2 - wRange.w2Min) / w2R) * (ph - 20);
-    ctx.beginPath();
-    ctx.arc(lx, ly, 4, 0, Math.PI * 2);
-    ctx.fillStyle = color;
-    ctx.fill();
-
-    // Iteration count
-    ctx.fillStyle = color;
-    ctx.font = `bold 11px ${MONO()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText((gdPath.length - 1) + ' iters', ox + pw / 2, oy + ph + 14);
-  }
+function fsShowSteps(raw, scaled) {
+  document.getElementById('fsRawIter').textContent = raw || '—';
+  document.getElementById('fsScaledIter').textContent = scaled || '—';
+  document.getElementById('fsSpeedup').textContent = raw ? (raw / scaled).toFixed(0) + '×' : '—';
 }
 
 ENGINE.setFSMethod = function(v) {
   FS.method = v;
-  FS.scaledPath = [];
-  FS.scaledConverged = false;
-  drawFS();
+  if (FS.ran) ENGINE.runFS(); else drawFS();
 };
 
 ENGINE.runFS = function() {
-  if (FS.rawData.length === 0) fsGenerateData();
-  FS.rawPath = fsGradientDescent(FS.rawData, 500);
-  const scaled = fsScale(FS.rawData, FS.method);
-  FS.scaledPath = fsGradientDescent(scaled, 500);
-  FS.rawConverged = true;
-  FS.scaledConverged = true;
+  FS.ran = true;
   FS.triedMethods[FS.method] = true;
-
-  document.getElementById('fsRawIter').textContent = FS.rawPath.length - 1;
-  document.getElementById('fsScaledIter').textContent = FS.scaledPath.length - 1;
-  const speedup = ((FS.rawPath.length - 1) / Math.max(1, FS.scaledPath.length - 1)).toFixed(1);
-  document.getElementById('fsSpeedup').textContent = speedup + 'x';
   drawFS();
-
+  const raw = fsDescend(FS.rawData).steps, scaled = fsDescend(fsScale(FS.rawData, FS.method)).steps;
+  fsShowSteps(raw, scaled);
   checkHints('feature-scaling', {
     showRaw: true,
     methodMinmax: FS.method === 'minmax',
@@ -1470,28 +1209,20 @@ ENGINE.runFS = function() {
     bothConverged: true,
   });
   checkChallenges('feature-scaling', {
-    scaledIter: FS.scaledPath.length - 1,
-    scaledConverged: true,
+    speedup: raw / scaled,
     triedAll: FS.triedMethods.minmax && FS.triedMethods.zscore && FS.triedMethods.robust,
   });
 };
 
 ENGINE.newFSData = function() {
   fsGenerateData();
-  document.getElementById('fsRawIter').textContent = '—';
-  document.getElementById('fsScaledIter').textContent = '—';
-  document.getElementById('fsSpeedup').textContent = '—';
+  fsShowSteps();
   drawFS();
 };
 
 ENGINE.resetFS = function() {
-  FS.rawPath = [];
-  FS.scaledPath = [];
-  FS.rawConverged = false;
-  FS.scaledConverged = false;
-  document.getElementById('fsRawIter').textContent = '—';
-  document.getElementById('fsScaledIter').textContent = '—';
-  document.getElementById('fsSpeedup').textContent = '—';
+  FS.ran = false;
+  fsShowSteps();
   drawFS();
 };
 
@@ -2233,7 +1964,7 @@ function drawTS() {
     const y = valY(v);
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
     ctx.fillStyle = MUTED();
-    ctx.font = `10px ${MONO()}`;
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'right';
     ctx.fillText(v.toFixed(1), padL - 6, y + 3);
   }
@@ -2242,15 +1973,15 @@ function drawTS() {
   // Future projection zone (shaded)
   if (TS.projection.length > 0) {
     const x0 = timeX(TS.data.length - 1);
-    ctx.fillStyle = 'rgba(79,195,247,0.06)';
+    ctx.fillStyle = tint(BLUE, 0.06);
     ctx.fillRect(x0, padT, padL + plotW - x0, plotH);
-    ctx.strokeStyle = 'rgba(79,195,247,0.25)';
+    ctx.strokeStyle = tint(BLUE, 0.25);
     ctx.lineWidth = 1;
     ctx.setLineDash([6, 4]);
     ctx.beginPath(); ctx.moveTo(x0, padT); ctx.lineTo(x0, padT + plotH); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(79,195,247,0.4)';
-    ctx.font = `9px ${MONO()}`;
+    ctx.fillStyle = tint(BLUE, 0.4);
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'left';
     ctx.fillText('future', x0 + 4, padT + 12);
   }
@@ -2288,7 +2019,7 @@ function drawTS() {
 
   // Projection line (out-of-sample future)
   if (TS.projection.length > 0) {
-    ctx.strokeStyle = '#ffb74d';
+    ctx.strokeStyle = ORANGE;
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 4]);
     ctx.beginPath();
@@ -2306,13 +2037,13 @@ function drawTS() {
   // Legend
   const leg = [{ col: BLUE, lbl: 'Actual' }];
   if (TS.forecast.length > 0) leg.push({ col: RED, lbl: 'Forecast' });
-  if (TS.projection.length > 0) leg.push({ col: '#ffb74d', lbl: 'Projection' });
+  if (TS.projection.length > 0) leg.push({ col: ORANGE, lbl: 'Projection' });
   let lx = padL + 10;
   leg.forEach(({ col, lbl }) => {
     ctx.fillStyle = col;
     ctx.fillRect(lx, padT + 5, 16, 3);
     ctx.fillStyle = MUTED();
-    ctx.font = `10px ${MONO()}`;
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'left';
     ctx.fillText(lbl, lx + 20, padT + 10);
     lx += ctx.measureText(lbl).width + 36;
@@ -2431,12 +2162,12 @@ ENGINE.compareAllTS = function() {
   const tbody = document.getElementById('tsLeaderBody');
   if (tbody) {
     tbody.innerHTML = results.map((r, i) => `
-      <tr style="border-bottom:1px solid var(--border);${i === 0 ? 'color:#81c784;font-weight:600;' : 'color:var(--text);'}">
-        <td style="padding:4px 8px;">${i + 1}</td>
-        <td style="padding:4px 8px;">${r.name}</td>
-        <td style="text-align:right;padding:4px 8px;">${r.mae.toFixed(2)}</td>
-        <td style="text-align:right;padding:4px 8px;">${r.rmse.toFixed(2)}</td>
-        <td style="text-align:right;padding:4px 8px;">${r.mape.toFixed(1)}%</td>
+      <tr${i === 0 ? ' class="is-best"' : ''}>
+        <td>${i + 1}</td>
+        <td>${r.name}</td>
+        <td>${r.mae.toFixed(2)}</td>
+        <td>${r.rmse.toFixed(2)}</td>
+        <td>${r.mape.toFixed(1)}%</td>
       </tr>
     `).join('');
   }
@@ -2531,7 +2262,7 @@ function drawPCA() {
 
   // Axis labels
   ctx.fillStyle = MUTED();
-  ctx.font = `10px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'center';
   for (let i = 0; i <= 10; i += 2) {
     const p = pcaToPixel(s, i, 0);
@@ -2551,19 +2282,24 @@ function drawPCA() {
     const ext = 15;
     const p1 = pcaToPixel(s, mx - v[0] * ext, my - v[1] * ext);
     const p2 = pcaToPixel(s, mx + v[0] * ext, my + v[1] * ext);
-    ctx.strokeStyle = 'rgba(229,115,115,0.2)';
+    ctx.strokeStyle = tint(RED, 0.2);
     ctx.lineWidth = 2;
+    ctx.save();
     ctx.beginPath();
-    ctx.moveTo(clamp(p1.px, padX, padX + plotW), clamp(p1.py, padY, padY + plotH));
-    ctx.lineTo(clamp(p2.px, padX, padX + plotW), clamp(p2.py, padY, padY + plotH));
+    ctx.rect(padX, padY, plotW, plotH);
+    ctx.clip();
+    ctx.beginPath();
+    ctx.moveTo(p1.px, p1.py);
+    ctx.lineTo(p2.px, p2.py);
     ctx.stroke();
+    ctx.restore();
 
     // Projected points
     PCA.projected.forEach(pt => {
       const p = pcaToPixel(s, pt.x, pt.y);
       ctx.beginPath();
       ctx.arc(p.px, p.py, 5, 0, Math.PI * 2);
-      ctx.fillStyle = '#e57373';
+      ctx.fillStyle = RED;
       ctx.fill();
       ctx.strokeStyle = BG();
       ctx.lineWidth = 1.5;
@@ -2571,7 +2307,7 @@ function drawPCA() {
     });
 
     // Connection lines from original to projected
-    ctx.strokeStyle = 'rgba(229,115,115,0.25)';
+    ctx.strokeStyle = tint(RED, 0.25);
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 3]);
     PCA.points.forEach((pt, i) => {
@@ -2589,7 +2325,7 @@ function drawPCA() {
 
   // Draw eigenvectors as arrows from mean
   if (PCA.computed && PCA.mean) {
-    const colors = [BLUE, '#81c784'];
+    const colors = [BLUE, GREEN];
     const labels = ['PC1', 'PC2'];
     PCA.eigenvectors.forEach((v, i) => {
       const scale = Math.sqrt(PCA.eigenvalues[i]) * 2;
@@ -2619,7 +2355,7 @@ function drawPCA() {
 
       // Label
       ctx.fillStyle = colors[i];
-      ctx.font = `bold 11px ${MONO()}`;
+      ctx.font = `bold 12px ${SANS()}`;
       ctx.textAlign = 'center';
       ctx.fillText(labels[i], pe.px + 14 * Math.cos(angle), pe.py + 14 * Math.sin(angle));
     });
@@ -2628,7 +2364,7 @@ function drawPCA() {
     const pm = pcaToPixel(s, PCA.mean.x, PCA.mean.y);
     ctx.beginPath();
     ctx.arc(pm.px, pm.py, 4, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffb74d';
+    ctx.fillStyle = ORANGE;
     ctx.fill();
     ctx.strokeStyle = BG();
     ctx.lineWidth = 2;
@@ -2650,7 +2386,7 @@ function drawPCA() {
   // Empty state
   if (PCA.points.length === 0) {
     ctx.fillStyle = MUTED();
-    ctx.font = `14px ${MONO()}`;
+    ctx.font = `14px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText('Click anywhere to place data points', w / 2, h / 2);
   }
@@ -2921,7 +2657,7 @@ function drawDT() {
       for (let py = padY; py < padY + plotH; py += 3) {
         const d = dtFromPixel(s, px, py);
         const label = dtPredict(DT.tree, d.dx, d.dy);
-        ctx.fillStyle = label === 0 ? 'rgba(79,195,247,0.12)' : 'rgba(229,115,115,0.12)';
+        ctx.fillStyle = label === 0 ? tint(BLUE, 0.12) : tint(RED, 0.12);
         ctx.fillRect(px, py, 3, 3);
       }
     }
@@ -2978,7 +2714,7 @@ function drawDT() {
     const p = dtToPixel(s, pt.x, pt.y);
     ctx.beginPath();
     ctx.arc(p.px, p.py, 6, 0, Math.PI * 2);
-    ctx.fillStyle = pt.cls === 0 ? BLUE : '#e57373';
+    ctx.fillStyle = pt.cls === 0 ? BLUE : RED;
     ctx.fill();
     ctx.strokeStyle = BG();
     ctx.lineWidth = 2;
@@ -2988,7 +2724,7 @@ function drawDT() {
   // Empty state
   if (DT.points.length === 0) {
     ctx.fillStyle = MUTED();
-    ctx.font = `14px ${MONO()}`;
+    ctx.font = `14px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText('Toggle class above, then click to place points', w / 2, h / 2);
   }
@@ -3074,7 +2810,7 @@ ENGINE.resetDT = function() {
   DT.gini = 0;
   DT.currentClass = 0;
   const btn = document.getElementById('dtClassToggle');
-  if (btn) btn.textContent = '🔵 Class A';
+  if (btn) btn.textContent = 'Placing class A';
   document.getElementById('dtDepthM').textContent = '—';
   document.getElementById('dtLeaves').textContent = '—';
   document.getElementById('dtAccuracy').textContent = '—';
@@ -3085,7 +2821,7 @@ ENGINE.resetDT = function() {
 ENGINE.toggleDTClass = function() {
   DT.currentClass = 1 - DT.currentClass;
   const btn = document.getElementById('dtClassToggle');
-  if (btn) btn.textContent = DT.currentClass === 0 ? '🔵 Class A' : '🔴 Class B';
+  if (btn) btn.textContent = DT.currentClass === 0 ? 'Placing class A' : 'Placing class B';
 };
 
 
@@ -3143,7 +2879,7 @@ function drawAD() {
   if (AD.detected && AD.mu && AD.sigmaInv) {
     const levels = [1, 2, 3, 4];
     levels.forEach(level => {
-      ctx.strokeStyle = `rgba(79,195,247,${0.35 - level * 0.07})`;
+      ctx.strokeStyle = tint(BLUE, 0.35 - level * 0.07);
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.05) {
@@ -3202,7 +2938,7 @@ function drawAD() {
     // Draw point
     ctx.beginPath();
     ctx.arc(p.px, p.py, 5, 0, Math.PI * 2);
-    ctx.fillStyle = pt.outlier ? '#e57373' : BLUE;
+    ctx.fillStyle = pt.outlier ? RED : BLUE;
     ctx.fill();
     ctx.strokeStyle = BG();
     ctx.lineWidth = 1.5;
@@ -3212,7 +2948,7 @@ function drawAD() {
     if (pt.flagged) {
       ctx.beginPath();
       ctx.arc(p.px, p.py, 10, 0, Math.PI * 2);
-      ctx.strokeStyle = '#e57373';
+      ctx.strokeStyle = RED;
       ctx.lineWidth = 2.5;
       ctx.stroke();
     }
@@ -3223,7 +2959,7 @@ function drawAD() {
     const pm = adToPixel(s, AD.mu.x, AD.mu.y);
     ctx.beginPath();
     ctx.arc(pm.px, pm.py, 4, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffb74d';
+    ctx.fillStyle = ORANGE;
     ctx.fill();
     ctx.strokeStyle = BG();
     ctx.lineWidth = 2;
@@ -3233,7 +2969,7 @@ function drawAD() {
   // Empty state
   if (AD.points.length === 0) {
     ctx.fillStyle = MUTED();
-    ctx.font = `14px ${MONO()}`;
+    ctx.font = `14px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText('Toggle type above, then click to place points', w / 2, h / 2);
   }
@@ -3358,7 +3094,7 @@ ENGINE.resetAD = function() {
   AD.sigmaInv = null;
   AD.placeOutlier = false;
   const btn = document.getElementById('adTypeToggle');
-  if (btn) btn.textContent = '🔵 Normal';
+  if (btn) btn.textContent = 'Placing normal points';
   document.getElementById('adFlagged').textContent = '—';
   document.getElementById('adThreshM').textContent = '—';
   document.getElementById('adMean').textContent = '—';
@@ -3369,7 +3105,7 @@ ENGINE.resetAD = function() {
 ENGINE.toggleADType = function() {
   AD.placeOutlier = !AD.placeOutlier;
   const btn = document.getElementById('adTypeToggle');
-  if (btn) btn.textContent = AD.placeOutlier ? '🔴 Outlier' : '🔵 Normal';
+  if (btn) btn.textContent = AD.placeOutlier ? 'Placing outliers' : 'Placing normal points';
 };
 
 
@@ -3379,6 +3115,7 @@ ENGINE.toggleADType = function() {
 
 const DRAWS = {
   'linear-regression': function() {
+    once('lr', ENGINE.addNoise);
     drawLR();
     // Attach click handler
     const c = document.getElementById('lrCanvas');
@@ -3399,6 +3136,7 @@ const DRAWS = {
     }
   },
   'k-means': function() {
+    once('km', ENGINE.randomData);
     drawKM();
     // Attach click handler
     const c = document.getElementById('kmCanvas');
@@ -3417,6 +3155,7 @@ const DRAWS = {
     }
   },
   'classification-boundary': function() {
+    once('cb', ENGINE.sampleCB);
     drawCB();
     const c = document.getElementById('cbCanvas');
     if (c && !c._cbBound) {
@@ -3482,6 +3221,7 @@ const DRAWS = {
     }
   },
   'pca-visualizer': function() {
+    once('pca', ENGINE.samplePCA);
     drawPCA();
     const c = document.getElementById('pcaCanvas');
     if (c && !c._pcaBound) {
@@ -3490,6 +3230,7 @@ const DRAWS = {
     }
   },
   'decision-tree': function() {
+    once('dt', ENGINE.sampleDT);
     drawDT();
     const c = document.getElementById('dtCanvas');
     if (c && !c._dtBound) {
@@ -3506,6 +3247,7 @@ const DRAWS = {
     }
   },
   'anomaly-detection': function() {
+    once('ad', ENGINE.sampleAD);
     drawAD();
     const c = document.getElementById('adCanvas');
     if (c && !c._adBound) {
@@ -3523,12 +3265,6 @@ const DRAWS = {
   },
 };
 
-// Resize handler
-window.addEventListener('resize', () => {
-  if (typeof currentTopic !== 'undefined' && DRAWS[currentTopic]) {
-    DRAWS[currentTopic]();
-  }
-});
 
 /* ═══════════════════════════════════════════════════════════════
    TEACH MODE — Narrated walkthroughs for all 9 ML activities
@@ -3551,38 +3287,9 @@ ENGINE.teachLinear = function() {
 
   setTimeout(() => {
     showNarration('linear-regression', 2);
-    LR.m = 0; LR.b = 0; LR.iteration = 0; LR.animating = true; LR.fitted = false;
-    const lr = 0.04, maxIter = 100, n = LR.points.length;
-
-    function step() {
-      let dm = 0, db = 0;
-      LR.points.forEach(pt => {
-        const err = (LR.m * pt.x + LR.b) - pt.y;
-        dm += (2 / n) * err * pt.x;
-        db += (2 / n) * err;
-      });
-      LR.m -= lr * dm; LR.b -= lr * db; LR.iteration++;
-      let tot = 0;
-      LR.points.forEach(pt => { tot += (pt.y - (LR.m * pt.x + LR.b)) ** 2; });
-      LR.mse = tot / n;
-      const mseEl = document.getElementById('lrMSE');
-      const slopeEl = document.getElementById('lrSlope');
-      const intEl = document.getElementById('lrIntercept');
-      const iterEl = document.getElementById('lrIterC');
-      if (mseEl) mseEl.textContent = LR.mse.toFixed(4);
-      if (slopeEl) slopeEl.textContent = LR.m.toFixed(4);
-      if (intEl) intEl.textContent = LR.b.toFixed(4);
-      if (iterEl) iterEl.textContent = LR.iteration;
-      drawLR();
-      if (LR.iteration === 20) showNarration('linear-regression', 3);
-      if (LR.iteration < maxIter) {
-        setTimeout(step, 40);
-      } else {
-        LR.animating = false; LR.fitted = true;
-        showNarration('linear-regression', 4);
-      }
-    }
-    step();
+    lrDescend(0.03, 100, 80,
+      step => { if (step === 12) showNarration('linear-regression', 3); },
+      () => showNarration('linear-regression', 4));
   }, 3000);
 };
 
@@ -3605,7 +3312,7 @@ ENGINE.teachKMeans = function() {
     const kEl = document.getElementById('kmK');
     if (kEl) { kEl.value = 3; const kv = document.getElementById('kmKV'); if (kv) kv.textContent = '3'; }
     KM.k = 3;
-    ENGINE.initCentroids();
+    initCentroids();
     drawKM();
     showNarration('k-means', 1);
   }, 1200);

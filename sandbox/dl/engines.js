@@ -2,34 +2,6 @@
    Deep Learning Lab — Canvas Engines
    ═══════════════════════════════════════════════════════════════ */
 
-function caSetup(id) {
-  const c = document.getElementById(id);
-  if (!c) return null;
-  const dpr = window.devicePixelRatio || 1;
-  const rect = c.getBoundingClientRect();
-  const w = rect.width || c.offsetWidth || 300;
-  // Capture the logical (CSS-pixel) height once, before we scale the backing store.
-  // Re-reading c.height on later calls would re-inflate it by dpr each time (e.g. on
-  // Windows display scaling, dpr≠1), making the canvas grow on every slider input.
-  if (c._logicalH == null) c._logicalH = c.height || rect.height || 200;
-  const h = c._logicalH;
-  c.width = Math.round(w * dpr);
-  c.height = Math.round(h * dpr);
-  c.style.width = w + 'px';
-  c.style.height = h + 'px';
-  const ctx = c.getContext('2d');
-  ctx.scale(dpr, dpr);
-  return { c, ctx, w, h };
-}
-
-/* ── Shared helpers ── */
-function gaussRand(mu, sigma) {
-  let u = 0, v = 0;
-  while (u === 0) u = Math.random();
-  while (v === 0) v = Math.random();
-  return mu + sigma * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
-}
-
 /* ═══════════════════════════════════════════════════════════════
    ENGINE object
    ═══════════════════════════════════════════════════════════════ */
@@ -104,7 +76,7 @@ ENGINE.renderCnn = function() {
   const filter = ENGINE._cnnFilters[ENGINE._cnnActiveFilter];
 
   // Input canvas
-  const ri = caSetup('cnnInputCanvas');
+  const ri = setupCanvas('cnnInputCanvas');
   if (!ri) return;
   const { ctx: ci, w: wi, h: hi } = ri;
   const cw = wi / n, ch = hi / n;
@@ -112,13 +84,13 @@ ENGINE.renderCnn = function() {
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       const v = grid[r * n + c];
-      ci.fillStyle = v > 0 ? `rgba(77,208,225,${v})` : 'rgba(30,30,40,0.6)';
+      ci.fillStyle = v > 0 ? tint(BLUE, v) : BORDER();
       ci.fillRect(c * cw, r * ch, cw - 1, ch - 1);
     }
   }
 
   // Filter canvas
-  const rf = caSetup('cnnFilterCanvas');
+  const rf = setupCanvas('cnnFilterCanvas');
   if (rf) {
     const { ctx: cf, w: wf, h: hf } = rf;
     const fw = wf / 3, fh = hf / 3;
@@ -129,11 +101,10 @@ ENGINE.renderCnn = function() {
       for (let c = 0; c < 3; c++) {
         const v = filter[r][c];
         const t = fmax === fmin ? 0.5 : (v - fmin) / (fmax - fmin);
-        const g = Math.round(t * 200 + 30);
-        cf.fillStyle = `rgb(${g},${g},${Math.round(g * 1.2)})`;
+        cf.fillStyle = tint(BLUE, 0.08 + t * 0.4);
         cf.fillRect(c * fw, r * fh, fw - 1, fh - 1);
-        cf.fillStyle = '#fff';
-        cf.font = `bold ${Math.round(fw * 0.3)}px var(--mono)`;
+        cf.fillStyle = TEXT();
+        cf.font = `bold ${Math.round(fw * 0.3)}px ${SANS()}`;
         cf.textAlign = 'center';
         cf.textBaseline = 'middle';
         cf.fillText(v.toFixed(1), c * fw + fw / 2, r * fh + fh / 2);
@@ -156,7 +127,7 @@ ENGINE.renderCnn = function() {
     }
   }
   const on = n - 2;
-  const ro = caSetup('cnnOutputCanvas');
+  const ro = setupCanvas('cnnOutputCanvas');
   if (ro) {
     const { ctx: co, w: wo, h: ho } = ro;
     const ocw = wo / on, och = ho / on;
@@ -165,23 +136,14 @@ ENGINE.renderCnn = function() {
       for (let c = 0; c < on; c++) {
         const v = out[r * on + c];
         const t = omax === omin ? 0 : (v - omin) / (omax - omin);
-        const intensity = Math.round(t * 255);
-        co.fillStyle = `rgb(${intensity},${Math.round(intensity * 0.9)},${Math.round(intensity * 1.1)})`;
+        co.fillStyle = tint(BLUE, 0.06 + t * 0.94);
         co.fillRect(c * ocw, r * och, ocw - 1, och - 1);
       }
     }
   }
 };
 
-ENGINE.teachCnn = function() {
-  let step = 0;
-  showNarration('cnn-filter', step);
-  const bar = document.getElementById('narrator-cnn-filter');
-  if (!bar) return;
-  bar.querySelectorAll('.narrator-dot').forEach((d, i) => {
-    d.onclick = () => { step = i; showNarration('cnn-filter', step); };
-  });
-};
+ENGINE.teachCnn = function() { showNarration('cnn-filter', 0); };
 
 /* ────────────────────────────────────────────────────────────────
    D2 — Self-Attention
@@ -218,7 +180,7 @@ ENGINE.setAttnSentence = function(v) {
 };
 
 ENGINE.drawAttention = function() {
-  const r = caSetup('attnCanvas');
+  const r = setupCanvas('attnCanvas');
   if (!r) return;
   const { c, ctx, w, h } = r;
   const tokens = ENGINE._attnSentences[ENGINE._attnIdx];
@@ -237,8 +199,9 @@ ENGINE.drawAttention = function() {
 
   ctx.clearRect(0, 0, w, h);
 
-  const tokenH = 36, tokenPad = 12;
-  const totalW = n * (60 + tokenPad);
+  const step = Math.min(72, (w - 12) / n), tokenW = step - (step < 72 ? 6 : 12);
+  const tokenH = 36;
+  const totalW = n * step;
   const startX = (w - totalW) / 2;
   const tokY = h / 2;
 
@@ -246,84 +209,72 @@ ENGINE.drawAttention = function() {
   for (let j = 0; j < n; j++) {
     const alpha = weights[j];
     if (j === sel) continue;
-    const x1 = startX + sel * (60 + tokenPad) + 30;
-    const x2 = startX + j * (60 + tokenPad) + 30;
+    const x1 = startX + sel * step + tokenW / 2;
+    const x2 = startX + j * step + tokenW / 2;
     const cy = tokY - 20 - Math.abs(x2 - x1) * 0.35;
     ctx.beginPath();
     ctx.moveTo(x1, tokY - tokenH / 2);
     ctx.quadraticCurveTo((x1 + x2) / 2, cy, x2, tokY - tokenH / 2);
-    ctx.strokeStyle = `rgba(77,208,225,${alpha * 0.9})`;
+    ctx.strokeStyle = tint(BLUE, alpha * 0.9);
     ctx.lineWidth = 1 + alpha * 3;
     ctx.stroke();
   }
 
   // Tokens
   for (let i = 0; i < n; i++) {
-    const tx = startX + i * (60 + tokenPad);
+    const tx = startX + i * step;
     const isSelected = i === sel;
     const attnW = weights[i];
 
     // Background glow for attention weight
     if (!isSelected) {
-      ctx.fillStyle = `rgba(77,208,225,${attnW * 0.25})`;
+      ctx.fillStyle = tint(BLUE, attnW * 0.25);
       ctx.beginPath();
-      ctx.roundRect(tx, tokY - tokenH / 2, 60, tokenH, 6);
+      ctx.roundRect(tx, tokY - tokenH / 2, tokenW, tokenH, 6);
       ctx.fill();
     }
 
-    ctx.strokeStyle = isSelected ? '#4dd0e1' : `rgba(77,208,225,${0.2 + attnW * 0.6})`;
+    ctx.strokeStyle = isSelected ? BLUE : tint(BLUE, 0.2 + attnW * 0.6);
     ctx.lineWidth = isSelected ? 2 : 1;
-    ctx.fillStyle = isSelected ? 'rgba(77,208,225,0.15)' : 'rgba(77,208,225,0.05)';
+    ctx.fillStyle = isSelected ? tint(BLUE, 0.15) : tint(BLUE, 0.05);
     ctx.beginPath();
-    ctx.roundRect(tx, tokY - tokenH / 2, 60, tokenH, 6);
+    ctx.roundRect(tx, tokY - tokenH / 2, tokenW, tokenH, 6);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = isSelected ? '#4dd0e1' : 'var(--text, #eee)';
-    ctx.font = `${isSelected ? 'bold' : 'normal'} 13px var(--mono, monospace)`;
+    ctx.fillStyle = isSelected ? BLUE : TEXT();
+    ctx.font = `${isSelected ? 'bold' : 'normal'} 13px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(tokens[i], tx + 30, tokY);
+    ctx.fillText(tokens[i], tx + tokenW / 2, tokY);
 
     // Weight label below
     if (!isSelected) {
-      ctx.fillStyle = 'rgba(77,208,225,0.7)';
-      ctx.font = '10px var(--mono, monospace)';
-      ctx.fillText(attnW.toFixed(2), tx + 30, tokY + tokenH / 2 + 12);
+      ctx.fillStyle = tint(BLUE, 0.7);
+      ctx.font = `12px ${SANS()}`;
+      ctx.fillText(attnW.toFixed(2), tx + tokenW / 2, tokY + tokenH / 2 + 12);
     }
   }
 
   // Legend
-  ctx.fillStyle = 'rgba(150,150,160,0.6)';
-  ctx.font = '11px var(--mono, monospace)';
+  ctx.fillStyle = MUTED();
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'left';
   ctx.fillText('Click a token to select it as the query', 10, h - 12);
 
-  // Register click handler once
+  // Register click handler once; the word widths follow the last drawing
+  c._words = { startX, step, n };
   if (!c._attnInit) {
     c._attnInit = true;
     c.addEventListener('click', (e) => {
-      const rect = c.getBoundingClientRect();
-      const mx = e.clientX - rect.left;
-      const tks = ENGINE._attnSentences[ENGINE._attnIdx];
-      const tw = tks.length, tw2 = (w - tw * (60 + tokenPad)) / 2;
-      for (let i = 0; i < tks.length; i++) {
-        const tx = tw2 + i * (60 + tokenPad);
-        if (mx >= tx && mx <= tx + 60) { ENGINE._attnSel = i; ENGINE.drawAttention(); break; }
-      }
+      const { startX, step, n } = c._words;
+      const i = Math.floor((e.clientX - c.getBoundingClientRect().left - startX) / step);
+      if (i >= 0 && i < n) { ENGINE._attnSel = i; ENGINE.drawAttention(); }
     });
   }
 };
 
-ENGINE.teachAttention = function() {
-  let step = 0;
-  showNarration('self-attention', step);
-  const bar = document.getElementById('narrator-self-attention');
-  if (!bar) return;
-  bar.querySelectorAll('.narrator-dot').forEach((d, i) => {
-    d.onclick = () => { step = i; showNarration('self-attention', step); };
-  });
-};
+ENGINE.teachAttention = function() { showNarration('self-attention', 0); };
 
 /* ────────────────────────────────────────────────────────────────
    D3 — Autoencoder
@@ -428,19 +379,19 @@ ENGINE.runAutoencoder = function() {
   }
 
   // Render input
-  const ri = caSetup('aeInputCanvas');
+  const ri = setupCanvas('aeInputCanvas');
   if (!ri) return;
   const { ctx: ci, w: wi, h: hi } = ri;
   const cw = wi / n, ch = hi / n;
   ci.clearRect(0, 0, wi, hi);
   for (let row = 0; row < n; row++)
     for (let col = 0; col < n; col++) {
-      ci.fillStyle = grid[row * n + col] > 0.5 ? '#4dd0e1' : 'rgba(30,30,40,0.5)';
+      ci.fillStyle = grid[row * n + col] > 0.5 ? BLUE : BORDER();
       ci.fillRect(col * cw, row * ch, cw - 1, ch - 1);
     }
 
   // Render bottleneck bar
-  const rb = caSetup('aeCodeCanvas');
+  const rb = setupCanvas('aeCodeCanvas');
   if (rb) {
     const { ctx: cb, w: wb, h: hb } = rb;
     cb.clearRect(0, 0, wb, hb);
@@ -449,13 +400,13 @@ ENGINE.runAutoencoder = function() {
       const active = i < bottleneck;
       const brightness = active ? (freqs[i] ? Math.abs(dct[freqs[i].v * W + freqs[i].u]) : 0.5) : 0;
       const t = Math.min(1, brightness * 2);
-      cb.fillStyle = active ? `rgba(77,208,225,${0.3 + t * 0.7})` : 'rgba(80,80,100,0.3)';
+      cb.fillStyle = active ? tint(BLUE, 0.3 + t * 0.7) : BORDER();
       cb.fillRect(0, i * cellH, wb, cellH - 1);
     }
   }
 
   // Render reconstruction
-  const ro = caSetup('aeOutputCanvas');
+  const ro = setupCanvas('aeOutputCanvas');
   if (!ro) return;
   const { ctx: co, w: wo, h: ho } = ro;
   const ocw = wo / n, och = ho / n;
@@ -465,20 +416,12 @@ ENGINE.runAutoencoder = function() {
   for (let row = 0; row < n; row++)
     for (let col = 0; col < n; col++) {
       const t = rmax > rmin ? (recon[row * n + col] - rmin) / (rmax - rmin) : 0;
-      co.fillStyle = `rgba(77,208,225,${t.toFixed(3)})`;
+      co.fillStyle = tint(BLUE, t.toFixed(3));
       co.fillRect(col * ocw, row * och, ocw - 1, och - 1);
     }
 };
 
-ENGINE.teachAutoencoder = function() {
-  let step = 0;
-  showNarration('autoencoder', step);
-  const bar = document.getElementById('narrator-autoencoder');
-  if (!bar) return;
-  bar.querySelectorAll('.narrator-dot').forEach((d, i) => {
-    d.onclick = () => { step = i; showNarration('autoencoder', step); };
-  });
-};
+ENGINE.teachAutoencoder = function() { showNarration('autoencoder', 0); };
 
 /* ────────────────────────────────────────────────────────────────
    D4 — Variational Autoencoder
@@ -508,18 +451,14 @@ ENGINE._vaeRegions = [
 ];
 
 ENGINE.drawVaeLatent = function() {
-  const r = caSetup('vaeLatentCanvas');
+  const r = setupCanvas('vaeLatentCanvas');
   if (!r) return;
   const { c, ctx, w, h } = r;
   const sigma = parseFloat(document.getElementById('vaeSigma')?.value || 5) / 10;
 
   ctx.clearRect(0, 0, w, h);
 
-  // Background gradient
-  const bg = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-  bg.addColorStop(0, 'rgba(77,208,225,0.08)');
-  bg.addColorStop(1, 'rgba(20,20,30,0)');
-  ctx.fillStyle = bg;
+  ctx.fillStyle = SURFACE();
   ctx.fillRect(0, 0, w, h);
 
   const toCanvas = (z) => ({
@@ -531,44 +470,51 @@ ENGINE.drawVaeLatent = function() {
   ENGINE._vaeRegions.forEach(reg => {
     const { x, y } = toCanvas(reg.z);
     const g = ctx.createRadialGradient(x, y, 0, x, y, sigma * w * 0.25);
-    g.addColorStop(0, 'rgba(77,208,225,0.18)');
-    g.addColorStop(1, 'rgba(77,208,225,0)');
+    g.addColorStop(0, tint(BLUE, 0.18));
+    g.addColorStop(1, tint(BLUE, 0));
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(x, y, sigma * w * 0.25, 0, Math.PI * 2);
     ctx.fill();
 
     // Label dot
-    ctx.fillStyle = 'rgba(77,208,225,0.5)';
+    ctx.fillStyle = tint(BLUE, 0.5);
     ctx.beginPath();
     ctx.arc(x, y, 4, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(200,200,220,0.6)';
-    ctx.font = '10px var(--mono, monospace)';
+    ctx.fillStyle = MUTED();
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText(reg.label, x, y - 8);
   });
 
   // Axes
-  ctx.strokeStyle = 'rgba(150,150,160,0.2)';
+  ctx.strokeStyle = BORDER();
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
   ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
   ctx.stroke();
 
+  // Start on the star, so there is something decoded to compare with
+  once('vae', () => {
+    const z = ENGINE._vaeRegions[0].z;
+    ENGINE._vaeClick = { x: ((z[0] + 1) / 2 * 0.85 + 0.075) * w, y: ((z[1] + 1) / 2 * 0.85 + 0.075) * h };
+    ENGINE.decodeVae(z[0], z[1]);
+  });
+
   // Click point
   if (ENGINE._vaeClick) {
     const { x, y } = ENGINE._vaeClick;
-    ctx.strokeStyle = '#fff';
+    ctx.strokeStyle = TEXT();
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(x, y, 6, 0, Math.PI * 2);
     ctx.stroke();
   }
 
-  ctx.fillStyle = 'rgba(150,150,160,0.5)';
-  ctx.font = '10px var(--mono, monospace)';
+  ctx.fillStyle = MUTED();
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'center';
   ctx.fillText('latent z₁', w / 2, h - 4);
   ctx.save();
@@ -599,7 +545,7 @@ ENGINE.decodeVae = function(z1, z2) {
   const dists = regs.map(r => Math.hypot(r.z[0] - z1, r.z[1] - z2));
   const sorted = dists.map((d, i) => ({ d, i })).sort((a, b) => a.d - b.d);
 
-  const r = caSetup('vaeOutputCanvas');
+  const r = setupCanvas('vaeOutputCanvas');
   if (!r) return;
   const { ctx, w, h } = r;
   ctx.clearRect(0, 0, w, h);
@@ -611,37 +557,29 @@ ENGINE.decodeVae = function(z1, z2) {
   const cx = w / 2, cy = h / 2, s = Math.min(w, h) * 0.9;
   const noise = sigma * 0.3;
 
-  ctx.strokeStyle = `rgba(77,208,225,${0.5 + blend * 0.4})`;
+  ctx.strokeStyle = tint(BLUE, 0.5 + blend * 0.4);
   ctx.lineWidth = 2;
   ctx.save();
-  ctx.translate(gaussRand(0, noise * w * 0.05), gaussRand(0, noise * h * 0.05));
+  ctx.translate((0 + noise * w * 0.05 * gauss()), (0 + noise * h * 0.05 * gauss()));
   regs[i1].draw(ctx, cx, cy, s);
   ctx.restore();
 
   if (blend < 0.7) {
-    ctx.strokeStyle = `rgba(77,208,225,${(1 - blend) * 0.5})`;
+    ctx.strokeStyle = tint(BLUE, (1 - blend) * 0.5);
     ctx.lineWidth = 1;
     ctx.save();
-    ctx.translate(gaussRand(0, noise * w * 0.08), gaussRand(0, noise * h * 0.08));
+    ctx.translate((0 + noise * w * 0.08 * gauss()), (0 + noise * h * 0.08 * gauss()));
     regs[i2].draw(ctx, cx, cy, s * (0.7 + blend * 0.3));
     ctx.restore();
   }
 
-  ctx.fillStyle = 'rgba(150,150,160,0.5)';
-  ctx.font = '10px var(--mono, monospace)';
+  ctx.fillStyle = MUTED();
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'center';
   ctx.fillText(`z = (${z1.toFixed(2)}, ${z2.toFixed(2)})`, w / 2, h - 6);
 };
 
-ENGINE.teachVae = function() {
-  let step = 0;
-  showNarration('vae', step);
-  const bar = document.getElementById('narrator-vae');
-  if (!bar) return;
-  bar.querySelectorAll('.narrator-dot').forEach((d, i) => {
-    d.onclick = () => { step = i; showNarration('vae', step); };
-  });
-};
+ENGINE.teachVae = function() { showNarration('vae', 0); };
 
 /* ────────────────────────────────────────────────────────────────
    D5 — U-Net Architecture Animation
@@ -655,7 +593,7 @@ ENGINE._unetFPS = 0.8; // steps per second
 ENGINE.toggleUnet = function() {
   ENGINE._unetPlaying = !ENGINE._unetPlaying;
   const btn = document.getElementById('unetPlayBtn');
-  if (btn) btn.textContent = ENGINE._unetPlaying ? '⏸ Pause' : '▶ Play';
+  if (btn) btn.textContent = ENGINE._unetPlaying ? 'Pause' : 'Play';
   if (ENGINE._unetPlaying) ENGINE._unetAnimate();
 };
 
@@ -663,7 +601,7 @@ ENGINE.restartUnet = function() {
   ENGINE._unetFrame = 0;
   ENGINE._unetPlaying = false;
   const btn = document.getElementById('unetPlayBtn');
-  if (btn) btn.textContent = '▶ Play';
+  if (btn) btn.textContent = 'Play';
   ENGINE.drawUnetFrame();
 };
 
@@ -675,7 +613,7 @@ ENGINE._unetAnimate = function() {
 };
 
 ENGINE.drawUnetFrame = function() {
-  const r = caSetup('unetCanvas');
+  const r = setupCanvas('unetCanvas');
   if (!r) return;
   const { ctx, w, h } = r;
   const showSkip = document.getElementById('unetSkipToggle')?.checked !== false;
@@ -715,7 +653,7 @@ ENGINE.drawUnetFrame = function() {
       const skipY = ey - 18 - i * 10;
 
       const active = frame >= i && frame <= totalBlocks - 1 - i;
-      ctx.strokeStyle = active ? 'rgba(77,208,225,0.7)' : 'rgba(77,208,225,0.15)';
+      ctx.strokeStyle = active ? tint(BLUE, 0.7) : tint(BLUE, 0.15);
       ctx.lineWidth = active ? 2 : 1;
       ctx.setLineDash([4, 3]);
       ctx.beginPath();
@@ -727,8 +665,8 @@ ENGINE.drawUnetFrame = function() {
       ctx.setLineDash([]);
 
       if (active) {
-        ctx.fillStyle = 'rgba(77,208,225,0.7)';
-        ctx.font = 'bold 9px var(--mono)';
+        ctx.fillStyle = tint(BLUE, 0.7);
+        ctx.font = `bold 12px ${SANS()}`;
         ctx.textAlign = 'center';
         ctx.fillText('skip', (ex + dx) / 2, skipY - 3);
       }
@@ -746,29 +684,29 @@ ENGINE.drawUnetFrame = function() {
 
     const alpha = active ? 1 : past ? 0.7 : 0.3;
     ctx.fillStyle = isBottleneck
-      ? `rgba(200,100,255,${alpha * 0.3})`
+      ? tint(PURPLE, alpha * 0.3)
       : i < levels
-        ? `rgba(77,208,225,${alpha * 0.25})`
-        : `rgba(100,200,180,${alpha * 0.25})`;
+        ? tint(BLUE, alpha * 0.25)
+        : tint(GREEN, alpha * 0.25);
     ctx.strokeStyle = isBottleneck
-      ? `rgba(200,100,255,${alpha})`
+      ? tint(PURPLE, alpha)
       : i < levels
-        ? `rgba(77,208,225,${alpha})`
-        : `rgba(100,200,180,${alpha})`;
+        ? tint(BLUE, alpha)
+        : tint(GREEN, alpha);
     ctx.lineWidth = active ? 2 : 1;
     ctx.beginPath();
     ctx.roundRect(x, y, blockW, bh, 4);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = `rgba(220,220,240,${alpha * 0.9})`;
-    ctx.font = `${active ? 'bold' : 'normal'} 9px var(--mono)`;
+    ctx.fillStyle = active || past ? TEXT() : MUTED();
+    ctx.font = `${active ? 'bold' : 'normal'} 12px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText(names[i], x + blockW / 2, y + bh + 14);
 
     // Animated data particle
     if (active) {
-      ctx.fillStyle = '#fff';
+      ctx.fillStyle = TEXT();
       ctx.beginPath();
       ctx.arc(x + blockW / 2, y + bh / 2, 5, 0, Math.PI * 2);
       ctx.fill();
@@ -782,7 +720,7 @@ ENGINE.drawUnetFrame = function() {
     const y1 = h * 0.15 + (baseH - blockH(i)) / 2 + blockH(i) / 2;
     const y2 = h * 0.15 + (baseH - blockH(i + 1)) / 2 + blockH(i + 1) / 2;
     const active = i < frame % totalBlocks;
-    ctx.strokeStyle = active ? 'rgba(220,220,240,0.5)' : 'rgba(220,220,240,0.15)';
+    ctx.strokeStyle = active ? MUTED() : BORDER();
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
@@ -790,21 +728,13 @@ ENGINE.drawUnetFrame = function() {
     ctx.stroke();
   }
 
-  ctx.fillStyle = 'rgba(150,150,160,0.5)';
-  ctx.font = '10px var(--mono)';
+  ctx.fillStyle = MUTED();
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'center';
   ctx.fillText('Step ' + (frame % totalBlocks + 1) + ' / ' + totalBlocks, w / 2, h - 6);
 };
 
-ENGINE.teachUnet = function() {
-  let step = 0;
-  showNarration('unet', step);
-  const bar = document.getElementById('narrator-unet');
-  if (!bar) return;
-  bar.querySelectorAll('.narrator-dot').forEach((d, i) => {
-    d.onclick = () => { step = i; showNarration('unet', step); };
-  });
-};
+ENGINE.teachUnet = function() { showNarration('unet', 0); };
 
 /* ────────────────────────────────────────────────────────────────
    D6 — Seq2Seq + Attention
@@ -843,7 +773,7 @@ ENGINE.setS2SExample = function(idx) {
 };
 
 ENGINE.drawS2S = function() {
-  const r = caSetup('s2sCanvas');
+  const r = setupCanvas('s2sCanvas');
   if (!r) return;
   const { ctx, w, h } = r;
   const ex = ENGINE._s2sExamples[ENGINE._s2sIdx];
@@ -863,34 +793,34 @@ ENGINE.drawS2S = function() {
   const decStartX = w * 0.05;
 
   // Encoder tokens
-  ctx.font = 'bold 11px var(--mono)';
+  ctx.font = `bold 12px ${SANS()}`;
   ctx.textAlign = 'center';
   for (let i = 0; i < ne; i++) {
     const x = encStartX + i * (cellSize + pad);
-    ctx.fillStyle = 'rgba(77,208,225,0.2)';
+    ctx.fillStyle = tint(BLUE, 0.2);
     ctx.beginPath(); ctx.roundRect(x, encY - cellSize / 2, cellSize, cellSize, 4); ctx.fill();
-    ctx.strokeStyle = 'rgba(77,208,225,0.7)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = tint(BLUE, 0.7); ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.fillStyle = '#4dd0e1';
+    ctx.fillStyle = BLUE;
     ctx.fillText(enc[i], x + cellSize / 2, encY + 4);
   }
-  ctx.fillStyle = 'rgba(150,150,160,0.6)';
-  ctx.font = '9px var(--mono)'; ctx.textAlign = 'left';
+  ctx.fillStyle = MUTED();
+  ctx.font = `12px ${SANS()}`; ctx.textAlign = 'left';
   ctx.fillText('ENCODER', encStartX, encY - cellSize / 2 - 6);
 
   // Decoder tokens
-  ctx.font = 'bold 11px var(--mono)'; ctx.textAlign = 'center';
+  ctx.font = `bold 12px ${SANS()}`; ctx.textAlign = 'center';
   for (let i = 0; i < nd; i++) {
     const x = decStartX + i * (cellSize + pad);
-    ctx.fillStyle = 'rgba(100,200,180,0.2)';
+    ctx.fillStyle = tint(GREEN, 0.2);
     ctx.beginPath(); ctx.roundRect(x, decY - cellSize / 2, cellSize, cellSize, 4); ctx.fill();
-    ctx.strokeStyle = 'rgba(100,200,180,0.7)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = tint(GREEN, 0.7); ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.fillStyle = '#64c8b4';
+    ctx.fillStyle = GREEN;
     ctx.fillText(dec[i], x + cellSize / 2, decY + 4);
   }
-  ctx.fillStyle = 'rgba(150,150,160,0.6)';
-  ctx.font = '9px var(--mono)'; ctx.textAlign = 'left';
+  ctx.fillStyle = MUTED();
+  ctx.font = `12px ${SANS()}`; ctx.textAlign = 'left';
   ctx.fillText('DECODER', decStartX, decY + cellSize / 2 + 14);
 
   if (!showAttn) return;
@@ -901,35 +831,35 @@ ENGINE.drawS2S = function() {
   const matCellW = Math.min(30, (w * 0.42) / ne);
   const matCellH = Math.min(30, (h * 0.7) / nd);
 
-  ctx.fillStyle = 'rgba(150,150,160,0.5)';
-  ctx.font = '9px var(--mono)'; ctx.textAlign = 'center';
-  ctx.fillText('Attention', matLeft + ne * matCellW / 2, matTop - 6);
+  ctx.fillStyle = MUTED();
+  ctx.font = `12px ${SANS()}`; ctx.textAlign = 'center';
+  ctx.fillText('Attention', matLeft + ne * matCellW / 2, matTop - 24);
 
   for (let di = 0; di < nd; di++) {
     for (let ei = 0; ei < ne; ei++) {
       const a = ex.attn[di] ? (ex.attn[di][ei] || 0) : 0;
       const x = matLeft + ei * matCellW;
       const y = matTop + di * matCellH;
-      ctx.fillStyle = `rgba(77,208,225,${a * 0.9 + 0.02})`;
+      ctx.fillStyle = tint(BLUE, a * 0.9 + 0.02);
       ctx.fillRect(x, y, matCellW - 1, matCellH - 1);
     }
   }
 
   // Encoder labels on matrix
-  ctx.font = '8px var(--mono)'; ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(77,208,225,0.7)';
+  ctx.font = `12px ${SANS()}`; ctx.textAlign = 'center';
+  ctx.fillStyle = tint(BLUE, 0.7);
   for (let i = 0; i < ne; i++)
     ctx.fillText(enc[i], matLeft + i * matCellW + matCellW / 2, matTop - 14);
 
   // Decoder labels on matrix
   ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(100,200,180,0.7)';
+  ctx.fillStyle = tint(GREEN, 0.7);
   for (let i = 0; i < nd; i++)
     ctx.fillText(dec[i], matLeft - 4, matTop + i * matCellH + matCellH / 2 + 3);
 
   // Context vector arrow
   const encMidX = encStartX + (ne - 1) * (cellSize + pad) / 2 + cellSize / 2;
-  ctx.strokeStyle = 'rgba(200,180,100,0.5)';
+  ctx.strokeStyle = MUTED();
   ctx.lineWidth = 2;
   ctx.setLineDash([5, 4]);
   ctx.beginPath();
@@ -938,19 +868,11 @@ ENGINE.drawS2S = function() {
   ctx.lineTo(decStartX + (nd - 1) * (cellSize + pad) / 2 + cellSize / 2, decY - cellSize / 2 - 4);
   ctx.stroke();
   ctx.setLineDash([]);
-  ctx.font = '9px var(--mono)'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(200,180,100,0.6)';
+  ctx.font = `12px ${SANS()}`; ctx.textAlign = 'center'; ctx.fillStyle = MUTED();
   ctx.fillText('context', encMidX + 20, h / 2 + 4);
 };
 
-ENGINE.teachSeq2Seq = function() {
-  let step = 0;
-  showNarration('seq2seq', step);
-  const bar = document.getElementById('narrator-seq2seq');
-  if (!bar) return;
-  bar.querySelectorAll('.narrator-dot').forEach((d, i) => {
-    d.onclick = () => { step = i; showNarration('seq2seq', step); };
-  });
-};
+ENGINE.teachSeq2Seq = function() { showNarration('seq2seq', 0); };
 
 /* ────────────────────────────────────────────────────────────────
    D7 — GAN Training
@@ -1000,7 +922,7 @@ ENGINE._ganRealParams = function(dist) {
 };
 
 ENGINE.drawGan = function() {
-  const r = caSetup('ganCanvas');
+  const r = setupCanvas('ganCanvas');
   if (!r) return;
   const { ctx, w, h } = r;
   const dist = document.getElementById('ganDistSel')?.value || 'gaussian';
@@ -1029,13 +951,13 @@ ENGINE.drawGan = function() {
   const toX = (v) => margin.l + v * pw;
   const toY = (v) => margin.t + ph - (v / maxY) * ph;
 
-  // Real distribution (teal fill)
+  // Real distribution (blue fill)
   ctx.beginPath();
   xs.forEach((x, i) => i === 0 ? ctx.moveTo(toX(x), toY(realY[i])) : ctx.lineTo(toX(x), toY(realY[i])));
   ctx.lineTo(toX(1), toY(0)); ctx.lineTo(toX(0), toY(0)); ctx.closePath();
-  ctx.fillStyle = 'rgba(77,208,225,0.2)';
+  ctx.fillStyle = tint(BLUE, 0.2);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(77,208,225,0.8)';
+  ctx.strokeStyle = tint(BLUE, 0.8);
   ctx.lineWidth = 2;
   ctx.stroke();
 
@@ -1043,14 +965,14 @@ ENGINE.drawGan = function() {
   ctx.beginPath();
   xs.forEach((x, i) => i === 0 ? ctx.moveTo(toX(x), toY(genY[i])) : ctx.lineTo(toX(x), toY(genY[i])));
   ctx.lineTo(toX(1), toY(0)); ctx.lineTo(toX(0), toY(0)); ctx.closePath();
-  ctx.fillStyle = 'rgba(255,150,80,0.15)';
+  ctx.fillStyle = tint(ORANGE, 0.15);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255,150,80,0.8)';
+  ctx.strokeStyle = tint(ORANGE, 0.8);
   ctx.lineWidth = 2;
   ctx.stroke();
 
   // Axes
-  ctx.strokeStyle = 'rgba(150,150,160,0.3)';
+  ctx.strokeStyle = BORDER();
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(margin.l, margin.t); ctx.lineTo(margin.l, margin.t + ph);
@@ -1058,27 +980,19 @@ ENGINE.drawGan = function() {
   ctx.stroke();
 
   // Legend
-  ctx.font = '11px var(--mono)'; ctx.textAlign = 'left';
-  ctx.fillStyle = 'rgba(77,208,225,0.9)';
+  ctx.font = `12px ${SANS()}`; ctx.textAlign = 'left';
+  ctx.fillStyle = tint(BLUE, 0.9);
   ctx.fillText('● Real', margin.l + 8, margin.t + 16);
-  ctx.fillStyle = 'rgba(255,150,80,0.9)';
+  ctx.fillStyle = tint(ORANGE, 0.9);
   ctx.fillText('● Generator', margin.l + 70, margin.t + 16);
 
-  ctx.fillStyle = 'rgba(150,150,160,0.5)';
-  ctx.font = '10px var(--mono)';
+  ctx.fillStyle = MUTED();
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'center';
   ctx.fillText('sample value', w / 2, h - 6);
 };
 
-ENGINE.teachGan = function() {
-  let step = 0;
-  showNarration('gan', step);
-  const bar = document.getElementById('narrator-gan');
-  if (!bar) return;
-  bar.querySelectorAll('.narrator-dot').forEach((d, i) => {
-    d.onclick = () => { step = i; showNarration('gan', step); };
-  });
-};
+ENGINE.teachGan = function() { showNarration('gan', 0); };
 
 /* ────────────────────────────────────────────────────────────────
    D8 — Diffusion Process
@@ -1134,7 +1048,7 @@ ENGINE.resetDiffusion = function() {
 };
 
 ENGINE.drawDiffusion = function() {
-  const r = caSetup('diffCanvas');
+  const r = setupCanvas('diffCanvas');
   if (!r) return;
   if (!ENGINE._diffPoints) ENGINE.resetDiffusion();
   const { ctx, w, h } = r;
@@ -1150,42 +1064,33 @@ ENGINE.drawDiffusion = function() {
   // Add noise to original points proportional to t
   const beta = noiseLevel * noiseLevel; // quadratic schedule
   ENGINE._diffPoints.forEach(([x0, y0]) => {
-    const nx = x0 * (1 - beta) + gaussRand(0, beta * 0.5);
-    const ny = y0 * (1 - beta) + gaussRand(0, beta * 0.5);
+    const nx = x0 * (1 - beta) + (0 + beta * 0.5 * gauss());
+    const ny = y0 * (1 - beta) + (0 + beta * 0.5 * gauss());
     const px = cx + nx * scale;
     const py = cy + ny * scale;
     const alpha = Math.max(0.1, 1 - noiseLevel * 0.7);
-    const hue = noiseLevel * 60; // shift from teal to yellow as noise increases
-    ctx.fillStyle = `hsla(${180 + hue}, 70%, 65%, ${alpha})`;
+    ctx.fillStyle = tint(BLUE, alpha);
     ctx.beginPath();
     ctx.arc(px, py, 3, 0, Math.PI * 2);
     ctx.fill();
   });
 
   // Noise label
-  ctx.fillStyle = 'rgba(150,150,160,0.6)';
-  ctx.font = '11px var(--mono)';
+  ctx.fillStyle = MUTED();
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'center';
   const labels = ['clean data', 'slight noise', 'noisy', 'very noisy', 'pure noise'];
   const li = Math.floor(noiseLevel * (labels.length - 1));
   ctx.fillText(`t = ${t} — ${labels[Math.min(li, labels.length - 1)]}`, w / 2, h - 8);
 };
 
-ENGINE.teachDiffusion = function() {
-  let step = 0;
-  showNarration('diffusion', step);
-  const bar = document.getElementById('narrator-diffusion');
-  if (!bar) return;
-  bar.querySelectorAll('.narrator-dot').forEach((d, i) => {
-    d.onclick = () => { step = i; showNarration('diffusion', step); };
-  });
-};
+ENGINE.teachDiffusion = function() { showNarration('diffusion', 0); };
 
 /* ────────────────────────────────────────────────────────────────
    D9 — Residual Networks
    ──────────────────────────────────────────────────────────────── */
 ENGINE.drawResidual = function() {
-  const r = caSetup('resCanvas');
+  const r = setupCanvas('resCanvas');
   if (!r) return;
   const { ctx, w, h } = r;
   const skip = document.getElementById('resSkipToggle')?.checked || false;
@@ -1220,12 +1125,11 @@ ENGINE.drawResidual = function() {
     const y = margin.t + ph - barH;
     const bw = layerW * 0.8;
 
-    // Color: green (strong) → red (vanished)
-    const r2 = Math.round(255 * (1 - g));
-    const g2 = Math.round(200 * g);
-    ctx.fillStyle = `rgba(${r2},${g2},100,0.7)`;
+    // Strong gradients are green, vanished ones red.
+    const color = mix(RED, GREEN, g);
+    ctx.fillStyle = tint(color, 0.7);
     ctx.fillRect(x, y, bw, barH);
-    ctx.strokeStyle = `rgba(${r2},${g2},100,0.9)`;
+    ctx.strokeStyle = color;
     ctx.lineWidth = 1;
     ctx.strokeRect(x, y, bw, barH);
   }
@@ -1236,21 +1140,21 @@ ENGINE.drawResidual = function() {
       const x1 = margin.l + i * layerW + layerW / 2;
       const x2 = margin.l + (i + 2) * layerW + layerW / 2;
       const arcY = margin.t - 18 - (i % 4) * 6;
-      ctx.strokeStyle = 'rgba(77,208,225,0.5)';
+      ctx.strokeStyle = tint(BLUE, 0.5);
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(x1, margin.t);
       ctx.quadraticCurveTo((x1 + x2) / 2, arcY, x2, margin.t);
       ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(77,208,225,0.6)';
-    ctx.font = '10px var(--mono)';
+    ctx.fillStyle = tint(BLUE, 0.6);
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText('skip connections', w / 2, 12);
   }
 
   // Axes
-  ctx.strokeStyle = 'rgba(150,150,160,0.3)';
+  ctx.strokeStyle = BORDER();
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(margin.l, margin.t); ctx.lineTo(margin.l, margin.t + ph);
@@ -1258,8 +1162,8 @@ ENGINE.drawResidual = function() {
   ctx.stroke();
 
   // Y axis labels
-  ctx.fillStyle = 'rgba(150,150,160,0.6)';
-  ctx.font = '10px var(--mono)';
+  ctx.fillStyle = MUTED();
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'right';
   ctx.fillText('1.0', margin.l - 4, margin.t + 4);
   ctx.fillText('0.5', margin.l - 4, margin.t + ph / 2 + 4);
@@ -1267,7 +1171,7 @@ ENGINE.drawResidual = function() {
 
   // X axis label
   ctx.textAlign = 'center';
-  ctx.fillText('layer (from output → input)', margin.l + pw / 2, margin.t + ph + 30);
+  ctx.fillText('layer (from output → input)', margin.l + pw / 2, margin.t + ph + 18);
   ctx.save(); ctx.translate(14, margin.t + ph / 2);
   ctx.rotate(-Math.PI / 2);
   ctx.fillText('gradient magnitude', 0, 0);
@@ -1275,24 +1179,16 @@ ENGINE.drawResidual = function() {
 
   // Status text
   const finalGrad = gradients[depth - 1];
-  ctx.fillStyle = finalGrad < 0.01 ? 'rgba(255,80,80,0.8)' : 'rgba(80,220,120,0.8)';
-  ctx.font = 'bold 11px var(--mono)';
+  ctx.fillStyle = finalGrad < 0.01 ? RED : GREEN;
+  ctx.font = `bold 12px ${SANS()}`;
   ctx.textAlign = 'right';
   ctx.fillText(
-    `Gradient at layer 1: ${finalGrad.toExponential(2)}` + (finalGrad < 0.01 ? '  ← vanished!' : '  ← healthy'),
-    w - margin.r, margin.t + ph + 30
+    `Gradient at layer 1: ${finalGrad.toExponential(2)}` + (finalGrad < 0.01 ? ': vanished' : ': healthy'),
+    w - margin.r, margin.t + ph + 40
   );
 };
 
-ENGINE.teachResidual = function() {
-  let step = 0;
-  showNarration('residual', step);
-  const bar = document.getElementById('narrator-residual');
-  if (!bar) return;
-  bar.querySelectorAll('.narrator-dot').forEach((d, i) => {
-    d.onclick = () => { step = i; showNarration('residual', step); };
-  });
-};
+ENGINE.teachResidual = function() { showNarration('residual', 0); };
 
 /* ────────────────────────────────────────────────────────────────
    D10 — Embedding Space
@@ -1329,13 +1225,12 @@ ENGINE._embPoints = [
 ];
 ENGINE._embSel = null;
 ENGINE._embHover = null;
-ENGINE._embClusterColors = [
-  '#4dd0e1','#ffb74d','#ce93d8','#81c784','#ff8a65'
-];
+/* Read at draw time, so they follow the theme. */
+Object.defineProperty(ENGINE, '_embClusterColors', { get: () => COLORS });
 ENGINE._embClusterNames = ['Animals','Colours','Royals','Verbs','Food'];
 
 ENGINE.drawEmbeddings = function() {
-  const r = caSetup('embCanvas');
+  const r = setupCanvas('embCanvas');
   if (!r) return;
   const { c, ctx, w, h } = r;
   const k = parseInt(document.getElementById('embK')?.value || 3);
@@ -1364,8 +1259,8 @@ ENGINE.drawEmbeddings = function() {
       ctx.beginPath();
       ctx.ellipse(mx, my, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke();
-      ctx.fillStyle = ENGINE._embClusterColors[ci] + '60';
-      ctx.font = '10px var(--mono)'; ctx.textAlign = 'center';
+      ctx.fillStyle = ENGINE._embClusterColors[ci];
+      ctx.font = `12px ${SANS()}`; ctx.textAlign = 'center';
       ctx.fillText(ENGINE._embClusterNames[ci], mx, my + ry + 12);
     }
   }
@@ -1378,7 +1273,7 @@ ENGINE.drawEmbeddings = function() {
       .sort((a, b) => a.d - b.d);
     for (let i = 0; i < Math.min(k, dists.length); i++) {
       const p = pts[dists[i].i];
-      ctx.strokeStyle = `rgba(255,255,255,${0.7 - i * 0.15})`;
+      ctx.strokeStyle = tint(TEXT(), 0.7 - i * 0.15);
       ctx.lineWidth = 2 - i * 0.3;
       ctx.beginPath();
       ctx.moveTo(px(sel.x), py(sel.y));
@@ -1398,11 +1293,11 @@ ENGINE.drawEmbeddings = function() {
     ctx.arc(x, y, isSelected ? 8 : isHovered ? 6 : 5, 0, Math.PI * 2);
     ctx.fill();
     if (isSelected || isHovered) {
-      ctx.strokeStyle = '#fff';
+      ctx.strokeStyle = TEXT();
       ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.fillStyle = '#fff';
-      ctx.font = `bold 11px var(--mono)`;
+      ctx.fillStyle = TEXT();
+      ctx.font = `bold 12px ${SANS()}`;
       ctx.textAlign = 'center';
       ctx.fillText(p.label, x, y - 10);
     }
@@ -1436,15 +1331,7 @@ ENGINE.drawEmbeddings = function() {
   }
 };
 
-ENGINE.teachEmbeddings = function() {
-  let step = 0;
-  showNarration('embeddings', step);
-  const bar = document.getElementById('narrator-embeddings');
-  if (!bar) return;
-  bar.querySelectorAll('.narrator-dot').forEach((d, i) => {
-    d.onclick = () => { step = i; showNarration('embeddings', step); };
-  });
-};
+ENGINE.teachEmbeddings = function() { showNarration('embeddings', 0); };
 
 /* ────────────────────────────────────────────────────────────────
    D11 — Discrete Kalman Filter (Theory · Univariate · Multivariate)
@@ -1452,11 +1339,10 @@ ENGINE.teachEmbeddings = function() {
 
 /* Colour roles shared across the three parts */
 const KAL_C = {
-  truth:   'rgba(120,200,150,',   // green  — true state
-  meas:    'rgba(255,150,80,',    // orange — noisy measurement
-  est:     'rgba(77,208,225,',    // teal   — DKF estimate
-  predict: 'rgba(150,130,255,',   // violet — predict phase
-  update:  'rgba(255,150,80,',    // orange — update phase
+  get truth() { return GREEN; },    // true state
+  get meas() { return ORANGE; },    // noisy measurement
+  get est() { return BLUE; },       // filter estimate
+  get predict() { return PURPLE; }, // predict phase
 };
 
 /* ── 2×2 matrix helpers (row-major [a,b,c,d]) ── */
@@ -1483,7 +1369,7 @@ ENGINE.setKalGain = function(k) {
 };
 
 ENGINE.drawKalGain = function() {
-  const r = caSetup('kalGainCanvas');
+  const r = setupCanvas('kalGainCanvas');
   if (!r) return;
   const { c, ctx, w, h } = r;
   const K = ENGINE._kalK, pred = ENGINE._kalPred, meas = ENGINE._kalMeas;
@@ -1495,26 +1381,26 @@ ENGINE.drawKalGain = function() {
   const toX = (v) => ml + (v - lo) / (hi - lo) * (w - ml - mr);
 
   // base emitter line
-  ctx.strokeStyle = 'rgba(150,150,160,0.35)';
+  ctx.strokeStyle = BORDER();
   ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(toX(lo), lineY); ctx.lineTo(toX(hi), lineY); ctx.stroke();
 
   // span between prediction and measurement (the "trust" interval)
-  ctx.strokeStyle = 'rgba(150,150,160,0.25)';
+  ctx.strokeStyle = BORDER();
   ctx.setLineDash([3, 4]);
   ctx.beginPath(); ctx.moveTo(toX(pred), lineY); ctx.lineTo(toX(meas), lineY); ctx.stroke();
   ctx.setLineDash([]);
 
   const marker = (v, colBase, label, sub, up) => {
     const x = toX(v), dir = up ? -1 : 1;
-    ctx.strokeStyle = colBase + '0.9)';
-    ctx.fillStyle = colBase + '0.9)';
+    ctx.strokeStyle = colBase;
+    ctx.fillStyle = colBase;
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(x, lineY); ctx.lineTo(x, lineY + dir * 26); ctx.stroke();
     ctx.beginPath(); ctx.arc(x, lineY, 5, 0, Math.PI * 2); ctx.fill();
-    ctx.font = 'bold 11px var(--mono)'; ctx.textAlign = 'center';
+    ctx.font = `bold 12px ${SANS()}`; ctx.textAlign = 'center';
     ctx.fillText(label, x, lineY + dir * 40);
-    ctx.font = '9px var(--mono)'; ctx.fillStyle = colBase + '0.6)';
+    ctx.font = `12px ${SANS()}`; ctx.fillStyle = MUTED();
     ctx.fillText(sub, x, lineY + dir * 53);
   };
 
@@ -1523,13 +1409,13 @@ ENGINE.drawKalGain = function() {
 
   // estimate marker (animated position by K)
   const ex = toX(est);
-  ctx.fillStyle = KAL_C.est + '1)';
-  ctx.strokeStyle = '#fff';
+  ctx.fillStyle = KAL_C.est;
+  ctx.strokeStyle = TEXT();
   ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(ex, lineY, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = KAL_C.est + '1)';
-  ctx.font = 'bold 12px var(--mono)'; ctx.textAlign = 'center';
-  ctx.fillText('estimate x̂ = ' + est.toFixed(2), ex, lineY + 78);
+  ctx.fillStyle = KAL_C.est;
+  ctx.font = `bold 12px ${SANS()}`; ctx.textAlign = 'center';
+  ctx.fillText('estimate x̂ = ' + est.toFixed(2), ex, lineY + 28);
 
   // gain readout + interpretation
   let msg;
@@ -1537,11 +1423,11 @@ ENGINE.drawKalGain = function() {
   else if (K >= 0.98) msg = 'K = 1 → trust the sensor completely, ignore the model.';
   else if (Math.abs(K - 0.5) < 0.03) msg = 'K = 0.5 → weight model and sensor equally.';
   else msg = 'K = ' + K.toFixed(2) + ' → blend ' + Math.round((1-K)*100) + '% model / ' + Math.round(K*100) + '% sensor.';
-  ctx.fillStyle = 'rgba(200,200,215,0.85)';
-  ctx.font = '12px var(--mono)'; ctx.textAlign = 'center';
+  ctx.fillStyle = TEXT();
+  ctx.font = `12px ${SANS()}`; ctx.textAlign = 'center';
   ctx.fillText('x̂ = x̂⁻ + K (z − x̂⁻)', w / 2, 24);
-  ctx.fillStyle = KAL_C.est + '0.95)';
-  ctx.font = '11px var(--mono)';
+  ctx.fillStyle = KAL_C.est;
+  ctx.font = `12px ${SANS()}`;
   ctx.fillText(msg, w / 2, h - 10);
 
   // click / drag the line to set K continuously
@@ -1562,15 +1448,7 @@ ENGINE.drawKalGain = function() {
   }
 };
 
-ENGINE.teachKalman = function() {
-  let step = 0;
-  showNarration('kalman', step);
-  const bar = document.getElementById('narrator-kalman');
-  if (!bar) return;
-  bar.querySelectorAll('.narrator-dot').forEach((d, i) => {
-    d.onclick = () => { step = i; showNarration('kalman', step); };
-  });
-};
+ENGINE.teachKalman = function() { showNarration('kalman', 0); };
 
 /* ════ Part 2 — Univariate sandbox ════ */
 ENGINE._kalUni = null;   // { truth:[], noise:[], N }
@@ -1582,7 +1460,7 @@ ENGINE.genKalUni = function() {
     // smooth true state: slow sine + a step partway through
     let v = 4 * Math.sin(t / 22) + (t > 80 ? 3 : 0) + 0.5 * Math.sin(t / 5);
     truth.push(v);
-    noise.push(gaussRand(0, 1));   // unit noise, scaled by sensor std at draw time
+    noise.push((0 + 1 * gauss()));   // unit noise, scaled by sensor std at draw time
   }
   ENGINE._kalUni = { truth, noise, N };
 };
@@ -1614,11 +1492,11 @@ ENGINE.runKalUni = function() {
 };
 
 ENGINE._kalAxes = function(ctx, w, h, m, ymin, ymax, label) {
-  ctx.strokeStyle = 'rgba(150,150,160,0.25)'; ctx.lineWidth = 1;
+  ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(m.l, m.t); ctx.lineTo(m.l, h - m.b); ctx.lineTo(w - m.r, h - m.b);
   ctx.stroke();
-  ctx.fillStyle = 'rgba(150,150,160,0.6)'; ctx.font = '9px var(--mono)';
+  ctx.fillStyle = MUTED(); ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'left';
   if (label) ctx.fillText(label, m.l, m.t - 4);
 };
@@ -1628,7 +1506,7 @@ ENGINE.drawKalUni = function() {
   if (!run) return;
   const { truth, meas, est, N } = run;
 
-  const r = caSetup('kalUniCanvas');
+  const r = setupCanvas('kalUniCanvas');
   if (!r) return;
   const { ctx, w, h } = r;
   ctx.clearRect(0, 0, w, h);
@@ -1643,27 +1521,27 @@ ENGINE.drawKalUni = function() {
   ENGINE._kalAxes(ctx, w, h, m, ymin, ymax, '');
 
   // measurements (orange dots)
-  ctx.fillStyle = KAL_C.meas + '0.55)';
+  ctx.fillStyle = tint(KAL_C.meas, 0.55);
   meas.forEach((v, i) => { ctx.beginPath(); ctx.arc(toX(i), toY(v), 1.8, 0, Math.PI * 2); ctx.fill(); });
 
   // true state (green)
-  ctx.strokeStyle = KAL_C.truth + '0.9)'; ctx.lineWidth = 2;
+  ctx.strokeStyle = KAL_C.truth; ctx.lineWidth = 2;
   ctx.beginPath();
   truth.forEach((v, i) => i ? ctx.lineTo(toX(i), toY(v)) : ctx.moveTo(toX(i), toY(v)));
   ctx.stroke();
 
-  // estimate (teal)
-  ctx.strokeStyle = KAL_C.est + '1)'; ctx.lineWidth = 2;
+  // estimate
+  ctx.strokeStyle = KAL_C.est; ctx.lineWidth = 2;
   ctx.beginPath();
   est.forEach((v, i) => i ? ctx.lineTo(toX(i), toY(v)) : ctx.moveTo(toX(i), toY(v)));
   ctx.stroke();
 
   // legend
   const leg = [['true state', KAL_C.truth], ['measurements', KAL_C.meas], ['DKF estimate', KAL_C.est]];
-  ctx.font = '10px var(--mono)'; ctx.textAlign = 'left';
+  ctx.font = `12px ${SANS()}`; ctx.textAlign = 'left';
   let lx = m.l + 4;
   leg.forEach(([t, col]) => {
-    ctx.fillStyle = col + '1)';
+    ctx.fillStyle = col;
     ctx.fillRect(lx, m.t + 2, 10, 3);
     ctx.fillText(t, lx + 14, m.t + 6);
     lx += 14 + t.length * 6.2 + 16;
@@ -1675,7 +1553,7 @@ ENGINE.drawKalUni = function() {
 };
 
 ENGINE._kalSubPlot = function(id, arr, colBase, label, fmin, fmax) {
-  const r = caSetup(id);
+  const r = setupCanvas(id);
   if (!r) return;
   const { ctx, w, h } = r;
   ctx.clearRect(0, 0, w, h);
@@ -1689,17 +1567,17 @@ ENGINE._kalSubPlot = function(id, arr, colBase, label, fmin, fmax) {
 
   ENGINE._kalAxes(ctx, w, h, m, ymin, ymax, label);
   // y ticks
-  ctx.fillStyle = 'rgba(150,150,160,0.55)'; ctx.font = '8px var(--mono)'; ctx.textAlign = 'right';
+  ctx.fillStyle = MUTED(); ctx.font = `12px ${SANS()}`; ctx.textAlign = 'right';
   ctx.fillText(ymax.toFixed(2), m.l - 3, m.t + 4);
   ctx.fillText(ymin.toFixed(2), m.l - 3, h - m.b);
 
-  ctx.strokeStyle = colBase + '1)'; ctx.lineWidth = 1.8;
+  ctx.strokeStyle = colBase; ctx.lineWidth = 1.8;
   ctx.beginPath();
   arr.forEach((v, i) => i ? ctx.lineTo(toX(i), toY(v)) : ctx.moveTo(toX(i), toY(v)));
   ctx.stroke();
   // fill under
   ctx.lineTo(toX(N - 1), h - m.b); ctx.lineTo(toX(0), h - m.b); ctx.closePath();
-  ctx.fillStyle = colBase + '0.1)'; ctx.fill();
+  ctx.fillStyle = tint(colBase, 0.1); ctx.fill();
 };
 
 /* ════ Part 3 — Multivariate sandbox (2-state thermal) ════ */
@@ -1729,31 +1607,31 @@ ENGINE.runKalMulti = function() {
 };
 
 ENGINE._kalHeat = function(id, Mx, label, names, vmin, vmax) {
-  const r = caSetup(id);
+  const r = setupCanvas(id);
   if (!r) return;
   const { ctx, w, h } = r;
   ctx.clearRect(0, 0, w, h);
-  const pad = 30, top = 26;
-  const cell = Math.min((w - pad - 10) / 2, (h - top - 24) / 2);
-  const gx = pad, gy = top;
+  const pad = 40, top = 48;
+  const cell = Math.min((w - pad - 10) / 2, (h - top - 10) / 2);
+  const gx = (w + 30 - 2 * cell) / 2, gy = top;
 
-  ctx.fillStyle = 'rgba(200,200,215,0.85)'; ctx.font = '10px var(--mono)'; ctx.textAlign = 'left';
-  ctx.fillText(label, 6, 16);
+  ctx.fillStyle = TEXT(); ctx.font = `12px ${SANS()}`; ctx.textAlign = 'left';
+  ctx.fillText(label, 12, 20);
 
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 2; col++) {
       const v = Mx[row * 2 + col];
       const t = Math.max(0, Math.min(1, (v - vmin) / (vmax - vmin || 1)));
-      ctx.fillStyle = 'rgba(77,208,225,' + (0.08 + t * 0.85).toFixed(3) + ')';
+      ctx.fillStyle = tint(BLUE, 0.06 + t * 0.34);
       ctx.fillRect(gx + col * cell, gy + row * cell, cell - 2, cell - 2);
-      ctx.fillStyle = t > 0.55 ? '#06181c' : 'rgba(220,230,235,0.95)';
-      ctx.font = 'bold 13px var(--mono)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = TEXT();
+      ctx.font = `bold 13px ${SANS()}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(v.toFixed(2), gx + col * cell + cell / 2 - 1, gy + row * cell + cell / 2 - 1);
       ctx.textBaseline = 'alphabetic';
     }
   }
   // labels
-  ctx.fillStyle = 'rgba(150,150,160,0.7)'; ctx.font = '9px var(--mono)';
+  ctx.fillStyle = MUTED(); ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'center';
   names.forEach((nm, i) => ctx.fillText(nm, gx + i * cell + cell / 2, gy - 6));
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
@@ -1912,7 +1790,7 @@ ENGINE.stepNn = function(n) {
 ENGINE.toggleNnTrain = function() {
   ENGINE._nnTraining = !ENGINE._nnTraining;
   const btn = ENGINE._nnEl('nnTrainBtn');
-  if (btn) btn.textContent = ENGINE._nnTraining ? '⏸ Pause' : '▶ Train';
+  if (btn) btn.textContent = ENGINE._nnTraining ? 'Pause' : 'Train';
   if (ENGINE._nnTraining) ENGINE._nnLoop();
   else if (ENGINE._nnRAF) cancelAnimationFrame(ENGINE._nnRAF);
 };
@@ -1922,7 +1800,7 @@ ENGINE._nnLoop = function() {
   // Stop the loop if the user has navigated away from this activity.
   if (typeof currentTopic !== 'undefined' && currentTopic !== 'mlp-deep') {
     ENGINE._nnTraining = false;
-    const btn = ENGINE._nnEl('nnTrainBtn'); if (btn) btn.textContent = '▶ Train';
+    const btn = ENGINE._nnEl('nnTrainBtn'); if (btn) btn.textContent = 'Train';
     return;
   }
   for (let i = 0; i < 6; i++) ENGINE.trainNnEpoch();
@@ -1935,15 +1813,15 @@ ENGINE.toggleNnGrad = function() {
   ENGINE.drawNn();
 };
 
-// signed activation → colour: teal for positive, orange for negative
+// signed activation → colour: blue for positive, orange for negative
 ENGINE._nnColor = function(v, max) {
   const m = max || 1;
   const t = Math.min(1, Math.abs(v) / m);
-  return v >= 0 ? `rgba(77,208,225,${0.12 + 0.78 * t})` : `rgba(255,150,80,${0.12 + 0.78 * t})`;
+  return v >= 0 ? tint(BLUE, 0.12 + 0.78 * t) : tint(ORANGE, 0.12 + 0.78 * t);
 };
 
 ENGINE.drawNn = function() {
-  const r = caSetup('nnNetCanvas');
+  const r = setupCanvas('nnNetCanvas');
   if (!r) return;
   const { c, ctx, w, h } = r;
   const nn = ENGINE._nn; if (!nn) return;
@@ -1954,7 +1832,7 @@ ENGINE.drawNn = function() {
   const colX = [w * 0.13, w * 0.5, w * 0.87];
   const nr = 17;
   const colY = (count, i) => {
-    const top = 50, bot = h - 36, span = bot - top;
+    const top = 66, bot = h - 60, span = bot - top;
     return count === 1 ? top + span / 2 : top + span * i / (count - 1);
   };
 
@@ -1999,7 +1877,7 @@ ENGINE.drawNn = function() {
       ctx.beginPath();
       ctx.moveTo(hidN[hh].x - nr, hidN[hh].y);
       ctx.lineTo(inN[i].x + nr, inN[i].y);
-      ctx.strokeStyle = `rgba(156,130,255,${0.25 + 0.65 * t})`;
+      ctx.strokeStyle = tint(PURPLE, 0.25 + 0.65 * t);
       ctx.lineWidth = 0.5 + 3.5 * t;
       ctx.stroke();
     }
@@ -2008,7 +1886,7 @@ ENGINE.drawNn = function() {
       ctx.beginPath();
       ctx.moveTo(outN.x - nr, outN.y);
       ctx.lineTo(hidN[hh].x + nr, hidN[hh].y);
-      ctx.strokeStyle = `rgba(156,130,255,${0.25 + 0.65 * t})`;
+      ctx.strokeStyle = tint(PURPLE, 0.25 + 0.65 * t);
       ctx.lineWidth = 0.5 + 3.5 * t;
       ctx.stroke();
     }
@@ -2023,16 +1901,16 @@ ENGINE.drawNn = function() {
     ctx.fillStyle = ENGINE._nnColor(val, max);
     ctx.fill();
     ctx.lineWidth = isSel ? 3 : 1.2;
-    ctx.strokeStyle = isSel ? '#4dd0e1' : 'rgba(150,150,160,0.55)';
+    ctx.strokeStyle = isSel ? BLUE : MUTED();
     ctx.stroke();
-    ctx.fillStyle = 'var(--text,#eee)';
-    ctx.font = '10px var(--mono,monospace)';
+    ctx.fillStyle = TEXT();
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(val.toFixed(2), n.x, n.y);
-    ctx.fillStyle = 'rgba(150,150,160,0.85)';
-    ctx.font = '11px var(--mono,monospace)';
+    ctx.fillStyle = MUTED();
+    ctx.font = `12px ${SANS()}`;
     if (label) ctx.fillText(label, n.x, n.y - n.r - 9);
-    if (sub) { ctx.fillStyle = 'rgba(150,150,160,0.6)'; ctx.font = '9px var(--mono,monospace)'; ctx.fillText(sub, n.x, n.y + n.r + 11); }
+    if (sub) { ctx.fillStyle = MUTED(); ctx.font = `12px ${SANS()}`; ctx.fillText(sub, n.x, n.y + n.r + 11); }
   };
 
   inN.forEach((n, i)  => drawNode(n, ENGINE._nnProbe[i], 1, 'x' + (i + 1)));
@@ -2040,14 +1918,14 @@ ENGINE.drawNn = function() {
   drawNode(outN, fp.a2, 1, 'ŷ', fp.a2 > 0.5 ? 'class 1' : 'class 0');
 
   // column captions
-  ctx.fillStyle = 'rgba(150,150,160,0.55)';
-  ctx.font = '10px var(--mono,monospace)';
+  ctx.fillStyle = MUTED();
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.fillText('INPUT', colX[0], 26);
-  ctx.fillText(`HIDDEN · ${ENGINE._nnActFns[ENGINE._nnAct].label}`, colX[1], 26);
-  ctx.fillText('OUTPUT · σ', colX[2], 26);
-  ctx.fillStyle = 'rgba(150,150,160,0.5)';
-  ctx.fillText('teal +w · orange −w · click a neuron', w / 2, h - 8);
+  ctx.fillText('Input', colX[0], 16);
+  ctx.fillText(`Hidden · ${ENGINE._nnActFns[ENGINE._nnAct].label}`, colX[1], 16);
+  ctx.fillText('Output · σ', colX[2], 16);
+  ctx.fillStyle = MUTED();
+  ctx.fillText('Blue: positive weight · Orange: negative · Click a neuron', w / 2, h - 8);
 
   if (!c._nnInit) {
     c._nnInit = true;
@@ -2066,7 +1944,7 @@ ENGINE.drawNn = function() {
 };
 
 ENGINE.drawNnBoundary = function() {
-  const r = caSetup('nnBoundaryCanvas');
+  const r = setupCanvas('nnBoundaryCanvas');
   if (!r) return;
   const { c, ctx, w, h } = r;
   if (!ENGINE._nn) return;
@@ -2078,29 +1956,26 @@ ENGINE.drawNnBoundary = function() {
   for (let i = 0; i < res; i++) for (let j = 0; j < res; j++) {
     const [dx, dy] = toData((i + 0.5) * cw, (j + 0.5) * ch);
     const p = ENGINE._nnForward([dx, dy]).a2;
-    // orange (class 0) ↔ teal (class 1)
-    const tealR = 77, tealG = 208, tealB = 225, orR = 255, orG = 150, orB = 80;
-    const R = Math.round(orR + (tealR - orR) * p);
-    const G = Math.round(orG + (tealG - orG) * p);
-    const B = Math.round(orB + (tealB - orB) * p);
-    ctx.fillStyle = `rgba(${R},${G},${B},0.42)`;
-    ctx.fillRect(i * cw, j * ch, cw + 1, ch + 1);
+    ctx.fillStyle = tint(mix(ORANGE, BLUE, p), 0.35);
+    // whole pixels: see-through squares that overlap would show as a grid
+    const left = Math.round(i * cw), top = Math.round(j * ch);
+    ctx.fillRect(left, top, Math.round((i + 1) * cw) - left, Math.round((j + 1) * ch) - top);
   }
   // data points
   for (const s of ENGINE._nnData) {
     const px = (s.x[0] + 1) / 2 * w, py = (s.x[1] + 1) / 2 * h;
     ctx.beginPath();
     ctx.arc(px, py, 3, 0, Math.PI * 2);
-    ctx.fillStyle = s.y === 1 ? 'rgba(77,208,225,0.95)' : 'rgba(255,150,80,0.95)';
+    ctx.fillStyle = s.y === 1 ? tint(BLUE, 0.95) : tint(ORANGE, 0.95);
     ctx.fill();
-    ctx.lineWidth = 0.6; ctx.strokeStyle = 'rgba(20,18,16,0.6)'; ctx.stroke();
+    ctx.lineWidth = 1; ctx.strokeStyle = SURFACE(); ctx.stroke();
   }
   // probe point
   const ppx = (ENGINE._nnProbe[0] + 1) / 2 * w, ppy = (ENGINE._nnProbe[1] + 1) / 2 * h;
   ctx.beginPath(); ctx.arc(ppx, ppy, 7, 0, Math.PI * 2);
-  ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = TEXT(); ctx.stroke();
   ctx.beginPath(); ctx.arc(ppx, ppy, 2.5, 0, Math.PI * 2);
-  ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.fillStyle = TEXT(); ctx.fill();
 
   if (!c._nnbInit) {
     c._nnbInit = true;
@@ -2135,7 +2010,7 @@ ENGINE.updateNnInspector = function() {
   const fmt = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(3);
   const wbar = (v) => {
     const t = Math.min(1, Math.abs(v) / 2);
-    const col = v >= 0 ? '#4dd0e1' : '#ff9650';
+    const col = v >= 0 ? BLUE : ORANGE;
     return `<span style="display:inline-block;width:${Math.round(t * 70)}px;height:8px;background:${col};border-radius:2px;vertical-align:middle;"></span>`;
   };
 
@@ -2146,8 +2021,8 @@ ENGINE.updateNnInspector = function() {
     z = fp.z2; a = fp.a2; emit = a;
     html = `<div class="nn-insp-title">Output neuron <em>ŷ</em></div>
       <table class="nn-insp-tbl"><thead><tr><th>from</th><th>aᵢ</th><th>wᵢ</th><th></th><th>wᵢ·aᵢ</th></tr></thead><tbody>${zParts}</tbody></table>
-      <div class="exp-formula" style="border-left-color:#4dd0e1;">z = Σ wᵢ·aᵢ + b = <strong>${z.toFixed(3)}</strong> &nbsp;(b = ${fmt(nn.b2)})</div>
-      <div class="exp-formula" style="border-left-color:#4dd0e1;">ŷ = σ(z) = <strong>${a.toFixed(3)}</strong> → predicts <strong>class ${a > 0.5 ? 1 : 0}</strong></div>`;
+      <div class="exp-formula">z = Σ wᵢ·aᵢ + b = <strong>${z.toFixed(3)}</strong> &nbsp;(b = ${fmt(nn.b2)})</div>
+      <div class="exp-formula">ŷ = σ(z) = <strong>${a.toFixed(3)}</strong> → predicts <strong>class ${a > 0.5 ? 1 : 0}</strong></div>`;
   } else {
     const h = Math.min(sel.idx, nn.H - 1);
     const ins = ENGINE._nnProbe;
@@ -2155,17 +2030,17 @@ ENGINE.updateNnInspector = function() {
     z = fp.z1[h]; a = fp.a1[h]; emit = a;
     html = `<div class="nn-insp-title">Hidden neuron <em>h${h + 1}</em></div>
       <table class="nn-insp-tbl"><thead><tr><th>from</th><th>xᵢ</th><th>wᵢ</th><th></th><th>wᵢ·xᵢ</th></tr></thead><tbody>${zParts}</tbody></table>
-      <div class="exp-formula" style="border-left-color:#4dd0e1;">z = Σ wᵢ·xᵢ + b = <strong>${z.toFixed(3)}</strong> &nbsp;(b = ${fmt(nn.b1[h])})</div>
-      <div class="exp-formula" style="border-left-color:#4dd0e1;">a = ${act.label}(z) = <strong>${a.toFixed(3)}</strong></div>`;
+      <div class="exp-formula">z = Σ wᵢ·xᵢ + b = <strong>${z.toFixed(3)}</strong> &nbsp;(b = ${fmt(nn.b1[h])})</div>
+      <div class="exp-formula">a = ${act.label}(z) = <strong>${a.toFixed(3)}</strong></div>`;
   }
-  html += `<div class="nn-emit">▶ this neuron <strong>emits ${emit.toFixed(3)}</strong> downstream</div>
+  html += `<div class="nn-emit">This neuron <strong>emits ${emit.toFixed(3)}</strong> downstream</div>
     <canvas id="nnActCanvas" role="img" aria-label="Activation function curve for the selected neuron" height="120" style="width:100%;margin-top:10px;"></canvas>`;
   box.innerHTML = html;
   ENGINE.drawNnActCurve(z, a);
 };
 
 ENGINE.drawNnActCurve = function(z0, a0) {
-  const r = caSetup('nnActCanvas');
+  const r = setupCanvas('nnActCanvas');
   if (!r) return;
   const { ctx, w, h } = r;
   const act = ENGINE._nnActFns[ENGINE._nnAct];
@@ -2182,7 +2057,7 @@ ENGINE.drawNnActCurve = function(z0, a0) {
   const toX = z => m.l + (z - zMin) / (zMax - zMin) * pw;
   const toY = v => m.t + ph - (v - yMin) / (yMax - yMin) * ph;
   // axes
-  ctx.strokeStyle = 'rgba(150,150,160,0.25)'; ctx.lineWidth = 1;
+  ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(m.l, toY(0)); ctx.lineTo(m.l + pw, toY(0)); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(toX(0), m.t); ctx.lineTo(toX(0), m.t + ph); ctx.stroke();
   // curve
@@ -2192,37 +2067,30 @@ ENGINE.drawNnActCurve = function(z0, a0) {
     const v = Math.max(yMin, Math.min(yMax, fn(z)));
     i === 0 ? ctx.moveTo(toX(z), toY(v)) : ctx.lineTo(toX(z), toY(v));
   }
-  ctx.strokeStyle = '#4dd0e1'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = BLUE; ctx.lineWidth = 2; ctx.stroke();
   // operating point
   const zc = Math.max(zMin, Math.min(zMax, z0));
   ctx.beginPath(); ctx.moveTo(toX(zc), m.t); ctx.lineTo(toX(zc), m.t + ph);
-  ctx.strokeStyle = 'rgba(255,150,80,0.45)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = tint(ORANGE, 0.45); ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
   ctx.beginPath(); ctx.arc(toX(zc), toY(Math.max(yMin, Math.min(yMax, a0))), 4, 0, Math.PI * 2);
-  ctx.fillStyle = '#ff9650'; ctx.fill();
-  ctx.fillStyle = 'rgba(150,150,160,0.7)'; ctx.font = '9px var(--mono,monospace)';
+  ctx.fillStyle = ORANGE; ctx.fill();
+  ctx.fillStyle = MUTED(); ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'left'; ctx.fillText(label, m.l + 2, m.t + 8);
   ctx.textAlign = 'center'; ctx.fillText('z', m.l + pw, toY(0) + 14);
 };
 
-ENGINE.teachNn = function() {
-  let step = 0;
-  showNarration('mlp-deep', step);
-  const bar = document.getElementById('narrator-mlp-deep');
-  if (!bar) return;
-  bar.querySelectorAll('.narrator-dot').forEach((d, i) => {
-    d.onclick = () => { step = i; showNarration('mlp-deep', step); };
-  });
-};
+ENGINE.teachNn = function() { showNarration('mlp-deep', 0); };
 
 /* ════════════════════════════════════════════════════════════════
-   DRAWS dispatch — called 60ms after show(id)
+   DRAWS — called when an activity is opened, and again when the theme or the
+   width changes
    ════════════════════════════════════════════════════════════════ */
 const DRAWS = {
-  'cnn-filter':    () => { ENGINE.initCnn(); ENGINE.renderCnn(); },
+  'cnn-filter':    () => { once('cnn', ENGINE.initCnn); ENGINE.renderCnn(); },
   'self-attention':() => ENGINE.drawAttention(),
-  'autoencoder':   () => { ENGINE.initAutoencoder(); ENGINE.runAutoencoder(); },
+  'autoencoder':   () => { once('ae', ENGINE.initAutoencoder); ENGINE.runAutoencoder(); },
   'vae':           () => { ENGINE.drawVaeLatent(); },
-  'unet':          () => { ENGINE._unetFrame = 0; ENGINE.drawUnetFrame(); },
+  'unet':          () => ENGINE.drawUnetFrame(),
   'seq2seq':       () => ENGINE.drawS2S(),
   'gan':           () => { ENGINE._ganSteps === 0 ? ENGINE.resetGan() : ENGINE.drawGan(); },
   'diffusion':     () => { if (!ENGINE._diffPoints) ENGINE.resetDiffusion(); else ENGINE.drawDiffusion(); },
@@ -2232,6 +2100,3 @@ const DRAWS = {
   'mlp-deep':      () => { if (!ENGINE._nn) ENGINE.initNn(); else ENGINE.drawNnAll(); },
 };
 
-window.addEventListener('resize', () => {
-  if (typeof currentTopic !== 'undefined' && currentTopic && DRAWS[currentTopic]) DRAWS[currentTopic]();
-});

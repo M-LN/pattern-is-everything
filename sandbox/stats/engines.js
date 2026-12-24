@@ -3,141 +3,7 @@
    Canvas-based statistics sandbox activities
    ═══════════════════════════════════════════════════════════════ */
 
-const DPR = window.devicePixelRatio || 1;
 const ENGINE = {};
-
-/* ── Helpers ── */
-function setupCanvas(id) {
-  const c = document.getElementById(id);
-  if (!c) return null;
-  const rect = c.parentElement.getBoundingClientRect();
-  const w = rect.width - 2;
-  c.style.width = w + 'px';
-  c.width = w * DPR;
-  const h = parseInt(c.getAttribute('height') || 400);
-  c.height = h * DPR;
-  const ctx = c.getContext('2d');
-  ctx.scale(DPR, DPR);
-  return { c, ctx, w, h };
-}
-
-function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
-function lerp(a, b, t) { return a + (b - a) * t; }
-function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-
-const PURPLE = '#ce93d8';
-const GREEN = '#81c784';
-const RED = '#e57373';
-const BLUE = '#4fc3f7';
-const ORANGE = '#ffb74d';
-const COLORS = ['#ce93d8', '#4fc3f7', '#81c784', '#e57373', '#ffb74d', '#4dd0e1'];
-const MUTED = () => css('--muted') || '#666';
-const BORDER = () => css('--border') || '#222';
-const BG = () => css('--bg') || '#fff';
-const SURFACE = () => css('--surface') || '#f5f5f5';
-const TEXT = () => css('--text') || '#1a1a1a';
-const MONO = () => css('--mono') || 'IBM Plex Mono, monospace';
-
-
-/* ═══════════════════════════════════════════════════════════════
-   HINTS & CHALLENGES SYSTEM
-   ═══════════════════════════════════════════════════════════════ */
-
-const HINT_STORE_KEY = 'sb-stats-hints';
-const CHALLENGE_STORE_KEY = 'sb-stats-challenges';
-
-function getShownHints() {
-  try { return JSON.parse(sessionStorage.getItem(HINT_STORE_KEY) || '{}'); } catch { return {}; }
-}
-
-function checkHints(topicId, state) {
-  const hints = typeof HINTS !== 'undefined' ? HINTS[topicId] : null;
-  if (!hints) return;
-  const shown = getShownHints();
-
-  hints.forEach(h => {
-    if (shown[h.id]) return;
-    let triggered = false;
-    const t = h.trigger;
-
-    if (t in state && state[t] === true) triggered = true;
-    else {
-      const m = t.match(/^(\w+)(>=|<=|>|<|==)(.+)$/);
-      if (m) {
-        const val = state[m[1]];
-        const cmp = parseFloat(m[3]);
-        if (val !== undefined) {
-          if (m[2] === '>=' && val >= cmp) triggered = true;
-          if (m[2] === '<=' && val <= cmp) triggered = true;
-          if (m[2] === '>'  && val >  cmp) triggered = true;
-          if (m[2] === '<'  && val <  cmp) triggered = true;
-          if (m[2] === '==' && val == cmp) triggered = true;
-        }
-      }
-    }
-
-    if (triggered) {
-      shown[h.id] = true;
-      sessionStorage.setItem(HINT_STORE_KEY, JSON.stringify(shown));
-      showHint(topicId, h.message);
-    }
-  });
-}
-
-function showHint(topicId, message) {
-  const panel = document.getElementById('hints-' + topicId);
-  if (!panel) return;
-  const el = document.createElement('div');
-  el.className = 'hint-item hint-enter';
-  el.innerHTML = `<span class="hint-icon">💡</span><span class="hint-text">${message}</span>`;
-  panel.appendChild(el);
-  requestAnimationFrame(() => { el.classList.remove('hint-enter'); el.classList.add('hint-visible'); });
-  setTimeout(() => {
-    el.classList.remove('hint-visible');
-    el.classList.add('hint-exit');
-    setTimeout(() => el.remove(), 400);
-  }, 10000);
-}
-
-function checkChallenges(topicId, state) {
-  const challenges = typeof CHALLENGES !== 'undefined' ? CHALLENGES[topicId] : null;
-  if (!challenges) return;
-  const saved = JSON.parse(localStorage.getItem(CHALLENGE_STORE_KEY) || '{}');
-  let changed = false;
-
-  challenges.forEach(ch => {
-    if (saved[ch.id]) return;
-    const parts = ch.checkFn.split('&&');
-    const pass = parts.every(p => {
-      const pt = p.trim();
-      if (pt in state && state[pt] === true) return true;
-      const m = pt.match(/^(\w+)(>=|<=|>|<|==)(.+)$/);
-      if (m) {
-        const val = state[m[1]];
-        const cmp = parseFloat(m[3]);
-        if (val !== undefined) {
-          if (m[2] === '>=' && val >= cmp) return true;
-          if (m[2] === '<=' && val <= cmp) return true;
-          if (m[2] === '>'  && val >  cmp) return true;
-          if (m[2] === '<'  && val <  cmp) return true;
-          if (m[2] === '==' && val == cmp) return true;
-        }
-      }
-      return false;
-    });
-    if (pass) {
-      saved[ch.id] = true;
-      changed = true;
-    }
-  });
-
-  if (changed) {
-    localStorage.setItem(CHALLENGE_STORE_KEY, JSON.stringify(saved));
-    if (typeof renderChallenges === 'function') renderChallenges(topicId);
-  }
-}
-
 
 /* ═══════════════════════════════════════════════════════════════
    1. DISTRIBUTION EXPLORER
@@ -241,7 +107,7 @@ function drawDE() {
 
     // CDF label
     ctx.fillStyle = MUTED();
-    ctx.font = `11px ${MONO()}`;
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'right';
     ctx.fillText('1.0', pad.left - 8, pad.top + 4);
     ctx.fillText('0.0', pad.left - 8, pad.top + ph + 4);
@@ -271,7 +137,7 @@ function drawDE() {
     ctx.setLineDash([]);
 
     ctx.fillStyle = RED;
-    ctx.font = `bold 11px ${MONO()}`;
+    ctx.font = `bold 12px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText('μ', meanX, pad.top - 8);
 
@@ -289,7 +155,7 @@ function drawDE() {
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.fillStyle = ORANGE;
-          ctx.font = `10px ${MONO()}`;
+          ctx.font = `12px ${SANS()}`;
           ctx.textAlign = 'center';
           ctx.fillText(sign === -1 ? '-σ' : '+σ', sx, pad.top + ph + 16);
         }
@@ -308,7 +174,7 @@ function drawDE() {
 
   // X-axis labels
   ctx.fillStyle = MUTED();
-  ctx.font = `10px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'center';
   for (let i = 0; i <= 5; i++) {
     const v = minV + (range / 5) * i;
@@ -318,7 +184,7 @@ function drawDE() {
 
   // Title
   ctx.fillStyle = TEXT();
-  ctx.font = `bold 13px ${MONO()}`;
+  ctx.font = `bold 13px ${SANS()}`;
   ctx.textAlign = 'left';
   const distLabel = { normal: 'Normal', uniform: 'Uniform', exponential: 'Exponential', poisson: 'Poisson' };
   ctx.fillText(distLabel[deState.dist] + ' Distribution' + (deState.showCDF ? ' (CDF)' : ''), pad.left, pad.top - 8);
@@ -359,7 +225,7 @@ ENGINE.setDist = function(v) {
 ENGINE.setParam1 = function(v) { deState.param1 = v; deGenerate(); drawDE(); };
 ENGINE.setParam2 = function(v) { deState.param2 = v; deGenerate(); drawDE(); };
 ENGINE.setSamples = function(v) { deState.nSamples = v; deGenerate(); drawDE(); };
-ENGINE.generateDE = function() { deGenerate(); drawDE(); };
+ENGINE.generateDE = function() { once('drawDE', deGenerate); drawDE(); };
 ENGINE.toggleCDF = function() { deState.showCDF = !deState.showCDF; drawDE(); };
 ENGINE.resetDE = function() {
   deState = { dist: 'normal', param1: 0, param2: 1, nSamples: 1000, samples: [], showCDF: false, seenDists: new Set(['normal']) };
@@ -545,13 +411,13 @@ function drawHT() {
 
   // Labels
   ctx.fillStyle = BLUE;
-  ctx.font = `bold 11px ${MONO()}`;
+  ctx.font = `bold 12px ${SANS()}`;
   ctx.textAlign = 'center';
-  ctx.fillText('H₀ (null)', pad.left + pw * 0.5, pad.top + 14);
+  ctx.fillText('H₀ (null)', pad.left + pw * 0.5, pad.top - 8);
 
   ctx.fillStyle = PURPLE;
   const altX = pad.left + ((ncp + zRange) / (2 * zRange)) * pw;
-  ctx.fillText('H₁ (alt)', clamp(altX, pad.left + 30, pad.left + pw - 30), pad.top + 14);
+  ctx.fillText('H₁ (alt)', clamp(altX, pad.left + 30, pad.left + pw - 30), pad.top - 8);
 
   // Z-axis
   ctx.strokeStyle = BORDER();
@@ -562,7 +428,7 @@ function drawHT() {
   ctx.stroke();
 
   ctx.fillStyle = MUTED();
-  ctx.font = `10px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   for (let z = -4; z <= 4; z += 2) {
     const x = pad.left + ((z + zRange) / (2 * zRange)) * pw;
     ctx.fillText(z.toString(), x, pad.top + ph + 14);
@@ -579,7 +445,7 @@ function drawHT() {
   ctx.setLineDash([]);
 
   ctx.fillStyle = RED;
-  ctx.font = `9px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'center';
   const zcX = pad.left + ((zCrit + zRange) / (2 * zRange)) * pw;
   ctx.fillText('z=' + zCrit.toFixed(2), zcX, pad.top + ph + 26);
@@ -589,7 +455,7 @@ function drawHT() {
   const histH = h - histTop - 20;
   if (s.history.length > 0 && histH > 30) {
     ctx.fillStyle = TEXT();
-    ctx.font = `bold 11px ${MONO()}`;
+    ctx.font = `bold 12px ${SANS()}`;
     ctx.textAlign = 'left';
     const rejectCount = s.history.filter(h => h.reject).length;
     const rejectRate = (rejectCount / s.history.length * 100).toFixed(1);
@@ -675,7 +541,7 @@ function onCPClick(e) {
     });
     if (minD < 400) cpState.points.splice(minI, 1);
   } else {
-    cpState.points.push({ px: x, py: y, x: 0, y: 0 }); // screen coords, data coords computed in draw
+    cpState.points.push({ px: x, py: y });
   }
   drawCP();
 }
@@ -698,15 +564,6 @@ ENGINE.cpPreset = function(v) {
   cpState.points = [];
   if (v === 'none') { drawCP(); return; }
   const N = 30;
-  const pad = { top: 30, right: 30, bottom: 50, left: 60 };
-  const canvas = document.getElementById('cpCanvas');
-  if (!canvas) return;
-  const rect = canvas.parentElement.getBoundingClientRect();
-  const w = rect.width - 2;
-  const h = parseInt(canvas.getAttribute('height') || 400);
-  const pw = w - pad.left - pad.right;
-  const ph = h - pad.top - pad.bottom;
-
   for (let i = 0; i < N; i++) {
     let dx, dy;
     switch (v) {
@@ -729,8 +586,7 @@ ENGINE.cpPreset = function(v) {
         dy = 0.15 * dx * dx - 5 + gauss() * 1;
         break;
     }
-    const scr = cpDataToScreen(dx, dy, pad, pw, ph);
-    cpState.points.push({ px: scr.px, py: scr.py, x: dx, y: dy });
+    cpState.points.push({ x: clamp(dx, -10, 10), y: clamp(dy, -10, 10) });
   }
   drawCP();
 };
@@ -753,11 +609,11 @@ function drawCP() {
   const pw = w - pad.left - pad.right;
   const ph = h - pad.top - pad.bottom;
 
-  // Update data coords for all points
+  // A point keeps its place in the data; where that is on screen follows the
+  // chart's size. A click gives a screen position first.
   cpState.points.forEach(p => {
-    const d = cpScreenToData(p.px, p.py, pad, pw, ph);
-    p.x = d.x;
-    p.y = d.y;
+    if (p.x === undefined) Object.assign(p, cpScreenToData(p.px, p.py, pad, pw, ph));
+    Object.assign(p, cpDataToScreen(p.x, p.y, pad, pw, ph));
   });
 
   // Grid
@@ -781,7 +637,7 @@ function drawCP() {
 
   // Axis labels
   ctx.fillStyle = MUTED();
-  ctx.font = `10px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'center';
   for (let i = -10; i <= 10; i += 5) {
     const x = pad.left + ((i + 10) / 20) * pw;
@@ -833,16 +689,12 @@ function drawCP() {
   if (!isNaN(stats.r)) {
     const rColor = Math.abs(stats.r) > 0.7 ? GREEN : Math.abs(stats.r) > 0.3 ? ORANGE : RED;
     ctx.fillStyle = rColor;
-    ctx.font = `bold 16px ${MONO()}`;
+    ctx.font = `bold 16px ${SANS()}`;
     ctx.textAlign = 'right';
     ctx.fillText('r = ' + stats.r.toFixed(3), pad.left + pw, pad.top + 20);
   }
 
   // Title
-  ctx.fillStyle = TEXT();
-  ctx.font = `bold 13px ${MONO()}`;
-  ctx.textAlign = 'left';
-  ctx.fillText('Scatter Plot', pad.left, pad.top - 8);
 
   // Hints
   const n = cpState.points.length;
@@ -964,7 +816,7 @@ function drawCLT() {
 
   // ── Top: Population distribution ──
   ctx.fillStyle = TEXT();
-  ctx.font = `bold 12px ${MONO()}`;
+  ctx.font = `bold 12px ${SANS()}`;
   ctx.textAlign = 'left';
   ctx.fillText('Population Distribution', pad.left, pad.top - 8);
 
@@ -1003,7 +855,7 @@ function drawCLT() {
   if (s.popType === 'custom') {
     c.onmousedown = function(e) {
       const rect = c.getBoundingClientRect();
-      const canvasH = parseInt(c.getAttribute('height') || 500);
+      const canvasH = c.logicalHeight;
       const y = e.clientY - rect.top;
       if (y > pad.top + halfH + 20) return; // only allow drawing in top half
       const drawHandler = function(ev) {
@@ -1030,7 +882,7 @@ function drawCLT() {
   const sampTop = pad.top + halfH + 40;
 
   ctx.fillStyle = TEXT();
-  ctx.font = `bold 12px ${MONO()}`;
+  ctx.font = `bold 12px ${SANS()}`;
   ctx.textAlign = 'left';
   ctx.fillText(`Distribution of Sample Means (n=${s.sampleSize})`, pad.left, sampTop - 8);
 
@@ -1071,9 +923,9 @@ function drawCLT() {
     ctx.setLineDash([]);
 
     ctx.fillStyle = RED;
-    ctx.font = `bold 10px ${MONO()}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('x̄=' + grandMean.toFixed(2), meanX, sampTop - 12);
+    ctx.font = `bold 12px ${SANS()}`;
+    ctx.textAlign = 'right';
+    ctx.fillText('mean ' + grandMean.toFixed(2), pad.left + pw, sampTop - 12);
 
     // SE annotation
     const popMean = s.population.reduce((a, b) => a + b, 0) / s.population.length;
@@ -1107,7 +959,7 @@ function drawCLT() {
     document.getElementById('cltSE').textContent = '—';
 
     ctx.fillStyle = MUTED();
-    ctx.font = `12px ${MONO()}`;
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText('Click "Draw 1 Sample" to begin', pad.left + pw / 2, sampTop + halfH / 2);
   }
@@ -1223,7 +1075,7 @@ function drawBayes() {
   ctx.stroke();
 
   ctx.fillStyle = MUTED();
-  ctx.font = `11px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'center';
   for (let i = 0; i <= 10; i++) {
     const xp = pad.left + (i / 10) * pw;
@@ -1267,7 +1119,7 @@ function drawBayes() {
   ctx.setLineDash([]);
 
   // Legend
-  ctx.font = `11px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'left';
   const lx = pad.left + 10;
   ctx.fillStyle = BLUE;  ctx.fillText('— Prior (dashed)', lx, pad.top + 14);
@@ -1276,9 +1128,9 @@ function drawBayes() {
 
   // — Bottom half: coin flip dots —
   ctx.fillStyle = MUTED();
-  ctx.font = `11px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'left';
-  ctx.fillText('Coin flips:', pad.left, botTop + 14);
+  ctx.fillText('Coin flips:', pad.left, botTop + 36);
 
   const dotR = 4;
   const gap = 3;
@@ -1287,7 +1139,7 @@ function drawBayes() {
     const col = i % dotsPerRow;
     const row = Math.floor(i / dotsPerRow);
     const cx = pad.left + col * (dotR * 2 + gap) + dotR;
-    const cy = botTop + 28 + row * (dotR * 2 + gap) + dotR;
+    const cy = botTop + 46 + row * (dotR * 2 + gap) + dotR;
     if (cy + dotR > h) return;
     ctx.beginPath();
     ctx.arc(cx, cy, dotR, 0, Math.PI * 2);
@@ -1393,7 +1245,7 @@ function drawRD() {
 
   if (!s.fit || s.points.length === 0) {
     ctx.fillStyle = MUTED();
-    ctx.font = `13px ${MONO()}`;
+    ctx.font = `13px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText('Click "Generate" to create data and fit regression', w / 2, h / 2);
     return;
@@ -1427,7 +1279,7 @@ function drawRD() {
     ctx.lineTo(b.x + b.w, b.y + b.h);
     ctx.stroke();
     ctx.fillStyle = MUTED();
-    ctx.font = `9px ${MONO()}`;
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText(xlabel, b.x + b.w / 2, b.y + b.h + 16);
     ctx.save();
@@ -1442,7 +1294,7 @@ function drawRD() {
   titles.forEach((t, i) => {
     const col = i % 2, row = Math.floor(i / 2);
     ctx.fillStyle = TEXT();
-    ctx.font = `bold 11px ${MONO()}`;
+    ctx.font = `bold 12px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText(t, col * halfW + halfW / 2, row * halfH + 14);
   });
@@ -1548,7 +1400,7 @@ function drawRD() {
 ENGINE.setRDN = function(v) { rdState.n = v; };
 ENGINE.setRDNoise = function(v) { rdState.noise = v; };
 ENGINE.setRDRel = function(v) { rdState.relationship = v; };
-ENGINE.generateRD = function() { rdGenerate(); drawRD(); };
+ENGINE.generateRD = function() { once('drawRD', rdGenerate); drawRD(); };
 ENGINE.resetRD = function() {
   rdState = { points: [], n: 50, noise: 1, relationship: 'linear', fit: null };
   document.getElementById('rdN').value = 50;     document.getElementById('rdNV').textContent = '50';
@@ -1619,7 +1471,7 @@ function drawPC() {
     const mx = (x1 + x2) / 2;
     const my = (y1 + y2) / 2 - 8;
     ctx.fillStyle = color;
-    ctx.font = `bold 11px ${MONO()}`;
+    ctx.font = `bold 12px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText(prob.toFixed(3), mx, my);
   }
@@ -1634,7 +1486,7 @@ function drawPC() {
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.fillStyle = highlight ? BG() : color;
-    ctx.font = `bold 11px ${MONO()}`;
+    ctx.font = `bold 12px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, x, y);
@@ -1666,7 +1518,7 @@ function drawPC() {
   drawNode(col2X, notBNotAY, '¬B', MUTED(), false);
 
   // Joint probabilities at leaf level
-  ctx.font = `10px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'left';
   ctx.fillStyle = TEXT();
   const jp1 = s.pA * s.pBA;
@@ -1678,21 +1530,19 @@ function drawPC() {
   ctx.fillText(`= ${jp3.toFixed(4)}`, col2X + 24, bNotAY + 4);
   ctx.fillText(`= ${jp4.toFixed(4)}`, col2X + 24, notBNotAY + 4);
 
-  // Result panel
+  // Result: beside the tree, or under it where there is no room
   ctx.fillStyle = PURPLE;
-  ctx.font = `bold 14px ${MONO()}`;
+  ctx.font = `bold 14px ${SANS()}`;
   ctx.textAlign = 'left';
-  ctx.fillText(`P(A|B) = ${res.pAB.toFixed(4)}`, resultX, h / 2 - 20);
-  ctx.fillStyle = TEXT();
-  ctx.font = `11px ${MONO()}`;
-  ctx.fillText(`P(B) = ${res.pB.toFixed(4)}`, resultX, h / 2 + 5);
-  ctx.fillText(`LR = ${res.lr.toFixed(2)}`, resultX, h / 2 + 22);
-
-  // Title
-  ctx.fillStyle = TEXT();
-  ctx.font = `bold 13px ${MONO()}`;
-  ctx.textAlign = 'center';
-  ctx.fillText('Bayes\' Theorem Probability Tree', w / 2, 16);
+  if (w < 520) {
+    ctx.fillText(`P(A|B) = ${res.pAB.toFixed(4)}`, 12, h - 12);
+  } else {
+    ctx.fillText(`P(A|B) = ${res.pAB.toFixed(4)}`, resultX, h / 2 - 20);
+    ctx.fillStyle = TEXT();
+    ctx.font = `12px ${SANS()}`;
+    ctx.fillText(`P(B) = ${res.pB.toFixed(4)}`, resultX, h / 2 + 5);
+    ctx.fillText(`LR = ${res.lr.toFixed(2)}`, resultX, h / 2 + 22);
+  }
 
   // Hints
   checkHints('probability-calculator', {
@@ -1806,7 +1656,7 @@ function drawAnova() {
   for (let i = 0; i <= 6; i++) {
     const y = pad.top + (i / 6) * ph;
     ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + pw, y); ctx.stroke();
-    ctx.fillStyle = MUTED(); ctx.font = '10px ' + MONO(); ctx.textAlign = 'right';
+    ctx.fillStyle = MUTED(); ctx.font = '12px ' + SANS(); ctx.textAlign = 'right';
     ctx.fillText((yMax - (i / 6) * (yMax - yMin)).toFixed(1), pad.left - 8, y + 4);
   }
 
@@ -1815,7 +1665,7 @@ function drawAnova() {
   ctx.strokeStyle = RED + '66'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
   ctx.beginPath(); ctx.moveTo(pad.left, gmy); ctx.lineTo(pad.left + pw, gmy); ctx.stroke();
   ctx.setLineDash([]);
-  ctx.fillStyle = RED; ctx.font = '10px ' + MONO(); ctx.textAlign = 'left';
+  ctx.fillStyle = RED; ctx.font = '12px ' + SANS(); ctx.textAlign = 'left';
   ctx.fillText('Grand Mean ' + s.grandMean.toFixed(2), pad.left + 4, gmy - 6);
 
   // Groups
@@ -1832,17 +1682,15 @@ function drawAnova() {
     const my = yScale(s.groupMeans[g]);
     ctx.strokeStyle = col; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(cx - gw * 0.25, my); ctx.lineTo(cx + gw * 0.25, my); ctx.stroke();
-    ctx.fillStyle = TEXT(); ctx.font = 'bold 12px ' + MONO(); ctx.textAlign = 'center';
+    ctx.fillStyle = TEXT(); ctx.font = 'bold 12px ' + SANS(); ctx.textAlign = 'center';
     ctx.fillText('Group ' + names[g], cx, pad.top + ph + 20);
-    ctx.fillStyle = MUTED(); ctx.font = '10px ' + MONO();
+    ctx.fillStyle = MUTED(); ctx.font = '12px ' + SANS();
     ctx.fillText('\u03BC=' + s.groupMeans[g].toFixed(2), cx, pad.top + ph + 35);
   }
 
-  ctx.fillStyle = TEXT(); ctx.font = 'bold 13px ' + MONO(); ctx.textAlign = 'left';
-  ctx.fillText('One-Way ANOVA', pad.left, pad.top - 12);
   const fCol = s.p < 0.05 ? GREEN : s.p < 0.1 ? ORANGE : RED;
-  ctx.fillStyle = fCol; ctx.font = 'bold 14px ' + MONO(); ctx.textAlign = 'right';
-  ctx.fillText('F = ' + s.F.toFixed(2) + '  p = ' + (s.p < 0.001 ? '<0.001' : s.p.toFixed(3)), pad.left + pw, pad.top - 12);
+  ctx.fillStyle = fCol; ctx.font = 'bold 14px ' + SANS(); ctx.textAlign = 'right';
+  ctx.fillText('F = ' + s.F.toFixed(2) + '   p ' + (s.p < 0.001 ? '< 0.001' : '= ' + s.p.toFixed(3)), pad.left + pw, pad.top - 12);
 
   document.getElementById('anovaF').textContent = s.F.toFixed(3);
   document.getElementById('anovaP').textContent = s.p < 0.001 ? '<0.001' : s.p.toFixed(4);
@@ -1860,7 +1708,7 @@ ENGINE.setAnovaGroups  = function(v) { anovaState.nGroups = clamp(v, 2, 5); anov
 ENGINE.setAnovaN       = function(v) { anovaState.nPer = v; anovaGenerate(); drawAnova(); };
 ENGINE.setAnovaSpread  = function(v) { anovaState.spread = v; anovaGenerate(); drawAnova(); };
 ENGINE.setAnovaEffect  = function(v) { anovaState.effectSize = v; anovaGenerate(); drawAnova(); };
-ENGINE.generateAnova   = function() { anovaGenerate(); drawAnova(); };
+ENGINE.generateAnova   = function() { once('drawAnova', anovaGenerate); drawAnova(); };
 ENGINE.resetAnova = function() {
   anovaState = { nGroups:3, nPer:20, spread:1, effectSize:1.5, data:[], groupMeans:[], grandMean:0, F:0, p:1, ssb:0, ssw:0 };
   document.getElementById('anovaGroups').value = 3;   document.getElementById('anovaGroupsV').textContent = '3';
@@ -1884,8 +1732,9 @@ function ciDrawOne() {
   const sample = [];
   for (let i = 0; i < s.n; i++) sample.push(s.trueMean + gauss() * s.trueSD);
   const mean = sample.reduce((a,b) => a+b, 0) / s.n;
-  const sd = Math.sqrt(sample.reduce((a,b) => a + (b - mean) ** 2, 0) / (s.n - 1));
-  const se = sd / Math.sqrt(s.n);
+  // σ is known here, so z is exact. With the sample's own spread it would have
+  // to be t: at n = 5, z would only catch the mean 88% of the time.
+  const se = s.trueSD / Math.sqrt(s.n);
   const zMap = { 0.90: 1.645, 0.95: 1.96, 0.99: 2.576 };
   const z = zMap[s.confLevel] || 1.96;
   const lo = mean - z * se, hi = mean + z * se;
@@ -1919,7 +1768,7 @@ function drawCI() {
   const tmx = xScale(s.trueMean);
   ctx.strokeStyle = PURPLE; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(tmx, pad.top); ctx.lineTo(tmx, pad.top + ph); ctx.stroke();
-  ctx.fillStyle = PURPLE; ctx.font = 'bold 11px ' + MONO(); ctx.textAlign = 'center';
+  ctx.fillStyle = PURPLE; ctx.font = 'bold 12px ' + SANS(); ctx.textAlign = 'center';
   ctx.fillText('\u03BC = ' + s.trueMean.toFixed(1), tmx, pad.top - 8);
 
   if (show > 0) {
@@ -1933,19 +1782,19 @@ function drawCI() {
       ctx.beginPath(); ctx.arc(xScale(ci.mean), y, 2.5, 0, Math.PI * 2); ctx.fill();
     });
   } else {
-    ctx.fillStyle = MUTED(); ctx.font = '13px ' + MONO(); ctx.textAlign = 'center';
+    ctx.fillStyle = MUTED(); ctx.font = '13px ' + SANS(); ctx.textAlign = 'center';
     ctx.fillText('Click "Sample" to generate confidence intervals', w / 2, h / 2);
   }
 
-  ctx.fillStyle = TEXT(); ctx.font = 'bold 13px ' + MONO(); ctx.textAlign = 'left';
+  ctx.fillStyle = TEXT(); ctx.font = 'bold 13px ' + SANS(); ctx.textAlign = 'left';
   ctx.fillText((s.confLevel * 100).toFixed(0) + '% Confidence Intervals', pad.left, pad.top - 20);
   const covPct = total > 0 ? (s.captured / total * 100).toFixed(1) : '\u2014';
-  ctx.fillStyle = TEXT(); ctx.font = 'bold 12px ' + MONO(); ctx.textAlign = 'right';
+  ctx.fillStyle = TEXT(); ctx.font = 'bold 12px ' + SANS(); ctx.textAlign = 'right';
   ctx.fillText('Coverage: ' + covPct + '%', pad.left + pw, pad.top - 20);
 
   ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(pad.left, pad.top + ph); ctx.lineTo(pad.left + pw, pad.top + ph); ctx.stroke();
-  ctx.fillStyle = MUTED(); ctx.font = '10px ' + MONO(); ctx.textAlign = 'center';
+  ctx.fillStyle = MUTED(); ctx.font = '12px ' + SANS(); ctx.textAlign = 'center';
   for (let i = 0; i <= 5; i++) {
     const v = xMin + (i / 5) * xRange;
     ctx.fillText(v.toFixed(1), xScale(v), pad.top + ph + 16);
@@ -1970,7 +1819,7 @@ ENGINE.resetCI = function() {
   document.getElementById('ciMean').value = 0;     document.getElementById('ciMeanV').textContent = '0';
   document.getElementById('ciSD').value = 2;       document.getElementById('ciSDV').textContent = '2';
   document.getElementById('ciN').value = 25;       document.getElementById('ciNV').textContent = '25';
-  document.getElementById('ciConf').value = 0.95;  document.getElementById('ciConfV').textContent = '0.95';
+  document.getElementById('ciConf').value = 0.95;
   ciGenerate(); drawCI();
 };
 
@@ -1986,18 +1835,16 @@ function chiGenerate() {
   s.df = s.categories - 1;
   const expEach = s.total / s.categories;
   s.expected = new Array(s.categories).fill(expEach);
-  s.observed = [];
-  let raw = [];
-  for (let i = 0; i < s.categories; i++) raw.push(Math.pow(i + 1, s.skew * 3) + Math.random() * 0.5);
-  const rawSum = raw.reduce((a,b) => a+b, 0);
-  let placed = 0;
-  for (let i = 0; i < s.categories; i++) {
-    const count = i < s.categories - 1 ? Math.round(raw[i] / rawSum * s.total) : s.total - placed;
-    s.observed.push(Math.max(1, count));
-    placed += s.observed[i];
+  // Every observation is drawn at random, so that with no skew the test still
+  // rejects about one time in twenty, as it should at p < 0.05.
+  const weights = s.expected.map((_, i) => Math.pow(i + 1, s.skew * 3));
+  const sum = weights.reduce((a, b) => a + b, 0);
+  s.observed = new Array(s.categories).fill(0);
+  for (let k = 0; k < s.total; k++) {
+    let left = Math.random() * sum, i = 0;
+    while (i < s.categories - 1 && (left -= weights[i]) > 0) i++;
+    s.observed[i]++;
   }
-  const diff = s.total - s.observed.reduce((a,b) => a+b, 0);
-  s.observed[0] += diff;
   s.chiSq = 0;
   for (let i = 0; i < s.categories; i++) s.chiSq += Math.pow(s.observed[i] - s.expected[i], 2) / s.expected[i];
   s.p = chiSquareP(s.chiSq, s.df);
@@ -2032,7 +1879,7 @@ function drawChi() {
   for (let i = 0; i <= 5; i++) {
     const v = (i / 5) * maxVal, y = yScale(v);
     ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + pw, y); ctx.stroke();
-    ctx.fillStyle = MUTED(); ctx.font = '10px ' + MONO(); ctx.textAlign = 'right';
+    ctx.fillStyle = MUTED(); ctx.font = '12px ' + SANS(); ctx.textAlign = 'right';
     ctx.fillText(Math.round(v).toString(), pad.left - 8, y + 4);
   }
 
@@ -2048,29 +1895,27 @@ function drawChi() {
     ctx.fillStyle = PURPLE + '66'; ctx.strokeStyle = PURPLE;
     ctx.fillRect(cx + 2, oy, barW, yScale(0) - oy);
     ctx.strokeRect(cx + 2, oy, barW, yScale(0) - oy);
-    ctx.fillStyle = TEXT(); ctx.font = 'bold 12px ' + MONO(); ctx.textAlign = 'center';
+    ctx.fillStyle = TEXT(); ctx.font = 'bold 12px ' + SANS(); ctx.textAlign = 'center';
     ctx.fillText(labels[i], cx, pad.top + ph + 20);
     const residual = (s.observed[i] - s.expected[i]) / Math.sqrt(s.expected[i]);
     ctx.fillStyle = Math.abs(residual) > 2 ? RED : Math.abs(residual) > 1 ? ORANGE : GREEN;
-    ctx.font = '10px ' + MONO();
+    ctx.font = '12px ' + SANS();
     ctx.fillText(residual.toFixed(1), cx, pad.top + ph + 38);
   }
 
   // Legend
-  ctx.font = '10px ' + MONO(); ctx.textAlign = 'left';
+  ctx.font = '12px ' + SANS(); ctx.textAlign = 'left';
   ctx.fillStyle = BLUE; ctx.fillRect(pad.left + pw - 140, pad.top + 6, 10, 10);
   ctx.fillStyle = TEXT(); ctx.fillText('Expected', pad.left + pw - 126, pad.top + 15);
   ctx.fillStyle = PURPLE; ctx.fillRect(pad.left + pw - 140, pad.top + 22, 10, 10);
   ctx.fillStyle = TEXT(); ctx.fillText('Observed', pad.left + pw - 126, pad.top + 31);
 
-  ctx.fillStyle = MUTED(); ctx.font = '9px ' + MONO(); ctx.textAlign = 'center';
+  ctx.fillStyle = MUTED(); ctx.font = '12px ' + SANS(); ctx.textAlign = 'center';
   ctx.fillText('Std. Residuals', pad.left + pw / 2, pad.top + ph + 55);
 
-  ctx.fillStyle = TEXT(); ctx.font = 'bold 13px ' + MONO(); ctx.textAlign = 'left';
-  ctx.fillText('Chi-Square Goodness of Fit', pad.left, pad.top - 12);
   const col = s.p < 0.05 ? GREEN : s.p < 0.1 ? ORANGE : RED;
-  ctx.fillStyle = col; ctx.font = 'bold 14px ' + MONO(); ctx.textAlign = 'right';
-  ctx.fillText('\u03C7\u00B2 = ' + s.chiSq.toFixed(2) + '  p = ' + (s.p < 0.001 ? '<0.001' : s.p.toFixed(3)), pad.left + pw, pad.top - 12);
+  ctx.fillStyle = col; ctx.font = 'bold 14px ' + SANS(); ctx.textAlign = 'right';
+  ctx.fillText('\u03C7\u00B2 = ' + s.chiSq.toFixed(2) + '   p ' + (s.p < 0.001 ? '< 0.001' : '= ' + s.p.toFixed(3)), pad.left + pw, pad.top - 12);
 
   document.getElementById('chiSq').textContent = s.chiSq.toFixed(3);
   document.getElementById('chiP').textContent = s.p < 0.001 ? '<0.001' : s.p.toFixed(4);
@@ -2086,7 +1931,7 @@ function drawChi() {
 ENGINE.setChiCategories = function(v) { chiState.categories = clamp(v, 2, 6); chiGenerate(); drawChi(); };
 ENGINE.setChiTotal      = function(v) { chiState.total = v; chiGenerate(); drawChi(); };
 ENGINE.setChiSkew       = function(v) { chiState.skew = v; chiGenerate(); drawChi(); };
-ENGINE.generateChi      = function() { chiGenerate(); drawChi(); };
+ENGINE.generateChi      = function() { once('drawChi', chiGenerate); drawChi(); };
 ENGINE.resetChi = function() {
   chiState = { categories:4, total:200, skew:0.5, observed:[], expected:[], chiSq:0, p:1, df:0 };
   document.getElementById('chiCats').value = 4;     document.getElementById('chiCatsV').textContent = '4';
@@ -2153,7 +1998,7 @@ function drawSurv() {
   for (let i = 0; i <= 5; i++) {
     const y = pad.top + (i / 5) * ph;
     ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + pw, y); ctx.stroke();
-    ctx.fillStyle = MUTED(); ctx.font = '10px ' + MONO(); ctx.textAlign = 'right';
+    ctx.fillStyle = MUTED(); ctx.font = '12px ' + SANS(); ctx.textAlign = 'right';
     ctx.fillText((1 - i / 5).toFixed(1), pad.left - 8, y + 4);
     const x = pad.left + (i / 5) * pw;
     ctx.beginPath(); ctx.moveTo(x, pad.top); ctx.lineTo(x, pad.top + ph); ctx.stroke();
@@ -2189,16 +2034,16 @@ function drawSurv() {
   drawKM(s.kmB, RED);
 
   // Legend
-  const ly = pad.top + 10;
-  ctx.font = '11px ' + MONO();
+  const ly = pad.top + 10, lx = pad.left + pw - 160;
+  ctx.font = '12px ' + SANS();
   ctx.strokeStyle = BLUE; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.moveTo(pad.left + 10, ly); ctx.lineTo(pad.left + 30, ly); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 20, ly); ctx.stroke();
   ctx.fillStyle = TEXT(); ctx.textAlign = 'left';
-  ctx.fillText('Group A (\u03BB=' + s.hazardA.toFixed(2) + ')', pad.left + 35, ly + 4);
+  ctx.fillText('Group A (\u03BB=' + s.hazardA.toFixed(2) + ')', lx + 28, ly + 4);
   ctx.strokeStyle = RED;
-  ctx.beginPath(); ctx.moveTo(pad.left + 10, ly + 18); ctx.lineTo(pad.left + 30, ly + 18); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(lx, ly + 18); ctx.lineTo(lx + 20, ly + 18); ctx.stroke();
   ctx.fillStyle = TEXT();
-  ctx.fillText('Group B (\u03BB=' + s.hazardB.toFixed(2) + ')', pad.left + 35, ly + 22);
+  ctx.fillText('Group B (\u03BB=' + s.hazardB.toFixed(2) + ')', lx + 28, ly + 22);
 
   // S=0.5 line
   ctx.strokeStyle = MUTED() + '66'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
@@ -2208,9 +2053,7 @@ function drawSurv() {
   function median(km) { for (let i = 0; i < km.length; i++) { if (km[i].survival <= 0.5) return km[i].time; } return null; }
   const medA = median(s.kmA), medB = median(s.kmB);
 
-  ctx.fillStyle = TEXT(); ctx.font = 'bold 13px ' + MONO(); ctx.textAlign = 'left';
-  ctx.fillText('Kaplan-Meier Survival Curves', pad.left, pad.top - 12);
-  ctx.fillStyle = MUTED(); ctx.font = '10px ' + MONO(); ctx.textAlign = 'center';
+  ctx.fillStyle = MUTED(); ctx.font = '12px ' + SANS(); ctx.textAlign = 'center';
   ctx.fillText('Time', pad.left + pw / 2, pad.top + ph + 40);
   ctx.save(); ctx.translate(14, pad.top + ph / 2); ctx.rotate(-Math.PI / 2);
   ctx.fillText('Survival Probability', 0, 0); ctx.restore();
@@ -2229,7 +2072,7 @@ function drawSurv() {
 ENGINE.setSurvN       = function(v) { survState.nPatients = v; survGenerate(); drawSurv(); };
 ENGINE.setSurvHazardA = function(v) { survState.hazardA = v; survGenerate(); drawSurv(); };
 ENGINE.setSurvHazardB = function(v) { survState.hazardB = v; survGenerate(); drawSurv(); };
-ENGINE.generateSurv   = function() { survGenerate(); drawSurv(); };
+ENGINE.generateSurv   = function() { once('drawSurv', survGenerate); drawSurv(); };
 ENGINE.resetSurv = function() {
   survState = { nPatients:60, hazardA:0.03, hazardB:0.06, maxTime:50, groupA:[], groupB:[], kmA:[], kmB:[] };
   document.getElementById('survN').value = 60;    document.getElementById('survNV').textContent = '60';
@@ -2288,7 +2131,7 @@ function drawBoot() {
   const topH = ph * 0.3, botH = ph * 0.6, gap = ph * 0.1;
 
   // Original sample strip plot
-  ctx.fillStyle = TEXT(); ctx.font = 'bold 11px ' + MONO(); ctx.textAlign = 'left';
+  ctx.fillStyle = TEXT(); ctx.font = 'bold 12px ' + SANS(); ctx.textAlign = 'left';
   ctx.fillText('Original Sample (n=' + s.n + ')', pad.left, pad.top - 2);
   if (s.original.length > 0) {
     let oMin = Math.min(...s.original), oMax = Math.max(...s.original);
@@ -2303,13 +2146,13 @@ function drawBoot() {
     const omx = oXScale(s.originalMean);
     ctx.strokeStyle = PURPLE; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(omx, pad.top + 2); ctx.lineTo(omx, pad.top + topH - 2); ctx.stroke();
-    ctx.fillStyle = PURPLE; ctx.font = '10px ' + MONO(); ctx.textAlign = 'center';
+    ctx.fillStyle = PURPLE; ctx.font = '12px ' + SANS(); ctx.textAlign = 'center';
     ctx.fillText('x\u0304=' + s.originalMean.toFixed(2), omx, pad.top + topH + 12);
   }
 
   // Bootstrap histogram
   const botTop = pad.top + topH + gap;
-  ctx.fillStyle = TEXT(); ctx.font = 'bold 11px ' + MONO(); ctx.textAlign = 'left';
+  ctx.fillStyle = TEXT(); ctx.font = 'bold 12px ' + SANS(); ctx.textAlign = 'left';
   ctx.fillText('Bootstrap Distribution (' + s.nBoot + ' resamples)', pad.left, botTop - 4);
 
   if (s.bootMeans.length > 1) {
@@ -2338,7 +2181,7 @@ function drawBoot() {
       ctx.beginPath(); ctx.moveTo(xl, botTop); ctx.lineTo(xl, botTop + botH); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(xr, botTop); ctx.lineTo(xr, botTop + botH); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = GREEN; ctx.font = '10px ' + MONO(); ctx.textAlign = 'center';
+      ctx.fillStyle = GREEN; ctx.font = '12px ' + SANS(); ctx.textAlign = 'center';
       ctx.fillText(s.ciLo.toFixed(2), xl, botTop + botH + 16);
       ctx.fillText(s.ciHi.toFixed(2), xr, botTop + botH + 16);
     }
@@ -2346,18 +2189,18 @@ function drawBoot() {
     const bmx = bXScale(bootMean);
     ctx.strokeStyle = ORANGE; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(bmx, botTop); ctx.lineTo(bmx, botTop + botH); ctx.stroke();
-    ctx.fillStyle = ORANGE; ctx.font = '10px ' + MONO(); ctx.textAlign = 'center';
-    ctx.fillText('x\u0304*=' + bootMean.toFixed(2), bmx, botTop - 4);
+    ctx.fillStyle = ORANGE; ctx.font = '12px ' + SANS(); ctx.textAlign = 'right';
+    ctx.fillText('mean ' + bootMean.toFixed(2), pad.left + pw, botTop - 4);
 
     ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(pad.left, botTop + botH); ctx.lineTo(pad.left + pw, botTop + botH); ctx.stroke();
-    ctx.fillStyle = MUTED(); ctx.font = '10px ' + MONO();
+    ctx.fillStyle = MUTED(); ctx.font = '12px ' + SANS();
     for (let i = 0; i <= 5; i++) {
       const v = bMin + (i / 5) * bRange;
       ctx.textAlign = 'center'; ctx.fillText(v.toFixed(1), bXScale(v), botTop + botH + 30);
     }
   } else {
-    ctx.fillStyle = MUTED(); ctx.font = '13px ' + MONO(); ctx.textAlign = 'center';
+    ctx.fillStyle = MUTED(); ctx.font = '13px ' + SANS(); ctx.textAlign = 'center';
     ctx.fillText('Click "Resample" to build the bootstrap distribution', w / 2, botTop + botH / 2);
   }
 
@@ -2379,7 +2222,7 @@ ENGINE.resetBoot = function() {
   bootState = { population:'normal', n:30, nBoot:0, original:[], bootMeans:[], originalMean:0, ciLo:0, ciHi:0, confLevel:0.95 };
   document.getElementById('bootPop').value = 'normal';
   document.getElementById('bootSampleN').value = 30;  document.getElementById('bootSampleNV').textContent = '30';
-  document.getElementById('bootConf').value = 0.95;   document.getElementById('bootConfV').textContent = '0.95';
+  document.getElementById('bootConf').value = 0.95;
   bootGenerate(); drawBoot();
 };
 
@@ -2389,18 +2232,18 @@ ENGINE.resetBoot = function() {
    ═══════════════════════════════════════════════════════════════ */
 
 const DRAWS = {
-  'distribution-explorer': function() { deGenerate(); drawDE(); },
+  'distribution-explorer': function() { once('drawDE', deGenerate); drawDE(); },
   'hypothesis-testing':    function() { drawHT(); },
-  'correlation-playground':function() { drawCP(); },
-  'central-limit-theorem': function() { cltGeneratePopulation(); drawCLT(); },
+  'correlation-playground':function() { once('drawCP', () => ENGINE.cpPreset('positive')); drawCP(); },
+  'central-limit-theorem': function() { once('drawCLT', cltGeneratePopulation); drawCLT(); },
   'bayesian-updater':      function() { drawBayes(); },
-  'regression-diagnostics':function() { rdGenerate(); drawRD(); },
+  'regression-diagnostics':function() { once('drawRD', rdGenerate); drawRD(); },
   'probability-calculator':function() { drawPC(); },
-  'anova-visualizer':      function() { anovaGenerate(); drawAnova(); },
-  'confidence-intervals':  function() { ciGenerate(); drawCI(); },
-  'chi-square-test':       function() { chiGenerate(); drawChi(); },
-  'survival-curves':       function() { survGenerate(); drawSurv(); },
-  'bootstrap-resampler':   function() { bootGenerate(); drawBoot(); },
+  'anova-visualizer':      function() { once('drawAnova', anovaGenerate); drawAnova(); },
+  'confidence-intervals':  function() { once('drawCI', ciGenerate); drawCI(); },
+  'chi-square-test':       function() { once('drawChi', chiGenerate); drawChi(); },
+  'survival-curves':       function() { once('drawSurv', survGenerate); drawSurv(); },
+  'bootstrap-resampler':   function() { once('drawBoot', bootGenerate); drawBoot(); },
 };
 
 /* ═══════════════════════════════════════════════════════════════

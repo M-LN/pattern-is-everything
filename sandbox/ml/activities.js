@@ -4,11 +4,6 @@
    ═══════════════════════════════════════════════════════════════ */
 
 /* ── Formula Decoder helper ─────────────────────────────────── */
-function T(symbol, def) {
-  const safe = def.replace(/"/g, '&quot;');
-  return `<span class="fd-term" data-def="${safe}" data-sym="${symbol}">${symbol}</span>`;
-}
-
 /* ── Narrator ────────────────────────────────────────────────── */
 const NARRATIONS = {
   'linear-regression': [
@@ -50,7 +45,7 @@ const NARRATIONS = {
     'Moving Average smooths out noise by averaging the last N values. Simple and fast, but it always lags behind sudden changes.',
     'Exponential Smoothing weights recent values more heavily. Alpha controls how quickly it forgets the past. High alpha = reactive. Low alpha = smooth.',
     'Holt-Winters adds both trend and seasonality on top of smoothing. It\'s like teaching the model "sales always peak in December and dip in January".',
-    'No single method wins on every dataset. Hit Compare All to see the full leaderboard: the right choice depends on what patterns your data has.',
+    'No single method wins on every dataset. Press Compare all to see the full leaderboard: the right choice depends on what patterns your data has.',
   ],
   'pca-visualizer': [
     'PCA finds the directions where your data spreads out the most. Imagine drawing an ellipse around your point cloud: PCA finds the long axis.',
@@ -72,41 +67,6 @@ const NARRATIONS = {
     'Points beyond the threshold (a chosen percentile) are flagged. Raise the threshold to flag fewer: only the most extreme. Lower it to catch subtler outliers.',
   ],
 };
-
-const _narratorStep = {};
-function showNarration(topicId, stepIdx) {
-  const steps = NARRATIONS[topicId];
-  if (!steps) return;
-  const bar = document.getElementById('narrator-' + topicId);
-  if (!bar) return;
-  _narratorStep[topicId] = stepIdx;
-  bar.classList.add('active');
-  bar.querySelector('.narrator-step').textContent = `Step ${stepIdx + 1} of ${steps.length}`;
-  bar.querySelector('.narrator-text').textContent = steps[stepIdx] || '';
-  bar.querySelectorAll('.narrator-dot').forEach((d, i) => d.classList.toggle('active', i === stepIdx));
-  const btn = bar.querySelector('.narrator-next');
-  if (btn) btn.textContent = stepIdx < steps.length - 1 ? 'Next →' : '✓ Done';
-}
-function hideNarration(topicId) {
-  const bar = document.getElementById('narrator-' + topicId);
-  if (bar) bar.classList.remove('active');
-}
-function buildNarratorBar(topicId) {
-  const dots = (NARRATIONS[topicId] || []).map(() => '<div class="narrator-dot"></div>').join('');
-  return `
-    <div class="narrator-bar" id="narrator-${topicId}">
-      <div class="narrator-icon">💡</div>
-      <div class="narrator-body">
-        <div class="narrator-step"></div>
-        <div class="narrator-text"></div>
-        <div class="narrator-dots">${dots}</div>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0;">
-        <button class="narrator-next" onclick="(function(){const steps=NARRATIONS['${topicId}'];const cur=_narratorStep['${topicId}']||0;if(cur<steps.length-1){showNarration('${topicId}',cur+1);}else{hideNarration('${topicId}');}})()">Next →</button>
-        <button class="narrator-close" onclick="hideNarration('${topicId}')" title="Close">✕</button>
-      </div>
-    </div>`;
-}
 
 const SECTIONS = [
   { id:'sec-ml-lab', title:'ML Lab', topics:['linear-regression','k-means','classification-boundary','neural-network','feature-scaling','timeseries-forecast','pca-visualizer','decision-tree','anomaly-detection'] },
@@ -142,9 +102,8 @@ const TOPIC_DATA = [
 /* ── Hints system ── */
 const HINTS = {
   'linear-regression': [
-    { id:'lr-first-point',         trigger:'pointCount>=1',  message:'Place at least 5 points to see a meaningful regression fit.' },
-    { id:'lr-high-loss',           trigger:'mse>2',          message:'High loss: try adding more points near the center to anchor the fit.' },
-    { id:'lr-high-lr',             trigger:'learningRate>0.5',message:'A very high learning rate can cause the line to overshoot: watch for oscillation.' },
+    { id:'lr-first-point',         trigger:'pointCount<5',   message:'Place at least 5 points to see a meaningful regression fit.' },
+    { id:'lr-high-lr',             trigger:'diverged',        message:'The learning rate is too high: every step overshoots by more than the last. Lower it and fit again.' },
     { id:'lr-low-lr',              trigger:'learningRate<0.01',message:'A very small learning rate converges slowly but precisely.' },
     { id:'lr-good-fit',            trigger:'mse<0.3',        message:'Nice fit! The MSE is low: this line captures the trend well.' },
     { id:'lr-after-fit',           trigger:'fitted',         message:'The line minimizes the total squared vertical distance to all points.' },
@@ -219,7 +178,7 @@ const HINTS = {
 const CHALLENGES = {
   'linear-regression': [
     { id:'lr-c1', title:'Noisy Fit',       objective:'Fit a line to noisy data with MSE < 0.5',              checkFn:'mse<0.5&&fitted' },
-    { id:'lr-c2', title:'Speed Learner',    objective:'Converge in under 20 iterations',                      checkFn:'iterations<20&&fitted' },
+    { id:'lr-c2', title:'Speed Learner',    objective:'Find a learning rate that settles in under 20 steps',  checkFn:'iterations<20&&converged' },
   ],
   'k-means': [
     { id:'km-c1', title:'Quick Cluster',    objective:'Cluster the data into 3 groups in under 10 steps',     checkFn:'converged&&stepCount<10&&k==3' },
@@ -234,7 +193,7 @@ const CHALLENGES = {
     { id:'nn-c2', title:'Minimal Network',  objective:'Solve Circle with only 3 hidden neurons total',        checkFn:'loss<0.1&&neuronCount<=3' },
   ],
   'feature-scaling': [
-    { id:'fs-c1', title:'Speed Demon',     objective:'Converge the scaled version in under 30 iterations',    checkFn:'scaledIter<30&&scaledConverged' },
+    { id:'fs-c1', title:'Speed Demon',     objective:'Find a case where scaling is at least 40 times faster', checkFn:'speedup>=40' },
     { id:'fs-c2', title:'Compare All',      objective:'Try all three scaling methods on the same data',       checkFn:'triedAll' },
   ],
   'timeseries-forecast': [
@@ -258,71 +217,32 @@ const CHALLENGES = {
 };
 
 /* ── Build page content ── */
-function buildContent() {
-  const nav = document.getElementById('mainNav');
-  const main = document.getElementById('mainContent');
-
-  // Build nav
-  SECTIONS.forEach(sec => {
-    const secDiv = document.createElement('div');
-    secDiv.className = 'nav-section';
-    secDiv.innerHTML = `<div class="ns-title" onclick="this.parentElement.classList.toggle('collapsed')">${sec.title} <span class="ns-arrow">▾</span></div>`;
-    sec.topics.forEach((id, i) => {
-      const ni = document.createElement('div');
-      ni.className = 'ni';
-      ni.dataset.topic = id;
-      ni.innerHTML = `<span class="ni-num">${String(i + 1).padStart(2, '0')}</span>${TOPIC_NAMES[id]}`;
-      ni.onclick = () => show(id);
-      secDiv.appendChild(ni);
-    });
-    nav.appendChild(secDiv);
-  });
-
-  // Build activity pages
-  TOPICS.forEach(id => {
-    const div = document.createElement('div');
-    div.className = 'topic';
-    div.id = id;
-
-    if (id === 'linear-regression') {
-      div.innerHTML = buildLinearRegression();
-    } else if (id === 'k-means') {
-      div.innerHTML = buildKMeans();
-    } else if (id === 'classification-boundary') {
-      div.innerHTML = buildClassificationBoundary();
-    } else if (id === 'neural-network') {
-      div.innerHTML = buildNeuralNetwork();
-    } else if (id === 'feature-scaling') {
-      div.innerHTML = buildFeatureScaling();
-    } else if (id === 'timeseries-forecast') {
-      div.innerHTML = buildTimeseriesForecast();
-    } else if (id === 'pca-visualizer') {
-      div.innerHTML = buildPcaVisualizer();
-    } else if (id === 'decision-tree') {
-      div.innerHTML = buildDecisionTree();
-    } else if (id === 'anomaly-detection') {
-      div.innerHTML = buildAnomalyDetection();
-    }
-
-    main.appendChild(div);
-  });
-}
+const BUILDERS = {
+  'linear-regression':       buildLinearRegression,
+  'k-means':                 buildKMeans,
+  'classification-boundary': buildClassificationBoundary,
+  'neural-network':          buildNeuralNetwork,
+  'feature-scaling':         buildFeatureScaling,
+  'timeseries-forecast':     buildTimeseriesForecast,
+  'pca-visualizer':          buildPcaVisualizer,
+  'decision-tree':           buildDecisionTree,
+  'anomaly-detection':       buildAnomalyDetection,
+};
 
 function buildLinearRegression() {
   return `
-    <h2 style="font-family:var(--serif);font-size:clamp(24px,4vw,36px);font-weight:400;margin-bottom:8px;">Linear Regression <em style="font-style:italic;color:var(--lab-ink);">Playground</em></h2>
-    <p class="sub" style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:24px;line-height:1.6;">
-      Click on the canvas to place data points. Hit <strong>Fit Line</strong> to watch gradient descent find the best-fit line in real-time. Adjust the learning rate to see how it affects convergence.
+    <p class="lab-intro">
+      Press <strong>Fit line</strong> and watch gradient descent find the line that fits the points best. Click on the chart to add points of your own, and change the learning rate to see how it gets there.
     </p>
 
     <div class="sandbox-canvas-wrap">
-      <canvas id="lrCanvas" role="img" aria-label="Linear Regression Playground — visualization" height="400" style="cursor:crosshair;"></canvas>
+      <canvas id="lrCanvas" role="img" aria-label="Linear Regression Playground — visualization" height="400" class="is-clickable"></canvas>
     </div>
 
     <div class="sandbox-controls">
       <div class="ctrl-row">
         <label class="ctrl-label">Learning Rate</label>
-        <input aria-label="Learning Rate" type="range" id="lrRate" min="0.001" max="1" step="0.001" value="0.05">
+        <input aria-label="Learning Rate" type="range" id="lrRate" min="0.005" max="0.3" step="0.005" value="0.05">
         <span class="ctrl-val" id="lrRateV">0.050</span>
       </div>
       <div class="ctrl-row">
@@ -331,11 +251,11 @@ function buildLinearRegression() {
         <span class="ctrl-val" id="lrIterV">50</span>
       </div>
       <div class="ctrl-buttons">
-        <button class="sb-btn primary" onclick="ENGINE.fitLine()">▶ Fit Line</button>
-        <button class="sb-btn" onclick="ENGINE.addNoise()">🎲 Add Noise</button>
-        <button class="sb-btn" onclick="ENGINE.resetLR()">↺ Reset</button>
-        <button class="sb-btn teach-btn" onclick="ENGINE.teachLinear()">🎓 Teach Me</button>
-        <button class="sb-btn challenge-btn" onclick="toggleChallenge('linear-regression')">🎯 Challenges</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.fitLine()">Fit line</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.addNoise()">Add noise</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.resetLR()">Reset</button>
+        <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachLinear()">Teach me</button>
+        <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('linear-regression')">Challenges</button>
       </div>
     </div>
 
@@ -346,20 +266,16 @@ function buildLinearRegression() {
       <div class="metric"><span class="metric-label">Iteration</span><span class="metric-val" id="lrIterC">—</span></div>
     </div>
 
-    <div class="challenge-panel" id="challenge-linear-regression" style="display:none;"></div>
-    <div class="hint-panel" id="hints-linear-regression"></div>
-    ${buildNarratorBar('linear-regression')}
-
     <details class="sandbox-explainer">
-      <summary>How it Works</summary>
+      <summary>How it works</summary>
       <h3>Linear Regression &amp; Gradient Descent</h3>
       <p>Linear regression fits a straight line <strong>y = mx + b</strong> through scattered data by finding the slope (m) and intercept (b) that minimise the total squared error. Gradient descent iteratively adjusts m and b in the direction that reduces error fastest: the learning rate controls step size.</p>
       <div class="exp-formula">${T('MSE','Mean Squared Error: the average of all squared prediction errors. Lower is better.')} = (${T('1/n','We divide by n to get the average, not the total.')}) ${T('Σ','Capital Sigma: add up all the values that follow.')} (${T('yᵢ','The real (actual) value for data point i.')} − ${T('ŷᵢ','y-hat: the value our line predicts for point i.')})${T('²','Squared so that negative and positive errors don\'t cancel each other out.')}</div>
       <p>When ${T('MSE','Mean Squared Error: the average of all squared prediction errors.')} stops falling, the line has converged. A low ${T('learning rate','Controls the step size: too high and the line overshoots; too low and it crawls.')} converges slowly but steadily; a high rate may overshoot and diverge.</p>
-      <h3>What to Observe</h3>
+      <h3>What to look for</h3>
       <ul>
         <li>The line rotates and shifts each iteration: watch gradient descent walk downhill on the error surface.</li>
-        <li>A high learning rate may overshoot and cause the line to jump erratically.</li>
+        <li>A learning rate above about 0.2 overshoots here: the line swings further away at every step.</li>
         <li>Adding noise increases MSE: the line compromises between all data points.</li>
         <li>Slope captures the trend direction; intercept is where the line crosses y = 0.</li>
       </ul>
@@ -369,13 +285,12 @@ function buildLinearRegression() {
 
 function buildKMeans() {
   return `
-    <h2 style="font-family:var(--serif);font-size:clamp(24px,4vw,36px);font-weight:400;margin-bottom:8px;">K-Means <em style="font-style:italic;color:var(--lab-ink);">Clustering</em></h2>
-    <p class="sub" style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:24px;line-height:1.6;">
-      Click to place data points on the canvas. Choose K and step through the algorithm: watch centroids move and Voronoi-style regions form.
+    <p class="lab-intro">
+      Choose how many clusters to look for and step through the algorithm: every point joins its nearest centre, every centre moves to the middle of its points. Click on the chart to add points.
     </p>
 
     <div class="sandbox-canvas-wrap">
-      <canvas id="kmCanvas" role="img" aria-label="K-Means Clustering — visualization" height="400" style="cursor:crosshair;"></canvas>
+      <canvas id="kmCanvas" role="img" aria-label="K-Means Clustering — visualization" height="400" class="is-clickable"></canvas>
     </div>
 
     <div class="sandbox-controls">
@@ -385,12 +300,12 @@ function buildKMeans() {
         <span class="ctrl-val" id="kmKV">3</span>
       </div>
       <div class="ctrl-buttons">
-        <button class="sb-btn primary" onclick="ENGINE.stepKM()">→ Step</button>
-        <button class="sb-btn primary" onclick="ENGINE.runKM()">▶ Run All</button>
-        <button class="sb-btn" onclick="ENGINE.randomData()">🎲 Random Data</button>
-        <button class="sb-btn" onclick="ENGINE.resetKM()">↺ Reset</button>
-        <button class="sb-btn teach-btn" onclick="ENGINE.teachKMeans()">🎓 Teach Me</button>
-        <button class="sb-btn challenge-btn" onclick="toggleChallenge('k-means')">🎯 Challenges</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.stepKM()">Step</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.runKM()">Run all</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.randomData()">New data</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.resetKM()">Reset</button>
+        <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachKMeans()">Teach me</button>
+        <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('k-means')">Challenges</button>
       </div>
     </div>
 
@@ -400,17 +315,13 @@ function buildKMeans() {
       <div class="metric"><span class="metric-label">Inertia</span><span class="metric-val" id="kmInertia">—</span></div>
     </div>
 
-    <div class="challenge-panel" id="challenge-k-means" style="display:none;"></div>
-    <div class="hint-panel" id="hints-k-means"></div>
-    ${buildNarratorBar('k-means')}
-
     <details class="sandbox-explainer">
-      <summary>How it Works</summary>
+      <summary>How it works</summary>
       <h3>K-Means Clustering</h3>
       <p>K-Means partitions data into ${T('K','The number of clusters: you decide this before running. More K = finer groups.')} groups by repeatedly (1) assigning each point to the nearest centroid and (2) moving each centroid to the mean of its assigned points. The algorithm converges when assignments stop changing.</p>
       <div class="exp-formula">${T('argmin','Find the K arrangement that minimises (makes as small as possible) the value below.')} ${T('Σ','Add up over all clusters k.')} ${T('Σ','Add up over all points i in cluster k.')} ||${T('xᵢ','A data point.')} − ${T('μₖ','The centroid (mean position) of cluster k.')}||${T('²','Squared Euclidean distance: how far the point is from its centroid.')}</div>
       <p>Choosing K is part of the art: too few clusters merge distinct groups, too many fragment natural clusters. The inertia metric drops as K increases; look for an elbow.</p>
-      <h3>What to Observe</h3>
+      <h3>What to look for</h3>
       <ul>
         <li>Centroids migrate toward cluster centres with each step: watch the Voronoi regions reshape.</li>
         <li>Higher K values split data into finer groups, but can over-segment.</li>
@@ -424,13 +335,12 @@ function buildKMeans() {
 /* ── Build: Classification Boundary ── */
 function buildClassificationBoundary() {
   return `
-    <h2 style="font-family:var(--serif);font-size:clamp(24px,4vw,36px);font-weight:400;margin-bottom:8px;">Classification <em style="font-style:italic;color:var(--lab-ink);">Boundary</em></h2>
-    <p class="sub" style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:24px;line-height:1.6;">
-      Click to place <strong style="color:#4fc3f7">Class A</strong> points. <strong>Shift+Click</strong> for <strong style="color:#e57373">Class B</strong>. Train to see the decision boundary.
+    <p class="lab-intro">
+      Train the model to see where it draws the line between the two classes. Click on the chart to add points of your own.
     </p>
 
     <div class="sandbox-canvas-wrap">
-      <canvas id="cbCanvas" role="img" aria-label="Classification Boundary — visualization" height="400" style="cursor:crosshair;"></canvas>
+      <canvas id="cbCanvas" role="img" aria-label="Classification Boundary — visualization" height="400" class="is-clickable"></canvas>
     </div>
 
     <div class="sandbox-controls">
@@ -447,11 +357,12 @@ function buildClassificationBoundary() {
         <span class="ctrl-val" id="cbKV">5</span>
       </div>
       <div class="ctrl-buttons">
-        <button class="sb-btn primary" onclick="ENGINE.trainCB()">▶ Train</button>
-        <button class="sb-btn" onclick="ENGINE.sampleCB()">🎲 Sample Data</button>
-        <button class="sb-btn" onclick="ENGINE.resetCB()">↺ Reset</button>
-        <button class="sb-btn teach-btn" onclick="ENGINE.teachClassification()">🎓 Teach Me</button>
-        <button class="sb-btn challenge-btn" onclick="toggleChallenge('classification-boundary')">🎯 Challenges</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.trainCB()">Train</button>
+        <button type="button" class="sb-btn" id="cbClassToggle" onclick="ENGINE.toggleCBClass()">Placing class A</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.sampleCB()">Sample data</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.resetCB()">Reset</button>
+        <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachClassification()">Teach me</button>
+        <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('classification-boundary')">Challenges</button>
       </div>
     </div>
 
@@ -461,17 +372,13 @@ function buildClassificationBoundary() {
       <div class="metric"><span class="metric-label">Accuracy</span><span class="metric-val" id="cbAccuracy">—</span></div>
     </div>
 
-    <div class="challenge-panel" id="challenge-classification-boundary" style="display:none;"></div>
-    <div class="hint-panel" id="hints-classification-boundary"></div>
-    ${buildNarratorBar('classification-boundary')}
-
     <details class="sandbox-explainer">
-      <summary>How it Works</summary>
+      <summary>How it works</summary>
       <h3>Classification &amp; Decision Boundaries</h3>
       <p>A classifier learns a boundary that separates classes in feature space. <strong>KNN</strong> assigns a point to the majority class among its ${T('K','The number of neighbours to consult. Low K = sensitive to local noise. High K = smoother boundary.')} nearest neighbours: producing flexible, locally-adaptive boundaries. <strong>Logistic regression</strong> fits a linear boundary using the sigmoid function.</p>
       <div class="exp-formula">${T('KNN','K-Nearest Neighbours — the simplest classifier there is.')}: ${T('class(x)','The predicted class label for a new input point x.')} = ${T('majority vote','Whichever class appears most often among the K nearest training points wins.')} of ${T('K','The number of neighbours whose votes are counted.')} nearest ${T('neighbours','Training points that are closest to x in feature space.')}</div>
       <p>K controls the smoothness of the KNN boundary: low K is sensitive to noise, high K smooths the decision region but may under-fit.</p>
-      <h3>What to Observe</h3>
+      <h3>What to look for</h3>
       <ul>
         <li>Low K (1–3) creates jagged, data-hugging boundaries; high K produces smoother regions.</li>
         <li>Logistic regression draws a single straight line: it cannot capture nonlinear patterns.</li>
@@ -482,12 +389,10 @@ function buildClassificationBoundary() {
   `;
 }
 
-
 /* ── Build: Neural Network Builder ── */
 function buildNeuralNetwork() {
   return `
-    <h2 style="font-family:var(--serif);font-size:clamp(24px,4vw,36px);font-weight:400;margin-bottom:8px;">Neural Network <em style="font-style:italic;color:var(--lab-ink);">Builder</em></h2>
-    <p class="sub" style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:24px;line-height:1.6;">
+    <p class="lab-intro">
       Pick a dataset, build a network, and watch it learn a decision boundary epoch by epoch. The loss curve shows training progress.
     </p>
 
@@ -524,10 +429,10 @@ function buildNeuralNetwork() {
         </select>
       </div>
       <div class="ctrl-buttons">
-        <button class="sb-btn primary" onclick="ENGINE.trainNN()">▶ Train 50 Epochs</button>
-        <button class="sb-btn" onclick="ENGINE.resetNN()">↺ Reset</button>
-        <button class="sb-btn teach-btn" onclick="ENGINE.teachNN()">🎓 Teach Me</button>
-        <button class="sb-btn challenge-btn" onclick="toggleChallenge('neural-network')">🎯 Challenges</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.trainNN()">Train 50 epochs</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.resetNN()">Reset</button>
+        <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachNN()">Teach me</button>
+        <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('neural-network')">Challenges</button>
       </div>
     </div>
 
@@ -537,17 +442,13 @@ function buildNeuralNetwork() {
       <div class="metric"><span class="metric-label">Neurons</span><span class="metric-val" id="nnTotalN">4</span></div>
     </div>
 
-    <div class="challenge-panel" id="challenge-neural-network" style="display:none;"></div>
-    <div class="hint-panel" id="hints-neural-network"></div>
-    ${buildNarratorBar('neural-network')}
-
     <details class="sandbox-explainer">
-      <summary>How it Works</summary>
+      <summary>How it works</summary>
       <h3>Neural Networks &amp; Backpropagation</h3>
       <p>A neural network chains layers of neurons, each computing <strong>z = ${T('σ','Activation function: squashes any number into a useful range (e.g. 0–1 for sigmoid). Without it, stacking layers is the same as one layer.')}(${T('W','Weight matrix: the numbers the network adjusts during training. They determine how strongly each input influences each neuron.')}x + ${T('b','Bias: a constant added to every neuron. Lets the activation shift left or right.')})</strong>. The ${T('activation function','Introduces a bend or curve into the computation. Without it, no matter how many layers you stack, the output is still a straight line.')} introduces nonlinearity, letting the network learn curved decision boundaries that a single line cannot capture.</p>
       <div class="exp-formula">${T('Loss','How wrong the network is: we want to minimise this number.')} = −(1/${T('n','Number of training examples.')}) ${T('Σ','Sum over all training examples.')} [ ${T('y','The true label (0 or 1).')} log(${T('ŷ','The network\'s predicted probability.')}) + (1−${T('y','The true label.')}) log(1−${T('ŷ','The network\'s predicted probability.')}) ]</div>
       <p>Backpropagation computes the gradient of the loss with respect to every weight, then gradient descent updates them. More hidden neurons increase capacity but risk over-fitting on small datasets.</p>
-      <h3>What to Observe</h3>
+      <h3>What to look for</h3>
       <ul>
         <li>The decision boundary starts random and progressively carves the correct regions as epochs increase.</li>
         <li>The loss curve should drop smoothly: plateaus indicate a learning-rate or capacity issue.</li>
@@ -558,13 +459,11 @@ function buildNeuralNetwork() {
   `;
 }
 
-
 /* ── Build: Feature Scaling Demo ── */
 function buildFeatureScaling() {
   return `
-    <h2 style="font-family:var(--serif);font-size:clamp(24px,4vw,36px);font-weight:400;margin-bottom:8px;">Feature Scaling <em style="font-style:italic;color:var(--lab-ink);">Demo</em></h2>
-    <p class="sub" style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:24px;line-height:1.6;">
-      See how normalization transforms data and speeds up gradient descent. Left = raw data, Right = scaled data. Watch convergence speed difference.
+    <p class="lab-intro">
+      The same fit twice, on raw and on scaled features. Each ring joins weights that fit equally well, and gradient descent walks inwards from the dot to the cross.
     </p>
 
     <div class="sandbox-canvas-wrap">
@@ -581,48 +480,42 @@ function buildFeatureScaling() {
         </select>
       </div>
       <div class="ctrl-buttons">
-        <button class="sb-btn primary" onclick="ENGINE.runFS()">▶ Run Gradient Descent</button>
-        <button class="sb-btn" onclick="ENGINE.newFSData()">🎲 New Data</button>
-        <button class="sb-btn" onclick="ENGINE.resetFS()">↺ Reset</button>
-        <button class="sb-btn teach-btn" onclick="ENGINE.teachFeatureScaling()">🎓 Teach Me</button>
-        <button class="sb-btn challenge-btn" onclick="toggleChallenge('feature-scaling')">🎯 Challenges</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.runFS()">Run gradient descent</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.newFSData()">New data</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.resetFS()">Reset</button>
+        <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachFeatureScaling()">Teach me</button>
+        <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('feature-scaling')">Challenges</button>
       </div>
     </div>
 
     <div class="sandbox-metrics">
-      <div class="metric"><span class="metric-label">Raw Iters</span><span class="metric-val" id="fsRawIter">—</span></div>
-      <div class="metric"><span class="metric-label">Scaled Iters</span><span class="metric-val" id="fsScaledIter">—</span></div>
-      <div class="metric"><span class="metric-label">Speedup</span><span class="metric-val" id="fsSpeedup">—</span></div>
+      <div class="metric"><span class="metric-label">Raw: steps</span><span class="metric-val" id="fsRawIter">—</span></div>
+      <div class="metric"><span class="metric-label">Scaled: steps</span><span class="metric-val" id="fsScaledIter">—</span></div>
+      <div class="metric"><span class="metric-label">Speed-up</span><span class="metric-val" id="fsSpeedup">—</span></div>
     </div>
 
-    <div class="challenge-panel" id="challenge-feature-scaling" style="display:none;"></div>
-    <div class="hint-panel" id="hints-feature-scaling"></div>
-    ${buildNarratorBar('feature-scaling')}
-
     <details class="sandbox-explainer">
-      <summary>How it Works</summary>
+      <summary>How it works</summary>
       <h3>Feature Scaling &amp; Normalisation</h3>
       <p>When features have very different ranges, gradient descent zig-zags because the loss surface is elongated. Scaling brings all features into a comparable range and rounds the contours, so the optimiser converges in far fewer steps.</p>
       <div class="exp-formula">Min-Max: ${T("x'","The feature value after scaling — now in the range [0, 1].")} = (${T('x','The original feature value.')} − ${T('min','The smallest value in the training data for this feature.')}) / (${T('max','The largest value in the training data.')} − min) &emsp;|&emsp; Z-Score: ${T("x'","The feature value after scaling — now centred at 0 with standard deviation 1.")} = (x − ${T('μ','Mu — the mean (average) of all values for this feature.')}) / ${T('σ','Sigma — the standard deviation: how spread out the values are.')}</div>
       <p><strong>Min-Max</strong> maps to [0, 1]. <strong>Z-Score</strong> centres on 0 with unit variance. <strong>Robust</strong> scaling uses the median and IQR, making it resistant to outliers.</p>
-      <h3>What to Observe</h3>
+      <h3>What to look for</h3>
       <ul>
-        <li>The left canvas shows raw data; the right shows the same data after scaling: compare the axis ranges.</li>
-        <li>Gradient descent on scaled data converges in a fraction of the iterations.</li>
-        <li>The speedup factor shows how many times faster scaling makes optimisation.</li>
+        <li>Raw features make a long, narrow valley: the error is steep along one weight and almost flat along the other. A step small enough for the steep direction hardly moves along the flat one, so the path zigzags.</li>
+        <li>Scaled features make a nearly round bowl. Every step points almost straight at the best fit.</li>
+        <li>Here one feature spans six times the other. The number of steps grows with the square of that ratio, so at a ratio of a thousand it runs into the millions.</li>
         <li>Robust scaling holds up when extreme outliers are present in the data.</li>
       </ul>
     </details>
   `;
 }
 
-
 /* ── Build: Timeseries Forecasting ── */
 function buildTimeseriesForecast() {
   return `
-    <h2 style="font-family:var(--serif);font-size:clamp(24px,4vw,36px);font-weight:400;margin-bottom:8px;">Timeseries <em style="font-style:italic;color:var(--lab-ink);">Forecasting</em></h2>
-    <p class="sub" style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:24px;line-height:1.6;">
-      Generate different time series patterns, forecast with 8 methods, compare them all, and project into the future.
+    <p class="lab-intro">
+      Pick a pattern, forecast it with one of twelve methods, then compare them all on the same series.
     </p>
 
     <div class="sandbox-canvas-wrap">
@@ -638,10 +531,10 @@ function buildTimeseriesForecast() {
           <option value="seasonal-only">Seasonal Only</option>
           <option value="random-walk">Random Walk</option>
           <option value="noisy-plateau">Noisy Plateau</option>
-          <option value="stock-bull">📈 Stock: Bull Run</option>
-          <option value="stock-volatile">📉 Stock: Volatile</option>
-          <option value="stock-crash">💥 Stock: Crash & Recovery</option>
-          <option value="stock-sideways">↔ Stock: Sideways Channel</option>
+          <option value="stock-bull">Stock: Bull Run</option>
+          <option value="stock-volatile">Stock: Volatile</option>
+          <option value="stock-crash">Stock: Crash & Recovery</option>
+          <option value="stock-sideways">Stock: Sideways Channel</option>
         </select>
       </div>
       <div class="ctrl-row">
@@ -692,12 +585,12 @@ function buildTimeseriesForecast() {
         <span class="ctrl-val" id="tsHorizonV">0</span>
       </div>
       <div class="ctrl-buttons">
-        <button class="sb-btn primary" onclick="ENGINE.forecastTS()">▶ Forecast</button>
-        <button class="sb-btn" onclick="ENGINE.compareAllTS()">⚡ Compare All</button>
-        <button class="sb-btn" onclick="ENGINE.newTSData()">🎲 New Series</button>
-        <button class="sb-btn" onclick="ENGINE.resetTS()">↺ Reset</button>
-        <button class="sb-btn teach-btn" onclick="ENGINE.teachTimeseries()">🎓 Teach Me</button>
-        <button class="sb-btn challenge-btn" onclick="toggleChallenge('timeseries-forecast')">🎯 Challenges</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.forecastTS()">Forecast</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.compareAllTS()">Compare all</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.newTSData()">New series</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.resetTS()">Reset</button>
+        <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachTimeseries()">Teach me</button>
+        <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('timeseries-forecast')">Challenges</button>
       </div>
     </div>
 
@@ -708,31 +601,27 @@ function buildTimeseriesForecast() {
       <div class="metric"><span class="metric-label">Points</span><span class="metric-val" id="tsPoints">—</span></div>
     </div>
 
-    <div id="tsLeaderboard" style="display:none;margin-top:16px;">
-      <div style="font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">⚡ Method Comparison</div>
-      <table id="tsLeaderTable" style="width:100%;font-family:var(--mono);font-size:12px;border-collapse:collapse;">
-        <thead><tr style="color:var(--muted);border-bottom:1px solid var(--border);">
-          <th style="text-align:left;padding:4px 8px;">Rank</th>
-          <th style="text-align:left;padding:4px 8px;">Method</th>
-          <th style="text-align:right;padding:4px 8px;">MAE</th>
-          <th style="text-align:right;padding:4px 8px;">RMSE</th>
-          <th style="text-align:right;padding:4px 8px;">MAPE</th>
+    <div id="tsLeaderboard" style="display:none">
+      <h3>Method comparison</h3>
+      <table id="tsLeaderTable" class="lab-table">
+        <thead><tr>
+          <th>Rank</th>
+          <th>Method</th>
+          <th>MAE</th>
+          <th>RMSE</th>
+          <th>MAPE</th>
         </tr></thead>
         <tbody id="tsLeaderBody"></tbody>
       </table>
     </div>
 
-    <div class="challenge-panel" id="challenge-timeseries-forecast" style="display:none;"></div>
-    <div class="hint-panel" id="hints-timeseries-forecast"></div>
-    ${buildNarratorBar('timeseries-forecast')}
-
     <details class="sandbox-explainer">
-      <summary>How it Works</summary>
+      <summary>How it works</summary>
       <h3>Time-Series Forecasting Methods</h3>
       <p>A time series is a sequence of values ordered by time. Forecasting methods exploit patterns (<strong>trend</strong> (long-term direction), <strong>seasonality</strong> (repeating cycles), and <strong>noise</strong> (random variation)) to project future values.</p>
       <div class="exp-formula">${T('MAE','Mean Absolute Error: the average gap between predicted and actual, ignoring sign. Easy to interpret: "off by X units on average".')} = (1/n) ${T('Σ','Sum over all time points.')} |${T('yᵢ','The actual value at time step i.')} − ${T('ŷᵢ','The forecast at time step i.')}| &emsp;|&emsp; ${T('RMSE','Root Mean Squared Error — penalises large errors more than MAE. A single bad forecast hurts more.')} = √[(1/n) Σ (yᵢ − ŷᵢ)²]</div>
       <p>Simple methods (Moving Average, Exponential Smoothing) are fast and interpretable. Holt adds trend; Holt-Winters adds seasonality. Advanced methods (Kalman, GP, RNN, LSTM) model nonlinear dynamics. Compare All ranks every method on the same data.</p>
-      <h3>What to Observe</h3>
+      <h3>What to look for</h3>
       <ul>
         <li>Moving Average lags behind sudden changes: the window parameter controls how much.</li>
         <li>Holt-Winters excels on data with both trend and seasonal components.</li>
@@ -743,27 +632,25 @@ function buildTimeseriesForecast() {
   `;
 }
 
-
 /* ── Build: PCA Visualization ── */
 function buildPcaVisualizer() {
   return `
-    <h2 style="font-family:var(--serif);font-size:clamp(24px,4vw,36px);font-weight:400;margin-bottom:8px;">PCA <em style="font-style:italic;color:var(--lab-ink);">Visualization</em></h2>
-    <p class="sub" style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:24px;line-height:1.6;">
-      Click to place 2D data points. Hit <strong>Compute PCA</strong> to find principal components: eigenvectors show the directions of maximum variance.
+    <p class="lab-intro">
+      Press <strong>Compute PCA</strong> to find the directions in which the points vary most. Click on the chart to add points.
     </p>
 
     <div class="sandbox-canvas-wrap">
-      <canvas id="pcaCanvas" role="img" aria-label="PCA Visualization — visualization" height="400" style="cursor:crosshair;"></canvas>
+      <canvas id="pcaCanvas" role="img" aria-label="PCA Visualization — visualization" height="400" class="is-clickable"></canvas>
     </div>
 
     <div class="sandbox-controls">
       <div class="ctrl-buttons">
-        <button class="sb-btn primary" onclick="ENGINE.computePCA()">▶ Compute PCA</button>
-        <button class="sb-btn" onclick="ENGINE.toggleProjection()">📐 Toggle Projection</button>
-        <button class="sb-btn" onclick="ENGINE.samplePCA()">🎲 Sample Data</button>
-        <button class="sb-btn" onclick="ENGINE.resetPCA()">↺ Reset</button>
-        <button class="sb-btn teach-btn" onclick="ENGINE.teachPCA()">🎓 Teach Me</button>
-        <button class="sb-btn challenge-btn" onclick="toggleChallenge('pca-visualizer')">🎯 Challenges</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.computePCA()">Compute PCA</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.toggleProjection()">Show projection</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.samplePCA()">Sample data</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.resetPCA()">Reset</button>
+        <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachPCA()">Teach me</button>
+        <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('pca-visualizer')">Challenges</button>
       </div>
     </div>
 
@@ -774,17 +661,13 @@ function buildPcaVisualizer() {
       <div class="metric"><span class="metric-label">Points</span><span class="metric-val" id="pcaCount">0</span></div>
     </div>
 
-    <div class="challenge-panel" id="challenge-pca-visualizer" style="display:none;"></div>
-    <div class="hint-panel" id="hints-pca-visualizer"></div>
-    ${buildNarratorBar('pca-visualizer')}
-
     <details class="sandbox-explainer">
-      <summary>How it Works</summary>
+      <summary>How it works</summary>
       <h3>Principal Component Analysis</h3>
       <p>PCA finds the directions (${T('eigenvectors','A special direction in the data, when you transform the data along it, it only stretches or shrinks, not rotates.')}) along which your data varies the most. The first principal component captures the most variance; the second captures the most remaining variance orthogonal to the first. Projecting data onto these axes reduces dimensionality while preserving structure.</p>
       <div class="exp-formula">${T('Cov(X)','Covariance matrix, describes how much all pairs of features vary together.')} ${T('v','An eigenvector, the direction of a principal component.')} = ${T('λ','Lambda, the eigenvalue. A bigger λ means this direction explains more variance.')} v &emsp; &emsp; ${T('λ','Eigenvalue')} = variance explained by ${T('eigenvector','The principal component direction.')} v</div>
       <p>If PC1 captures 95% of the variance, the data is essentially one-dimensional: the other dimension is mostly noise.</p>
-      <h3>What to Observe</h3>
+      <h3>What to look for</h3>
       <ul>
         <li>The eigenvector arrows point along the directions of maximum spread in the data.</li>
         <li>A long, narrow point cloud puts nearly all variance in PC1.</li>
@@ -795,23 +678,21 @@ function buildPcaVisualizer() {
   `;
 }
 
-
 /* ── Build: Decision Tree ── */
 function buildDecisionTree() {
   return `
-    <h2 style="font-family:var(--serif);font-size:clamp(24px,4vw,36px);font-weight:400;margin-bottom:8px;">Decision <em style="font-style:italic;color:var(--lab-ink);">Tree</em></h2>
-    <p class="sub" style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:24px;line-height:1.6;">
-      Toggle class below, then click to place points. Train to see axis-aligned decision splits.
+    <p class="lab-intro">
+      Train a tree and see how it cuts the plane into boxes, one straight split at a time. Click on the chart to add points.
     </p>
 
     <div class="sandbox-canvas-wrap">
-      <canvas id="dtCanvas" role="img" aria-label="Decision Tree — visualization" height="400" style="cursor:crosshair;"></canvas>
+      <canvas id="dtCanvas" role="img" aria-label="Decision Tree — visualization" height="400" class="is-clickable"></canvas>
     </div>
 
     <div class="sandbox-controls">
       <div class="ctrl-row">
         <label class="ctrl-label">Place as</label>
-        <button class="sb-btn" id="dtClassToggle" onclick="ENGINE.toggleDTClass()" style="min-width:120px;">🔵 Class A</button>
+        <button type="button" class="sb-btn" id="dtClassToggle" onclick="ENGINE.toggleDTClass()">Placing class A</button>
       </div>
       <div class="ctrl-row">
         <label class="ctrl-label">Max Depth</label>
@@ -819,11 +700,11 @@ function buildDecisionTree() {
         <span class="ctrl-val" id="dtDepthV">2</span>
       </div>
       <div class="ctrl-buttons">
-        <button class="sb-btn primary" onclick="ENGINE.trainDT()">▶ Train</button>
-        <button class="sb-btn" onclick="ENGINE.sampleDT()">🎲 Sample Data</button>
-        <button class="sb-btn" onclick="ENGINE.resetDT()">↺ Reset</button>
-        <button class="sb-btn teach-btn" onclick="ENGINE.teachDecisionTree()">🎓 Teach Me</button>
-        <button class="sb-btn challenge-btn" onclick="toggleChallenge('decision-tree')">🎯 Challenges</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.trainDT()">Train</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.sampleDT()">Sample data</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.resetDT()">Reset</button>
+        <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachDecisionTree()">Teach me</button>
+        <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('decision-tree')">Challenges</button>
       </div>
     </div>
 
@@ -834,17 +715,13 @@ function buildDecisionTree() {
       <div class="metric"><span class="metric-label">Gini</span><span class="metric-val" id="dtGini">—</span></div>
     </div>
 
-    <div class="challenge-panel" id="challenge-decision-tree" style="display:none;"></div>
-    <div class="hint-panel" id="hints-decision-tree"></div>
-    ${buildNarratorBar('decision-tree')}
-
     <details class="sandbox-explainer">
-      <summary>How it Works</summary>
+      <summary>How it works</summary>
       <h3>Decision Trees &amp; Gini Impurity</h3>
       <p>A decision tree recursively splits the feature space with axis-aligned cuts. At each node it picks the feature and threshold that best separate the classes, measured by <strong>Gini impurity</strong>: a value of 0 means a perfectly pure node.</p>
       <div class="exp-formula">${T('Gini','Gini Impurity: measures how mixed the classes are in a group. 0 = perfectly pure (one class only). 0.5 = maximally mixed.')} = 1 − ${T('Σ','Sum over all classes in this node.')} ${T('pᵢ²','p is the proportion of class i in the node. Squaring it rewards dominant classes.')}</div>
       <p>Deeper trees can model complex boundaries but risk over-fitting to noise. Limiting max depth acts as regularisation: the tree generalises better on unseen data.</p>
-      <h3>What to Observe</h3>
+      <h3>What to look for</h3>
       <ul>
         <li>Each split adds a horizontal or vertical line, carving the plane into rectangles.</li>
         <li>Depth 1 gives a single split; depth 4 can create intricate rectangular regions.</li>
@@ -855,23 +732,21 @@ function buildDecisionTree() {
   `;
 }
 
-
 /* ── Build: Anomaly Detection ── */
 function buildAnomalyDetection() {
   return `
-    <h2 style="font-family:var(--serif);font-size:clamp(24px,4vw,36px);font-weight:400;margin-bottom:8px;">Anomaly <em style="font-style:italic;color:var(--lab-ink);">Detection</em></h2>
-    <p class="sub" style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:24px;line-height:1.6;">
-      Toggle point type below, then click to place. Hit Detect to fit a Gaussian envelope and flag anomalies.
+    <p class="lab-intro">
+      Press <strong>Detect</strong> to fit a bell curve in two dimensions and flag the points that lie too far out. Click on the chart to add points.
     </p>
 
     <div class="sandbox-canvas-wrap">
-      <canvas id="adCanvas" role="img" aria-label="Anomaly Detection — visualization" height="400" style="cursor:crosshair;"></canvas>
+      <canvas id="adCanvas" role="img" aria-label="Anomaly Detection — visualization" height="400" class="is-clickable"></canvas>
     </div>
 
     <div class="sandbox-controls">
       <div class="ctrl-row">
         <label class="ctrl-label">Place as</label>
-        <button class="sb-btn" id="adTypeToggle" onclick="ENGINE.toggleADType()" style="min-width:120px;">🔵 Normal</button>
+        <button type="button" class="sb-btn" id="adTypeToggle" onclick="ENGINE.toggleADType()">Placing normal points</button>
       </div>
       <div class="ctrl-row">
         <label class="ctrl-label">Threshold (percentile)</label>
@@ -879,11 +754,11 @@ function buildAnomalyDetection() {
         <span class="ctrl-val" id="adThreshV">95</span>
       </div>
       <div class="ctrl-buttons">
-        <button class="sb-btn primary" onclick="ENGINE.detectAD()">▶ Detect</button>
-        <button class="sb-btn" onclick="ENGINE.sampleAD()">🎲 Sample Data</button>
-        <button class="sb-btn" onclick="ENGINE.resetAD()">↺ Reset</button>
-        <button class="sb-btn teach-btn" onclick="ENGINE.teachAnomaly()">🎓 Teach Me</button>
-        <button class="sb-btn challenge-btn" onclick="toggleChallenge('anomaly-detection')">🎯 Challenges</button>
+        <button type="button" class="sb-btn primary" onclick="ENGINE.detectAD()">Detect</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.sampleAD()">Sample data</button>
+        <button type="button" class="sb-btn" onclick="ENGINE.resetAD()">Reset</button>
+        <button type="button" class="sb-btn quiet teach-btn" onclick="ENGINE.teachAnomaly()">Teach me</button>
+        <button type="button" class="sb-btn quiet challenge-btn" aria-expanded="false" onclick="toggleChallenges('anomaly-detection')">Challenges</button>
       </div>
     </div>
 
@@ -894,17 +769,13 @@ function buildAnomalyDetection() {
       <div class="metric"><span class="metric-label">Detected %</span><span class="metric-val" id="adDetPct">—</span></div>
     </div>
 
-    <div class="challenge-panel" id="challenge-anomaly-detection" style="display:none;"></div>
-    <div class="hint-panel" id="hints-anomaly-detection"></div>
-    ${buildNarratorBar('anomaly-detection')}
-
     <details class="sandbox-explainer">
-      <summary>How it Works</summary>
+      <summary>How it works</summary>
       <h3>Gaussian Anomaly Detection</h3>
       <p>This method fits a multivariate Gaussian to the normal data, estimating the mean (${T('μ','Mu, the centre of the normal cluster: the average x and y position.')}) and covariance (${T('Σ','Sigma (uppercase), the covariance matrix: describes the shape and orientation of the cluster.')}). Points falling in the low-probability tail, below a chosen percentile threshold, are flagged as anomalies.</p>
       <div class="exp-formula">${T('p(x)','The probability that point x belongs to the normal distribution. High = normal. Low = suspicious.')} = ${T('N(x | μ, Σ)','A Gaussian (bell-curve) distribution centred at μ with spread Σ, evaluated at point x.')} &emsp; (&emsp; flag if ${T('p(x)','Probability of x under the normal model.')} &lt; ${T('ε','Epsilon) the probability threshold. Points below this are flagged as anomalies.')}</div>
       <p>The ellipse on the canvas visualises the probability contour at the threshold. Points outside the ellipse are considered anomalous. A higher percentile threshold makes detection stricter (fewer flags).</p>
-      <h3>What to Observe</h3>
+      <h3>What to look for</h3>
       <ul>
         <li>The ellipse expands or contracts as you adjust the threshold percentile.</li>
         <li>Tightly clustered normal data produces a small ellipse: outliers are easy to spot.</li>
