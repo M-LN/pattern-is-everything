@@ -1068,8 +1068,8 @@ function buildConfusionMatrix() {
     <div class="ctrl">
       <div class="cg"><span class="cl">Threshold</span><input type="range" aria-label="Threshold" id="cmThresh" min="0" max="100" step="1" value="50"><span class="vd" id="cmThreshV">0.50</span></div>
       <div class="cg"><span class="cl">Precision</span><span class="vd" id="cmPrec" style="color:var(--accent)">—</span></div>
-      <div class="cg"><span class="cl">Recall</span><span class="vd" id="cmRec" style="color:#4fc3f7">—</span></div>
-      <div class="cg"><span class="cl">F1</span><span class="vd" id="cmF1" style="color:#81c784">—</span></div>
+      <div class="cg"><span class="cl">Recall</span><span class="vd" id="cmRec" style="color:var(--c-blue)">—</span></div>
+      <div class="cg"><span class="cl">F1</span><span class="vd" id="cmF1" style="color:var(--c-green)">—</span></div>
     </div>
   </div>
   <table class="mt">
@@ -1122,7 +1122,7 @@ f = f1_score(y_true, y_pred)</pre></div>
     </ul>
   </div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Any binary classification task. Always your first evaluation step. Essential for imbalanced datasets where accuracy is misleading (99% accuracy on 1% fraud rate = useless).</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> Regression tasks (use MSE/MAE instead), ranking problems (use NDCG/MAP), or when you only care about ordering (use ROC-AUC instead of fixed-threshold metrics).</div>
   </div>
@@ -1211,8 +1211,8 @@ function buildRegressionMetrics() {
     <div class="ctrl">
       <div class="cg"><span class="cl">Noise</span><input type="range" aria-label="Noise" id="regNoise" min="0" max="100" step="1" value="30"><span class="vd" id="regNoiseV">0.30</span></div>
       <div class="cg"><span class="cl">MAE</span><span class="vd" id="regMAE" style="color:var(--accent)">—</span></div>
-      <div class="cg"><span class="cl">RMSE</span><span class="vd" id="regRMSE" style="color:#4fc3f7">—</span></div>
-      <div class="cg"><span class="cl">R&sup2;</span><span class="vd" id="regR2" style="color:#81c784">—</span></div>
+      <div class="cg"><span class="cl">RMSE</span><span class="vd" id="regRMSE" style="color:var(--c-blue)">—</span></div>
+      <div class="cg"><span class="cl">R&sup2;</span><span class="vd" id="regR2" style="color:var(--c-green)">—</span></div>
     </div>
   </div>
   <div class="code-block"><pre><span class="cm"># Python: regression metrics</span>
@@ -1296,7 +1296,7 @@ scores = cross_val_score(model, X, y, cv=tscv)</pre></div>
     </ul>
   </div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Small-to-medium datasets where every sample matters. Model comparison and selection. Hyperparameter tuning (inside nested CV). Reporting final model performance for publication.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> Very large datasets (>500K samples) where a single 80/20 split gives stable estimates. Real-time/streaming data where temporal order matters: use walk-forward instead. Quick prototyping where a holdout split is sufficient.</div>
   </div>
@@ -1399,7 +1399,7 @@ plt.legend(); plt.show()</pre></div>
     </div>
   </div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> You need to decide between getting more data vs. improving the model. Diagnosing overfitting vs underfitting. Justifying compute budget: will more training help? Before deploying to production as a sanity check.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> You're doing a quick prototype where directional results are enough. Using pre-trained models where the learning dynamics are already well-studied. The dataset is fixed and you can't get more data anyway.</div>
   </div>
@@ -1462,7 +1462,7 @@ shap.plots.beeswarm(shap_values)</pre></div>
     </ul>
   </div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Regulatory compliance requires explanations (finance, healthcare). Debugging model behavior on specific predictions. Stakeholder communication about model decisions. Feature selection guided by contribution analysis.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> Prototyping where speed matters more than explanation. Linear models where coefficients already tell the story. Very high-dimensional data (1000+ features): use permutation importance first to narrow down, then SHAP on the top features.</div>
   </div>
@@ -1620,7 +1620,7 @@ function buildInformationGain() {
     <div class="ctrl">
       <div class="cg"><span class="cl">Relationship</span><button class="btn" id="miType" onclick="cycleRelation()">Linear</button></div>
       <div class="cg"><span class="cl">MI</span><span class="vd" id="miVal" style="color:var(--accent)">—</span></div>
-      <div class="cg"><span class="cl">Correlation</span><span class="vd" id="miCorr" style="color:#4fc3f7">—</span></div>
+      <div class="cg"><span class="cl">Correlation</span><span class="vd" id="miCorr" style="color:var(--c-blue)">—</span></div>
     </div>
   </div>
   <div class="code-block"><pre><span class="cm"># Python: mutual information for feature selection</span>
@@ -1802,7 +1802,7 @@ print(<span class="st">f"KS stat: {stat:.3f}, p: {p_val:.4f}"</span>)</pre></div
     </ul>
   </div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Any production ML model. The longer a model runs without monitoring, the more likely it has silently degraded. Especially critical for high-stakes decisions (lending, healthcare, fraud).</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> One-off analyses where the model won't be reused. Static datasets that never change (benchmark competitions). Models retrained on every batch already (online learning).</div>
   </div>
@@ -1877,7 +1877,7 @@ model = RandomForestClassifier(class_weight=<span class="st">'balanced'</span>)<
     </ul>
   </div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Your minority class is < 10% of data. Your model's recall on the minority class is poor. You're working in fraud, disease detection, churn prediction, or any domain with naturally rare events.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> Classes are roughly balanced (30-70% split). You have enough minority samples (>5K). You're using models that handle imbalance natively (like focal loss in neural nets).</div>
   </div>
@@ -2078,7 +2078,7 @@ function buildSurvivorshipBias() {
     <div class="ctrl">
       <div class="cg"><span class="cl">Delisted %</span><input type="range" aria-label="Delisted %" id="survDel" min="0" max="40" step="1" value="15"><span class="vd" id="survDelV">15%</span></div>
       <div class="cg"><span class="cl">Biased return</span><span class="vd" id="survBias" style="color:var(--accent)">—</span></div>
-      <div class="cg"><span class="cl">Real return</span><span class="vd" id="survReal" style="color:#81c784">—</span></div>
+      <div class="cg"><span class="cl">Real return</span><span class="vd" id="survReal" style="color:var(--c-green)">—</span></div>
     </div>
   </div>
   <div class="code-block"><pre><span class="cm"># Checklist — is your backtest honest?</span>
@@ -2236,7 +2236,7 @@ function buildEffectSize() {
     <div class="ctrl">
       <div class="cg"><span class="cl">Mean difference</span><input type="range" aria-label="Mean difference" id="esDiff" min="0" max="200" step="5" value="50"><span class="vd" id="esDiffV">0.50</span></div>
       <div class="cg"><span class="cl">Cohen's d</span><span class="vd" id="esD" style="color:var(--accent)">—</span></div>
-      <div class="cg"><span class="cl">Overlap %</span><span class="vd" id="esOverlap" style="color:#4fc3f7">—</span></div>
+      <div class="cg"><span class="cl">Overlap %</span><span class="vd" id="esOverlap" style="color:var(--c-blue)">—</span></div>
     </div>
   </div>
   <div class="code-block"><pre><span class="cm"># Python: effect size</span>
@@ -2320,7 +2320,7 @@ function buildHypothesisTesting() {
       <div class="cg"><span class="cl">Observed z</span><input type="range" aria-label="Observed z" id="hypZ" min="-400" max="400" step="5" value="180"><span class="vd" id="hypZV">1.80</span></div>
       <div class="cg"><span class="cl">&alpha;</span><input type="range" aria-label="α" id="hypAlpha" min="1" max="10" step="1" value="5"><span class="vd" id="hypAlphaV">0.05</span></div>
       <div class="cg"><span class="cl">p-value</span><span class="vd" id="hypP" style="color:var(--accent)">—</span></div>
-      <div class="cg"><span class="cl">Decision</span><span class="vd" id="hypDecision" style="color:#81c784">—</span></div>
+      <div class="cg"><span class="cl">Decision</span><span class="vd" id="hypDecision" style="color:var(--c-green)">—</span></div>
     </div>
   </div>
   <table class="mt">
@@ -2360,7 +2360,7 @@ alpha = <span class="st">0.05</span>
     <div class="howto-pitfall"><strong>Common pitfall — p-hacking:</strong> testing many metrics, subgroups, or stopping rules until something crosses 0.05 guarantees false positives. With 20 independent tests at &alpha; = 0.05, you expect one significant result by pure chance. Pre-register your analysis or correct for multiple comparisons (Bonferroni, Benjamini-Hochberg).</div>
   </div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Comparing groups, validating that a change moved a metric, checking whether a model improvement is real — any decision that should survive sampling noise.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> You have the full population (no sampling uncertainty), or the question is "how big is the effect?" rather than "is there an effect?" — go straight to estimation with <a href="#confidence-intervals">confidence intervals</a>.</div>
   </div>
@@ -2447,7 +2447,7 @@ stat, p = stats.shapiro(a)</pre></div>
   <div class="callout info"><strong>Normality worries less than you think:</strong> with n &gt; ~30 per group, the <a href="#clt-sampling">Central Limit Theorem</a> makes the t-test robust to non-normal data. Reach for nonparametric tests when samples are small, heavily skewed, or ordinal.</div>
   <div class="callout"><strong>ANOVA says "some group differs", not which.</strong> Follow a significant ANOVA with pairwise post-hoc tests (Tukey HSD) rather than running raw t-tests between every pair, which inflates the false-positive rate.</div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> You have a concrete comparison question and need the defensible test — experiments, feature launches, model comparisons, survey analysis.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> The dataset is the full population, or you need effect estimates rather than yes/no answers — estimate with <a href="#bootstrap-methods">bootstrap</a> or regression instead.</div>
   </div>
@@ -2529,7 +2529,7 @@ print(population.std() / np.sqrt(<span class="st">30</span>))</pre></div>
   <div class="callout info"><strong>Rule of thumb:</strong> n &ge; 30 usually suffices for the normal approximation, but the more skewed the population, the more n you need. Very heavy-tailed data (rare in nature, common in finance) converges slowly or, with infinite variance, not at all.</div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> The CLT also assumes <em>independent</em> draws. Market returns are autocorrelated and fat-tailed: see <a href="#distribution-shape">distribution shape</a> and <a href="#monte-carlo">Monte Carlo simulation</a> for why financial error bars deserve extra suspicion.</div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Reasoning about any average, proportion, or error bar — experiment metrics, survey estimates, batch statistics in monitoring.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> Data is strongly dependent (time series), heavy-tailed, or you care about extremes rather than means — the CLT says nothing about the tails of the original distribution.</div>
   </div>
@@ -2569,8 +2569,8 @@ function buildCorrelationCausation() {
     <canvas id="causCanvas" role="img" aria-label="Correlation, Causation &amp; Simpson's Paradox: Interactive Simpson's paradox — increase the confounder, watch the pooled trend flip against the groups" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Confounder strength</span><input type="range" aria-label="Confounder strength" id="causConf" min="0" max="100" step="1" value="70"><span class="vd" id="causConfV">0.70</span></div>
-      <div class="cg"><span class="cl">Pooled r</span><span class="vd" id="causPooled" style="color:#e57373">—</span></div>
-      <div class="cg"><span class="cl">Within-group r</span><span class="vd" id="causWithin" style="color:#81c784">—</span></div>
+      <div class="cg"><span class="cl">Pooled r</span><span class="vd" id="causPooled" style="color:var(--c-red)">—</span></div>
+      <div class="cg"><span class="cl">Within-group r</span><span class="vd" id="causWithin" style="color:var(--c-green)">—</span></div>
     </div>
   </div>
   <table class="mt">
@@ -2608,7 +2608,7 @@ pd.crosstab(df[<span class="st">'severity'</span>], df[<span class="st">'treatme
     <div class="howto-pitfall"><strong>Common pitfall — controlling for everything:</strong> conditioning on a variable that sits <em>between</em> cause and effect (a mediator), or on a common effect (a collider), <em>creates</em> bias instead of removing it. Adding every column to a regression is not caution: think about the causal graph first.</div>
   </div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Any observational comparison — dashboards, cohort metrics, "users who do X retain better" claims, feature-importance readings you are tempted to act on.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> The data comes from a properly randomized experiment — randomization already balances confounders (but check the randomization actually held).</div>
   </div>
@@ -2655,8 +2655,8 @@ function buildEDAWorkflow() {
     <div class="ctrl">
       <div class="cg"><span class="cl">Skew</span><input type="range" aria-label="Skew" id="edaSkew" min="0" max="100" step="1" value="40"><span class="vd" id="edaSkewV">0.40</span></div>
       <div class="cg"><span class="cl">Outliers %</span><input type="range" aria-label="Outliers %" id="edaOut" min="0" max="10" step="1" value="0"><span class="vd" id="edaOutV">0%</span></div>
-      <div class="cg"><span class="cl">Mean</span><span class="vd" id="edaMean" style="color:#e57373">—</span></div>
-      <div class="cg"><span class="cl">Median</span><span class="vd" id="edaMedian" style="color:#81c784">—</span></div>
+      <div class="cg"><span class="cl">Mean</span><span class="vd" id="edaMean" style="color:var(--c-red)">—</span></div>
+      <div class="cg"><span class="cl">Median</span><span class="vd" id="edaMedian" style="color:var(--c-green)">—</span></div>
     </div>
   </div>
   <table class="mt">
@@ -2693,7 +2693,7 @@ df.hist(bins=<span class="st">40</span>, figsize=(<span class="st">12</span>, <s
     <div class="ds-note">Adult hides its missing values as the string "?": a perfect first test of whether your EDA actually catches what df.isna() misses.</div>
   </div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Every new dataset, every refreshed pipeline, before every model. Ten minutes of EDA routinely saves days of debugging silent data problems.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> Never entirely, but for a stable, monitored pipeline the ongoing version of EDA is <a href="#data-drift">drift detection</a>, not manual re-profiling.</div>
   </div>
@@ -2770,7 +2770,7 @@ df[<span class="st">'pct_of_region'</span>] = df[<span class="st">'amount'</span
   <div class="callout info"><strong>Mean of means &ne; overall mean.</strong> Averaging per-group averages weights every group equally regardless of size. Aggregate from raw rows (or weight by group size): this is <a href="#correlation-causation">Simpson's paradox</a> waiting to happen in a dashboard.</div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Aggregation is also feature engineering — per-entity groupby stats ("customer's average order", "merchant's txn count") are among the strongest features in tabular ML and fraud models.</div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Building any report, dashboard metric, or segment comparison, and when engineering aggregate features for models.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> You need row-level detail (aggregation destroys it), or the "groups" are time windows with order mattering, where rolling windows beat plain groupby.</div>
   </div>
@@ -2849,7 +2849,7 @@ print((retention * <span class="st">100</span>).round(<span class="st">1</span>)
   <div class="callout info"><strong>Define "active" first.</strong> Logged in? Performed the core action? Paid? Retention numbers are meaningless without a stated activity definition and period, and comparisons across products even more so.</div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Averaging metrics over <em>current</em> users only is <a href="#survivorship-bias">survivorship bias</a> — cohort analysis is the antidote, because the churned users stay in their cohort's denominator.</div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Any subscription or repeat-use product — separating growth from stickiness, judging whether product changes moved long-term behaviour, computing a realistic LTV.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> One-shot transactions with no expected repeat behaviour, or cohorts too small for stable percentages (a 20-user cohort moves 5 points per person).</div>
   </div>
@@ -2931,7 +2931,7 @@ print(<span class="st">"Fix first:"</span>, funnel[<span class="st">'stage_conv'
   <div class="callout info"><strong>Fix by impact, not by rate:</strong> the lowest-converting stage isn't automatically the best fix — weight each leak by the users flowing into it and by how movable it plausibly is. A 2-point lift on a high-traffic early stage often beats 10 points at the bottom.</div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Found the bottleneck? Verify the fix with <a href="#bayesian-ab">Bayesian A/B testing</a>, and size the experiment with <a href="#power-analysis">power analysis</a>: conversion deltas of a few percent need surprisingly many users.</div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Any multi-step flow — signup, onboarding, checkout, sales pipelines, even ML pipeline stage attrition (candidates &rarr; labeled &rarr; trained &rarr; deployed).</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> Steps aren't genuinely ordered, or users routinely loop and skip — session-path analysis fits exploratory browsing better than a strict funnel.</div>
   </div>

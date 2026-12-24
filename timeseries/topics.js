@@ -992,7 +992,7 @@ forecast = model.predict(n_periods=<span class="st">30</span>)</pre></div>
     </ul>
   </div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Univariate forecasting where interpretability matters. Short-horizon forecasts (1-30 steps). As a strong baseline before trying complex models. Demand forecasting, inventory planning, economic indicators.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> You have many exogenous features (use machine learning instead). Very long horizons where uncertainty dominates. Non-stationary data with structural breaks. Multivariate dependencies are important (use VAR or neural methods).</div>
   </div>

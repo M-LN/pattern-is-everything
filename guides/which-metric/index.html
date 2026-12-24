@@ -22,8 +22,9 @@
   <meta property="og:image:height" content="630">
   <meta property="og:site_name" content="Pattern is Everything">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/ibm-plex-sans-var.woff2" crossorigin>
   <link rel="stylesheet" href="/css/fonts.css?v=3">
-  <link rel="stylesheet" href="/css/main.css?v=49">
+  <link rel="stylesheet" href="/css/main.css?v=50">
   <script>(function(){var s=null;try{s=localStorage.getItem('theme')}catch(e){}if(s)document.documentElement.setAttribute('data-theme',s);else if(window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.setAttribute('data-theme','dark');})()</script>
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <style>
@@ -31,7 +32,7 @@
     .guide-hero { padding: 48px 0 10px; }
     .crumb { font: 500 14px var(--sans); color: var(--muted); }
     .crumb a { color: var(--accent); text-underline-offset: 2px; }
-    .guide-hero h2 { font-family: var(--sans); font-weight: 600; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; letter-spacing: -.02em; margin: 10px 0 12px; }
+    .guide-hero h1 { font-family: var(--sans); font-weight: 600; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; letter-spacing: -.02em; margin: 10px 0 12px; }
     .guide-hero p { color: var(--muted); line-height: 1.75; margin: 0; }
     .g-before { margin: 22px 0 26px; padding: 14px 16px; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 10px 10px 0; line-height: 1.7; }
     .guide a, .g-read a { color: var(--accent); text-underline-offset: 2px; }
@@ -70,7 +71,7 @@
     .g-card { display: block; text-decoration: none; color: inherit; border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; background: var(--surface); }
     .g-card:hover { border-color: var(--accent); }
     .g-card .g-kicker { margin-bottom: 4px; }
-    .g-card h3 { font-family: var(--serif); font-size: 22px; margin: 0 0 6px; color: var(--text); }
+    .g-card h2 { font-family: var(--serif); font-size: 22px; margin: 0 0 6px; color: var(--text); }
     .g-card p { margin: 0; color: var(--muted); line-height: 1.6; }
     .reviewed { font-family: var(--sans); font-size: 12px; color: var(--muted); margin-top: 32px; }
     @media (max-width: 600px) { .g-opt > summary { padding-left: 34px; } .g-opt > summary::before { left: 12px; } }
@@ -94,9 +95,8 @@
   </div>
 </header>
 <!-- site-header:end -->
-<h1 class="sr-only">Guides</h1>
 <main class="guide" id="mainContent">
-<section class="guide-hero"><div class="crumb"><a href="/guides/">Guides</a> · Decision guide · 3 min</div><h2>Which metric should I evaluate my model with?</h2><p>From what your model predicts and what its mistakes cost to the metric that measures it fairly.</p></section>
+<section class="guide-hero"><div class="crumb"><a href="/guides/">Guides</a> · Decision guide</div><h1>Which metric should I evaluate my model with?</h1><p>From what your model predicts and what its mistakes cost to the metric that measures it fairly.</p></section>
 <div class="g-before">Pick the metric before you run experiments, compare every model against a simple baseline, and measure on held-out data with a validation scheme that matches how the model will be used.<div class="g-read" style="margin-top:6px"><span>Background</span> <a href="/stats/cross-validation/">Cross-Validation Done Right</a> · <a href="/stats/sklearn-eval/">scikit-learn Evaluation Suite</a> · <a href="/essays/essay-forking/">The Garden of Forking Paths</a></div></div>
 <section class="g-body" data-guide="which-metric" data-kind="tree">
 <div class="g-node">
@@ -253,6 +253,6 @@
 </main>
 <script src="/js/track.js?v=1" defer></script>
 <script src="/js/guides.js?v=2" defer></script>
-<script src="/js/ui-enhance.js?v=37" defer></script>
+<script src="/js/ui-enhance.js?v=38" defer></script>
 </body>
 </html>

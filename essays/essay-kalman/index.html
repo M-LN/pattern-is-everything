@@ -58,8 +58,9 @@
   </script>
   <link rel="preconnect" href="https://patterniseverything.goatcounter.com">
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+  <link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/ibm-plex-sans-var.woff2" crossorigin>
   <link rel="stylesheet" href="../../css/fonts.css?v=3">
-  <link rel="stylesheet" href="../../css/main.css?v=49">
+  <link rel="stylesheet" href="../../css/main.css?v=50">
   <style>
     .crumbs { font-family: var(--sans); font-size: 13px; color: var(--muted); margin-bottom: 20px; }
     .crumbs a { color: var(--muted); text-underline-offset: 2px; text-decoration-color: var(--border2); }
@@ -107,17 +108,17 @@
   <p class="prose">The classic filter assumes you can write the system’s physics down by hand as neat linear equations. Reality is rarely so polite. The <strong>Deep Kalman Filter</strong> keeps the same predict-then-correct rhythm but replaces the hand-written model with neural networks that <em>learn</em>, straight from data, how the hidden state evolves and how it shows up in the sensors. It is the same ancient pattern of disciplined guessing, now able to handle systems too tangled to derive on paper.</p>
 
   <div class="essay-case">
-    <h4>Case 1 — The generator’s hidden hotspot</h4>
+    <h4 aria-level="2">Case 1 — The generator’s hidden hotspot</h4>
     <p>Inside a large generator or power transformer, the part that fails first is the hottest spot in the copper winding, buried under layers of insulation where no thermometer can sit. Run too hot for too long and the insulation ages and cracks. Engineers cannot read that hotspot directly — instead they measure load current, coolant and oil temperature, and ambient air, then let a thermal model infer the rest. A Kalman-style estimator fuses those noisy outside readings with a model of how heat builds and dissipates to track the unseen hotspot in real time. A deep version learns the messy, nonlinear thermal behaviour of a specific machine — something the textbook IEC loading curves only approximate — so operators can push the machine harder when it is safe and back off before insulation life is used up.</p>
   </div>
 
   <div class="essay-case">
-    <h4>Case 2 — How much charge is really left?</h4>
+    <h4 aria-level="2">Case 2 — How much charge is really left?</h4>
     <p>The “state of charge” on an electric car or laptop is not measured — it cannot be. There is no fuel gauge inside a lithium-ion cell. The battery management system only sees voltage, current, and temperature, and must <em>estimate</em> the charge from them. The relationship is nonlinear and drifts as the battery ages, so a raw reading jumps around with every change in load. Kalman filters have become the industry workhorse here: predict the charge from current drawn, correct using the measured voltage, and average out the noise. Deep Kalman variants learn the cell’s aging chemistry, giving a steadier, more accurate percentage — the difference between a car that strands you and one you can trust.</p>
   </div>
 
   <div class="essay-case">
-    <h4>Case 3 — A patient between visits</h4>
+    <h4 aria-level="2">Case 3 — A patient between visits</h4>
     <p>A person’s underlying health is a hidden state that moves continuously, yet we only glimpse it through scattered, irregular measurements — a blood test here, a blood-pressure reading there, a symptom noted weeks apart. Krishnan, Shalit and Sontag introduced the Deep Kalman Filter precisely for this setting: to estimate a latent patient state from sparse electronic health records and even reason about how a medication would change its trajectory. The filter fills the gaps between observations with a learned model of how the disease progresses, then snaps back to reality each time a real measurement arrives — the same predict-and-correct heartbeat, applied to a human being.</p>
   </div>
 
@@ -182,6 +183,6 @@ window.addEventListener('load', function () {
 <script src="../../js/return-trail.js?v=2" defer></script>
 <script src="../../js/connections.js?v=4" defer></script>
 <script src="../../js/track.js?v=1" defer></script>
-<script src="../../js/ui-enhance.js?v=37" defer></script>
+<script src="../../js/ui-enhance.js?v=38" defer></script>
 </body>
 </html>

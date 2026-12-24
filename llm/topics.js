@@ -966,7 +966,7 @@ def self_attention(x, W_q, W_k, W_v):
     </ul>
   </div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Building or understanding any transformer model. Debugging attention patterns to understand model behavior. Designing custom architectures. Understanding why context length is limited.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> Using LLMs via API — attention is handled for you. Working with very long sequences (>100K tokens) where sub-quadratic alternatives (state-space models such as Mamba, or RWKV) may be more efficient.</div>
   </div>
@@ -1356,7 +1356,7 @@ def sft_loss(model, input_ids, response_start_idx):
     </ul>
   </div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> You need a model to follow specific output formats. Domain-specific knowledge that the base model doesn't have. Consistent style/tone requirements. Reducing prompt length (teach the model once instead of repeating instructions).</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> Prompt engineering with examples (few-shot) already works well enough. Your data is small (<100 examples): few-shot is better. You need to switch between many tasks dynamically: keep the generalist model.</div>
   </div>
@@ -1690,7 +1690,7 @@ model = AutoModelForCausalLM.from_pretrained(
     </ul>
   </div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Deploying models locally or on limited hardware. Reducing inference costs in production. Running large models (30B+) on consumer GPUs. Edge deployment on phones/laptops.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> Using cloud APIs (already optimized). Tasks requiring maximum precision (scientific computation). Small models (<1B) that already fit in memory. Training: quantize for inference only.</div>
   </div>

@@ -19,6 +19,14 @@
   --accent2:  #1d7050;
   --accent3:  #8a5a00;
   --accent4:  #7a4aa8;
+  /* Series colours in the diagrams, readable as lines and as text (4.5:1)
+     on this ground; the dark theme has its own set. */
+  --c-blue:   #0a72ad;
+  --c-green:  #22783c;
+  --c-red:    #c0392b;
+  --c-orange: #b35400;
+  --c-purple: #7a4aa8;
+  --c-teal:   #0e7490;
   --text:     #15181d;
   --muted:    #56606c;
   --hi:       rgba(42,68,184,0.06);
@@ -52,6 +60,12 @@
     --accent4:   #b597e6;
     --hi:       rgba(142,162,255,0.1);
   --accent-strong: #3550c8;
+    --c-blue:   #4fc3f7;
+    --c-green:  #81c784;
+    --c-red:    #ef8080;
+    --c-orange: #f0a050;
+    --c-purple: #c39be0;
+    --c-teal:   #4dd0e1;
   }
 }
 [data-theme="dark"] {
@@ -68,6 +82,12 @@
   --accent4:   #b597e6;
   --hi:       rgba(142,162,255,0.1);
   --accent-strong: #3550c8;
+  --c-blue:   #4fc3f7;
+  --c-green:  #81c784;
+  --c-red:    #ef8080;
+  --c-orange: #f0a050;
+  --c-purple: #c39be0;
+  --c-teal:   #4dd0e1;
 }
 /* Explicit light theme must win over the OS dark-mode media query,
    otherwise the toggle can never switch to light on a dark-OS machine. */
@@ -451,7 +471,7 @@ body:has(#mainNav):not(.hub-home) :is(.topic-index, .overview-more, .market-note
 }
 
 /* The topic's title: an h2 in a reader, the h1 of its own page. */
-h2, .topic-meta h1 {
+h2, .topic-meta h1, .trail-hero h1 {
   font-family: var(--serif);
   font-size: clamp(26px,3.5vw,40px);
   font-weight: 600;
@@ -821,6 +841,7 @@ input[type=range]:focus-visible {
   padding-top: 24px;
   border-top: 1px solid var(--border);
 }
+.topic-nav > div:empty { display: none; } /* the first and the last topic */
 .tnav-btn {
   flex: 1;
   padding: 14px 18px;
@@ -968,7 +989,7 @@ nav {
   text-decoration: none;
   border-radius: 8px;
 }
-.header-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.header-tools { margin-left: auto; flex: none; display: flex; align-items: center; gap: 8px; }
 .header-search {
   display: inline-flex;
   align-items: center;
@@ -981,6 +1002,7 @@ nav {
   background: var(--surface);
   color: var(--muted);
   font: 400 14px var(--sans);
+  white-space: nowrap;
   cursor: pointer;
   transition: border-color .15s var(--ease), color .15s var(--ease);
 }
@@ -999,6 +1021,11 @@ nav {
 @media (max-width: 1100px) {
   .header-search { min-width: 0; padding: 0 12px; }
   .header-search kbd { display: none; }
+}
+/* Just wide enough for one row, with the short names. */
+@media (min-width: 861px) and (max-width: 1000px) {
+  .nav-long { display: none; }
+  .nav-short { display: inline; }
 }
 /* Phones and narrow tablets: the links take their own row under the brand,
    in plain sight, and the header scrolls away with the page instead of
@@ -2196,7 +2223,7 @@ html:active-view-transition-type(backward)::view-transition-new(root) { animatio
 .trail-kicker { font: 500 14px var(--sans); color: var(--muted); }
 .trail-kicker a { color: var(--accent); text-underline-offset: 2px; }
 .trail-hero { padding: 48px 0 28px; }
-.trail-hero h2 {
+.trail-hero h1 {
   margin: 12px 0 14px; font-family: var(--serif); font-weight: 600;
   font-size: clamp(32px, 5vw, 48px); line-height: 1.04; letter-spacing: -.02em;
 }
@@ -2338,8 +2365,9 @@ main h3:hover .heading-anchor,
   color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent2);
 }
+/* Without a pointer there is no hover to show it on; the page has its address. */
 @media (hover: none) {
-  .heading-anchor { opacity: .55; }
+  .heading-anchor { display: none; }
 }
 
 .anchor-copy-toast {

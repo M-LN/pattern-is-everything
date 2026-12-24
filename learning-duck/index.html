@@ -21,7 +21,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="../css/fonts.css?v=3">
-  <link rel="stylesheet" href="../css/main.css?v=49">
+  <link rel="stylesheet" href="../css/main.css?v=50">
   <style>
     .crumbs { font-family: var(--sans); font-size: 11px; color: var(--muted);
       letter-spacing: .06em; margin-bottom: 22px; }
@@ -68,7 +68,7 @@
     .ld-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; }
     @media (max-width: 680px) { .ld-two { grid-template-columns: minmax(0, 1fr); } }
     .ld-card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 12px 14px; min-width: 0; }
-    .ld-card h4 { font-family: var(--sans); font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--muted); font-weight: 600; margin: 0 0 8px; }
+    .ld-card h3 { font-family: var(--sans); font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--muted); font-weight: 600; margin: 0 0 8px; }
     .ld-card canvas { display: block; width: 100%; }
     .ld-cap { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin: 8px 0 0; }
     .ld-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
@@ -132,14 +132,13 @@
   </div>
 </header>
 <!-- site-header:end -->
-<h1 class="sr-only">The Learning Duck</h1>
 
 <div role="main" class="topic-page" id="mainContent">
   <div class="crumbs" role="navigation" aria-label="Breadcrumb">
     <a href="../index.html">Home</a> / The Learning Duck
   </div>
 <div class="topic" id="learning-duck">
-<div class="topic-header"><div class="topic-meta"><div class="topic-num">Lab — Reinforcement learning</div><h2><em>The Learning Duck</em></h2></div><span class="topic-badge">3 learners · runs in your browser</span></div>
+<div class="topic-header"><div class="topic-meta"><div class="topic-num">Lab — Reinforcement learning</div><h1>The Learning Duck</h1></div><span class="topic-badge">3 learners · runs in your browser</span></div>
 <div class="pattern-thread"><span class="pt-label">◆ The Pattern</span><span class="pt-text">A learner can only learn what its senses and its reward let it see</span></div>
 
 <p><strong>A duck has to find bread. Nobody tells it how.</strong> On this page the same small problem is solved three times, by three kinds of learning: evolution, a table of experience, and a neural network. All three run live in your browser. You can watch what each one learns, and you can break each one.</p>
@@ -181,7 +180,7 @@
   <div><span>Taken by pike</span><b id="e-eaten">0</b></div>
 </div>
 <div class="ld-card" style="margin-top:12px">
-  <h4>Share of ducks with the right reflex</h4>
+  <h3>Share of ducks with the right reflex</h3>
   <div class="ld-legend"><span><i id="e-l1"></i>Turns toward bread</span><span><i id="e-l2"></i>Turns away from the pike</span></div>
   <canvas id="e-chart" height="150"></canvas>
   <p class="ld-cap">Every four seconds of pond time each brain gets a small test: bread on its left, then on its right, and the same with the pike. A random brain passes about a quarter of the time. Try 25× and two pikes.</p>
@@ -194,7 +193,7 @@
 <div class="ld-step">Lab 2</div>
 <h2>Q-learning: a table of experience</h2>
 <p>Now one duck learns during its own life. It splits the world into 36 situations: where the bread is (12 directions) and how far away it is (3 rings). For each situation it keeps a score for each of five moves, from hard left to hard right. After every move it nudges that score toward what actually happened. That is Q-learning.</p>
-<div class="ld-formula">Q(s, a) ← Q(s, a) + α · [ r + γ · max<sub>a′</sub> Q(s′, a′) − Q(s, a) ]
+<div class="ld-formula" tabindex="0">Q(s, a) ← Q(s, a) + α · [ r + γ · max<sub>a′</sub> Q(s′, a′) − Q(s, a) ]
   <small>α = 0.2, how fast old scores give way. γ = 0.9, how much the future counts. r is the reward: a little for getting closer to the bread, a lot for reaching it, a small cost for every step. The bracket is the surprise: what happened minus what the duck expected.</small>
 </div>
 
@@ -211,13 +210,13 @@
 <div class="ld-world" id="q-world"><canvas id="q-cv" role="img" aria-label="The duck, the bread and the path the duck swam"></canvas><div class="tag" id="q-tag">Simulation · perfect physics</div><div class="hint">Click to move the bread</div></div>
 <div class="ld-two">
   <div class="ld-card">
-    <h4>What the duck has learned</h4>
+    <h3>What the duck has learned</h3>
     <canvas id="q-brain" height="250"></canvas>
     <div class="ld-legend" style="margin-top:8px"><span><i class="sq" style="background:#2c6a96"></i>hard left</span><span><i class="sq" style="background:#86b5d3"></i>left</span><span><i class="sq" style="background:#d6d2c4"></i>straight</span><span><i class="sq" style="background:#e8ab6c"></i>right</span><span><i class="sq" style="background:#c25e1c"></i>hard right</span></div>
     <p class="ld-cap">The whole table, drawn as a compass. The duck in the middle faces up. Each cell is a place the bread can be, near on the inside, far on the outside. The colour is the move with the best score there, strong when the duck is sure. The outlined cell is where the bread is now.</p>
   </div>
   <div class="ld-card">
-    <h4>How directly it swims</h4>
+    <h3>How directly it swims</h3>
     <div class="ld-legend"><span><i class="sq" id="q-k1"></i>simulation</span><span><i class="sq" id="q-k2"></i>real water</span><span><i class="sq" id="q-k3"></i>learning off</span></div>
     <canvas id="q-chart" height="190"></canvas>
     <p class="ld-cap">100% is a straight line to the bread. The line is the average of the last 10 tries.</p>
@@ -275,12 +274,12 @@
 </div>
 <div class="ld-two">
   <div class="ld-card">
-    <h4>Is it getting better?</h4>
+    <h3>Is it getting better?</h3>
     <canvas id="d-chart" height="200"></canvas>
     <p class="ld-cap">Each point is 1,000 steps. Shaded stretches had learning switched off.</p>
   </div>
   <div class="ld-card">
-    <h4>What it wants to do now</h4>
+    <h3>What it wants to do now</h3>
     <div class="ld-q" id="d-q0"><span>Left</span><div class="bar"><div></div></div><span>0.00</span></div>
     <div class="ld-q" id="d-q1"><span>Straight</span><div class="bar"><div></div></div><span>0.00</span></div>
     <div class="ld-q" id="d-q2"><span>Right</span><div class="bar"><div></div></div><span>0.00</span></div>
@@ -289,7 +288,7 @@
   </div>
 </div>
 <div class="ld-card" style="margin-top:12px">
-  <h4>The network right now</h4>
+  <h3>The network right now</h3>
   <canvas id="d-brain" height="300"></canvas>
   <p class="ld-cap">Senses on the left, two layers of 24 neurons, four moves on the right. Green connections excite, orange inhibit; only the stronger ones are drawn. A neuron lights up when it is active.</p>
 </div>
@@ -319,8 +318,8 @@
 </div>
 
 <h2 id="side-by-side">The three side by side</h2>
-<div class="ld-scroll"><table class="ld-table">
-  <thead><tr><th></th><th>Evolution</th><th>Q-learning</th><th>Deep Q-network</th></tr></thead>
+<div class="ld-scroll" tabindex="0" role="region" aria-label="Table"><table class="ld-table">
+  <thead><tr><td></td><th>Evolution</th><th>Q-learning</th><th>Deep Q-network</th></tr></thead>
   <tbody>
     <tr><th>Who learns</th><td>The population</td><td>One duck</td><td>One duck</td></tr>
     <tr><th>Where it is stored</th><td>68 inherited numbers per duck</td><td>A table of 36 × 5 scores</td><td>988 network weights</td></tr>
@@ -892,6 +891,6 @@ function toggleTheme() {
 }
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => ['ldRedraw1','ldRedraw2','ldRedraw3'].forEach(f => window[f] && window[f]()));
 </script>
-<script defer src="../js/ui-enhance.js?v=37"></script>
+<script defer src="../js/ui-enhance.js?v=38"></script>
 </body>
 </html>

@@ -14,7 +14,10 @@ const MUTED=()=>css('--muted')||'#888';
 const BORDER=()=>css('--border')||'#ddd';
 const MONO=()=>css('--mono')||'monospace';
 const BG=()=>css('--bg')||'#fff';
-const BLUE='#60a5fa',GREEN='#34d399',RED='#f87171',PURPLE='#c084fc',ORANGE='#fb923c';
+/* Series colours, read when they are drawn so they follow the theme
+   (--c-* in css/main.css). */
+for (const n of ['BLUE', 'GREEN', 'RED', 'PURPLE', 'ORANGE'])
+  Object.defineProperty(window, n, { get: () => css('--c-' + n.toLowerCase()) });
 
 function drawArrow(x,x1,y1,x2,y2,color){x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.strokeStyle=color;x.lineWidth=1.5;x.stroke();const a=Math.atan2(y2-y1,x2-x1);const s=6;x.beginPath();x.moveTo(x2,y2);x.lineTo(x2-s*Math.cos(a-0.4),y2-s*Math.sin(a-0.4));x.lineTo(x2-s*Math.cos(a+0.4),y2-s*Math.sin(a+0.4));x.closePath();x.fillStyle=color;x.fill();}
 function roundRect(x,rx,ry,rw,rh,r){x.beginPath();x.moveTo(rx+r,ry);x.lineTo(rx+rw-r,ry);x.quadraticCurveTo(rx+rw,ry,rx+rw,ry+r);x.lineTo(rx+rw,ry+rh-r);x.quadraticCurveTo(rx+rw,ry+rh,rx+rw-r,ry+rh);x.lineTo(rx+r,ry+rh);x.quadraticCurveTo(rx,ry+rh,rx,ry+rh-r);x.lineTo(rx,ry+r);x.quadraticCurveTo(rx,ry,rx+r,ry);x.closePath();}

@@ -41,14 +41,14 @@
       return '<ul>' + items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
     };
     return '<section class="depth">' +
-      '<div class="depth-block"><div class="depth-title">Worked example</div><p>' + d.example + '</p>' + (d.dataHtml || '') + '</div>' +
-      '<div class="depth-block"><div class="depth-title">Where it misleads</div>' + list(d.fails) + '</div>' +
-      '<div class="depth-block"><div class="depth-title">In code</div>' +
+      '<div class="depth-block"><div class="depth-title" role="heading" aria-level="3">Worked example</div><p>' + d.example + '</p>' + (d.dataHtml || '') + '</div>' +
+      '<div class="depth-block"><div class="depth-title" role="heading" aria-level="3">Where it misleads</div>' + list(d.fails) + '</div>' +
+      '<div class="depth-block"><div class="depth-title" role="heading" aria-level="3">In code</div>' +
         '<div class="code-block" tabindex="0"' + (d.run ? ' data-run="' + d.run + '"' : '') + '><pre>' + d.code + '</pre></div>' +
         (d.run ? '<div class="run-bar"><button type="button" class="run-btn">▶ Run</button>' +
           '<span class="run-hint">Python, in your browser. Edit the code and run it again.</span></div>' : '') +
         (d.codeNote ? '<p class="depth-note">' + d.codeNote + '</p>' : '') + '</div>' +
-      '<div class="depth-block depth-sources"><div class="depth-title">Sources</div>' + list(d.sources) +
+      '<div class="depth-block depth-sources"><div class="depth-title" role="heading" aria-level="3">Sources</div>' + list(d.sources) +
         (reviewedOn(d.id) ? '<p class="depth-note depth-reviewed">Last reviewed ' + reviewedOn(d.id) +
           ' · <a href="/about/#checked">How this site checks its content</a> · ' + reportLink(d.id) + '</p>' : '') + '</div>' +
     '</section>';

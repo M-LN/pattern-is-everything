@@ -1114,7 +1114,7 @@ function buildGradient() {
     </ul>
   </div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Training any neural network. Fine-tuning pre-trained models. Logistic regression on large datasets. Any differentiable loss function.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> Tree models (XGBoost, Random Forest). They use different optimization. Small linear models where closed-form solutions exist (OLS). Problems where derivative-free optimization (genetic algorithms, Bayesian optimization) is more appropriate.</div>
   </div>
@@ -1226,7 +1226,7 @@ function buildBiasVariance() {
     </ul>
   </div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Diagnosing why your model performs poorly. Deciding between a simpler or more complex model. Choosing regularization strength. Understanding why ensemble methods work.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> You already know the problem is data quality (garbage in, garbage out). Using pre-trained models where the bias-variance trade-off was already optimized by the pre-training team.</div>
   </div>
@@ -1373,7 +1373,7 @@ model.train()  <span class="cm"># re-enables dropout</span></pre></div>
     </ul>
   </div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Train loss is much lower than val loss (classic overfitting). Small dataset relative to model capacity. Fine-tuning a large model on a small domain dataset.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> Model is underfitting (both train and val loss high). You need more capacity, not less. Very large datasets where overfitting is unlikely (e.g. training CLIP on 400M image-text pairs).</div>
   </div>

@@ -216,8 +216,9 @@ function page({ topic, html, prev, next, col, key, fingerprint, vizSrc, connecti
   </script>
   <link rel="preconnect" href="https://patterniseverything.goatcounter.com">
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+  <link rel="preload" as="font" type="font/woff2" href="${up}assets/fonts/ibm-plex-sans-var.woff2" crossorigin>
   <link rel="stylesheet" href="${up}css/fonts.css?v=3">
-  <link rel="stylesheet" href="${up}css/main.css?v=49">
+  <link rel="stylesheet" href="${up}css/main.css?v=50">
   <style>
     .crumbs { font-family: var(--sans); font-size: 13px; color: var(--muted); margin-bottom: 20px; }
     .crumbs a { color: var(--muted); text-underline-offset: 2px; text-decoration-color: var(--border2); }
@@ -272,8 +273,8 @@ window.addEventListener('load', function () {
 <script src="${up}js/return-trail.js?v=2" defer></script>
 <script src="${up}js/connections.js?v=4" defer></script>
 <script src="${up}js/track.js?v=1" defer></script>
-<script src="${up}js/ui-enhance.js?v=37" defer></script>
-${html.includes('class="selfcheck"') ? `<script src="${up}js/self-check.js?v=2" defer></script>
+<script src="${up}js/ui-enhance.js?v=38" defer></script>
+${html.includes('class="selfcheck"') ? `<script src="${up}js/self-check.js?v=3" defer></script>
 ` : ''}${html.includes('data-run="') ? `<script src="${up}js/code-run.js?v=2" defer></script>
 ` : ''}</body>
 </html>
@@ -326,6 +327,16 @@ async function extract(key) {
         for (const a of h.attributes) h1.setAttribute(a.name, a.value);
         h1.append(...h.childNodes);
         h.replaceWith(h1);
+        // … and its sections move up with it: each one a single level below
+        // the heading it stands under, whatever tag it was written with.
+        const over = [{ own: 2, level: 1 }];
+        clone.querySelectorAll('h2, h3, h4, [role="heading"]').forEach(n => {
+          const own = Number(n.getAttribute('aria-level') || n.tagName[1]);
+          while (over.length > 1 && over[over.length - 1].own >= own) over.pop();
+          const level = over[over.length - 1].level + 1;
+          over.push({ own, level });
+          if (level !== own) n.setAttribute('aria-level', String(level));
+        });
       }
       clone.classList.remove('active');
       return { id, title: meta.title || id, category: meta.category || '',

@@ -28,9 +28,10 @@ function lerp(a, b, t) { return a + (b - a) * t; }
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
 const ACCENT = () => css('--accent') || '#fbbf24';
-const BLUE = '#60a5fa';
-const GREEN = '#34d399';
-const RED = '#f87171';
+/* Series colours, read when they are drawn so they follow the theme
+   (--c-* in css/main.css). */
+for (const n of ['BLUE', 'GREEN', 'RED', 'PURPLE', 'ORANGE'])
+  Object.defineProperty(window, n, { get: () => css('--c-' + n.toLowerCase()) });
 const MUTED = () => css('--muted') || '#888';
 const BORDER = () => css('--border') || '#333';
 const MONO = () => css('--text') || '#e5e5e5';
@@ -87,7 +88,7 @@ DRAWS['model-packaging'] = function () {
   function draw() {
     ctx.clearRect(0, 0, w, h);
     const stages = ['Train', 'Export', 'Package', 'Test', 'Push'];
-    const colors = [BLUE, GREEN, ACCENT(), '#c084fc', RED];
+    const colors = [BLUE, GREEN, ACCENT(), PURPLE, RED];
     const bw = 80, bh = 36, gap = (w - stages.length * bw) / (stages.length + 1);
 
     const y = h / 2 - bh / 2;
@@ -138,7 +139,7 @@ DRAWS['serving-patterns'] = function () {
       { name: 'Online', lat: 20, cost: lerp(0.3, 1, vol / 100), color: BLUE },
       { name: 'Batch', lat: 80, cost: lerp(0.1, 0.4, vol / 100), color: GREEN },
       { name: 'Stream', lat: 40, cost: lerp(0.5, 0.8, vol / 100), color: ACCENT() },
-      { name: 'Edge', lat: 5, cost: 0.2, color: '#c084fc' },
+      { name: 'Edge', lat: 5, cost: 0.2, color: PURPLE },
     ];
 
     const mx = 60, my = 30, gw = w - mx - 30, gh = h - my - 40;
@@ -207,7 +208,7 @@ DRAWS['ab-rollout'] = function () {
     // Risk indicator
     ctx.font = '10px monospace'; ctx.textAlign = 'left'; ctx.fillStyle = MUTED();
     const risk = pct <= 5 ? 'LOW RISK' : pct <= 20 ? 'MODERATE' : pct <= 50 ? 'ELEVATED' : 'HIGH RISK';
-    const rColor = pct <= 5 ? GREEN : pct <= 20 ? ACCENT() : pct <= 50 ? '#fb923c' : RED;
+    const rColor = pct <= 5 ? GREEN : pct <= 20 ? ACCENT() : pct <= 50 ? ORANGE : RED;
     ctx.fillStyle = rColor;
     ctx.fillText('Risk: ' + risk, mx, by + bh + 24);
 
@@ -566,7 +567,7 @@ DRAWS['shadow-scoring'] = function () {
       { x: 220, y: h - 66, w: 90, h: 36, label: 'Challenger', color: ACCENT() },
       { x: 350, y: 30, w: 80, h: 36, label: 'Serve ✓', color: GREEN },
       { x: 350, y: h - 66, w: 80, h: 36, label: 'Log only', color: MUTED() },
-      { x: w - 110, y: h / 2 - 18, w: 90, h: 36, label: 'Compare', color: '#c084fc' },
+      { x: w - 110, y: h / 2 - 18, w: 90, h: 36, label: 'Compare', color: PURPLE },
     ];
 
     boxes.forEach(b => drawBox(ctx, b.x, b.y, b.w, b.h, b.color + '22', b.label, b.color));
@@ -577,8 +578,8 @@ DRAWS['shadow-scoring'] = function () {
     drawArrow(ctx, 180, h / 2 + 6, 220, h - 48, BLUE);
     drawArrow(ctx, 310, 48, 350, 48, GREEN);
     drawArrow(ctx, 310, h - 48, 350, h - 48, MUTED());
-    drawArrow(ctx, 430, 48, w - 110, h / 2 - 6, '#c084fc');
-    drawArrow(ctx, 430, h - 48, w - 110, h / 2 + 6, '#c084fc');
+    drawArrow(ctx, 430, 48, w - 110, h / 2 - 6, PURPLE);
+    drawArrow(ctx, 430, h - 48, w - 110, h / 2 + 6, PURPLE);
   }
 
   draw();
@@ -636,7 +637,7 @@ DRAWS['ml-pipelines'] = function () {
       { x: 140, y: 30, label: 'Validate', color: GREEN },
       { x: 140, y: h - 60, label: 'Features', color: BLUE },
       { x: 270, y: h / 2 - 18, label: 'Train', color: ACCENT() },
-      { x: 380, y: h / 2 - 18, label: 'Evaluate', color: '#c084fc' },
+      { x: 380, y: h / 2 - 18, label: 'Evaluate', color: PURPLE },
       { x: 490, y: h / 2 - 18, label: 'Deploy', color: RED },
     ];
     const bw = 80, bh = 34;
@@ -649,7 +650,7 @@ DRAWS['ml-pipelines'] = function () {
     drawArrow(ctx, 220, 48, 270, h / 2 - 4, GREEN);
     drawArrow(ctx, 220, h - 42, 270, h / 2 + 4, BLUE);
     drawArrow(ctx, 350, h / 2, 380, h / 2, ACCENT());
-    drawArrow(ctx, 460, h / 2, 490, h / 2, '#c084fc');
+    drawArrow(ctx, 460, h / 2, 490, h / 2, PURPLE);
   }
 
   draw();
@@ -760,7 +761,7 @@ DRAWS['ci-cd-ml'] = function () {
       { label: 'Data Test', color: GREEN, sub: 'schema ✓' },
       { label: 'Train', color: BLUE, sub: 'retrain' },
       { label: 'Eval Gate', color: ACCENT(), sub: 'AUC ≥ 0.93' },
-      { label: 'Deploy', color: '#c084fc', sub: 'canary 5%' },
+      { label: 'Deploy', color: PURPLE, sub: 'canary 5%' },
     ];
     const bw = 80, bh = 34, gap = (w - stages.length * bw) / (stages.length + 1);
     const y = h / 2 - bh / 2 - 10;
@@ -803,7 +804,7 @@ DRAWS['orchestration'] = function () {
       { x: 140, y: h - 54, label: 'Ingest C', color: BLUE },
       { x: 280, y: h / 2 - 18, label: 'Transform', color: GREEN },
       { x: 400, y: 30, label: 'Train', color: ACCENT() },
-      { x: 400, y: h - 64, label: 'Report', color: '#c084fc' },
+      { x: 400, y: h - 64, label: 'Report', color: PURPLE },
     ];
     const bw = 80, bh = 34;
 
@@ -1037,7 +1038,7 @@ DRAWS['cost-governance'] = function () {
       { label: 'GPU Inference', pct: 25, color: ACCENT() },
       { label: 'Storage', pct: 15, color: BLUE },
       { label: 'Compute (CPU)', pct: 15, color: GREEN },
-      { label: 'Networking', pct: 10, color: '#c084fc' },
+      { label: 'Networking', pct: 10, color: PURPLE },
     ];
 
     // Horizontal stacked bar
@@ -1088,7 +1089,7 @@ DRAWS['model-registry'] = function () {
       { label: 'Development', color: MUTED() },
       { label: 'Staging', color: BLUE },
       { label: 'Production', color: GREEN },
-      { label: 'Archived', color: '#c084fc' },
+      { label: 'Archived', color: PURPLE },
     ];
     const bw = 100, bh = 40;
     const gap = (w - states.length * bw) / (states.length + 1);

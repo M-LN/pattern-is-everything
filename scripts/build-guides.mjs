@@ -62,7 +62,7 @@ const CSS = `
     .guide-hero { padding: 48px 0 10px; }
     .crumb { font: 500 14px var(--sans); color: var(--muted); }
     .crumb a { color: var(--accent); text-underline-offset: 2px; }
-    .guide-hero h2 { font-family: var(--sans); font-weight: 600; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; letter-spacing: -.02em; margin: 10px 0 12px; }
+    .guide-hero h1 { font-family: var(--sans); font-weight: 600; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; letter-spacing: -.02em; margin: 10px 0 12px; }
     .guide-hero p { color: var(--muted); line-height: 1.75; margin: 0; }
     .g-before { margin: 22px 0 26px; padding: 14px 16px; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 10px 10px 0; line-height: 1.7; }
     .guide a, .g-read a { color: var(--accent); text-underline-offset: 2px; }
@@ -101,7 +101,7 @@ const CSS = `
     .g-card { display: block; text-decoration: none; color: inherit; border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; background: var(--surface); }
     .g-card:hover { border-color: var(--accent); }
     .g-card .g-kicker { margin-bottom: 4px; }
-    .g-card h3 { font-family: var(--serif); font-size: 22px; margin: 0 0 6px; color: var(--text); }
+    .g-card h2 { font-family: var(--serif); font-size: 22px; margin: 0 0 6px; color: var(--text); }
     .g-card p { margin: 0; color: var(--muted); line-height: 1.6; }
     .reviewed { font-family: var(--sans); font-size: 12px; color: var(--muted); margin-top: 32px; }
     @media (max-width: 600px) { .g-opt > summary { padding-left: 34px; } .g-opt > summary::before { left: 12px; } }`;
@@ -116,7 +116,7 @@ function card(id) {
 const reportLink = (title, path) => `<a href="https://github.com/M-LN/pattern-is-everything/issues/new?template=correction.yml` +
   `&amp;title=${encodeURIComponent('Correction: ' + title)}&amp;page=${encodeURIComponent(SITE + path)}" target="_blank" rel="noopener">Report a mistake</a>`;
 
-function page({ title, desc, path, heroTitle, crumb, body, script, og }) {
+function page({ title, desc, path, crumb, body, script, og }) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -141,8 +141,9 @@ function page({ title, desc, path, heroTitle, crumb, body, script, og }) {
   <meta property="og:image:height" content="630">
   <meta property="og:site_name" content="Pattern is Everything">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/ibm-plex-sans-var.woff2" crossorigin>
   <link rel="stylesheet" href="/css/fonts.css?v=3">
-  <link rel="stylesheet" href="/css/main.css?v=49">
+  <link rel="stylesheet" href="/css/main.css?v=50">
   <script>(function(){var s=null;try{s=localStorage.getItem('theme')}catch(e){}if(s)document.documentElement.setAttribute('data-theme',s);else if(window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.setAttribute('data-theme','dark');})()</script>
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <style>${CSS}
@@ -151,7 +152,6 @@ function page({ title, desc, path, heroTitle, crumb, body, script, og }) {
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
 ${siteHeader(path)}
-<h1 class="sr-only">${heroTitle}</h1>
 <main class="guide" id="mainContent">
 ${crumb}
 ${body}
@@ -159,7 +159,7 @@ ${body}
 </main>
 <script src="/js/track.js?v=1" defer></script>
 ${script ? '<script src="/js/guides.js?v=2" defer></script>' : ''}
-<script src="/js/ui-enhance.js?v=37" defer></script>
+<script src="/js/ui-enhance.js?v=38" defer></script>
 </body>
 </html>
 `;
@@ -176,17 +176,16 @@ ${g.kind === 'tree' ? node(g.root) : checklist(g)}
   files[`guides/${g.id}/index.html`] = page({
     og: card(g.id),
     title: g.title, desc: g.blurb, path: `/guides/${g.id}/`,
-    heroTitle: 'Guides',
-    crumb: `<section class="guide-hero"><div class="crumb"><a href="/guides/">Guides</a> · ${kind} · ${g.minutes} min</div><h2>${esc(g.title)}</h2><p>${esc(g.blurb)}</p></section>`,
+    crumb: `<section class="guide-hero"><div class="crumb"><a href="/guides/">Guides</a> · ${kind}</div><h1>${esc(g.title)}</h1><p>${esc(g.blurb)}</p></section>`,
     body, script: true,
   });
 }
 files['guides/index.html'] = page({
   title: 'Guides', desc: 'Start from the problem: decision guides and checklists that lead to the right method and the topics behind it.',
-  path: '/guides/', heroTitle: 'Guides',
-  crumb: `<section class="guide-hero"><h2>Guides</h2><p>Start from what you are trying to do. Answer a few questions, or work down a checklist, and get to the method and the topics that explain it.</p></section>`,
+  path: '/guides/', 
+  crumb: `<section class="guide-hero"><h1>Guides</h1><p>Start from what you are trying to do. Answer a few questions, or work down a checklist, and get to the method and the topics that explain it.</p></section>`,
   body: `<div class="g-cards">
-${GUIDES.map(g => `<a class="g-card" href="/guides/${g.id}/"><div class="g-kicker">${g.kind === 'tree' ? 'Decision guide' : 'Checklist'} · ${g.minutes} min</div><h3>${esc(g.title)}</h3><p>${esc(g.blurb)}</p></a>`).join('\n')}
+${GUIDES.map(g => `<a class="g-card" href="/guides/${g.id}/"><div class="g-kicker">${g.kind === 'tree' ? 'Decision guide' : 'Checklist'}</div><h2>${esc(g.title)}</h2><p>${esc(g.blurb)}</p></a>`).join('\n')}
 </div>`,
   script: false,
 });

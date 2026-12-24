@@ -58,8 +58,9 @@
   </script>
   <link rel="preconnect" href="https://patterniseverything.goatcounter.com">
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+  <link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/ibm-plex-sans-var.woff2" crossorigin>
   <link rel="stylesheet" href="../../css/fonts.css?v=3">
-  <link rel="stylesheet" href="../../css/main.css?v=49">
+  <link rel="stylesheet" href="../../css/main.css?v=50">
   <style>
     .crumbs { font-family: var(--sans); font-size: 13px; color: var(--muted); margin-bottom: 20px; }
     .crumbs a { color: var(--muted); text-underline-offset: 2px; text-decoration-color: var(--border2); }
@@ -106,17 +107,17 @@
   <p class="prose">Two facts from queueing theory make this sharper. John Little showed in 1961 that, in any stable system, the number of things inside it equals the rate at which they arrive times how long each one stays. Queues and waiting times therefore rise and fall together. And waiting does not grow evenly with load. In the simplest queue, a server busy 50% of the time keeps each job waiting about as long as it takes to serve it; at 90% busy the time in the system is ten times the service time, at 95% twenty. The last few percent of utilisation are paid for in waiting.</p>
 
   <div class="essay-case">
-    <h4>Serving a model</h4>
+    <h4 aria-level="2">Serving a model</h4>
     <p>The tension between <a href="../../mlops/index.html#latency-throughput">latency and throughput</a> is the bottleneck in miniature. <a href="../../llm/index.html#batching">Batching</a> raises throughput by making requests wait for company; <a href="../../mlops/index.html#auto-scaling">auto-scaling</a> adds capacity at the constraint before the queue explodes; <a href="../../mlops/index.html#caching-layers">caching</a> skips the slow step entirely for answers already known. Which <a href="../../mlops/index.html#serving-patterns">serving pattern</a> fits (online, batch or streaming) depends on where the slow step sits and who is waiting for it, and <a href="../../mlops/index.html#gpu-inference">GPU inference</a> is mostly the art of finding out whether the chip is waiting on arithmetic or on memory.</p>
   </div>
 
   <div class="essay-case">
-    <h4>Generating text</h4>
+    <h4 aria-level="2">Generating text</h4>
     <p>For a large language model producing one token at a time, the bottleneck is usually not computation but moving the weights from memory for every token. That is why the fixes all target bytes and steps. <a href="../../llm/index.html#quantization">Quantization</a> and <a href="../../mlops/index.html#model-compression">model compression</a> shrink what has to be read; a <a href="../../llm/index.html#mixture-of-experts">mixture of experts</a> reads only a few of the experts for each token; <a href="../../llm/index.html#speculative-decoding">speculative decoding</a> lets a small model draft several tokens that the large one checks in a single pass, so the slow step runs fewer times.</p>
   </div>
 
   <div class="essay-case">
-    <h4>Pipelines and funnels</h4>
+    <h4 aria-level="2">Pipelines and funnels</h4>
     <p>An <a href="../../mlops/index.html#ml-pipelines">ML pipeline</a> finishes when its slowest chain of dependent steps finishes; <a href="../../mlops/index.html#orchestration">orchestration</a> can run everything else in parallel, but not shorten that chain. A <a href="../../mlops/index.html#feature-stores">feature store</a> exists largely so the same expensive features are not recomputed by every model that needs them. Outside engineering the shape is identical: in a <a href="../../stats/index.html#funnel-analysis">conversion funnel</a> the narrowest step caps everything after it, and doubling the traffic at the top only doubles the crowd that drops out there.</p>
   </div>
 
@@ -182,6 +183,6 @@ window.addEventListener('load', function () {
 <script src="../../js/return-trail.js?v=2" defer></script>
 <script src="../../js/connections.js?v=4" defer></script>
 <script src="../../js/track.js?v=1" defer></script>
-<script src="../../js/ui-enhance.js?v=37" defer></script>
+<script src="../../js/ui-enhance.js?v=38" defer></script>
 </body>
 </html>

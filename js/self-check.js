@@ -17,7 +17,7 @@
   window.renderSelfCheck = function (id, items) {
     if (!items || !items.length) return '';
     return '<section class="selfcheck" data-topic="' + id + '">' +
-      '<div class="depth-title">Check yourself</div>' +
+      '<div class="depth-title" role="heading" aria-level="3">Check yourself</div>' +
       items.map(function (it, n) {
         return '<div class="sc-q" data-answer="' + it.answer + '" data-n="' + (n + 1) + '">' +
           '<p class="sc-prompt"><span class="sc-num">' + (n + 1) + '.</span> ' + it.q + '</p>' +

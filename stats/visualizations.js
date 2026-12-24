@@ -62,9 +62,11 @@ function drawArrow(ctx, x1, y1, x2, y2, color, lw) {
 }
 
 const ACCENT = () => css('--accent') || '#c8a96e';
-const BLUE = '#4fc3f7';
-const GREEN = '#81c784';
-const RED = '#e57373';
+/* Series colours, read when they are drawn so they follow the theme
+   (--c-* in css/main.css). */
+for (const n of ['BLUE', 'GREEN', 'RED', 'ORANGE'])
+  Object.defineProperty(window, n, { get: () => css('--c-' + n.toLowerCase()) });
+const tint = (color, a) => color + Math.round(Math.min(1, a) * 255).toString(16).padStart(2, '0');
 const MUTED = () => css('--muted') || '#666';
 const BORDER = () => css('--border') || '#222';
 const MONO = () => css('--mono') || 'Space Mono, monospace';
@@ -106,22 +108,22 @@ DRAWS['confusion-matrix'] = function() {
     // Draw confusion matrix grid
     const mx = 20, my = 20, mw = Math.min(200, w * 0.35), mh = h - 40;
     const cw = mw / 2, ch = mh / 2;
-    const cells = [[tp, 'TP', ACCENT()], [fp, 'FP', RED], [fn, 'FN', '#f0a050'], [tn, 'TN', BLUE]];
+    const cells = [[tp, 'TP', ACCENT()], [fp, 'FP', RED], [fn, 'FN', ORANGE], [tn, 'TN', BLUE]];
     const maxCell = Math.max(tp, fp, tn, fn, 1);
     for (let r = 0; r < 2; r++) {
       for (let c = 0; c < 2; c++) {
         const idx = r * 2 + c;
         const x = mx + c * cw, y = my + r * ch;
-        const alpha = 0.15 + 0.6 * (cells[idx][0] / maxCell);
+        const alpha = 0.12 + 0.3 * (cells[idx][0] / maxCell);
         ctx.fillStyle = cells[idx][2]; ctx.globalAlpha = alpha;
         ctx.fillRect(x, y, cw - 2, ch - 2);
         ctx.globalAlpha = 1;
         ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
         ctx.strokeRect(x, y, cw - 2, ch - 2);
-        ctx.fillStyle = '#fff'; ctx.font = `bold 18px ${MONO()}`;
+        ctx.fillStyle = css('--text'); ctx.font = `bold 18px ${MONO()}`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(cells[idx][0], x + cw / 2, y + ch / 2 - 10);
-        ctx.font = `11px ${MONO()}`; ctx.fillStyle = MUTED();
+        ctx.font = `11px ${MONO()}`;
         ctx.fillText(cells[idx][1], x + cw / 2, y + ch / 2 + 14);
       }
     }
@@ -146,7 +148,7 @@ DRAWS['confusion-matrix'] = function() {
     const dotR = 3;
     cmData.pos.forEach(v => {
       const x = dx + v * dw, y = my + dh * 0.25 + (Math.random() - 0.5) * dh * 0.3;
-      ctx.fillStyle = v >= t ? GREEN : '#f0a050';
+      ctx.fillStyle = v >= t ? GREEN : ORANGE;
       ctx.beginPath(); ctx.arc(x, y, dotR, 0, Math.PI * 2); ctx.fill();
     });
     cmData.neg.forEach(v => {
@@ -206,7 +208,7 @@ DRAWS['roc-auc'] = function() {
     }
 
     // Fill under curve
-    ctx.fillStyle = `rgba(200,169,110,0.15)`;
+    ctx.fillStyle = tint(ACCENT(), 0.15);
     ctx.beginPath();
     ctx.moveTo(pad, pad / 2 + ph);
     pts.forEach(p => ctx.lineTo(pad + p.fpr * pw, pad / 2 + ph - p.tpr * ph));
@@ -286,7 +288,7 @@ DRAWS['regression-metrics'] = function() {
     // Residual lines
     regPts.forEach(p => {
       const pred = bw * p.x + bb;
-      ctx.strokeStyle = 'rgba(229,115,115,0.3)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = tint(RED, 0.3); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(toX(p.x), toY(p.y)); ctx.lineTo(toX(p.x), toY(pred)); ctx.stroke();
     });
 
@@ -403,8 +405,8 @@ DRAWS['comparing-runs'] = function() {
     ctx.beginPath(); ctx.moveTo(pad, baseY); ctx.lineTo(pad + pw, baseY); ctx.stroke();
 
     // Density curves — filled so they read as grounded distributions
-    [{ mu: muA, sig: sigA, col: BLUE, fill: 'rgba(79,195,247,0.13)', label: 'A' },
-     { mu: muB, sig: sigB, col: GREEN, fill: 'rgba(129,199,132,0.13)', label: 'B' }].forEach(m => {
+    [{ mu: muA, sig: sigA, col: BLUE, fill: tint(BLUE, 0.13), label: 'A' },
+     { mu: muB, sig: sigB, col: GREEN, fill: tint(GREEN, 0.13), label: 'B' }].forEach(m => {
       let maxPdf = 0;
       for (let x = xMin; x <= xMax; x += 0.002) maxPdf = Math.max(maxPdf, gaussPdf(x, m.mu, m.sig));
       const pt = x => toY(gaussPdf(x, m.mu, m.sig) / maxPdf * 0.9);
@@ -468,7 +470,7 @@ DRAWS['learning-curves'] = function() {
     function toY(v) { return 10 + ph * (1 - v); }
 
     // Gap fill
-    ctx.fillStyle = 'rgba(229,115,115,0.1)';
+    ctx.fillStyle = tint(RED, 0.1);
     ctx.beginPath();
     trainPts.forEach((p, i) => i === 0 ? ctx.moveTo(toX(p.x), toY(p.y)) : ctx.lineTo(toX(p.x), toY(p.y)));
     for (let i = valPts.length - 1; i >= 0; i--) ctx.lineTo(toX(valPts[i].x), toY(valPts[i].y));
@@ -631,7 +633,7 @@ DRAWS['pdp-ice'] = function() {
       for (let inst = 0; inst < nInst; inst++) {
         const offset = gauss() * 0.15;
         const slope = 0.3 + gauss() * 0.15;
-        ctx.strokeStyle = `rgba(79,195,247,0.15)`; ctx.lineWidth = 1; ctx.beginPath();
+        ctx.strokeStyle = tint(BLUE, 0.15); ctx.lineWidth = 1; ctx.beginPath();
         for (let x = 0; x <= 1; x += 0.02) {
           const y = clamp(0.3 + slope * x + offset + 0.05 * Math.sin(x * 6 + inst), 0, 1);
           x === 0 ? ctx.moveTo(toX(x), toY(y)) : ctx.lineTo(toX(x), toY(y));
@@ -694,9 +696,9 @@ DRAWS['feature-correlation'] = function() {
         const x = pad + j * cellW, y = 10 + i * cellH;
         // Color: red for positive, blue for negative
         if (v >= 0) {
-          ctx.fillStyle = `rgba(229,115,115,${Math.abs(v) * 0.7})`;
+          ctx.fillStyle = tint(RED, Math.abs(v) * 0.7);
         } else {
-          ctx.fillStyle = `rgba(79,195,247,${Math.abs(v) * 0.7})`;
+          ctx.fillStyle = tint(BLUE, Math.abs(v) * 0.7);
         }
         ctx.fillRect(x, y, cellW - 1, cellH - 1);
         ctx.fillStyle = Math.abs(v) > 0.5 ? '#fff' : MUTED();
@@ -815,7 +817,7 @@ DRAWS['distribution-shape'] = function() {
     ctx.beginPath(); ctx.moveTo(padX, baseY); ctx.lineTo(padX + pw, baseY); ctx.stroke();
 
     // Fill
-    ctx.fillStyle = `rgba(200,169,110,0.15)`;
+    ctx.fillStyle = tint(ACCENT(), 0.15);
     ctx.beginPath(); ctx.moveTo(toX(-4), baseY);
     pts.forEach(p => ctx.lineTo(toX(p.x), toY(p.y)));
     ctx.lineTo(toX(4), baseY); ctx.closePath(); ctx.fill();
@@ -887,7 +889,7 @@ DRAWS['outlier-detection'] = function() {
   else { lo = -3.2; hi = 3.2; }
 
   // Shaded inlier zone
-  ctx.fillStyle = 'rgba(79,195,247,0.08)';
+  ctx.fillStyle = tint(BLUE, 0.08);
   ctx.fillRect(toX(lo), 10, toX(hi) - toX(lo), ph);
   ctx.strokeStyle = BLUE; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
   ctx.beginPath(); ctx.moveTo(toX(lo), 10); ctx.lineTo(toX(lo), 10 + ph); ctx.stroke();
@@ -946,19 +948,19 @@ DRAWS['missing-data'] = function() {
         if (mask[r][c]) {
           if (missStrat === 3) {
             // Drop: show as empty
-            ctx.fillStyle = 'rgba(229,115,115,0.2)';
+            ctx.fillStyle = tint(RED, 0.2);
             ctx.fillRect(x, y, cellW, cellH);
             ctx.strokeStyle = RED; ctx.lineWidth = 0.5;
             ctx.strokeRect(x, y, cellW, cellH);
           } else {
             // Imputed
-            ctx.fillStyle = 'rgba(129,199,132,0.3)';
+            ctx.fillStyle = tint(GREEN, 0.3);
             ctx.fillRect(x, y, cellW, cellH);
             ctx.fillStyle = GREEN; ctx.font = `9px ${MONO()}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText(missStrat === 0 ? 'μ' : missStrat === 1 ? 'M' : 'k', x + cellW / 2, y + cellH / 2);
           }
         } else {
-          ctx.fillStyle = 'rgba(79,195,247,0.15)';
+          ctx.fillStyle = tint(BLUE, 0.15);
           ctx.fillRect(x, y, cellW, cellH);
           ctx.fillStyle = BLUE; ctx.font = `9px ${MONO()}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText((Math.random() * 10).toFixed(1), x + cellW / 2, y + cellH / 2);
@@ -968,10 +970,10 @@ DRAWS['missing-data'] = function() {
 
     // Legend
     const ly = gy + rows * (cellH + 2) + 8;
-    ctx.fillStyle = 'rgba(79,195,247,0.15)'; ctx.fillRect(gx, ly, 12, 10);
+    ctx.fillStyle = tint(BLUE, 0.15); ctx.fillRect(gx, ly, 12, 10);
     ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'left';
     ctx.fillText('Present', gx + 16, ly + 8);
-    ctx.fillStyle = missStrat === 3 ? 'rgba(229,115,115,0.2)' : 'rgba(129,199,132,0.3)';
+    ctx.fillStyle = missStrat === 3 ? tint(RED, 0.2) : tint(GREEN, 0.3);
     ctx.fillRect(gx + 80, ly, 12, 10);
     ctx.fillStyle = MUTED();
     ctx.fillText(missStrat === 3 ? 'Dropped' : 'Imputed', gx + 96, ly + 8);
@@ -1015,8 +1017,8 @@ DRAWS['data-drift'] = function() {
       for (let x = xLo; x <= xHi; x += 0.05) x === xLo ? ctx.moveTo(toX(x), pt(x)) : ctx.lineTo(toX(x), pt(x));
       ctx.stroke();
     }
-    drawDist(0, 1, BLUE, 'rgba(79,195,247,0.13)');
-    drawDist(d, 1 + d * 0.2, RED, 'rgba(229,115,115,0.13)');
+    drawDist(0, 1, BLUE, tint(BLUE, 0.13));
+    drawDist(d, 1 + d * 0.2, RED, tint(RED, 0.13));
 
     // PSI approximation
     let psi = 0;
@@ -1207,7 +1209,7 @@ DRAWS['max-drawdown'] = function() {
     document.getElementById('ddMax').textContent = (-maxDD * 100).toFixed(1) + '%';
 
     // Drawdown shading
-    ctx.fillStyle = 'rgba(229,115,115,0.15)';
+    ctx.fillStyle = tint(RED, 0.15);
     ctx.beginPath(); ctx.moveTo(toX(ddStart), toY(ddPath[ddStart]));
     for (let i = ddStart; i <= ddEnd; i++) ctx.lineTo(toX(i), toY(ddPath[i]));
     ctx.lineTo(toX(ddEnd), toY(running[ddEnd]));
@@ -1325,7 +1327,7 @@ DRAWS['monte-carlo'] = function() {
 
     // Draw each path
     mcPaths.forEach(path => {
-      ctx.strokeStyle = `rgba(200,169,110,${Math.min(0.3, 5 / nPaths)})`;
+      ctx.strokeStyle = tint(ACCENT(), Math.min(0.3, 5 / nPaths));
       ctx.lineWidth = 1; ctx.beginPath();
       path.forEach((v, i) => i === 0 ? ctx.moveTo(toX(i), toY(v)) : ctx.lineTo(toX(i), toY(v)));
       ctx.stroke();
@@ -1341,7 +1343,7 @@ DRAWS['monte-carlo'] = function() {
     }
 
     // P5 / P95 fill
-    ctx.fillStyle = 'rgba(79,195,247,0.1)'; ctx.beginPath();
+    ctx.fillStyle = tint(BLUE, 0.1); ctx.beginPath();
     p5.forEach((v, i) => i === 0 ? ctx.moveTo(toX(i), toY(v)) : ctx.lineTo(toX(i), toY(v)));
     for (let i = 99; i >= 0; i--) ctx.lineTo(toX(i), toY(p95[i]));
     ctx.fill();
@@ -1406,7 +1408,7 @@ DRAWS['survivorship-bias'] = function() {
     // Draw all paths
     paths.forEach(p => {
       const surv = p[periods - 1] !== null;
-      ctx.strokeStyle = surv ? `rgba(200,169,110,0.3)` : `rgba(229,115,115,0.3)`;
+      ctx.strokeStyle = surv ? tint(ACCENT(), 0.3) : tint(RED, 0.3);
       ctx.lineWidth = 1; ctx.beginPath();
       for (let t = 0; t < periods; t++) {
         if (p[t] === null) break;
@@ -1678,7 +1680,7 @@ DRAWS['effect-size'] = function() {
     function toY(v) { return 10 + ph - (v / maxPdf) * ph * 0.85; }
 
     // Group A
-    ctx.fillStyle = 'rgba(79,195,247,0.15)'; ctx.beginPath();
+    ctx.fillStyle = tint(BLUE, 0.15); ctx.beginPath();
     ctx.moveTo(toX(xMin), toY(0));
     for (let x = xMin; x <= xMax; x += 0.05) ctx.lineTo(toX(x), toY(gaussPdf(x, 0, 1)));
     ctx.lineTo(toX(xMax), toY(0)); ctx.fill();
@@ -1689,7 +1691,7 @@ DRAWS['effect-size'] = function() {
     ctx.stroke();
 
     // Group B
-    ctx.fillStyle = 'rgba(129,199,132,0.15)'; ctx.beginPath();
+    ctx.fillStyle = tint(GREEN, 0.15); ctx.beginPath();
     ctx.moveTo(toX(xMin), toY(0));
     for (let x = xMin; x <= xMax; x += 0.05) ctx.lineTo(toX(x), toY(gaussPdf(x, diff, 1)));
     ctx.lineTo(toX(xMax), toY(0)); ctx.fill();
@@ -1800,7 +1802,7 @@ DRAWS['sklearn-eval'] = function() {
 
   steps.forEach((step, i) => {
     const x = startX + i * (boxW + 10), y = h / 2 - boxH / 2;
-    ctx.fillStyle = `rgba(200,169,110,${0.1 + 0.1 * i})`; 
+    ctx.fillStyle = tint(ACCENT(), 0.1 + 0.1 * i); 
     ctx.fillRect(x, y, boxW, boxH);
     ctx.strokeStyle = ACCENT(); ctx.lineWidth = 1;
     ctx.strokeRect(x, y, boxW, boxH);
@@ -1830,7 +1832,7 @@ DRAWS['shap-library'] = function() {
 
   plots.forEach((name, i) => {
     const x = startX + i * (boxW + 8), y = h / 2 - boxH / 2;
-    ctx.fillStyle = `rgba(79,195,247,${0.1 + 0.08 * i})`;
+    ctx.fillStyle = tint(BLUE, 0.1 + 0.08 * i);
     ctx.fillRect(x, y, boxW, boxH);
     ctx.strokeStyle = BLUE; ctx.lineWidth = 1;
     ctx.strokeRect(x, y, boxW, boxH);
@@ -1955,7 +1957,7 @@ DRAWS['pandas-ta'] = function() {
   ctx.strokeRect(pad, 10, pw, ph);
 
   // BB fill
-  ctx.fillStyle = 'rgba(79,195,247,0.08)'; ctx.beginPath();
+  ctx.fillStyle = tint(BLUE, 0.08); ctx.beginPath();
   let started = false;
   for (let i = 0; i < nBars; i++) {
     if (bbUp[i] === null) continue;
@@ -2015,7 +2017,7 @@ DRAWS['scipy-statsmodels'] = function() {
     // Items
     cat.items.forEach((item, i) => {
       const y = 50 + i * 36;
-      ctx.fillStyle = `rgba(${cat.col === BLUE ? '79,195,247' : '129,199,132'},0.08)`;
+      ctx.fillStyle = tint(cat.col, 0.08);
       ctx.fillRect(x + 10, y, colW - 20, 28);
       ctx.strokeStyle = cat.col; ctx.lineWidth = 0.5;
       ctx.strokeRect(x + 10, y, colW - 20, 28);
@@ -2125,7 +2127,7 @@ DRAWS['hypothesis-testing'] = function() {
     const peak = gaussPdf(0, 0, 1);
 
     // Rejection regions (shaded tails)
-    ctx.fillStyle = 'rgba(229,115,115,0.18)';
+    ctx.fillStyle = tint(RED, 0.18);
     [[-4, -zc], [zc, 4]].forEach(([a, b]) => {
       ctx.beginPath();
       ctx.moveTo(xToPx(a), py + ph);
@@ -2210,7 +2212,7 @@ DRAWS['stat-tests'] = function() {
       const r = Math.floor(i / cols), c = i % cols;
       const x = gx + c * cw + 4, y = gy + r * chh + 4, bw = cw - 8, bh = chh - 8;
       const hot = cell.name === rec;
-      ctx.fillStyle = hot ? 'rgba(200,169,110,0.16)' : 'rgba(128,128,128,0.05)';
+      ctx.fillStyle = hot ? tint(ACCENT(), 0.16) : 'rgba(128,128,128,0.05)';
       ctx.fillRect(x, y, bw, bh);
       ctx.strokeStyle = hot ? ACCENT() : BORDER(); ctx.lineWidth = hot ? 2 : 1;
       ctx.strokeRect(x, y, bw, bh);
@@ -2367,7 +2369,7 @@ DRAWS['correlation-causation'] = function() {
     ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
     ctx.strokeRect(px, py, pw, ph);
 
-    const gcols = [BLUE, GREEN, '#f0a050'];
+    const gcols = [BLUE, GREEN, ORANGE];
     // Group points + group fit lines
     [0, 1, 2].forEach(g => {
       const gp = pts.filter(p => p.g === g);
@@ -2458,7 +2460,7 @@ DRAWS['eda-workflow'] = function() {
     ctx.moveTo(px + q3 * pw, by + bh2 / 2); ctx.lineTo(px + hi * pw, by + bh2 / 2);
     ctx.stroke();
     // box
-    ctx.fillStyle = 'rgba(200,169,110,0.15)';
+    ctx.fillStyle = tint(ACCENT(), 0.15);
     ctx.fillRect(px + q1 * pw, by, (q3 - q1) * pw, bh2);
     ctx.strokeRect(px + q1 * pw, by, (q3 - q1) * pw, bh2);
     // median line
@@ -2499,7 +2501,7 @@ DRAWS['groupby-aggregation'] = function() {
     document.getElementById('gbAggV').textContent = aggName;
 
     ctx.clearRect(0, 0, w, h);
-    const gcols = [BLUE, GREEN, '#f0a050'];
+    const gcols = [BLUE, GREEN, ORANGE];
     const midX = w * 0.52;
     const py = 30, ph = h - 60;
 
