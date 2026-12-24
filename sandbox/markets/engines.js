@@ -3,40 +3,7 @@
    Canvas-based market sandbox activities
    ═══════════════════════════════════════════════════════════════ */
 
-const DPR = window.devicePixelRatio || 1;
 const ENGINE = {};
-
-/* ── Helpers ── */
-function setupCanvas(id) {
-  const c = document.getElementById(id);
-  if (!c) return null;
-  const rect = c.parentElement.getBoundingClientRect();
-  const w = rect.width - 2;
-  c.style.width = w + 'px';
-  c.width = w * DPR;
-  const h = parseInt(c.getAttribute('height') || 400);
-  c.height = h * DPR;
-  const ctx = c.getContext('2d');
-  ctx.scale(DPR, DPR);
-  return { c, ctx, w, h };
-}
-
-function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
-function lerp(a, b, t) { return a + (b - a) * t; }
-function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-
-const GREEN = '#81c784';
-const RED = '#e57373';
-const BLUE = '#4fc3f7';
-const COLORS = ['#4fc3f7', '#81c784', '#e57373', '#ffb74d', '#ce93d8', '#4dd0e1'];
-const MUTED = () => css('--muted') || '#666';
-const BORDER = () => css('--border') || '#222';
-const BG = () => css('--bg') || '#fff';
-const SURFACE = () => css('--surface') || '#f5f5f5';
-const TEXT = () => css('--text') || '#1a1a1a';
-const MONO = () => css('--mono') || 'IBM Plex Mono, monospace';
-
 
 /* ═══════════════════════════════════════════════════════════════
    PRICE DATA GENERATOR
@@ -240,7 +207,7 @@ function drawIP() {
     const y = priceY(p);
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + chartW, y); ctx.stroke();
     ctx.fillStyle = MUTED();
-    ctx.font = `10px ${MONO()}`;
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'right';
     ctx.fillText(p.toFixed(1), padL - 6, y + 3);
   }
@@ -249,7 +216,7 @@ function drawIP() {
   // Bollinger Bands fill
   if (IP.indicators.bollinger) {
     const boll = IP.cache.bollinger;
-    ctx.fillStyle = 'rgba(206,147,216,0.08)';
+    ctx.fillStyle = tint(PURPLE, 0.08);
     ctx.beginPath();
     let started = false;
     for (let i = 0; i < data.length; i++) {
@@ -266,9 +233,9 @@ function drawIP() {
     ctx.fill();
 
     // Bollinger lines
-    drawLine(ctx, data, boll.upper, candleX, priceY, '#ce93d8', 1);
-    drawLine(ctx, data, boll.mid, candleX, priceY, '#ce93d8', 1.5);
-    drawLine(ctx, data, boll.lower, candleX, priceY, '#ce93d8', 1);
+    drawLine(ctx, data, boll.upper, candleX, priceY, PURPLE, 1);
+    drawLine(ctx, data, boll.mid, candleX, priceY, PURPLE, 1.5);
+    drawLine(ctx, data, boll.lower, candleX, priceY, PURPLE, 1);
   }
 
   // Candlesticks
@@ -294,12 +261,12 @@ function drawIP() {
 
   // SMA overlay
   if (IP.indicators.sma) {
-    drawLine(ctx, data, IP.cache.sma, candleX, priceY, '#4fc3f7', 2);
+    drawLine(ctx, data, IP.cache.sma, candleX, priceY, BLUE, 2);
   }
 
   // EMA overlay
   if (IP.indicators.ema) {
-    drawLine(ctx, data, IP.cache.ema, candleX, priceY, '#ffb74d', 2);
+    drawLine(ctx, data, IP.cache.ema, candleX, priceY, ORANGE, 2);
   }
 
   // Sub-panels y offset
@@ -312,9 +279,9 @@ function drawIP() {
 
     // Overbought/oversold zones
     const rsiY = v => subY + subH * (1 - v / 100);
-    ctx.fillStyle = 'rgba(229,115,115,0.06)';
+    ctx.fillStyle = tint(RED, 0.06);
     ctx.fillRect(padL, rsiY(100), chartW, rsiY(70) - rsiY(100));
-    ctx.fillStyle = 'rgba(129,199,132,0.06)';
+    ctx.fillStyle = tint(GREEN, 0.06);
     ctx.fillRect(padL, rsiY(30), chartW, rsiY(0) - rsiY(30));
 
     // 30/70 lines
@@ -327,7 +294,7 @@ function drawIP() {
     ctx.setLineDash([]);
 
     // RSI line
-    ctx.strokeStyle = '#ce93d8';
+    ctx.strokeStyle = PURPLE;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     let started = false;
@@ -370,7 +337,7 @@ function drawIP() {
       const x = candleX(i);
       const zeroY = macdY(0);
       const barY = macdY(v);
-      ctx.fillStyle = v >= 0 ? 'rgba(129,199,132,0.5)' : 'rgba(229,115,115,0.5)';
+      ctx.fillStyle = v >= 0 ? tint(GREEN, 0.5) : tint(RED, 0.5);
       ctx.fillRect(x - cw / 2, Math.min(zeroY, barY), cw, Math.abs(barY - zeroY));
     });
 
@@ -388,7 +355,7 @@ function drawIP() {
     ctx.stroke();
 
     // Signal line
-    ctx.strokeStyle = '#e57373';
+    ctx.strokeStyle = RED;
     ctx.lineWidth = 1;
     ctx.beginPath();
     started = false;
@@ -438,7 +405,7 @@ function drawSubPanel(ctx, x, y, w, h, label) {
   ctx.fillRect(x, y, w, h);
   ctx.strokeRect(x, y, w, h);
   ctx.fillStyle = MUTED();
-  ctx.font = `10px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'left';
   ctx.fillText(label, x + 6, y + 12);
 }
@@ -449,8 +416,7 @@ ENGINE.toggleInd = function(name) {
   const btn = document.getElementById('btn' + name.charAt(0).toUpperCase() + name.slice(1));
   if (btn) {
     btn.classList.toggle('active', IP.indicators[name]);
-    btn.style.background = IP.indicators[name] ? 'rgba(129,199,132,0.15)' : '';
-    btn.style.borderColor = IP.indicators[name] ? GREEN : '';
+    btn.setAttribute('aria-pressed', String(IP.indicators[name]));
   }
   drawIP();
   const count = Object.values(IP.indicators).filter(Boolean).length;
@@ -473,8 +439,7 @@ ENGINE.resetIP = function() {
   Object.keys(IP.indicators).forEach(k => IP.indicators[k] = false);
   document.querySelectorAll('.indicator-toggle').forEach(btn => {
     btn.classList.remove('active');
-    btn.style.background = '';
-    btn.style.borderColor = '';
+    btn.setAttribute('aria-pressed', 'false');
   });
   ipInit();
   drawIP();
@@ -664,7 +629,7 @@ function drawCS() {
     const y = priceY(p);
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + chartW, y); ctx.stroke();
     ctx.fillStyle = MUTED();
-    ctx.font = `10px ${MONO()}`;
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'right';
     ctx.fillText(p.toFixed(1), padL - 6, y + 3);
   }
@@ -674,7 +639,7 @@ function drawCS() {
   const patternStart = CS.contextCandles.length;
   const x1 = candleX(patternStart) - cw;
   const x2 = candleX(allCandles.length - 1) + cw;
-  ctx.fillStyle = 'rgba(129,199,132,0.06)';
+  ctx.fillStyle = tint(GREEN, 0.06);
   ctx.fillRect(x1, padT, x2 - x1, chartH);
   ctx.strokeStyle = GREEN;
   ctx.lineWidth = 1.5;
@@ -684,9 +649,10 @@ function drawCS() {
 
   // Label
   ctx.fillStyle = GREEN;
-  ctx.font = `11px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'center';
-  ctx.fillText('Identify this pattern', (x1 + x2) / 2, padT - 6);
+  const half = ctx.measureText('Identify this pattern').width / 2;
+  ctx.fillText('Identify this pattern', Math.min((x1 + x2) / 2, w - half - 4), padT - 6);
 
   // Draw candles
   allCandles.forEach((d, i) => {
@@ -717,7 +683,7 @@ function drawCS() {
     ctx.fillRect(padL, h / 2 - 30, chartW, 50);
     ctx.globalAlpha = 1;
     ctx.fillStyle = TEXT();
-    ctx.font = `14px ${MONO()}`;
+    ctx.font = `14px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText(CS.currentPattern.name + ': ' + CS.currentPattern.description, w / 2, h / 2);
   }
@@ -747,11 +713,9 @@ ENGINE.answerCS = function(answer) {
   // Highlight buttons
   document.querySelectorAll('.choice-btn').forEach(btn => {
     if (btn.textContent === CS.currentPattern.name) {
-      btn.style.background = 'rgba(129,199,132,0.2)';
-      btn.style.borderColor = GREEN;
+      btn.classList.add('is-right');
     } else if (btn.textContent === answer && !correct) {
-      btn.style.background = 'rgba(229,115,115,0.2)';
-      btn.style.borderColor = RED;
+      btn.classList.add('is-wrong');
     }
     btn.disabled = true;
   });
@@ -791,157 +755,6 @@ ENGINE.resetCS = function() {
   csGenerateQuiz();
   drawCS();
 };
-
-
-/* ═══════════════════════════════════════════════════════════════
-   HINTS SYSTEM
-   ═══════════════════════════════════════════════════════════════ */
-
-const shownHints = JSON.parse(sessionStorage.getItem('sb-mkt-hints') || '{}');
-
-function checkHints(activityId, state) {
-  const activityHints = HINTS[activityId];
-  if (!activityHints) return;
-
-  activityHints.forEach(hint => {
-    if (shownHints[hint.id]) return;
-
-    let triggered = false;
-    try {
-      const trigger = hint.trigger;
-      if (trigger.includes('>=')) {
-        const [key, val] = trigger.split('>=');
-        triggered = (state[key.trim()] >= parseFloat(val));
-      } else if (trigger.includes('<=')) {
-        const [key, val] = trigger.split('<=');
-        triggered = (state[key.trim()] <= parseFloat(val));
-      } else if (trigger.includes('>')) {
-        const [key, val] = trigger.split('>');
-        triggered = (state[key.trim()] > parseFloat(val));
-      } else if (trigger.includes('<')) {
-        const [key, val] = trigger.split('<');
-        triggered = (state[key.trim()] < parseFloat(val));
-      } else if (trigger.includes('==')) {
-        const [key, val] = trigger.split('==');
-        triggered = (state[key.trim()] == val.trim());
-      } else if (state[trigger]) {
-        triggered = true;
-      }
-    } catch (_) {}
-
-    if (triggered) {
-      showHint(activityId, hint);
-      shownHints[hint.id] = true;
-      sessionStorage.setItem('sb-mkt-hints', JSON.stringify(shownHints));
-    }
-  });
-}
-
-function showHint(activityId, hint) {
-  const panel = document.getElementById('hints-' + activityId);
-  if (!panel) return;
-
-  const hintEl = document.createElement('div');
-  hintEl.className = 'hint-item hint-enter';
-  hintEl.innerHTML = `<span class="hint-icon">💡</span><span class="hint-text">${hint.message}</span>`;
-  panel.appendChild(hintEl);
-
-  requestAnimationFrame(() => {
-    hintEl.classList.remove('hint-enter');
-    hintEl.classList.add('hint-visible');
-  });
-
-  setTimeout(() => {
-    hintEl.classList.add('hint-exit');
-    setTimeout(() => hintEl.remove(), 400);
-  }, 10000);
-}
-
-
-/* ═══════════════════════════════════════════════════════════════
-   CHALLENGES SYSTEM
-   ═══════════════════════════════════════════════════════════════ */
-
-const challengeProgress = JSON.parse(localStorage.getItem('sb-mkt-challenges') || '{}');
-let activeChallenge = {};
-
-function toggleChallenge(activityId) {
-  const panel = document.getElementById('challenge-' + activityId);
-  if (!panel) return;
-
-  if (panel.style.display === 'none') {
-    panel.style.display = 'block';
-    renderChallenges(activityId);
-  } else {
-    panel.style.display = 'none';
-    activeChallenge[activityId] = null;
-  }
-}
-
-function renderChallenges(activityId) {
-  const panel = document.getElementById('challenge-' + activityId);
-  const challenges = CHALLENGES[activityId];
-  if (!challenges || !panel) return;
-
-  panel.innerHTML = '<div class="challenge-header">🎯 Challenges</div>' +
-    challenges.map(ch => {
-      const done = challengeProgress[ch.id];
-      const isActive = activeChallenge[activityId] === ch.id;
-      return `<div class="challenge-item ${done ? 'done' : ''} ${isActive ? 'active' : ''}">
-        <div class="challenge-status">${done ? '✓' : isActive ? '▶' : '○'}</div>
-        <div class="challenge-info">
-          <div class="challenge-title">${ch.title}</div>
-          <div class="challenge-obj">${ch.objective}</div>
-        </div>
-        ${!done ? `<button class="challenge-start" onclick="startChallenge('${activityId}','${ch.id}')">
-          ${isActive ? 'Active' : 'Start'}
-        </button>` : ''}
-      </div>`;
-    }).join('');
-}
-
-function startChallenge(activityId, challengeId) {
-  activeChallenge[activityId] = challengeId;
-  renderChallenges(activityId);
-}
-
-function checkChallenges(activityId, state) {
-  const chId = activeChallenge[activityId];
-  if (!chId) return;
-  const challenges = CHALLENGES[activityId];
-  const ch = challenges.find(c => c.id === chId);
-  if (!ch || challengeProgress[ch.id]) return;
-
-  let passed = false;
-  try {
-    const parts = ch.checkFn.split('&&');
-    passed = parts.every(part => {
-      part = part.trim();
-      if (part.includes('>=')) {
-        const [key, val] = part.split('>=');
-        return state[key.trim()] >= parseFloat(val);
-      } else if (part.includes('<')) {
-        const [key, val] = part.split('<');
-        return state[key.trim()] < parseFloat(val);
-      } else if (part.includes('>')) {
-        const [key, val] = part.split('>');
-        return state[key.trim()] > parseFloat(val);
-      } else if (part.includes('==')) {
-        const [key, val] = part.split('==');
-        return state[key.trim()] == val.trim();
-      } else {
-        return !!state[part.trim()];
-      }
-    });
-  } catch (_) {}
-
-  if (passed) {
-    challengeProgress[ch.id] = true;
-    localStorage.setItem('sb-mkt-challenges', JSON.stringify(challengeProgress));
-    activeChallenge[activityId] = null;
-    renderChallenges(activityId);
-  }
-}
 
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1024,7 +837,7 @@ function drawPT() {
     const y = valY(v);
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
     ctx.fillStyle = MUTED();
-    ctx.font = `9px ${MONO()}`;
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'right';
     ctx.fillText(v.toFixed(1), padL - 6, y + 3);
   }
@@ -1049,7 +862,7 @@ function drawPT() {
       const x = padL + t.buyIdx * (barW + 1) + barW / 2;
       const y = valY(t.entry) + 12;
       ctx.fillStyle = GREEN;
-      ctx.font = `bold 10px ${MONO()}`;
+      ctx.font = `bold 12px ${SANS()}`;
       ctx.textAlign = 'center';
       ctx.fillText('▲B', x, y);
     }
@@ -1057,7 +870,7 @@ function drawPT() {
       const x = padL + t.sellIdx * (barW + 1) + barW / 2;
       const y = valY(t.exit) - 6;
       ctx.fillStyle = RED;
-      ctx.font = `bold 10px ${MONO()}`;
+      ctx.font = `bold 12px ${SANS()}`;
       ctx.textAlign = 'center';
       ctx.fillText('▼S', x, y);
     }
@@ -1076,7 +889,7 @@ function drawPT() {
   // End-of-data message
   if (PT.idx >= PT.data.length) {
     ctx.fillStyle = MUTED();
-    ctx.font = `14px ${MONO()}`;
+    ctx.font = `14px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText('Chart ended — start a new game!', w / 2, h / 2);
   }
@@ -1163,28 +976,29 @@ function drawRC() {
 
   if (RC.positionSize === 0) {
     ctx.fillStyle = MUTED();
-    ctx.font = `14px ${MONO()}`;
+    ctx.font = `14px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText('Enter parameters and click Calculate', w / 2, h / 2);
     return;
   }
 
-  const padL = 60, padR = 20, padT = 30, padB = 30;
+  const narrow = w < 520, gap = narrow ? 12 : 40;
+  const padL = narrow ? 4 : 40, padR = padL, padT = 30, padB = 30;
   const plotW = w - padL - padR, plotH = h - padT - padB;
   const barChartW = plotW * 0.45;
-  const rrChartX = padL + barChartW + 40;
-  const rrChartW = plotW - barChartW - 40;
+  const rrChartX = padL + barChartW + gap;
+  const rrChartW = plotW - barChartW - gap;
 
   // LEFT: Position sizing bar chart
   ctx.fillStyle = MUTED();
-  ctx.font = `11px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'center';
   ctx.fillText('Position Sizing', padL + barChartW / 2, padT - 10);
 
   const bars = [
     { label: 'Account', value: RC.account, color: BLUE },
-    { label: '$ Risk', value: RC.dollarRisk, color: RED },
-    { label: 'Position $', value: RC.positionSize * RC.entry, color: GREEN },
+    { label: 'Risk', value: RC.dollarRisk, color: RED },
+    { label: 'Position', value: RC.positionSize * RC.entry, color: GREEN },
   ];
   const maxBar = Math.max(...bars.map(b => b.value));
   const barWidth = barChartW / (bars.length * 2 + 1);
@@ -1196,7 +1010,7 @@ function drawRC() {
     ctx.fillStyle = b.color;
     ctx.fillRect(x, y, barWidth, barH);
     ctx.fillStyle = MUTED();
-    ctx.font = `9px ${MONO()}`;
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'center';
     ctx.fillText(b.label, x + barWidth / 2, padT + plotH + 14);
     ctx.fillText('$' + Math.round(b.value).toLocaleString(), x + barWidth / 2, y - 6);
@@ -1204,7 +1018,7 @@ function drawRC() {
 
   // RIGHT: R:R visual
   ctx.fillStyle = MUTED();
-  ctx.font = `11px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'center';
   ctx.fillText('Risk / Reward', rrChartX + rrChartW / 2, padT - 10);
 
@@ -1225,43 +1039,44 @@ function drawRC() {
   ctx.setLineDash([]);
 
   ctx.fillStyle = TEXT();
-  ctx.font = `10px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'right';
-  ctx.fillText('Entry ' + RC.entry.toFixed(2), barX - 6, midY + 4);
+  ctx.fillText('Entry ' + RC.entry.toFixed(2), barX - 6, midY - 5);
 
   // Risk bar (below entry)
-  ctx.fillStyle = 'rgba(229,115,115,0.3)';
+  ctx.fillStyle = tint(RED, 0.3);
   ctx.fillRect(barX, midY, 40, riskHeight);
   ctx.strokeStyle = RED;
   ctx.lineWidth = 2;
   ctx.strokeRect(barX, midY, 40, riskHeight);
   ctx.fillStyle = RED;
-  ctx.font = `10px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'right';
   ctx.fillText('Stop ' + RC.stop.toFixed(2), barX - 6, midY + riskHeight + 4);
 
   // Reward bar (above entry)
-  ctx.fillStyle = 'rgba(129,199,132,0.3)';
+  ctx.fillStyle = tint(GREEN, 0.3);
   ctx.fillRect(barX, midY - rewardHeight, 40, rewardHeight);
   ctx.strokeStyle = GREEN;
   ctx.lineWidth = 2;
   ctx.strokeRect(barX, midY - rewardHeight, 40, rewardHeight);
   ctx.fillStyle = GREEN;
-  ctx.font = `10px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'right';
-  ctx.fillText('Target ' + RC.target.toFixed(2), barX - 6, midY - rewardHeight - 4);
+  ctx.fillText('Target ' + RC.target.toFixed(2), barX - 6, midY - rewardHeight + 12);
 
   // R:R label
   ctx.fillStyle = TEXT();
-  ctx.font = `bold 14px ${MONO()}`;
+  ctx.font = `bold 14px ${SANS()}`;
   ctx.textAlign = 'left';
-  ctx.fillText('1 : ' + RC.rrRatio.toFixed(1), barX + 50, midY + 5);
+  ctx.fillText('1 : ' + RC.rrRatio.toFixed(1), barX + 48, midY - 6);
 
-  // Kelly label
+  // Kelly label (the numbers below hold it too, where there is no room here)
+  if (narrow) return;
   ctx.fillStyle = MUTED();
-  ctx.font = `10px ${MONO()}`;
-  ctx.fillText('Kelly: ' + RC.kelly.toFixed(1) + '%', barX + 50, midY + 22);
-  ctx.fillText('½ Kelly: ' + (RC.kelly / 2).toFixed(1) + '%', barX + 50, midY + 36);
+  ctx.font = `12px ${SANS()}`;
+  ctx.fillText('Kelly: ' + RC.kelly.toFixed(1) + '%', barX + 48, midY + 20);
+  ctx.fillText('½ Kelly: ' + (RC.kelly / 2).toFixed(1) + '%', barX + 48, midY + 36);
 }
 
 ENGINE.calcRC = function() {
@@ -1391,7 +1206,7 @@ function drawMAC() {
     const y = priceY(p);
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + chartW, y); ctx.stroke();
     ctx.fillStyle = MUTED();
-    ctx.font = `10px ${MONO()}`;
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'right';
     ctx.fillText(p.toFixed(1), padL - 6, y + 3);
   }
@@ -1413,14 +1228,14 @@ function drawMAC() {
   // Fast SMA (blue)
   drawLine(ctx, data, MAC.fastSMA, candleX, priceY, BLUE, 2);
   // Slow SMA (orange)
-  drawLine(ctx, data, MAC.slowSMA, candleX, priceY, '#ffb74d', 2);
+  drawLine(ctx, data, MAC.slowSMA, candleX, priceY, ORANGE, 2);
 
   // Legend
-  ctx.font = `10px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.fillStyle = BLUE;
   ctx.textAlign = 'left';
   ctx.fillText(`Fast SMA ${MAC.fastPeriod}`, padL + 6, padT + 12);
-  ctx.fillStyle = '#ffb74d';
+  ctx.fillStyle = ORANGE;
   ctx.fillText(`Slow SMA ${MAC.slowPeriod}`, padL + 6, padT + 24);
 
   // Signal markers
@@ -1592,7 +1407,7 @@ function drawSR() {
   if (SR.data.length === 0) srGenerate();
 
   const data = SR.data;
-  const padL = 55, padR = 15, padT = 20, padB = 30;
+  const padL = 55, padR = 34, padT = 20, padB = 30;
   const chartW = w - padL - padR, chartH = h - padT - padB;
 
   ctx.clearRect(0, 0, w, h);
@@ -1616,7 +1431,7 @@ function drawSR() {
     const y = priceY(p);
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + chartW, y); ctx.stroke();
     ctx.fillStyle = MUTED();
-    ctx.font = `10px ${MONO()}`;
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'right';
     ctx.fillText(p.toFixed(1), padL - 6, y + 3);
   }
@@ -1633,7 +1448,7 @@ function drawSR() {
     ctx.setLineDash([]);
     // Price label on right
     ctx.fillStyle = isSupport ? GREEN : RED;
-    ctx.font = `9px ${MONO()}`;
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'left';
     const tag = (level.manual ? 'M ' : '') + level.price.toFixed(1);
     ctx.fillText(tag, padL + chartW + 2, y + 3);
@@ -1798,7 +1613,7 @@ function drawVP() {
   if (VP.data.length === 0) vpGenerate();
 
   const data = VP.data;
-  const padL = 55, padR = 15, padT = 20, padB = 30;
+  const padL = 55, padR = 40, padT = 20, padB = 30;
   const profileW = w * 0.18;
   const chartW = w - padL - padR - profileW - 10;
   const chartH = h - padT - padB;
@@ -1823,7 +1638,7 @@ function drawVP() {
     const y = priceY(p);
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + chartW + profileW + 10, y); ctx.stroke();
     ctx.fillStyle = MUTED();
-    ctx.font = `10px ${MONO()}`;
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'right';
     ctx.fillText(p.toFixed(1), padL - 6, y + 3);
   }
@@ -1854,7 +1669,7 @@ function drawVP() {
     const isPOC = Math.abs(mid - VP.poc) < (pMax - pMin) / VP.binCount;
     const inVA = mid >= VP.val && mid <= VP.vah;
 
-    ctx.fillStyle = isPOC ? 'rgba(229,115,115,0.6)' : inVA ? 'rgba(79,195,247,0.3)' : 'rgba(150,150,150,0.2)';
+    ctx.fillStyle = isPOC ? tint(RED, 0.6) : inVA ? tint(BLUE, 0.3) : BORDER();
     ctx.fillRect(profileX, y1, barW, Math.max(1, y2 - y1 - 1));
     ctx.strokeStyle = isPOC ? RED : inVA ? BLUE : BORDER();
     ctx.lineWidth = isPOC ? 1.5 : 0.5;
@@ -1868,7 +1683,7 @@ function drawVP() {
   const pocY = priceY(VP.poc);
   ctx.beginPath(); ctx.moveTo(padL, pocY); ctx.lineTo(padL + chartW + profileW + 10, pocY); ctx.stroke();
   ctx.fillStyle = RED;
-  ctx.font = `bold 9px ${MONO()}`;
+  ctx.font = `bold 12px ${SANS()}`;
   ctx.textAlign = 'left';
   ctx.fillText('POC', profileX + profileW + 2, pocY - 3);
 
@@ -1882,7 +1697,7 @@ function drawVP() {
   ctx.beginPath(); ctx.moveTo(padL, valY); ctx.lineTo(padL + chartW + profileW + 10, valY); ctx.stroke();
   ctx.setLineDash([]);
   ctx.fillStyle = BLUE;
-  ctx.font = `9px ${MONO()}`;
+  ctx.font = `12px ${SANS()}`;
   ctx.fillText('VAH', profileX + profileW + 2, vahY - 3);
   ctx.fillText('VAL', profileX + profileW + 2, valY - 3);
 
@@ -1940,6 +1755,7 @@ const DRAWS = {
     drawPT();
   },
   'risk-calculator': function() {
+    once('rc', ENGINE.calcRC);
     drawRC();
     // Bind input change listeners
     ['rcAccount','rcRiskPct','rcEntry','rcStop','rcTarget','rcWinRate'].forEach(id => {
@@ -1999,12 +1815,6 @@ const DRAWS = {
   },
 };
 
-// Resize handler
-window.addEventListener('resize', () => {
-  if (typeof currentTopic !== 'undefined' && DRAWS[currentTopic]) {
-    DRAWS[currentTopic]();
-  }
-});
 
 
 /* ═══════════════════════════════════════════════════════════════

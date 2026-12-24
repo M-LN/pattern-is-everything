@@ -1,3 +1,6 @@
+/* ── Saving a run ── (ML, Stats and Markets labs)
+   Keeps an activity's settings and results in this browser for comparison, and
+   hands them on as JSON or as a Python starting point. */
 (function() {
   const lab = document.documentElement.getAttribute('data-lab') || 'sandbox';
   const storageKey = `pattern-build-runs:${lab}`;
@@ -59,14 +62,11 @@ print('Run metrics:', experiment['metrics'])
     return document.querySelector('.topic.active');
   }
 
-  function titleFor(id) {
-    if (window.TOPIC_NAMES && window.TOPIC_NAMES[id]) return window.TOPIC_NAMES[id];
-    return id.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-  }
+  const titleFor = id => TOPIC_NAMES[id] || id;
 
   function collectControls(scope) {
     const controls = {};
-    scope.querySelectorAll('.ctrl-row').forEach(row => {
+    scope.querySelectorAll('.ctrl-row, .ctrl-group').forEach(row => {
       const label = row.querySelector('.ctrl-label')?.textContent?.trim();
       const input = row.querySelector('input, select');
       if (!label || !input) return;
@@ -171,75 +171,43 @@ print('Run metrics:', experiment['metrics'])
     copyText(template.replace('__EXPERIMENT_JSON__', json), button);
   }
 
-  function resetActivity() {
-    const topic = activeTopic();
-    if (!topic) return;
-    const resetButton = Array.from(topic.querySelectorAll('button')).find(btn => /reset/i.test(btn.textContent) || /reset/i.test(btn.getAttribute('onclick') || ''));
-    if (resetButton) resetButton.click();
-  }
-
   function renderCompare() {
     const topic = activeTopic();
     if (!topic) return;
     const rows = readRuns().filter(run => run.topicId === topic.id).slice(-5).reverse();
-    const target = topic.querySelector('.build-mode-runs');
+    const target = topic.querySelector('.lab-save-runs');
     if (!target) return;
-    if (!rows.length) {
-      target.innerHTML = '<div class="build-mode-empty">No saved runs yet.</div>';
-      return;
-    }
-    target.innerHTML = `<table class="build-mode-table"><thead><tr><th>Saved</th><th>Key metrics</th><th>Setup</th></tr></thead><tbody>${rows.map(run => {
-      const metrics = Object.entries(run.metrics).slice(0, 4).map(([k, v]) => `${k}: ${v}`).join(' · ') || 'No metrics yet';
-      const controls = Object.entries(run.controls).slice(0, 3).map(([k, v]) => `${k}: ${v}`).join(' · ') || 'Default controls';
+    target.innerHTML = '';
+    if (!rows.length) return;
+    target.innerHTML = `<table class="lab-table"><thead><tr><th>Saved</th><th>Result</th><th>Settings</th></tr></thead><tbody>${rows.map(run => {
+      const metrics = Object.entries(run.metrics).slice(0, 4).map(([k, v]) => `${k}: ${v}`).join(' · ') || '—';
+      const controls = Object.entries(run.controls).slice(0, 3).map(([k, v]) => `${k}: ${v}`).join(' · ') || 'as given';
       return `<tr><td>${new Date(run.savedAt).toLocaleTimeString()}</td><td>${metrics}</td><td>${controls}</td></tr>`;
     }).join('')}</tbody></table>`;
   }
 
+  /* One folded line under the explainer, added the first time an activity is opened. */
   function renderPanel() {
     const topic = activeTopic();
-    if (!topic || topic.querySelector('.build-mode-panel')) return;
-    const anchor = topic.querySelector('.sandbox-metrics') || topic.querySelector('.sandbox-controls') || topic.firstElementChild;
-    if (!anchor) return;
-    const panel = document.createElement('section');
-    panel.className = 'build-mode-panel';
+    if (!topic || topic.querySelector('.lab-save')) return;
+    const panel = document.createElement('details');
+    panel.className = 'lab-save';
     panel.innerHTML = `
-      <div class="build-mode-head">
-        <div>
-          <div class="build-mode-kicker">Build Mode</div>
-          <div class="build-mode-title">Save, export, and reuse this experiment</div>
-        </div>
-        <span class="build-mode-evidence">${lab === 'markets' ? 'Heuristic simulation' : 'Educational simulation'}</span>
+      <summary>Save or export this run</summary>
+      <div class="ctrl-buttons">
+        <button class="sb-btn" type="button" data-build-action="save">Save</button>
+        <button class="sb-btn" type="button" data-build-action="python">Copy as Python</button>
+        <button class="sb-btn" type="button" data-build-action="export">Download as JSON</button>
       </div>
-      <div class="build-mode-actions">
-        <button class="sb-btn primary" type="button" data-build-action="save">Save</button>
-        <button class="sb-btn" type="button" data-build-action="export">Export JSON</button>
-        <button class="sb-btn" type="button" data-build-action="python">Copy Python</button>
-        <button class="sb-btn" type="button" data-build-action="reset">Reset</button>
-      </div>
-      <div class="build-mode-runs"></div>`;
-    anchor.insertAdjacentElement('afterend', panel);
+      <p>Saved runs stay in this browser, so you can compare settings.</p>
+      <div class="lab-save-runs"></div>`;
+    topic.querySelector('.topic-nav').before(panel);
     panel.querySelector('[data-build-action="save"]').addEventListener('click', e => saveRun(e.currentTarget));
     panel.querySelector('[data-build-action="export"]').addEventListener('click', exportRun);
     panel.querySelector('[data-build-action="python"]').addEventListener('click', e => copyPython(e.currentTarget));
-    panel.querySelector('[data-build-action="reset"]').addEventListener('click', resetActivity);
     renderCompare();
   }
 
-  function install() {
-    if (window.show && !window.show.__buildModeWrapped) {
-      const originalShow = window.show;
-      window.show = function() {
-        const result = originalShow.apply(this, arguments);
-        setTimeout(renderPanel, 140);
-        return result;
-      };
-      window.show.__buildModeWrapped = true;
-    }
-    setTimeout(renderPanel, 300);
-  }
-
-  window.SANDBOX_BUILD_MODE = { currentExperiment, saveRun, exportRun, copyPython, renderPanel };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install);
-  else install();
-  window.addEventListener('load', () => setTimeout(install, 250));
+  // js/lab-kit.js announces each activity it opens, the first one included.
+  window.addEventListener('pp:topic', renderPanel);
 })();

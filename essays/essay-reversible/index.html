@@ -58,8 +58,9 @@
   </script>
   <link rel="preconnect" href="https://patterniseverything.goatcounter.com">
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+  <link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/ibm-plex-sans-var.woff2" crossorigin>
   <link rel="stylesheet" href="../../css/fonts.css?v=3">
-  <link rel="stylesheet" href="../../css/main.css?v=49">
+  <link rel="stylesheet" href="../../css/main.css?v=50">
   <style>
     .crumbs { font-family: var(--sans); font-size: 13px; color: var(--muted); margin-bottom: 20px; }
     .crumbs a { color: var(--muted); text-underline-offset: 2px; text-decoration-color: var(--border2); }
@@ -106,22 +107,22 @@
   <p class="prose">The same idea has a harder, mathematical edge. When gains and losses compound, the order of events matters and a large enough loss ends the game. A bet can have a positive expected value and still ruin almost everyone who takes it too often at too large a size. The physicist Ole Peters calls this the ergodicity problem: the average over many people is not what any one person experiences over time. Survival is the condition for having any other goal at all.</p>
 
   <div class="essay-case">
-    <h4>Shipping a model: build the way back first</h4>
+    <h4 aria-level="2">Shipping a model: build the way back first</h4>
     <p>Mature ML teams spend a surprising share of their effort on undo. <a href="../../mlops/index.html#shadow-scoring">Shadow mode</a> lets a new model score live traffic without acting on it, and a champion/challenger setup gives it a small slice before the whole. <a href="../../mlops/index.html#ci-cd-ml">CI/CD for ML</a> stops a bad model before it ships; a <a href="../../mlops/index.html#model-registry">model registry</a> makes going back to yesterday’s version a one-line change; <a href="../../mlops/index.html#model-packaging">packaging in containers</a> makes sure the old version still runs; <a href="../../mlops/index.html#reproducibility">reproducibility</a> means it can be rebuilt at all. When something does break, good <a href="../../mlops/index.html#incident-response">incident response</a> rolls back first and investigates second.</p>
   </div>
 
   <div class="essay-case">
-    <h4>Sizing a position: stay in the game</h4>
+    <h4 aria-level="2">Sizing a position: stay in the game</h4>
     <p>The <a href="../../markets/risk/index.html#kelly-criterion">Kelly criterion</a> gives the bet size that grows capital fastest, and shows that betting much more than that turns a winning edge into a losing strategy. <a href="../../markets/risk/index.html#max-position">Position limits</a> cap what any one mistake can cost. <a href="../../markets/risk/index.html#pyramiding">Pyramiding</a> starts small and adds only once the market has said yes. A protective put from <a href="../../markets/risk/index.html#options-hedging">options hedging</a> buys a floor, paying a premium so that one outcome is ruled out in advance. <a href="../../markets/risk/index.html#portfolio-insurance">Portfolio insurance</a> tried to make the floor dynamic, and in October 1987 showed that an exit everyone plans to use at once is not reversible at all.</p>
   </div>
 
   <div class="essay-case">
-    <h4>Training a language model: small runs before the big one</h4>
+    <h4 aria-level="2">Training a language model: small runs before the big one</h4>
     <p>Large models are expensive one-way doors, so the field has learned to climb a ladder of cost. <a href="../../llm/index.html#prompt-engineering">Prompt engineering</a> is the cheapest change and the easiest to undo; <a href="../../llm/index.html#fine-tuning">fine-tuning</a> costs more and changes the weights; <a href="../../llm/index.html#pre-training">pre-training</a> is the one-way door. Before walking through it, labs fit <a href="../../llm/index.html#scaling-laws">scaling laws</a> to a series of small, cheap runs and extrapolate: many small bets used to size the one big one.</p>
   </div>
 
   <div class="essay-case">
-    <h4>The mind: why reversing is hard</h4>
+    <h4 aria-level="2">The mind: why reversing is hard</h4>
     <p>The obstacles are mostly psychological. The <a href="../../markets/psychology/index.html#sunk-cost-fallacy">sunk cost fallacy</a> keeps people walking through a door they should back out of; the <a href="../../markets/psychology/index.html#disposition-effect">disposition effect</a> reverses the wrong positions, selling winners and keeping losers; <a href="../../markets/psychology/index.html#mental-accounting">mental accounting</a> treats recent gains as house money to bet bigger with; and <a href="../../markets/psychology/index.html#fomo">FOMO</a> turns many small entries into one large, late one. Each turns a two-way door into a one-way door from the inside.</p>
   </div>
 
@@ -188,6 +189,6 @@ window.addEventListener('load', function () {
 <script src="../../js/return-trail.js?v=2" defer></script>
 <script src="../../js/connections.js?v=4" defer></script>
 <script src="../../js/track.js?v=1" defer></script>
-<script src="../../js/ui-enhance.js?v=37" defer></script>
+<script src="../../js/ui-enhance.js?v=38" defer></script>
 </body>
 </html>

@@ -24,6 +24,10 @@
    10e. Every topic has its own evidence label (shown on its page), at least
         two sources, a valid review date and a "Report a mistake" link to its
         own page; topics due for review are warned
+   10f. The search finds the expected page for every query in
+        scripts/search-test.mjs
+   10g. Every button in the labs calls a function that exists, and every
+        element their engines look up is on the page
     11. Content standard — warnings only: short topics, formula pattern lines,
         topics with no links out or in (scripts/content-report.mjs)
    Run scripts/build.mjs and scripts/build-game-data.mjs to fix drift in
@@ -36,6 +40,7 @@ import { execFileSync } from 'node:child_process';
 import { contentInventory, MIN_WORDS } from './content-report.mjs';
 import { reviewQueue } from './reviews.mjs';
 import { syncHeaders } from './header.mjs';
+import { testSearch } from './search-test.mjs';
 
 const COLLECTIONS = [
   { col: 'stats',      dir: 'stats',               path: '/stats/',               universe: 'stats' },
@@ -194,7 +199,7 @@ console.log('5. Pre-rendered topic pages');
       !readFileSync(`${c.dir}/${t.id}/index.html`, 'utf8').includes(`content="${want}"`));
     if (missing.length || stale.length) {
       bad++;
-      fail(`${c.col}: ${missing.length} page(s) missing, ${stale.length} stale (run scripts/prerender.mjs ${c.col})`);
+      fail(`${c.col}: ${missing.length} page(s) missing, ${stale.length} stale (run scripts/prerender.mjs ${c.dir})`);
     } else {
       ok(`${c.col}: ${generated.length} pre-rendered pages match topics.js`);
     }
@@ -495,6 +500,32 @@ console.log('10e. Evidence labels, sources and review dates');
   }
   const due = rows.filter(r => r.overdue);
   if (due.length) console.log(`  ⚠ ${due.length} topic(s) due for review: ${due.slice(0, 5).map(r => r.key).join(', ')}${due.length > 5 ? ', …' : ''} (node scripts/reviews.mjs)`);
+}
+/* ── 10f. Search ── */
+console.log('10f. Search');
+{
+  const { total, missed } = testSearch();
+  if (missed.length) fail(`${missed.length} of ${total} queries miss their page: ${missed.slice(0, 5).join('; ')}`);
+  else ok(`${total} queries find their page`);
+}
+/* ── 10g. Labs ──
+   The markup is text inside activities.js, so a button whose function was
+   renamed only shows when somebody presses it. */
+console.log('10g. Lab controls');
+{
+  let calls = 0;
+  for (const lab of LABS) {
+    const markup = readFileSync(`sandbox/${lab}/activities.js`, 'utf8');
+    const code = markup + readFileSync(`sandbox/${lab}/engines.js`, 'utf8');
+    const all = (text, re) => new Set([...text.matchAll(re)].map(m => m[1]));
+    const defined = all(code, /ENGINE\.(\w+)\s*=[^=]/g), ids = all(code, /id="([\w-]+)"/g);
+    const called = all(code, /ENGINE\.(\w+)\(/g);
+    const lookedUp = all(code, /(?:getElementById|setupCanvas)\('([\w-]+)'\)/g);
+    calls += called.size;
+    for (const name of called) if (!defined.has(name)) fail(`sandbox/${lab}: ENGINE.${name}() does not exist`);
+    for (const id of lookedUp) if (!ids.has(id)) fail(`sandbox/${lab}: no element with id "${id}"`);
+  }
+  ok(`${calls} engine functions behind the controls of ${LABS.length} labs`);
 }
 /* ── 11. Content standard (warnings) ──
    Not failures: content is fixed by writing it, and a build should not stop

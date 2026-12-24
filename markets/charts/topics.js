@@ -690,7 +690,7 @@ function buildHeadAndShoulders() {
     </ul>
   </div>
   <div class="why-matters">
-    <div class="why-matters-title">When to use this</div>
+    <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> You see three clear peaks after an extended uptrend. Volume declines on each successive peak. The pattern is forming on a daily or weekly timeframe (longer timeframes are less noisy). You have other confirming signals (RSI divergence, declining momentum).</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> The pattern is on an intraday chart (noise dominates). The broader trend is strongly bullish with no momentum divergence. You're relying solely on the pattern without risk management. The "head" is barely higher than the "shoulders": ambiguous patterns have low reliability.</div>
   </div>

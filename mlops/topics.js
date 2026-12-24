@@ -835,7 +835,7 @@ function buildLatencyThroughput() {
     <div class="ctrl">
       <div class="cg"><span class="cl">Batch Size</span><input type="range" aria-label="Batch Size" id="latBatch" min="1" max="64" step="1" value="1"><span class="vd" id="latBatchV">1</span></div>
       <div class="cg"><span class="cl">p50</span><span class="vd" id="latP50" style="color:var(--accent)">—</span></div>
-      <div class="cg"><span class="cl">p99</span><span class="vd" id="latP99" style="color:#e57373">—</span></div>
+      <div class="cg"><span class="cl">p99</span><span class="vd" id="latP99" style="color:var(--c-red)">—</span></div>
     </div>
   </div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Latency percentiles work exactly like <a href="../stats/#distribution-shape">distribution shape analysis</a> — the tail matters more than the mean. In markets, the equivalent is <a href="../markets/risk/#tail-risk">tail risk in volatility</a>.</div>

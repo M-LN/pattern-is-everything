@@ -78,7 +78,7 @@ function trailCard(trail) {
     </a>`;
 }
 
-function shell({ title, desc, canonical, ogImage, h1, body, extraHead = '' }) {
+function shell({ title, desc, canonical, ogImage, body, extraHead = '' }) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -105,8 +105,9 @@ function shell({ title, desc, canonical, ogImage, h1, body, extraHead = '' }) {
   <meta name="twitter:title" content="${esc(title)}">
   <meta name="twitter:description" content="${esc(desc)}">
   <meta name="twitter:image" content="${ogImage}">
-${extraHead}  <link rel="stylesheet" href="/css/fonts.css?v=3">
-  <link rel="stylesheet" href="/css/main.css?v=49">
+${extraHead}  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/ibm-plex-sans-var.woff2" crossorigin>
+  <link rel="stylesheet" href="/css/fonts.css?v=3">
+  <link rel="stylesheet" href="/css/main.css?v=50">
   <link rel="preconnect" href="https://patterniseverything.goatcounter.com">
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -115,7 +116,6 @@ ${extraHead}  <link rel="stylesheet" href="/css/fonts.css?v=3">
 <script>(function(){var s=localStorage.getItem('theme');if(s)document.documentElement.setAttribute('data-theme',s);else if(window.matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.setAttribute('data-theme','dark');})()</script>
 
 ${siteHeader(new URL(canonical).pathname)}
-<h1 class="sr-only">${h1}</h1>
 
 <main class="trail-page" id="mainContent">
 ${body}
@@ -132,7 +132,7 @@ function toggleTheme() {
 <script src="/js/progress.js?v=1" defer></script>
 <script src="/js/connections.js?v=4" defer></script>
 <script src="/js/trails.js?v=1" defer></script>
-<script src="/js/ui-enhance.js?v=37" defer></script>
+<script src="/js/ui-enhance.js?v=38" defer></script>
 </body>
 </html>
 `;
@@ -165,7 +165,7 @@ function trailPage(trail) {
   }, null, 2).replace(/\n/g, '\n  ');
   const body = `<div class="trail-hero">
   <div class="trail-kicker"><a href="/trails/">Trails</a> · ${trail.stops.length} stops</div>
-  <h2>${esc(trail.title)}</h2>
+  <h1>${esc(trail.title)}</h1>
   <p class="trail-intro">${esc(trail.intro)}</p>
   <div class="trail-actions">
     <a class="trail-start" href="${esc(stopUrl(trail, trail.stops[0].key))}" data-trail-nav data-trail-start="${trail.id}">Start the trail</a>
@@ -190,14 +190,14 @@ ${stops}
 </section>`;
   return shell({
     title: `${trail.title} — Pattern trail`, desc: trail.intro, canonical, ogImage: ogImageOf(trail),
-    h1: 'Pattern trails', body,
+    body,
     extraHead: `  <script type="application/ld+json">\n  ${ld}\n  </script>\n`,
   });
 }
 
 function indexPage() {
   const body = `<div class="trail-hero">
-  <h2>Follow one pattern <em>across fields</em></h2>
+  <h1>Follow one pattern <em>across fields</em></h1>
   <p class="trail-intro">Each trail takes one idea (the bell curve, regression to the mean, feedback) through statistics, machine learning and markets, a few stops at a time, with a note at each on why it belongs.</p>
 </div>
 
@@ -208,7 +208,7 @@ function indexPage() {
     title: 'Pattern trails — Pattern is Everything',
     desc: 'Guided routes that follow one pattern across statistics, machine learning and markets.',
     canonical: `${SITE}/trails/`, ogImage: `${SITE}/assets/og/og-start.png`,
-    h1: 'Pattern trails', body,
+    body,
   });
 }
 

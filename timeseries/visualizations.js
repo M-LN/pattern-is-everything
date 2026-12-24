@@ -506,11 +506,11 @@ const DRAWS = {
     ctx.stroke();
   }
   // mark changepoint
-  ctx.setLineDash([4,4]); ctx.strokeStyle = '#f44336'; ctx.lineWidth = 1;
+  ctx.setLineDash([4,4]); ctx.strokeStyle = getCSS('--c-red'); ctx.lineWidth = 1;
   const cpX = pad + 100*dx;
   ctx.beginPath(); ctx.moveTo(cpX, pad); ctx.lineTo(cpX, h - pad); ctx.stroke();
   ctx.setLineDash([]);
-  ctx.fillStyle = '#f44336'; ctx.font = '9px monospace'; ctx.fillText('changepoint', cpX + 4, pad + 12);
+  ctx.fillStyle = getCSS('--c-red'); ctx.font = '9px monospace'; ctx.fillText('changepoint', cpX + 4, pad + 12);
 },
 
 /* 12 — State-Space / Kalman */
@@ -685,10 +685,10 @@ const DRAWS = {
       const diff = Math.abs(means[cps.indexOf(cp)+1] - means[cps.indexOf(cp)]);
       if(diff * 4 > threshold){
         const x = pad + cp * dx;
-        ctx.setLineDash([4,3]); ctx.strokeStyle = '#f44336'; ctx.lineWidth = 1.5;
+        ctx.setLineDash([4,3]); ctx.strokeStyle = getCSS('--c-red'); ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, h-pad); ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = '#f44336'; ctx.font = '9px monospace';
+        ctx.fillStyle = getCSS('--c-red'); ctx.font = '9px monospace';
         ctx.fillText('CP', x + 3, pad + 12);
       }
     }
@@ -1072,7 +1072,7 @@ const DRAWS = {
       const x = pad+i*dx;
       const z = Math.abs(vals[i] - mean) / (std || 1);
       if(z > thresh){
-        ctx.fillStyle = '#f4433688';
+        ctx.fillStyle = getCSS('--c-red') + '88';
         ctx.beginPath(); ctx.arc(x, h/2 - vals[i], 6, 0, Math.PI*2); ctx.fill();
       }
     }
@@ -1099,7 +1099,7 @@ const DRAWS = {
   base.forEach((v,i) => { if(i<=n){ const x=pad+i*dx; i===0?ctx.moveTo(x,toY(v)):ctx.lineTo(x,toY(v)); }});
   ctx.stroke();
   // Individual forecasts
-  const modelColors = ['#e57373','#64b5f6','#81c784'];
+  const modelColors = [getCSS('--c-red'), getCSS('--c-blue'), getCSS('--c-green')];
   const modelNames = ['ARIMA','ETS','LSTM'];
   const forecasts = [];
   for(let m=0;m<3;m++){

@@ -817,7 +817,7 @@ function initSM() {
   const labels = ['Cat', 'Dog', 'Bird', 'Fish'];
   smValues.forEach((v, i) => {
     const cg = document.createElement('div'); cg.className = 'cg';
-    cg.innerHTML = `<span class="cl">${labels[i]}</span><input type="range" id="sm${i}" min="-3" max="5" step="0.1" value="${v}" oninput="onSMSlider()"><span class="vd" id="smV${i}">${v.toFixed(1)}</span>`;
+    cg.innerHTML = `<span class="cl">${labels[i]}</span><input type="range" id="sm${i}" aria-label="${labels[i]}" min="-3" max="5" step="0.1" value="${v}" oninput="onSMSlider()"><span class="vd" id="smV${i}">${v.toFixed(1)}</span>`;
     ctrl.appendChild(cg);
   });
 }

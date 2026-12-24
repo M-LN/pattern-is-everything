@@ -105,15 +105,15 @@ CSS = """
     .case-hero { padding: 48px 0 6px; }
     .crumb { font: 500 14px var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
     .crumb a { color: var(--accent); text-underline-offset: 2px; }
-    .case-hero h2 { font-family: var(--sans); font-weight: 600; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; letter-spacing: -.02em; margin: 10px 0 14px; }
+    .case-hero h1 { font-family: var(--sans); font-weight: 600; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; letter-spacing: -.02em; margin: 10px 0 14px; }
     .case-q { font-size: 18px; line-height: 1.7; margin: 0; }
     .case a { color: var(--accent); text-underline-offset: 2px; }
     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .case a { color: #e2ac4e; } }
     [data-theme="dark"] .case a { color: #e2ac4e; }
     .case-data { margin: 26px 0 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 14px 18px; display: grid; gap: 6px; font-size: 14px; line-height: 1.65; }
     .case-data b { font: 500 13px var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); margin-right: 6px; }
-    .case h3 { font-family: var(--serif); font-weight: 700; font-size: 24px; margin: 44px 0 10px; }
-    .case h3 .n { font: 500 13px var(--sans); color: var(--accent); margin-right: 8px; vertical-align: 3px; }
+    .case h2 { font-family: var(--serif); font-weight: 700; font-size: 24px; margin: 44px 0 10px; }
+    .case h2 .n { font: 500 13px var(--sans); color: var(--accent); margin-right: 8px; vertical-align: 3px; }
     .case p { line-height: 1.8; margin: 0 0 14px; }
     .case .code-block { margin: 12px 0 10px; }
     .run-static { margin: 0 0 14px; padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); font-family: var(--mono); font-size: 13px; line-height: 1.65; white-space: pre-wrap; overflow-x: auto; }
@@ -129,7 +129,7 @@ CSS = """
     .case-chart .cp1 { stroke: var(--accent); } .case-chart .cp2 { stroke: var(--accent3); } .case-chart .cp3 { stroke: var(--accent2); } .case-chart .cp4 { stroke: var(--accent4); }
     .case-fig figcaption { font-size: 12.5px; color: var(--muted); line-height: 1.6; margin-top: 6px; }
     .case-box { margin: 36px 0 0; border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; background: var(--surface); }
-    .case-box h4 { font: 600 18px/1.35 var(--sans); color: var(--text); margin: 0 0 10px; }
+    .case-box h3 { font: 600 18px/1.35 var(--sans); color: var(--text); margin: 0 0 10px; }
     .case-box ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.7; }
     .case-box.src ul { font-size: 14px; color: var(--muted); }
     .case-box .t { color: var(--muted); }
@@ -162,8 +162,9 @@ def page(title, desc, path, body, og):
   <meta property="og:image:height" content="630">
   <meta property="og:site_name" content="Pattern is Everything">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/ibm-plex-sans-var.woff2" crossorigin>
   <link rel="stylesheet" href="/css/fonts.css?v=3">
-  <link rel="stylesheet" href="/css/main.css?v=49">
+  <link rel="stylesheet" href="/css/main.css?v=50">
   <script>(function(){var s=null;try{s=localStorage.getItem('theme')}catch(e){}if(s)document.documentElement.setAttribute('data-theme',s);else if(window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.setAttribute('data-theme','dark');})()</script>
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <style>%(css)s
@@ -172,7 +173,6 @@ def page(title, desc, path, body, og):
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
 %(header)s
-<h1 class="sr-only">Case studies</h1>
 <main class="case case-page" id="mainContent">
 %(body)s
 <p class="reviewed">Last reviewed: %(reviewed)s · <a href="/about/#checked">How this site checks its content</a> · %(report)s</p>
@@ -180,7 +180,7 @@ def page(title, desc, path, body, og):
 <script src="/js/track.js?v=1" defer></script>
 <script src="/js/code-run.js?v=2" defer></script>
 <script src="/js/learning-path.js?v=6" defer></script>
-<script src="/js/ui-enhance.js?v=37" defer></script>
+<script src="/js/ui-enhance.js?v=38" defer></script>
 </body>
 </html>
 ''' % {'title': esc(re.sub('<[^>]+>', '', title)), 'desc': html.escape(desc), 'site': SITE, 'path': path,
@@ -213,7 +213,7 @@ def build_case(name):
     d = mod.DATA
     parts = ['''<section class="case-hero">
 <div class="crumb"><a href="/cases/">Cases</a> · %s</div>
-<h2>%s</h2>
+<h1>%s</h1>
 <p class="case-q">%s</p>
 </section>''' % (esc(mod.KICKER), mod.TITLE, fill(mod.QUESTION, values))]
     parts.append('<div class="case-data"><div><b>Data</b>%s — %s</div><div><b>Source</b>%s</div>'
@@ -225,7 +225,7 @@ def build_case(name):
     run = {}
     for i, st in enumerate(mod.STEPS, 1):
         sid = 'step-%d' % i
-        parts.append('<h3 id="%s"><span class="n">%02d</span>%s</h3>' % (sid, i, esc(st['title'])))
+        parts.append('<h2 id="%s"><span class="n">%02d</span>%s</h2>' % (sid, i, esc(st['title'])))
         if st.get('before'):
             parts.append('<p>%s</p>' % fill(st['before'], values))
         attr = ' data-run="%s/%s"' % (key, sid) if runnable else ''
@@ -243,22 +243,22 @@ def build_case(name):
             parts.append('<p>%s</p>' % fill(st['after'], values))
         if st.get('chart'):
             parts.append(st['chart'](ns))
-    parts.append('<div class="case-box"><h4>What this case shows</h4><ul>%s</ul></div>'
+    parts.append('<div class="case-box"><h3>What this case shows</h3><ul>%s</ul></div>'
                  % ''.join('<li>%s</li>' % fill(t, values) for t in mod.TAKEAWAYS))
     links = []
     for ref, why in mod.PATTERNS:
         t, url = topic(ref)
         links.append('<li><a href="%s">%s</a> <span class="t">— %s</span></li>' % (url, esc(t), esc(why)))
-    parts.append('<div class="case-box"><h4>The patterns behind it</h4><ul>%s</ul></div>' % ''.join(links))
+    parts.append('<div class="case-box"><h3>The patterns behind it</h3><ul>%s</ul></div>' % ''.join(links))
     nb = mod.NOTEBOOK
-    parts.append('<div class="case-box"><h4>Run it yourself</h4><ul>%s'
+    parts.append('<div class="case-box"><h3>Run it yourself</h3><ul>%s'
                  '<li><a href="/notebooks/%s" download>Download the notebook</a>: the same steps, for Jupyter on your own machine%s</li>'
                  '<li><a href="/lite/lab/?path=%s" target="_blank" rel="noopener">Open it in JupyterLite</a>: Jupyter in the browser, nothing to install</li>'
                  '<li><a href="%s">%s</a>: the same idea, by hand</li></ul></div>'
                  % ('<li>Each step above has a <b>Run</b> button: Python runs in this page, on the data file above.</li>' if runnable else '',
                     nb, '; it downloads the data itself' if not runnable else '', nb,
                     mod.LAB[1], esc(mod.LAB[0])))
-    parts.append('<div class="case-box src"><h4>Sources</h4><ul>%s</ul></div>'
+    parts.append('<div class="case-box src"><h3>Sources</h3><ul>%s</ul></div>'
                  % ''.join('<li>%s</li>' % s for s in mod.SOURCES))
     html_out = page(mod.SHORT + ' — case study', mod.DESCRIPTION, '/cases/%s/' % mod.ID, '\n'.join(parts),
                     share_card(mod.ID))

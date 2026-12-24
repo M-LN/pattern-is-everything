@@ -3,35 +3,6 @@
    Canvas drawing functions for all 6 activities
    ═══════════════════════════════════════════════════════════════ */
 
-const CA = '#ff8a65';
-const CA25 = 'rgba(255,138,101,.25)';
-const CA10 = 'rgba(255,138,101,.10)';
-const CA60 = 'rgba(255,138,101,.60)';
-
-function caSetup(id) {
-  const c = document.getElementById(id);
-  if (!c) return null;
-  const dpr = window.devicePixelRatio || 1;
-  const rect = c.getBoundingClientRect();
-  c.width = Math.round(rect.width * dpr);
-  c.height = Math.round(rect.height * dpr);
-  const ctx = c.getContext('2d');
-  ctx.scale(dpr, dpr);
-  return { c, ctx, w: rect.width, h: rect.height };
-}
-
-function isDark() {
-  return document.documentElement.getAttribute('data-theme') === 'dark';
-}
-
-function bgColor() {
-  return isDark() ? '#141420' : '#f8f6ff';
-}
-
-function fgColor() {
-  return isDark() ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.08)';
-}
-
 /* ── Detect period in a logistic map series ── */
 function detectPeriod(series) {
   const tail = series.slice(-64);
@@ -52,14 +23,14 @@ const ENGINE = {};
 
 /* ── C1: Logistic Map ─────────────────────────────────────────── */
 ENGINE.drawLogisticMap = function() {
-  const s = caSetup('lmCanvas');
+  const s = setupCanvas('lmCanvas');
   if (!s) return;
   const { ctx, w, h } = s;
   const r = parseFloat(document.getElementById('lmR')?.value || 2.8);
   const x0 = parseFloat(document.getElementById('lmX0')?.value || 0.5);
   const steps = 80;
 
-  ctx.fillStyle = bgColor();
+  ctx.fillStyle = SURFACE();
   ctx.fillRect(0, 0, w, h);
 
   /* generate series */
@@ -72,13 +43,13 @@ ENGINE.drawLogisticMap = function() {
   const ah = h - pad.t - pad.b;
 
   /* grid */
-  ctx.strokeStyle = fgColor();
+  ctx.strokeStyle = BORDER();
   ctx.lineWidth = 0.5;
   for (let v of [0, 0.25, 0.5, 0.75, 1]) {
     const py = pad.t + (1 - v) * ah;
     ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(w - pad.r, py); ctx.stroke();
-    ctx.fillStyle = 'var(--muted)';
-    ctx.font = '9px IBM Plex Mono, monospace';
+    ctx.fillStyle = MUTED();
+    ctx.font = `12px ${SANS()}`;
     ctx.textAlign = 'right';
     ctx.fillText(v.toFixed(2), pad.l - 4, py + 3);
   }
@@ -90,7 +61,7 @@ ENGINE.drawLogisticMap = function() {
     const py = pad.t + (1 - v) * ah;
     if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
   });
-  ctx.strokeStyle = CA60;
+  ctx.strokeStyle = tint(BLUE, 0.6);
   ctx.lineWidth = 1.2;
   ctx.stroke();
 
@@ -100,15 +71,15 @@ ENGINE.drawLogisticMap = function() {
     const py = pad.t + (1 - v) * ah;
     ctx.beginPath();
     ctx.arc(px, py, i === 0 ? 4 : 2, 0, Math.PI * 2);
-    ctx.fillStyle = i === 0 ? 'var(--text)' : CA;
+    ctx.fillStyle = i === 0 ? TEXT() : BLUE;
     ctx.fill();
   });
 
   /* period annotation */
   const period = detectPeriod(series);
   const label = period === 0 ? 'Chaos' : period === 1 ? 'Fixed point (period 1)' : `Period ${period}`;
-  ctx.font = '11px IBM Plex Mono, monospace';
-  ctx.fillStyle = period === 0 ? '#ef5350' : CA;
+  ctx.font = `12px ${SANS()}`;
+  ctx.fillStyle = period === 0 ? RED : BLUE;
   ctx.textAlign = 'left';
   ctx.fillText(label, pad.l + 4, pad.t - 8);
 };
@@ -129,7 +100,7 @@ ENGINE.teachLogisticMap = function() {
 
 /* ── C2: Butterfly Effect ─────────────────────────────────────── */
 ENGINE.drawButterflyEffect = function() {
-  const s = caSetup('beCanvas');
+  const s = setupCanvas('beCanvas');
   if (!s) return;
   const { ctx, w, h } = s;
   const r = parseFloat(document.getElementById('beR')?.value || 3.9);
@@ -137,7 +108,7 @@ ENGINE.drawButterflyEffect = function() {
   const steps = 100;
   const x0 = 0.5;
 
-  ctx.fillStyle = bgColor();
+  ctx.fillStyle = SURFACE();
   ctx.fillRect(0, 0, w, h);
 
   /* generate two series */
@@ -155,12 +126,12 @@ ENGINE.drawButterflyEffect = function() {
   /* === upper panel: trajectories === */
   const ah1 = splitH - pad.t - 16;
 
-  ctx.strokeStyle = fgColor();
+  ctx.strokeStyle = BORDER();
   ctx.lineWidth = 0.5;
   for (const v of [0, 0.5, 1]) {
     const py = pad.t + (1 - v) * ah1;
     ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(w - pad.r, py); ctx.stroke();
-    ctx.font = '9px IBM Plex Mono, monospace'; ctx.fillStyle = 'var(--muted)';
+    ctx.font = `12px ${SANS()}`; ctx.fillStyle = MUTED();
     ctx.textAlign = 'right'; ctx.fillText(v.toFixed(1), pad.l - 4, py + 3);
   }
 
@@ -173,28 +144,28 @@ ENGINE.drawButterflyEffect = function() {
     });
     ctx.strokeStyle = color; ctx.lineWidth = 1.4; ctx.globalAlpha = alpha; ctx.stroke(); ctx.globalAlpha = 1;
   };
-  drawSeries(s1, CA, 0.9);
-  drawSeries(s2, isDark() ? '#90caf9' : '#1565c0', 0.7);
+  drawSeries(s1, BLUE, 0.9);
+  drawSeries(s2, ORANGE, 0.7);
 
   /* legend */
-  ctx.font = '9px IBM Plex Mono, monospace';
+  ctx.font = `12px ${SANS()}`;
   ctx.textAlign = 'left';
-  ctx.fillStyle = CA; ctx.fillText('x₀ = ' + x0.toFixed(3), pad.l + 4, pad.t + 12);
-  ctx.fillStyle = isDark() ? '#90caf9' : '#1565c0';
-  ctx.fillText('x₀ + ε = ' + (x0 + eps).toFixed(6), pad.l + 80, pad.t + 12);
+  ctx.fillStyle = BLUE; ctx.fillText('x₀ = ' + x0.toFixed(3), pad.l, 16);
+  ctx.fillStyle = ORANGE;
+  ctx.fillText('x₀ + ε = ' + (x0 + eps).toFixed(6), pad.l + 84, 16);
 
   /* === lower panel: divergence |s1 - s2| === */
   const ph2 = h - splitH;
   const pad2t = splitH + 24;
   const ah2 = h - pad2t - 12;
 
-  ctx.font = '9px IBM Plex Mono, monospace'; ctx.fillStyle = 'var(--muted)';
-  ctx.textAlign = 'left'; ctx.fillText('|divergence|', pad.l + 4, splitH + 14);
+  ctx.font = `12px ${SANS()}`; ctx.fillStyle = MUTED();
+  ctx.textAlign = 'left'; ctx.fillText('Distance between the two (log scale)', pad.l, splitH + 14);
 
   const diffs = s1.map((v, i) => Math.abs(v - s2[i]));
   const maxD = Math.max(...diffs, 1e-10);
 
-  ctx.strokeStyle = fgColor(); ctx.lineWidth = 0.5;
+  ctx.strokeStyle = BORDER(); ctx.lineWidth = 0.5;
   ctx.beginPath(); ctx.moveTo(pad.l, pad2t); ctx.lineTo(w - pad.r, pad2t); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(pad.l, pad2t + ah2); ctx.lineTo(w - pad.r, pad2t + ah2); ctx.stroke();
 
@@ -206,10 +177,8 @@ ENGINE.drawButterflyEffect = function() {
     const pyClamped = Math.max(pad2t, Math.min(pad2t + ah2, py));
     if (i === 0) ctx.moveTo(px, pyClamped); else ctx.lineTo(px, pyClamped);
   });
-  ctx.strokeStyle = '#ef9a9a'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.strokeStyle = RED; ctx.lineWidth = 1.2; ctx.stroke();
 
-  ctx.font = '9px IBM Plex Mono, monospace'; ctx.fillStyle = 'var(--muted)'; ctx.textAlign = 'right';
-  ctx.fillText('log scale', w - pad.r - 2, pad2t + 10);
 };
 
 ENGINE.teachButterflyEffect = function() {
@@ -225,12 +194,12 @@ ENGINE.teachButterflyEffect = function() {
 ENGINE._bifRendered = false;
 
 ENGINE.renderBifurcation = function() {
-  const s = caSetup('bifCanvas');
+  const s = setupCanvas('bifCanvas');
   if (!s) return;
   const { ctx, w, h } = s;
   ENGINE._bifW = w; ENGINE._bifH = h;
 
-  ctx.fillStyle = bgColor();
+  ctx.fillStyle = SURFACE();
   ctx.fillRect(0, 0, w, h);
 
   const rMin = 2.5, rMax = 4.0;
@@ -244,7 +213,7 @@ ENGINE.renderBifurcation = function() {
     for (let j = 0; j < keep; j++) {
       x = r * x * (1 - x);
       const py = Math.round(h - x * h);
-      ctx.fillStyle = CA;
+      ctx.fillStyle = BLUE;
       ctx.globalAlpha = 0.4;
       ctx.fillRect(i, Math.max(0, Math.min(h - 1, py)), 1, 1);
     }
@@ -252,7 +221,7 @@ ENGINE.renderBifurcation = function() {
   ctx.globalAlpha = 1;
 
   /* axis labels */
-  ctx.font = '9px IBM Plex Mono, monospace'; ctx.fillStyle = 'var(--muted)';
+  ctx.font = `12px ${SANS()}`; ctx.fillStyle = MUTED();
   ctx.textAlign = 'left'; ctx.fillText('r = 2.5', 4, h - 4);
   ctx.textAlign = 'right'; ctx.fillText('r = 4.0', w - 4, h - 4);
   ctx.textAlign = 'left'; ctx.fillText('x = 1.0', 4, 12);
@@ -277,7 +246,7 @@ ENGINE.renderBifurcation = function() {
 
 ENGINE.teachBifurcation = function() {
   hideNarration('bifurcation');
-  if (!ENGINE._bifRendered) ENGINE.renderBifurcation();
+  ENGINE.renderBifurcation();
   showNarration('bifurcation', 0);
   setTimeout(() => showNarration('bifurcation', 1), 2500);
   setTimeout(() => showNarration('bifurcation', 2), 5000);
@@ -297,21 +266,21 @@ ENGINE.restartLorenz = function() {
   ENGINE._lorenzState = { x: 0.1, y: 0, z: 0 };
   ENGINE._lorenzRunning = true;
   const btn = document.getElementById('lorPlayBtn');
-  if (btn) btn.textContent = '⏸ Pause';
+  if (btn) btn.textContent = 'Pause';
   ENGINE._lorenzAnimate();
 };
 
 ENGINE.toggleLorenz = function() {
   ENGINE._lorenzRunning = !ENGINE._lorenzRunning;
   const btn = document.getElementById('lorPlayBtn');
-  if (btn) btn.textContent = ENGINE._lorenzRunning ? '⏸ Pause' : '▶ Play';
+  if (btn) btn.textContent = ENGINE._lorenzRunning ? 'Pause' : 'Play';
   if (ENGINE._lorenzRunning) ENGINE._lorenzAnimate();
 };
 
 ENGINE._lorenzAnimate = function() {
   if (!ENGINE._lorenzRunning) return;
   const speed = parseInt(document.getElementById('lorSpeed')?.value || 3);
-  const s = caSetup('lorenzCanvas');
+  const s = setupCanvas('lorenzCanvas');
   if (!s) { ENGINE._lorenzRunning = false; return; }
   const { ctx, w, h } = s;
 
@@ -341,7 +310,7 @@ ENGINE._lorenzAnimate = function() {
   }
 
   /* draw */
-  ctx.fillStyle = bgColor();
+  ctx.fillStyle = SURFACE();
   ctx.fillRect(0, 0, w, h);
 
   const pts = ENGINE._lorenzPoints;
@@ -369,12 +338,12 @@ ENGINE._lorenzAnimate = function() {
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
-    ctx.strokeStyle = `rgba(255,138,101,${a.toFixed(2)})`;
+    ctx.strokeStyle = tint(BLUE, a.toFixed(2));
     ctx.stroke();
   }
 
   /* label */
-  ctx.font = '9px IBM Plex Mono, monospace'; ctx.fillStyle = 'var(--muted)';
+  ctx.font = `12px ${SANS()}`; ctx.fillStyle = MUTED();
   ctx.textAlign = 'left'; ctx.fillText('Lorenz attractor — XZ projection', 8, 14);
   ctx.textAlign = 'right'; ctx.fillText(`ρ = ${rho}`, w - 8, 14);
 
@@ -398,12 +367,12 @@ ENGINE.setRule = function(n) {
 };
 
 ENGINE.drawWolfram = function() {
-  const s = caSetup('wolframCanvas');
+  const s = setupCanvas('wolframCanvas');
   if (!s) return;
   const { ctx, w, h } = s;
   const rule = parseInt(document.getElementById('wolRule')?.value || 90);
 
-  ctx.fillStyle = bgColor();
+  ctx.fillStyle = SURFACE();
   ctx.fillRect(0, 0, w, h);
 
   const cellSize = 4;
@@ -417,7 +386,7 @@ ENGINE.drawWolfram = function() {
     /* draw */
     for (let c = 0; c < cols; c++) {
       if (row[c]) {
-        ctx.fillStyle = CA;
+        ctx.fillStyle = BLUE;
         ctx.fillRect(c * cellSize, r * cellSize, cellSize - 1, cellSize - 1);
       }
     }
@@ -434,7 +403,7 @@ ENGINE.drawWolfram = function() {
   }
 
   /* rule binary display */
-  ctx.font = '9px IBM Plex Mono, monospace'; ctx.fillStyle = 'var(--muted)';
+  ctx.font = `12px ${SANS()}`; ctx.fillStyle = MUTED();
   ctx.textAlign = 'left';
   ctx.fillText(`Rule ${rule} — binary: ${rule.toString(2).padStart(8, '0')}`, 4, h - 4);
 };
@@ -449,7 +418,7 @@ ENGINE.teachWolfram = function() {
 };
 
 /* ── C6: Conway's Game of Life ────────────────────────────────── */
-const GOL = {
+const GOL = { // golInit sizes the grid to the chart, so that the cells are square
   rows: 60, cols: 80,
   grid: null,
   running: false,
@@ -464,6 +433,10 @@ function golGrid() {
 }
 
 ENGINE.golInit = function() {
+  const canvas = document.getElementById('golCanvas');
+  const width = canvas.parentElement.clientWidth, height = Number(canvas.logicalHeight || canvas.getAttribute('height'));
+  GOL.cols = clamp(Math.round(width / 10), 40, 80); // 40 leaves room for the glider gun
+  GOL.rows = Math.round(height / (width / GOL.cols));
   GOL.grid = golGrid();
   GOL.gen = 0;
   ENGINE.golDraw();
@@ -472,16 +445,16 @@ ENGINE.golInit = function() {
 };
 
 ENGINE.golDraw = function() {
-  const s = caSetup('golCanvas');
+  const s = setupCanvas('golCanvas');
   if (!s) return;
   const { ctx, w, h } = s;
   const cw = w / GOL.cols, ch = h / GOL.rows;
 
-  ctx.fillStyle = bgColor();
+  ctx.fillStyle = SURFACE();
   ctx.fillRect(0, 0, w, h);
 
   /* grid lines */
-  ctx.strokeStyle = fgColor();
+  ctx.strokeStyle = BORDER();
   ctx.lineWidth = 0.3;
   for (let c = 0; c <= GOL.cols; c++) {
     ctx.beginPath(); ctx.moveTo(c * cw, 0); ctx.lineTo(c * cw, h); ctx.stroke();
@@ -496,7 +469,7 @@ ENGINE.golDraw = function() {
     for (let c = 0; c < GOL.cols; c++) {
       if (GOL.grid[r][c]) {
         pop++;
-        ctx.fillStyle = CA;
+        ctx.fillStyle = BLUE;
         ctx.fillRect(c * cw + 0.5, r * ch + 0.5, cw - 1, ch - 1);
       }
     }
@@ -528,7 +501,7 @@ ENGINE.golStep = function() {
 ENGINE.golToggle = function() {
   GOL.running = !GOL.running;
   const btn = document.getElementById('golRunBtn');
-  if (btn) btn.textContent = GOL.running ? '⏸ Pause' : '▶ Run';
+  if (btn) btn.textContent = GOL.running ? 'Pause' : 'Run';
   if (GOL.running) ENGINE._golLoop();
   else if (GOL.timer) { clearTimeout(GOL.timer); GOL.timer = null; }
 };
@@ -558,19 +531,9 @@ ENGINE.golPreset = function(name) {
   } else if (name === 'blinker') {
     set([[cy, cx-1], [cy, cx], [cy, cx+1]]);
   } else if (name === 'pulsar') {
-    const d = [2,3,4,8,9,10];
-    for (const o of d) {
-      set([[cy-6, cx+o], [cy-6, cx-o], [cy+6, cx+o], [cy+6, cx-o],
-           [cy+o, cx-6], [cy-o, cx-6], [cy+o, cx+6], [cy-o, cx+6]]);
-    }
-    const e = [1,5];
-    for (const o of e) {
-      const pd = [2,3,4,8,9,10];
-      for (const q of pd) {
-        set([[cy-o, cx+q], [cy-o, cx-q], [cy+o, cx+q], [cy+o, cx-q],
-             [cy+q, cx-o], [cy-q, cx-o], [cy+q, cx+o], [cy-q, cx+o]]);
-      }
-    }
+    for (const a of [2, 3, 4]) for (const b of [1, 6])
+      for (const u of [1, -1]) for (const v of [1, -1])
+        set([[cy + u * a, cx + v * b], [cy + u * b, cx + v * a]]);
   } else if (name === 'rpentomino') {
     set([[cy-1, cx], [cy-1, cx+1], [cy, cx-1], [cy, cx], [cy+1, cx]]);
   } else if (name === 'glidergun') {
@@ -583,7 +546,7 @@ ENGINE.golPreset = function(name) {
       [1,25],[2,25],[6,25],[7,25],
       [3,35],[4,35],[3,36],[4,36]
     ];
-    const or = cy - 18, oc = 2;
+    const or = 3, oc = 2;
     g.forEach(([r, c]) => {
       const rr = or + r, cc = oc + c;
       if (rr >= 0 && rr < GOL.rows && cc >= 0 && cc < GOL.cols) GOL.grid[rr][cc] = 1;
@@ -661,12 +624,7 @@ const DRAWS = {
   'bifurcation':      () => { if (!ENGINE._bifRendered) ENGINE.renderBifurcation(); },
   'lorenz-attractor': () => { if (!ENGINE._lorenzRunning) ENGINE.restartLorenz(); },
   'wolfram-rules':    () => ENGINE.drawWolfram(),
-  'game-of-life':     () => { ENGINE.golInit(); setupGolMouse(); },
+  'game-of-life':     () => { once('gol', () => ENGINE.golPreset('glidergun')); ENGINE.golDraw(); setupGolMouse(); },
 };
 
 /* ── Resize handler ── */
-window.addEventListener('resize', () => {
-  if (typeof currentTopic !== 'undefined' && DRAWS[currentTopic]) {
-    setTimeout(() => DRAWS[currentTopic](), 100);
-  }
-});

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pattern-v124';
+const CACHE_NAME = 'pattern-v125';
 const OFFLINE_URL = '/404.html';
 const SHELL = [
   '/index.html',
@@ -7,6 +7,7 @@ const SHELL = [
   '/css/fonts.css',
   '/css/sandbox.css',
   '/search-index.json',
+  '/search-words.json',
   '/assets/fonts/ibm-plex-mono-300.woff2',
   '/assets/fonts/ibm-plex-mono-400.woff2',
   '/assets/fonts/ibm-plex-mono-500.woff2',
@@ -15,9 +16,11 @@ const SHELL = [
   '/assets/fonts/ibm-plex-sans-var-italic.woff2',
   '/js/evidence-taxonomy.js',
   '/js/practical-template.js',
+  '/js/lab-kit.js',
   '/js/sandbox-build-mode.js',
   '/js/learning-path.js',
   '/js/ui-enhance.js',
+  '/js/search.js',
   '/js/topic-meta.js',
   '/js/collection-reader.js',
   '/js/pattern-thread.js',
