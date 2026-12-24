@@ -32,6 +32,14 @@ function setupCanvas(id) {
 }
 
 function getCSS(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+// A label that may lie across a line or a dot: the ground is cleared around its letters
+function textOver(ctx, text, x, y) {
+  ctx.save();
+  ctx.setLineDash([]); ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = getCSS('--bg');
+  ctx.strokeText(text, x, y);
+  ctx.restore();
+  ctx.fillText(text, x, y);
+}
 function lerp(a, b, t) { return a + (b - a) * t; }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -205,12 +213,14 @@ DRAWS['logistic'] = function() {
         ctx.setLineDash([]);
         ctx.font = '11px ' + getCSS('--mono');
         ctx.fillStyle = getCSS('--accent2');
-        ctx.fillText('boundary', px + 4, 16);
+        ctx.textAlign = px > w - 70 ? 'right' : 'left';
+        textOver(ctx, 'boundary', px + (px > w - 70 ? -6 : 6), cw > 0 ? h - 16 : 20);
+        ctx.textAlign = 'left';
       }
     }
     // labels
     ctx.font = '10px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--muted');
-    ctx.fillText('P=1', 4, 16); ctx.fillText('P=0', 4, h - 6);
+    textOver(ctx, 'P=1', 6, h * 0.05 + 16); textOver(ctx, 'P=0', 6, h * 0.95 - 10);
   }
 
   wSl.oninput = draw; bSl.oninput = draw;
@@ -220,57 +230,60 @@ DRAWS['logistic'] = function() {
 /* ═══════════════════════════════════════════════════════════════
    04 — Gradient Descent
    ═══════════════════════════════════════════════════════════════ */
-let gdAnim = null, gdX = 3.0;
+let gdAnim = null, gdAt = 0;
+const gdLoss = t => (t - 0.5) ** 2 + 0.3 * Math.sin(3 * t) + 1;
+const gdGrad = t => 2 * (t - 0.5) + 0.9 * Math.cos(3 * t);
+
+// Every point on the way down from x = 3 with the learning rate that is set
+function gdPath() {
+  const lr = +(document.getElementById('gdLR')?.value || 0.1), path = [3];
+  while (path.length <= 200 && Math.abs(gdGrad(path[path.length - 1])) >= 0.001) {
+    const x = path[path.length - 1];
+    path.push(Math.max(-1, Math.min(4, x - lr * gdGrad(x))));
+  }
+  return path;
+}
+
 DRAWS['gradient'] = function() {
   const s = setupCanvas('gdCanvas'); if (!s) return;
-  drawGDStatic(s.ctx, s.w, s.h, gdX);
-};
-
-function drawGDStatic(ctx, w, h, x) {
+  const { ctx, w, h } = s, path = gdPath(), x = path[Math.min(gdAt, path.length - 1)];
   ctx.clearRect(0, 0, w, h);
+  const toX = t => ((t + 1) / 5) * w, toY = t => h - (gdLoss(t) / 15) * h * 0.85 - h * 0.05;
   // loss landscape: L(x) = (x-0.5)^2 + 0.3*sin(3x) + 1
-  const loss = t => (t - 0.5) ** 2 + 0.3 * Math.sin(3 * t) + 1;
-  const maxL = 15;
   ctx.strokeStyle = getCSS('--accent3'); ctx.lineWidth = 2;
   ctx.beginPath();
   for (let px = 0; px <= w; px++) {
     const t = (px / w) * 5 - 1;
-    const py = h - (loss(t) / maxL) * h * 0.85 - h * 0.05;
-    if (px === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    if (px === 0) ctx.moveTo(px, toY(t)); else ctx.lineTo(px, toY(t));
   }
   ctx.stroke();
+  // the way down: one dot for each step
+  ctx.strokeStyle = ctx.fillStyle = getCSS('--accent'); ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.45;
+  ctx.beginPath(); path.forEach((t, i) => { i ? ctx.lineTo(toX(t), toY(t)) : ctx.moveTo(toX(t), toY(t)); }); ctx.stroke();
+  path.forEach(t => { ctx.beginPath(); ctx.arc(toX(t), toY(t), 3, 0, Math.PI * 2); ctx.fill(); });
+  ctx.globalAlpha = 1;
   // ball
-  const bx = ((x + 1) / 5) * w;
-  const by = h - (loss(x) / maxL) * h * 0.85 - h * 0.05;
-  ctx.fillStyle = getCSS('--accent');
-  ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(toX(x), toY(x), 7, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = getCSS('--text'); ctx.font = '11px ' + getCSS('--mono');
-  ctx.fillText('L=' + loss(x).toFixed(2), bx + 12, by - 4);
-}
+  textOver(ctx, 'L=' + gdLoss(x).toFixed(2), toX(x) - 54, toY(x) - 10);
+  ctx.fillStyle = getCSS('--muted'); ctx.textAlign = 'center';
+  ctx.fillText(path.length > 200 ? 'More than 200 steps to the bottom' : `${path.length - 1} steps to the bottom`, w / 2, 18);
+  ctx.textAlign = 'start';
+  document.getElementById('gdSteps').textContent = Math.min(gdAt, path.length - 1);
+};
 
 window.runGD = function() {
-  if (gdAnim) return;
-  const s = setupCanvas('gdCanvas'); if (!s) return;
-  const lr = +document.getElementById('gdLR').value;
-  let steps = 0;
-  const loss = t => (t - 0.5) ** 2 + 0.3 * Math.sin(3 * t) + 1;
-  const grad = t => 2 * (t - 0.5) + 0.9 * Math.cos(3 * t);
+  clearInterval(gdAnim);
+  const end = gdPath().length - 1;
+  gdAt = 0; DRAWS['gradient']();
   gdAnim = setInterval(() => {
-    gdX -= lr * grad(gdX);
-    gdX = Math.max(-1, Math.min(4, gdX));
-    steps++;
-    document.getElementById('gdSteps').textContent = steps;
-    drawGDStatic(s.ctx, s.w, s.h, gdX);
-    if (steps > 200 || Math.abs(grad(gdX)) < 0.001) { clearInterval(gdAnim); gdAnim = null; }
-  }, 40);
+    gdAt++; DRAWS['gradient']();
+    if (gdAt >= end) clearInterval(gdAnim);
+  }, 60);
 };
 
-window.resetGD = function() {
-  if (gdAnim) { clearInterval(gdAnim); gdAnim = null; }
-  gdX = 3.0;
-  document.getElementById('gdSteps').textContent = '0';
-  DRAWS['gradient']();
-};
+window.resetGD = function() { clearInterval(gdAnim); gdAt = 0; DRAWS['gradient'](); };
 
 /* ═══════════════════════════════════════════════════════════════
    05 — Activation Functions
@@ -320,9 +333,9 @@ window.showAct = function(name) {
   }
   // label
   ctx.font = 'bold 13px ' + getCSS('--mono');
-  ctx.fillStyle = getCSS('--accent'); ctx.fillText(name.toUpperCase(), 12, 20);
+  ctx.fillStyle = getCSS('--accent'); textOver(ctx, name.toUpperCase(), 12, 20);
   ctx.font = '11px ' + getCSS('--sans'); ctx.fillStyle = getCSS('--muted');
-  ctx.fillText(fn.desc, 12, 38);
+  textOver(ctx, fn.desc, 12, 38);
   // info box
   const info = document.getElementById('actInfo');
   if (info) info.innerHTML = `<span style="font-family:var(--mono);font-size:11px;color:var(--muted)">Solid = f(x) &nbsp;|&nbsp; Dashed = f'(x)</span>`;
@@ -375,9 +388,9 @@ window.drawBV = function(val) {
   document.getElementById('bvVar').textContent = variance.toFixed(2);
   // legend
   ctx.font = '11px ' + getCSS('--mono');
-  ctx.fillStyle = getCSS('--accent'); ctx.fillText('Bias²', w - 100, pad + 15);
-  ctx.fillStyle = getCSS('--accent3'); ctx.fillText('Variance', w - 100, pad + 30);
-  ctx.fillStyle = getCSS('--accent4'); ctx.fillText('Total', w - 100, pad + 45);
+  ctx.fillStyle = getCSS('--accent'); ctx.fillText('Bias²', pad, 20);
+  ctx.fillStyle = getCSS('--accent3'); ctx.fillText('Variance', pad + 54, 20);
+  ctx.fillStyle = getCSS('--accent4'); ctx.fillText('Total', pad + 128, 20);
   ctx.fillStyle = getCSS('--muted'); ctx.fillText('Complexity →', w / 2 - 30, h - 8);
 };
 
@@ -424,7 +437,7 @@ function drawLossCanvas(errVal) {
   ctx.font = '11px ' + getCSS('--mono');
   funcs.forEach((f, i) => {
     ctx.fillStyle = f.color;
-    ctx.fillText(f.name, 10, 18 + i * 16);
+    ctx.fillText(f.name, w / 2 - 58 + i * 42, 18);
   });
   // slider callback
   window.onErrSlider = function(val) {
@@ -455,11 +468,8 @@ function drawBPState(ctx, w, h, phase) {
       for (let j = 0; j < b.n; j++) {
         const y1 = 40 + (i / (a.n - 1 || 1)) * (h - 80);
         const y2 = 40 + (j / (b.n - 1 || 1)) * (h - 80);
-        let glow = false;
-        if (phase === 0 && l <= 1) glow = true; // forward
-        if (phase === 1 && l >= 1) glow = true; // backward
-        ctx.strokeStyle = glow ? (phase === 0 ? getCSS('--accent3') : getCSS('--accent')) : getCSS('--border');
-        ctx.lineWidth = glow ? 1.5 : 0.5;
+        ctx.strokeStyle = getCSS(['--accent3', '--accent', '--accent2'][phase] || '--border');
+        ctx.lineWidth = phase < 0 ? 0.5 : 1.5;
         ctx.beginPath(); ctx.moveTo(a.x, y1); ctx.lineTo(b.x, y2); ctx.stroke();
       }
     }
@@ -468,7 +478,7 @@ function drawBPState(ctx, w, h, phase) {
   layers.forEach(l => {
     for (let i = 0; i < l.n; i++) {
       const y = 40 + (i / (l.n - 1 || 1)) * (h - 80);
-      ctx.fillStyle = getCSS('--card'); ctx.strokeStyle = getCSS('--accent3'); ctx.lineWidth = 2;
+      ctx.fillStyle = getCSS('--bg'); ctx.strokeStyle = getCSS('--accent3'); ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(l.x, y, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
     ctx.font = '10px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--muted');
@@ -478,7 +488,7 @@ function drawBPState(ctx, w, h, phase) {
   const labels = ['→ Forward Pass', '← Backward Pass (gradients)', '✓ Weight Update'];
   if (phase >= 0 && phase < labels.length) {
     ctx.font = 'bold 13px ' + getCSS('--mono');
-    ctx.fillStyle = phase === 1 ? getCSS('--accent') : getCSS('--accent3');
+    ctx.fillStyle = getCSS(['--accent3', '--accent', '--accent2'][phase]);
     ctx.fillText(labels[phase], 10, 20);
   }
 }
@@ -506,63 +516,59 @@ window.resetBP = function() {
    09 — Optimizers
    ═══════════════════════════════════════════════════════════════ */
 let optAnim = null;
-DRAWS['optimizers'] = function() {
-  const s = setupCanvas('optCanvas'); if (!s) return;
-  drawOptSurface(s.ctx, s.w, s.h, []);
-};
-
-function drawOptSurface(ctx, w, h, paths) {
-  ctx.clearRect(0, 0, w, h);
-  // saddle-point-ish contours
-  const cols = [getCSS('--border'), getCSS('--muted')];
-  for (let r = 20; r < Math.max(w, h); r += 30) {
-    ctx.strokeStyle = r % 60 === 0 ? cols[1] : cols[0];
-    ctx.lineWidth = 0.5;
-    ctx.beginPath(); ctx.ellipse(w * 0.3, h * 0.5, r, r * 0.6, 0.3, 0, Math.PI * 2); ctx.stroke();
+// A long, narrow valley, f = ½(x² + 20y²), and the published update rule of each method
+const OPTS = [
+  { id: 'sgd', name: 'SGD', color: '--accent' },
+  { id: 'momentum', name: 'Momentum', color: '--accent2' },
+  { id: 'adam', name: 'Adam', color: '--accent3' },
+];
+function optPath(id, w, h) {
+  const p = [w * 0.58, -h * 0.26], v = [0, 0], m = [0, 0], path = [p.slice()];
+  for (let t = 1; t <= 120 && Math.hypot(...p) > 1; t++) {
+    const g = [p[0], 20 * p[1]];
+    for (let k = 0; k < 2; k++) {
+      if (id === 'sgd') p[k] -= 0.09 * g[k];
+      else if (id === 'momentum') { v[k] = 0.9 * v[k] - 0.01 * g[k]; p[k] += v[k]; }
+      else {
+        m[k] = 0.9 * m[k] + 0.1 * g[k]; v[k] = 0.999 * v[k] + 0.001 * g[k] * g[k];
+        p[k] -= 0.03 * w * (m[k] / (1 - 0.9 ** t)) / (Math.sqrt(v[k] / (1 - 0.999 ** t)) + 1e-8);
+      }
+    }
+    path.push(p.slice());
   }
-  // minimum marker
-  ctx.fillStyle = getCSS('--accent2');
-  ctx.beginPath(); ctx.arc(w * 0.3, h * 0.5, 5, 0, Math.PI * 2); ctx.fill();
-  ctx.font = '10px ' + getCSS('--mono'); ctx.fillText('min', w * 0.3 + 8, h * 0.5 + 4);
-  // paths
-  const pColors = [getCSS('--accent'), getCSS('--accent3'), getCSS('--accent4')];
-  paths.forEach((path, pi) => {
-    if (path.length < 2) return;
-    ctx.strokeStyle = pColors[pi % pColors.length]; ctx.lineWidth = 2;
-    ctx.beginPath();
-    path.forEach((p, i) => { if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
-    ctx.stroke();
-    // current pos
-    const last = path[path.length - 1];
-    ctx.fillStyle = pColors[pi % pColors.length];
-    ctx.beginPath(); ctx.arc(last[0], last[1], 5, 0, Math.PI * 2); ctx.fill();
+  return path;
+}
+DRAWS['optimizers'] = function() { drawOpt(); };
+
+// All three paths, or only the first steps of one of them
+function drawOpt(id, steps) {
+  const s = setupCanvas('optCanvas'); if (!s) return;
+  const { ctx, w, h } = s, cx = w * 0.32, cy = h * 0.52;
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = getCSS('--muted'); ctx.lineWidth = 0.5;
+  for (let r = w * 0.12; r < w * 2.4; r *= 1.45) { ctx.beginPath(); ctx.ellipse(cx, cy, r, r / Math.sqrt(20), 0, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.font = '11px ' + getCSS('--mono');
+  OPTS.forEach((o, i) => {
+    const on = !id || o.id === id;
+    ctx.globalAlpha = on ? 1 : 0.25;
+    const path = optPath(o.id, w, h).slice(0, on && id ? steps + 1 : undefined);
+    ctx.strokeStyle = ctx.fillStyle = getCSS(o.color); ctx.lineWidth = 2;
+    ctx.beginPath(); path.forEach(([x, y]) => ctx.lineTo(cx + x, cy + y)); ctx.stroke();
+    path.forEach(([x, y], k) => { ctx.beginPath(); ctx.arc(cx + x, cy + y, k === path.length - 1 ? 4 : 1.8, 0, Math.PI * 2); ctx.fill(); });
+    textOver(ctx, o.name, 10 + [0, 36, 104][i], 18);
   });
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = getCSS('--muted');
+  textOver(ctx, 'start', Math.min(w - 38, cx + w * 0.58 - 14), cy - h * 0.26 - 10);
+  textOver(ctx, 'minimum', cx - 24, cy + 26);
 }
 
-window.runOptAnim = function(type) {
-  if (optAnim) { clearInterval(optAnim); optAnim = null; }
-  const s = setupCanvas('optCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-  const target = [w * 0.3, h * 0.5];
-  let pos = [w * 0.85, h * 0.15];
-  let vel = [0, 0];
-  const path = [pos.slice()];
-  const lr = 0.03;
-
-  optAnim = setInterval(() => {
-    const dx = pos[0] - target[0], dy = pos[1] - target[1];
-    let gx = dx * 0.02, gy = dy * 0.02;
-    if (type === 'momentum' || type === 'adam') {
-      vel[0] = 0.9 * vel[0] + gx; vel[1] = 0.9 * vel[1] + gy;
-      gx = vel[0]; gy = vel[1];
-    }
-    if (type === 'adam') { gx *= 0.5; gy *= 0.5; }
-    pos[0] -= lr * gx * (type === 'sgd' ? 30 : 20);
-    pos[1] -= lr * gy * (type === 'sgd' ? 30 : 20);
-    path.push(pos.slice());
-    drawOptSurface(ctx, w, h, [path]);
-    if (Math.abs(dx) < 3 && Math.abs(dy) < 3 || path.length > 200) { clearInterval(optAnim); optAnim = null; }
-  }, 30);
+window.runOptAnim = function(id) {
+  clearInterval(optAnim);
+  const n = optPath(id, 600, 240).length;
+  let i = 0;
+  drawOpt(id, 0);
+  optAnim = setInterval(() => { drawOpt(id, ++i); if (i >= n) clearInterval(optAnim); }, 50);
 };
 
 window.resetOpt = function() {
@@ -574,7 +580,7 @@ window.resetOpt = function() {
    10 — Regularization
    ═══════════════════════════════════════════════════════════════ */
 let currentReg = 'l2';
-DRAWS['regularization'] = function() { drawReg('l2'); };
+DRAWS['regularization'] = function() { drawReg('l2'); updateRegPlayground(); };
 
 window.drawReg = function(type) {
   currentReg = type;
@@ -702,7 +708,7 @@ window.drawLR = function(type) {
   ctx.stroke();
   // labels
   ctx.font = 'bold 12px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--accent');
-  ctx.fillText(type.replace('_', '+'), pad + 5, pad + 18);
+  ctx.textAlign = 'right'; ctx.fillText(type.replace('_', '+'), pad + pw, 20); ctx.textAlign = 'left';
   ctx.font = '10px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--muted');
   ctx.fillText('Epoch →', w / 2 - 20, h - 4);
   ctx.save(); ctx.translate(12, h / 2); ctx.rotate(-Math.PI / 2);
@@ -762,7 +768,9 @@ window.drawInit = function(method) {
 /* ═══════════════════════════════════════════════════════════════
    14 — Gradient Clipping
    ═══════════════════════════════════════════════════════════════ */
-DRAWS['grad-clip'] = function() { drawClip(); };
+let clipNorms = null;
+DRAWS['grad-clip'] = function() { newClip(); };
+window.newClip = function() { clipNorms = Array.from({ length: 100 }, (_, i) => Math.random() * 3 + Math.exp(i / 30) * 0.3); drawClip(); };
 
 window.drawClip = function() {
   const s = setupCanvas('clipCanvas'); if (!s) return;
@@ -771,11 +779,7 @@ window.drawClip = function() {
   document.getElementById('clipMaxV').textContent = maxNorm.toFixed(1);
   ctx.clearRect(0, 0, w, h);
   const pad = 30, pw = w - pad * 2, ph = h - pad * 2;
-  // fake gradient norms over training
-  const norms = [];
-  for (let i = 0; i < 100; i++) {
-    norms.push(Math.random() * 3 + Math.exp(i / 30) * 0.3);
-  }
+  const norms = clipNorms;
   const maxG = Math.max(...norms);
   // unclipped
   ctx.strokeStyle = getCSS('--accent'); ctx.lineWidth = 1.5; ctx.globalAlpha = 0.5;
@@ -801,8 +805,8 @@ window.drawClip = function() {
   ctx.setLineDash([]);
   // legend
   ctx.font = '10px ' + getCSS('--mono');
-  ctx.fillStyle = getCSS('--accent'); ctx.fillText('Unclipped', w - 90, pad + 12);
-  ctx.fillStyle = getCSS('--accent2'); ctx.fillText('Clipped', w - 90, pad + 26);
+  ctx.fillStyle = getCSS('--accent'); ctx.fillText('Gradient norm', pad, 18);
+  ctx.fillStyle = getCSS('--accent2'); ctx.fillText('Clipped', pad + 96, 18);
 };
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1080,9 +1084,9 @@ window.drawMetrics = function() {
   const f1 = 2 * prec * rec / (prec + rec || 1);
   ctx.clearRect(0, 0, w, h);
   // confusion matrix
-  const sz = 60, ox = 20, oy = 40;
-  const cells = [[tp, fp], [fn, 0]];
-  const colors = [getCSS('--accent2'), getCSS('--accent'), getCSS('--accent4'), getCSS('--border')];
+  const sz = w < 420 ? 50 : 60, ox = 48, oy = 40;
+  const cells = [[tp, fn], [fp, 'TN']]; // the true negatives count in none of the three
+  const colors = [getCSS('--accent2'), getCSS('--accent4'), getCSS('--accent'), getCSS('--border')];
   cells.forEach((row, r) => row.forEach((v, c) => {
     ctx.fillStyle = colors[r * 2 + c]; ctx.globalAlpha = 0.6;
     ctx.fillRect(ox + c * sz, oy + r * sz, sz - 2, sz - 2);
@@ -1095,17 +1099,17 @@ window.drawMetrics = function() {
   ctx.font = '10px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--muted');
   ctx.fillText('Pred +', ox + sz / 2 - 14, oy - 6);
   ctx.fillText('Pred −', ox + sz + sz / 2 - 14, oy - 6);
-  ctx.fillText('Act +', ox - 16, oy + sz / 2); ctx.fillText('Act −', ox - 16, oy + sz + sz / 2);
+  ctx.textAlign = 'right'; ctx.fillText('Act +', ox - 8, oy + sz / 2 + 4); ctx.fillText('Act −', ox - 8, oy + sz + sz / 2 + 4); ctx.textAlign = 'left';
   // metrics bars
   const metrics = [{ name: 'Precision', val: prec }, { name: 'Recall', val: rec }, { name: 'F1', val: f1 }];
-  const bx = ox + sz * 2 + 40, bw = w - bx - 20;
+  const bx = ox + sz * 2 + (w < 420 ? 20 : 40), bw = w - bx - 12;
   metrics.forEach((m, i) => {
     const y = oy + i * 40;
-    ctx.fillStyle = getCSS('--border'); ctx.fillRect(bx, y, bw, 20);
+    ctx.fillStyle = getCSS('--border'); ctx.fillRect(bx, y + 16, bw, 10);
     ctx.fillStyle = i === 0 ? getCSS('--accent3') : i === 1 ? getCSS('--accent') : getCSS('--accent2');
-    ctx.fillRect(bx, y, bw * m.val, 20);
+    ctx.fillRect(bx, y + 16, bw * m.val, 10);
     ctx.font = '11px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--text');
-    ctx.fillText(m.name + ': ' + (m.val * 100).toFixed(1) + '%', bx + 4, y + 15);
+    ctx.fillText(m.name + ': ' + (m.val * 100).toFixed(1) + '%', bx, y + 10, bw);
   });
 };
 
@@ -1141,10 +1145,8 @@ window.drawCosSim = function() {
   ctx.fillStyle = sim >= 0 ? getCSS('--accent2') : getCSS('--accent');
   ctx.fillRect(bx, by + bh * (1 - fill), bw, bh * fill);
   ctx.font = '10px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--muted');
-  ctx.textAlign = 'center';
-  ctx.fillText('+1', bx + bw / 2, by - 4);
-  ctx.fillText('−1', bx + bw / 2, by + bh + 14);
-  ctx.fillText('0', bx + bw / 2, by + bh / 2 + 4);
+  ctx.textAlign = 'right';
+  ctx.fillText('+1', bx - 6, by + 8); ctx.fillText('0', bx - 6, by + bh / 2 + 4); ctx.fillText('−1', bx - 6, by + bh);
   ctx.textAlign = 'start';
 };
 
@@ -1154,7 +1156,10 @@ window.drawCosSim = function() {
 let cnnAnim = null;
 DRAWS['cnn'] = function() { drawCNN(); };
 
-window.drawCNN = function() {
+const CNN_IN = ['0000000', '0111110', '0000110', '0001100', '0011000', '0011000', '0000000'].map(r => [...r].map(Number)); // a 7
+// at: the window that is shown; the output is filled in up to it
+window.drawCNN = function(at = -1) {
+  if (at < 0) clearInterval(cnnAnim);
   const s = setupCanvas('cnnCanvas'); if (!s) return;
   const { ctx, w, h } = s;
   const k = +(document.getElementById('cnnK')?.value || 3);
@@ -1162,45 +1167,42 @@ window.drawCNN = function() {
   document.getElementById('cnnKV').textContent = k + '×' + k;
   document.getElementById('cnnSV').textContent = stride;
   ctx.clearRect(0, 0, w, h);
-  const gridSize = 7, cellSize = Math.min(28, (h - 60) / gridSize);
-  const ox = 40, oy = 30;
-  // input grid
-  for (let r = 0; r < gridSize; r++) {
-    for (let c = 0; c < gridSize; c++) {
-      const val = Math.random();
-      ctx.fillStyle = `rgba(42,68,184,${val * 0.5 + 0.1})`;
-      ctx.fillRect(ox + c * cellSize, oy + r * cellSize, cellSize - 1, cellSize - 1);
-    }
+  const n = CNN_IN.length, out = Math.floor((n - k) / stride) + 1;
+  const last = at < 0 ? out * out - 1 : at, now = at < 0 ? (out * out - 1) >> 1 : at;
+  const cell = Math.min(26, (h - 70) / n, (w - 60) / (2 * n)), gap = Math.min(120, w - 20 - 2 * n * cell);
+  const ox = (w - 2 * n * cell - gap) / 2, oy = 36, ox2 = ox + n * cell + gap, oy2 = oy + (n - out) * cell / 2;
+  const square = (x, y, v, color) => {
+    ctx.fillStyle = getCSS(color); ctx.globalAlpha = 0.08 + 0.85 * v;
+    ctx.fillRect(x, y, cell - 1, cell - 1); ctx.globalAlpha = 1;
+  };
+  CNN_IN.forEach((row, r) => row.forEach((v, c) => square(ox + c * cell, oy + r * cell, v, '--accent')));
+  for (let i = 0; i < out * out; i++) {
+    const r = Math.floor(i / out), c = i % out;
+    let sum = 0;
+    for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) sum += CNN_IN[r * stride + y][c * stride + x];
+    square(ox2 + c * cell, oy2 + r * cell, i <= last ? sum / (k * k) : 0, '--accent3');
   }
-  // kernel highlight
+  // the window, and the one number that comes out of it
+  const r = Math.floor(now / out), c = now % out;
   ctx.strokeStyle = getCSS('--accent3'); ctx.lineWidth = 2.5;
-  ctx.strokeRect(ox, oy, k * cellSize, k * cellSize);
-  // output grid
-  const outSize = Math.floor((gridSize - k) / stride) + 1;
-  const ox2 = w / 2 + 40;
-  for (let r = 0; r < outSize; r++) {
-    for (let c = 0; c < outSize; c++) {
-      ctx.fillStyle = `rgba(138,90,0,${Math.random() * 0.5 + 0.2})`;
-      ctx.fillRect(ox2 + c * cellSize, oy + r * cellSize, cellSize - 1, cellSize - 1);
-    }
-  }
-  ctx.strokeStyle = getCSS('--accent3'); ctx.lineWidth = 1.5;
-  ctx.strokeRect(ox2, oy, cellSize, cellSize);
-  // arrow
-  ctx.strokeStyle = getCSS('--muted'); ctx.lineWidth = 1.5;
-  const arrowX = ox + gridSize * cellSize + 20;
-  ctx.beginPath(); ctx.moveTo(arrowX, h / 2); ctx.lineTo(ox2 - 20, h / 2); ctx.stroke();
-  drawArrow(ctx, arrowX, h / 2, ox2 - 20, h / 2, getCSS('--muted'), 1.5);
-  // labels
+  ctx.strokeRect(ox + c * stride * cell, oy + r * stride * cell, k * cell - 1, k * cell - 1);
+  ctx.strokeRect(ox2 + c * cell, oy2 + r * cell, cell - 1, cell - 1);
+  drawArrow(ctx, ox + n * cell + 6, oy + n * cell / 2, ox2 - 8, oy + n * cell / 2, getCSS('--muted'), 1.5);
   ctx.font = '11px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--muted');
-  ctx.fillText('Input ' + gridSize + '×' + gridSize, ox, h - 6);
-  ctx.fillText('Output ' + outSize + '×' + outSize, ox2, h - 6);
+  ctx.fillText('Input ' + n + '×' + n, ox, oy + n * cell + 18);
+  ctx.fillText('Output ' + out + '×' + out, ox2, oy + n * cell + 18);
+  ctx.font = '11px ' + getCSS('--sans');
+  ctx.fillText('Each output cell: the mean of the ' + k + '×' + k + ' window', ox, 18, w - ox - 8);
 };
 
 window.animCNN = function() {
-  if (cnnAnim) { clearInterval(cnnAnim); cnnAnim = null; }
-  // Simple animation placeholder
-  drawCNN();
+  clearInterval(cnnAnim);
+  let i = 0;
+  drawCNN(0);
+  cnnAnim = setInterval(() => {
+    const out = Math.floor((CNN_IN.length - document.getElementById('cnnK').value) / document.getElementById('cnnS').value) + 1;
+    if (++i >= out * out) drawCNN(); else drawCNN(i);
+  }, 160);
 };
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1211,15 +1213,15 @@ DRAWS['embeddings'] = function() {
   const { ctx, w, h } = s;
   ctx.clearRect(0, 0, w, h);
   const clusters = [
-    { words: ['king', 'queen', 'prince', 'royal'], cx: 0.3, cy: 0.3, color: getCSS('--accent') },
-    { words: ['cat', 'dog', 'fish', 'bird'], cx: 0.7, cy: 0.5, color: getCSS('--accent3') },
-    { words: ['run', 'walk', 'jump', 'swim'], cx: 0.4, cy: 0.75, color: getCSS('--accent2') },
-    { words: ['happy', 'sad', 'angry', 'calm'], cx: 0.8, cy: 0.2, color: getCSS('--accent4') },
+    { words: ['king', 'queen', 'prince', 'royal'], cx: 0.22, cy: 0.3, color: getCSS('--accent') },
+    { words: ['cat', 'dog', 'fish', 'bird'], cx: 0.7, cy: 0.55, color: getCSS('--accent3') },
+    { words: ['run', 'walk', 'jump', 'swim'], cx: 0.34, cy: 0.74, color: getCSS('--accent2') },
+    { words: ['happy', 'sad', 'angry', 'calm'], cx: 0.72, cy: 0.18, color: getCSS('--accent4') },
   ];
   clusters.forEach(cl => {
     cl.words.forEach((word, i) => {
-      const x = cl.cx * w + (Math.random() - 0.5) * 60;
-      const y = cl.cy * h + (Math.random() - 0.5) * 40;
+      const x = cl.cx * w + [0, 20, -16, 12][i];
+      const y = cl.cy * h + [-27, -9, 9, 27][i];
       ctx.fillStyle = cl.color; ctx.globalAlpha = 0.6;
       ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1;
@@ -1227,10 +1229,6 @@ DRAWS['embeddings'] = function() {
       ctx.fillText(word, x + 8, y + 4);
     });
   });
-  // analogy arrow
-  ctx.strokeStyle = getCSS('--muted'); ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
-  ctx.beginPath(); ctx.moveTo(w * 0.28, h * 0.26); ctx.lineTo(w * 0.34, h * 0.34); ctx.stroke();
-  ctx.setLineDash([]);
   ctx.font = '10px ' + getCSS('--sans'); ctx.fillStyle = getCSS('--muted');
   ctx.fillText('Semantic clusters emerge from co-occurrence', 10, h - 8);
 };
@@ -1355,8 +1353,8 @@ DRAWS['transformer'] = function() {
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.font = '9px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--accent4');
-  ctx.fillText('skip', resX + 2, startY + (bh + gap) * 1.5 + 4);
-  ctx.fillText('skip', resX + 14, startY + (bh + gap) * 3.5 + 4);
+  textOver(ctx, 'skip', resX, startY + (bh + gap) * 1.5 + 4);
+  textOver(ctx, 'skip', resX + 12, startY + (bh + gap) * 3.5 + 4);
   ctx.textAlign = 'start';
 };
 
@@ -1399,7 +1397,7 @@ window.drawRNN = function() {
     ctx.beginPath(); ctx.moveTo(x, y - nodeR - 4); ctx.lineTo(x, 20); ctx.stroke();
     ctx.fillStyle = getCSS('--accent2'); ctx.fillText('h' + (i + 1), x, 14);
     // node
-    ctx.fillStyle = i <= rnnStep ? getCSS('--accent') : getCSS('--card');
+    ctx.fillStyle = i <= rnnStep ? getCSS('--accent') : getCSS('--bg');
     ctx.strokeStyle = getCSS('--accent'); ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(x, y, nodeR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = i <= rnnStep ? '#fff' : getCSS('--text');
@@ -1466,14 +1464,14 @@ function drawLSTM() {
   });
   // Cell state highway
   ctx.strokeStyle = getCSS('--accent4'); ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(cx - 120, cy + 30); ctx.lineTo(cx + 120, cy + 30); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - 120, cy + 12); ctx.lineTo(cx + 120, cy + 12); ctx.stroke();
   ctx.font = '10px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--accent4');
-  ctx.fillText('Cell state cₜ →', cx - 40, cy + 50);
+  ctx.fillText('Cell state cₜ →', cx, cy + 28);
   // Hidden state
   ctx.strokeStyle = getCSS('--muted'); ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(cx - 120, cy + 60); ctx.lineTo(cx + 120, cy + 60); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - 120, cy + 44); ctx.lineTo(cx + 120, cy + 44); ctx.stroke();
   ctx.font = '10px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--muted');
-  ctx.fillText('Hidden hₜ →', cx - 36, cy + 76);
+  ctx.fillText('Hidden hₜ →', cx, cy + 60);
   ctx.textAlign = 'start';
 }
 
@@ -1489,7 +1487,7 @@ DRAWS['gru'] = function() {
     { name: 'GRU', params: 3, color: getCSS('--accent2') },
     { name: 'LSTM', params: 4, color: getCSS('--accent3') },
   ];
-  const barW = w / 5, maxH = h - 60;
+  const barW = w / 5, maxH = h - 80;
   data.forEach((d, i) => {
     const x = (i + 1) * w / 4 - barW / 2;
     const barH = (d.params / 4) * maxH;
@@ -1509,7 +1507,8 @@ DRAWS['gru'] = function() {
 /* ═══════════════════════════════════════════════════════════════
    31 — PCA
    ═══════════════════════════════════════════════════════════════ */
-DRAWS['pca'] = function() { onPCA(0.7); };
+const pcaLuck = Array.from({ length: 80 }, () => [(Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2]);
+DRAWS['pca'] = function() { onPCA(document.getElementById('pcaCorr')?.value || 0.7); };
 
 window.onPCA = function(corr) {
   const s = setupCanvas('pcaCanvas'); if (!s) return;
@@ -1518,13 +1517,7 @@ window.onPCA = function(corr) {
   document.getElementById('pcaCorrV').textContent = c.toFixed(2);
   ctx.clearRect(0, 0, w, h);
   // generate correlated 2D data
-  const n = 80;
-  const pts = [];
-  for (let i = 0; i < n; i++) {
-    const x = (Math.random() - 0.5) * 2;
-    const y = c * x + Math.sqrt(1 - c * c) * (Math.random() - 0.5) * 2;
-    pts.push([x, y]);
-  }
+  const pts = pcaLuck.map(([x, e]) => [x, c * x + Math.sqrt(1 - c * c) * e]);
   const toSx = x => w / 2 + x * w * 0.2;
   const toSy = y => h / 2 - y * h * 0.2;
   // points
@@ -1533,8 +1526,9 @@ window.onPCA = function(corr) {
     ctx.beginPath(); ctx.arc(toSx(p[0]), toSy(p[1]), 3, 0, Math.PI * 2); ctx.fill();
   });
   ctx.globalAlpha = 1;
-  // PC1 direction (approximate)
-  const angle = Math.atan2(c, 1);
+  // The directions are the eigenvectors of the covariance matrix [[a, b], [b, d]]
+  const cov = (i, j) => { const m = k => pts.reduce((sum, p) => sum + p[k], 0) / pts.length; return pts.reduce((sum, p) => sum + (p[i] - m(i)) * (p[j] - m(j)), 0) / pts.length; };
+  const a = cov(0, 0), b = cov(0, 1), d = cov(1, 1), angle = Math.atan2(2 * b, a - d) / 2;
   const pc1x = Math.cos(angle), pc1y = Math.sin(angle);
   ctx.strokeStyle = getCSS('--accent'); ctx.lineWidth = 2.5;
   ctx.beginPath();
@@ -1550,10 +1544,10 @@ window.onPCA = function(corr) {
   ctx.setLineDash([]);
   // labels
   ctx.font = '11px ' + getCSS('--mono');
-  ctx.fillStyle = getCSS('--accent'); ctx.fillText('PC1', Math.min(toSx(3 * pc1x) + 4, w - 26), Math.max(12, toSy(3 * pc1y) - 4));
-  ctx.fillStyle = getCSS('--accent4'); ctx.fillText('PC2', toSx(2 * pc1y) + 4, toSy(-2 * pc1x) - 4);
-  // explained variance (approximate)
-  const pc1Pct = (50 + c * 45).toFixed(0);
+  ctx.fillStyle = getCSS('--accent'); ctx.fillText('PC1', Math.min(toSx(3 * pc1x) + 4, w - 26), Math.min(h - 6, Math.max(12, toSy(3 * pc1y) - 4)));
+  ctx.fillStyle = getCSS('--accent4'); ctx.fillText('PC2', Math.min(toSx(2 * pc1y) + 4, w - 26), Math.min(h - 6, Math.max(12, toSy(-2 * pc1x) - 4)));
+  // ... and the eigenvalues say how much of the variance each one holds
+  const pc1Pct = ((0.5 + Math.hypot((a - d) / 2, b) / (a + d)) * 100).toFixed(0);
   document.getElementById('pc1V').textContent = pc1Pct + '%';
   document.getElementById('pc2V').textContent = (100 - pc1Pct) + '%';
 };
@@ -1829,7 +1823,7 @@ window.drawLoRA = function() {
   ctx.fillRect(40, 100, loraW, barH);
   ctx.globalAlpha = 1;
   ctx.font = '11px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--text');
-  ctx.fillText('LoRA (r=' + r + '): ' + (loraParams / 1e3).toFixed(0) + 'K params', 44, 122);
+  ctx.fillText('LoRA (r=' + r + '): ' + (loraParams / 1e3).toFixed(0) + 'K params', loraW < 190 ? 48 + loraW : 44, 122);
   // matrix diagrams
   const my = 160, mSize = 40;
   ctx.strokeStyle = getCSS('--accent'); ctx.lineWidth = 1.5;
@@ -1855,8 +1849,8 @@ window.drawLoRA = function() {
 /* ═══════════════════════════════════════════════════════════════
    38 — RLHF
    ═══════════════════════════════════════════════════════════════ */
-let rlhfAnimTimer = null, rlhfStage = -1;
-DRAWS['rlhf'] = function() { drawRLHFState(-1); };
+let rlhfTimer = null, rlhfStage = 3;
+DRAWS['rlhf'] = function() { drawRLHFState(rlhfStage); };
 
 function drawRLHFState(stage) {
   const s = setupCanvas('rlhfCanvas'); if (!s) return;
@@ -1898,25 +1892,16 @@ function drawRLHFState(stage) {
   }
 }
 
-window.animRLHF = function() {
-  if (rlhfAnimTimer) { clearInterval(rlhfAnimTimer); rlhfAnimTimer = null; }
-  rlhfStage = -1;
-  document.getElementById('rlhfMsg').textContent = 'Starting...';
-  rlhfAnimTimer = setInterval(() => {
-    rlhfStage++;
-    drawRLHFState(rlhfStage);
-    const msgs = ['SFT training...', 'Collecting preferences...', 'PPO optimizing...', 'Done!'];
-    document.getElementById('rlhfMsg').textContent = msgs[Math.min(rlhfStage, 3)];
-    if (rlhfStage >= 3) { clearInterval(rlhfAnimTimer); rlhfAnimTimer = null; }
-  }, 1200);
+function rlhfTo(stage) {
+  rlhfStage = stage; drawRLHFState(stage);
+  document.getElementById('rlhfMsg').textContent = ['SFT training...', 'Collecting preferences...', 'PPO optimizing...', 'Done!'][stage];
+}
+window.playRLHF = function() {
+  clearInterval(rlhfTimer);
+  rlhfTo(0);
+  rlhfTimer = setInterval(() => { rlhfTo(rlhfStage + 1); if (rlhfStage >= 3) clearInterval(rlhfTimer); }, 1200);
 };
-
-window.resetRLHF = function() {
-  if (rlhfAnimTimer) { clearInterval(rlhfAnimTimer); rlhfAnimTimer = null; }
-  rlhfStage = -1;
-  document.getElementById('rlhfMsg').textContent = '';
-  drawRLHFState(-1);
-};
+window.nextRLHF = function() { clearInterval(rlhfTimer); rlhfTo((rlhfStage + 1) % 4); };
 
 /* ═══════════════════════════════════════════════════════════════
    INIT — draw active topic's visualization
@@ -1930,40 +1915,6 @@ function initVisualizations(topicId) {
 // Expose globally
 window.DRAWS = DRAWS;
 window.initVisualizations = initVisualizations;
-
-/* ── Regularization Playground ── */
-window.updateRegPlayground = function() {
-  const lambdaRaw = parseInt(document.getElementById('regExpLambda')?.value || 10);
-  const dropRate = parseInt(document.getElementById('regExpDrop')?.value || 20) / 100;
-  const dataSize = parseInt(document.getElementById('regExpData')?.value || 1000);
-  const lambda = Math.pow(10, -5 + lambdaRaw / 20); // 1e-5 to 1e0
-
-  const lv = document.getElementById('regExpLV'); if (lv) lv.textContent = lambda.toExponential(0);
-  const dv = document.getElementById('regExpDV'); if (dv) dv.textContent = dropRate.toFixed(2);
-  const dav = document.getElementById('regExpDataV'); if (dav) dav.textContent = dataSize >= 1000 ? (dataSize/1000).toFixed(0) + 'K' : dataSize;
-
-  const el = document.getElementById('regDiagnosis'); if (!el) return;
-
-  const totalReg = lambda * 1000 + dropRate * 2;
-  const dataNorm = dataSize / 10000;
-  const needForReg = 1 - dataNorm; // small data = more regularization needed
-
-  let lines = [];
-  if (lambda > 0.01) lines.push('⚠️ <strong>λ very high</strong> — weights will be pushed near zero. Risk of underfitting.');
-  else if (lambda < 1e-4 && dataSize < 500) lines.push('⚠️ <strong>λ too low for small data</strong> — model will memorize. Try λ ≥ 1e-3.');
-  else lines.push('✓ λ = ' + lambda.toExponential(1) + ' — reasonable for this data size.');
-
-  if (dropRate > 0.5) lines.push('⚠️ <strong>Dropout > 0.5</strong> — losing too much information. Most architectures use 0.1-0.3.');
-  else if (dropRate > 0.3 && dataSize > 5000) lines.push('⚡ Dropout ' + dropRate.toFixed(1) + ' is high for ' + (dataSize >= 1000 ? (dataSize/1000).toFixed(0) + 'K' : dataSize) + ' samples — try 0.1-0.2.');
-  else if (dropRate === 0 && dataSize < 1000) lines.push('⚡ No dropout + small data → likely overfitting. Start with 0.2.');
-  else lines.push('✓ Dropout ' + dropRate.toFixed(2) + ' — good for this setup.');
-
-  if (totalReg > 3 && dataSize > 5000) lines.push('🎯 <strong>Over-regularized</strong> for a large dataset. Reduce λ and dropout — you have enough data.');
-  else if (totalReg < 0.5 && dataSize < 500) lines.push('🎯 <strong>Under-regularized</strong> for small data. Increase both λ and dropout.');
-  else lines.push('🎯 Overall: ' + (totalReg > 1.5 ? 'strong' : totalReg > 0.5 ? 'moderate' : 'light') + ' regularization.');
-
-  el.innerHTML = lines.join('<br>');
-};
 
 // ── Regularization Playground ──
 window.updateRegPlayground = function() {
@@ -1985,6 +1936,10 @@ window.updateRegPlayground = function() {
     advice.push('🟡 <strong>Over-regularized</strong> — model may underfit. Reduce dropout or λ.');
   } else if (dataSize > 5000 && totalReg > 0.8) {
     advice.push('🟠 Large dataset often needs less regularization. Consider reducing dropout.');
+  } else if (dataSize < 500 && totalReg < 0.5) {
+    advice.push('🟠 <strong>Little data</strong> — a large model can still learn each example by heart. Try dropout 0.3–0.5 or a higher λ.');
+  } else if (dataSize > 5000 && totalReg >= 0.2) {
+    advice.push('🟢 <strong>Balanced, with room for less</strong> — more data already works as a regularizer.');
   } else {
     advice.push('🟢 <strong>Balanced setup</strong> — regularization looks reasonable for this data size.');
   }

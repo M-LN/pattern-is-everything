@@ -36,6 +36,25 @@ function lerp(a, b, t) { return a + (b - a) * t; }
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
 function gaussPdf(x, mu, sig) { return Math.exp(-0.5 * ((x - mu) / sig) ** 2) / (sig * Math.sqrt(2 * Math.PI)); }
+// The standard normal distribution: the share below x, and the x that a share q (½ or more) lies below
+function normalCdf(x) {
+  const t = 1 / (1 + 0.3275911 * Math.abs(x) / Math.SQRT2);
+  const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x / 2);
+  return x < 0 ? (1 - y) / 2 : (1 + y) / 2;
+}
+function quantile(q) {
+  let lo = 0, hi = 6;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (normalCdf(m) < q) lo = m; else hi = m; }
+  return lo;
+}
+// A label that may lie across a line or a dot: the ground is cleared around its letters
+function textOver(ctx, text, x, y) {
+  ctx.save();
+  ctx.setLineDash([]); ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = css('--bg');
+  ctx.strokeText(text, x, y);
+  ctx.restore();
+  ctx.fillText(text, x, y);
+}
 function betaPdf(x, a, b) {
   if (x <= 0 || x >= 1) return 0;
   const lnB = lnGamma(a) + lnGamma(b) - lnGamma(a + b);
@@ -108,7 +127,7 @@ DRAWS['confusion-matrix'] = function() {
     // Draw confusion matrix grid
     const mx = 20, my = 20, mw = Math.min(200, w * 0.35), mh = h - 40;
     const cw = mw / 2, ch = mh / 2;
-    const cells = [[tp, 'TP', ACCENT()], [fp, 'FP', RED], [fn, 'FN', ORANGE], [tn, 'TN', BLUE]];
+    const cells = [[tp, 'TP', GREEN], [fn, 'FN', ORANGE], [fp, 'FP', RED], [tn, 'TN', BLUE]];
     const maxCell = Math.max(tp, fp, tn, fn, 1);
     for (let r = 0; r < 2; r++) {
       for (let c = 0; c < 2; c++) {
@@ -157,8 +176,8 @@ DRAWS['confusion-matrix'] = function() {
       ctx.beginPath(); ctx.arc(x, y, dotR, 0, Math.PI * 2); ctx.fill();
     });
     ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'left';
-    ctx.fillText('Actual +', dx + 4, my + dh * 0.12);
-    ctx.fillText('Actual −', dx + 4, my + dh * 0.62);
+    textOver(ctx, 'Actual +', dx + 4, my + dh * 0.12);
+    textOver(ctx, 'Actual −', dx + 4, my + dh * 0.62);
   }
 
   thresh.oninput = draw;
@@ -372,6 +391,7 @@ DRAWS['comparing-runs'] = function() {
   const sA = document.getElementById('compA');
   const sB = document.getElementById('compB');
   if (!sA || !sB) return;
+  const luck = Array.from({ length: 10 }, () => [gauss(), gauss()]); // the same ten folds wherever the sliders stand
 
   function draw() {
     const muA = +sA.value / 100, muB = +sB.value / 100;
@@ -383,15 +403,16 @@ DRAWS['comparing-runs'] = function() {
 
     // Generate 10-fold scores
     const scoresA = [], scoresB = [];
-    for (let i = 0; i < 10; i++) { scoresA.push(muA + gauss() * sigA); scoresB.push(muB + gauss() * sigB); }
+    luck.forEach(([a, b]) => { scoresA.push(muA + a * sigA); scoresB.push(muB + b * sigB); });
 
     // Paired t-test
     const diffs = scoresA.map((a, i) => a - scoresB[i]);
     const meanD = diffs.reduce((s, v) => s + v, 0) / diffs.length;
     const stdD = Math.sqrt(diffs.reduce((s, v) => s + (v - meanD) ** 2, 0) / (diffs.length - 1));
     const tStat = meanD / (stdD / Math.sqrt(diffs.length));
-    // Rough p-value approximation (two-tailed, df=9)
-    const pVal = Math.min(1, 2 * Math.exp(-0.5 * tStat * tStat) * 1.5);
+    // Two-tailed p-value of the t-distribution with 9 degrees of freedom
+    const th = Math.atan(Math.abs(tStat) / 3), co = Math.cos(th), c2 = co * co;
+    const pVal = Math.max(0, 1 - 2 / Math.PI * (th + Math.sin(th) * co * (1 + c2 * (2 / 3 + c2 * (8 / 15 + c2 * 16 / 35)))));
     document.getElementById('compP').textContent = pVal < 0.001 ? '<0.001' : pVal.toFixed(3);
 
     // Draw distributions
@@ -438,6 +459,7 @@ DRAWS['comparing-runs'] = function() {
    06 — Learning Curves
    ═══════════════════════════════════════════════════════════════ */
 DRAWS['learning-curves'] = function() {
+  updateLCPlayground();
   const s = setupCanvas('lcCanvas'); if (!s) return;
   const { ctx, w, h } = s;
   const comp = document.getElementById('lcComp');
@@ -603,11 +625,11 @@ DRAWS['permutation-importance'] = function() {
 /* ═══════════════════════════════════════════════════════════════
    09 — PDP & ICE
    ═══════════════════════════════════════════════════════════════ */
-let iceMode = true;
+let iceMode = true, iceSet = null;
 window.toggleICE = function() {
   iceMode = !iceMode;
   const btn = document.getElementById('pdpIce');
-  if (btn) btn.textContent = iceMode ? 'ICE ON' : 'ICE OFF';
+  if (btn) btn.textContent = iceMode ? 'ICE on' : 'ICE off';
   if (DRAWS['pdp-ice']) DRAWS['pdp-ice']();
 };
 DRAWS['pdp-ice'] = function() {
@@ -615,9 +637,11 @@ DRAWS['pdp-ice'] = function() {
   const { ctx, w, h } = s;
   const nSlider = document.getElementById('pdpN');
   if (!nSlider) return;
+  iceSet = iceSet || Array.from({ length: +nSlider.max }, (_, i) => ({ i, offset: gauss() * 0.15, slope: 0.3 + gauss() * 0.15 }));
+  const ice = (o, x) => clamp(0.3 + o.slope * x + o.offset + 0.05 * Math.sin(x * 6 + o.i), 0, 1);
 
   function draw() {
-    const nInst = +nSlider.value;
+    const nInst = +nSlider.value, shown = iceSet.slice(0, nInst);
     document.getElementById('pdpNv').textContent = nInst;
     ctx.clearRect(0, 0, w, h);
     const pad = 40, pw = w - pad * 2, ph = h - pad - 20;
@@ -630,22 +654,20 @@ DRAWS['pdp-ice'] = function() {
 
     // ICE curves (individual instances)
     if (iceMode) {
-      for (let inst = 0; inst < nInst; inst++) {
-        const offset = gauss() * 0.15;
-        const slope = 0.3 + gauss() * 0.15;
+      for (const o of shown) {
         ctx.strokeStyle = tint(BLUE, 0.15); ctx.lineWidth = 1; ctx.beginPath();
         for (let x = 0; x <= 1; x += 0.02) {
-          const y = clamp(0.3 + slope * x + offset + 0.05 * Math.sin(x * 6 + inst), 0, 1);
+          const y = ice(o, x);
           x === 0 ? ctx.moveTo(toX(x), toY(y)) : ctx.lineTo(toX(x), toY(y));
         }
         ctx.stroke();
       }
     }
 
-    // PDP (average line)
+    // PDP: the average of the curves
     ctx.strokeStyle = ACCENT(); ctx.lineWidth = 3; ctx.beginPath();
     for (let x = 0; x <= 1; x += 0.02) {
-      const y = 0.3 + 0.35 * x + 0.04 * Math.sin(x * 4);
+      const y = shown.reduce((sum, o) => sum + ice(o, x), 0) / nInst;
       x === 0 ? ctx.moveTo(toX(x), toY(y)) : ctx.lineTo(toX(x), toY(y));
     }
     ctx.stroke();
@@ -728,6 +750,20 @@ window.cycleRelation = function() {
   document.getElementById('miType').textContent = MI_TYPES[miRelation];
   if (DRAWS['information-gain']) DRAWS['information-gain']();
 };
+// Kraskov's nearest-neighbour estimate (k = 3), the one that scikit-learn uses:
+// how many points lie as near in x alone, and in y alone, as the third nearest in both
+function mutualInfo(pts) {
+  const n = pts.length, k = 3, sd = f => { const m = pts.reduce((a, p) => a + f(p), 0) / n; return Math.sqrt(pts.reduce((a, p) => a + (f(p) - m) ** 2, 0) / n); };
+  const sx = sd(p => p.x), sy = sd(p => p.y), psi = [0, -0.5772156649]; // digamma of whole numbers
+  for (let i = 1; i <= n; i++) psi.push(psi[i] + 1 / i);
+  let sum = 0;
+  for (const p of pts) {
+    const dx = pts.map(q => Math.abs(q.x - p.x) / sx), dy = pts.map(q => Math.abs(q.y - p.y) / sy);
+    const far = dx.map((d, i) => Math.max(d, dy[i])).sort((a, b) => a - b)[k]; // [0] is the point itself
+    sum += psi[dx.filter(d => d < far).length] + psi[dy.filter(d => d < far).length];
+  }
+  return Math.max(0, psi[n] + psi[k] - sum / n) / Math.LN2;
+}
 DRAWS['information-gain'] = function() {
   const s = setupCanvas('miCanvas'); if (!s) return;
   const { ctx, w, h } = s;
@@ -754,10 +790,7 @@ DRAWS['information-gain'] = function() {
   pts.forEach(p => { sx += p.x; sy += p.y; sxy += p.x * p.y; sx2 += p.x * p.x; sy2 += p.y * p.y; });
   const corr = (n * sxy - sx * sy) / Math.sqrt((n * sx2 - sx * sx) * (n * sy2 - sy * sy) || 1);
 
-  // Rough MI estimate (correlation-based proxy)
-  const mi = miRelation === 3 ? 0 : (miRelation === 0 ? Math.abs(corr) * 1.2 : 0.4 + Math.random() * 0.3);
-
-  document.getElementById('miVal').textContent = mi.toFixed(3);
+  document.getElementById('miVal').textContent = mutualInfo(pts).toFixed(2) + ' bits';
   document.getElementById('miCorr').textContent = corr.toFixed(3);
 
   const xMin = -1.5, xMax = 1.5, yMin = -1.5, yMax = 1.5;
@@ -1369,61 +1402,45 @@ DRAWS['survivorship-bias'] = function() {
   const delS = document.getElementById('survDel');
   if (!delS) return;
 
+  // 50 stocks over 20 periods, the same ones wherever the slider stands
+  const nStocks = 50, periods = 20;
+  const all = Array.from({ length: nStocks }, () => {
+    const path = [1], drift = gauss() * 0.02;
+    for (let t = 1; t < periods; t++) path.push(path[t - 1] * (1 + drift + gauss() * 0.08));
+    return path;
+  });
+  const byLow = all.map((p, i) => i).sort((a, b) => Math.min(...all[a]) - Math.min(...all[b]));
+
   function draw() {
     const delPct = +delS.value;
     document.getElementById('survDelV').textContent = delPct + '%';
     ctx.clearRect(0, 0, w, h);
     const pad = 40, pw = w - pad * 2, ph = h - pad - 20;
 
-    // 50 stocks over 20 periods
-    const nStocks = 50, periods = 20;
-    const paths = [];
-    for (let s = 0; s < nStocks; s++) {
-      const path = [1];
-      const drift = gauss() * 0.02;
-      let alive = true;
-      for (let t = 1; t < periods; t++) {
-        if (!alive) { path.push(null); continue; }
-        const ret = drift + gauss() * 0.08;
-        path.push(path[t - 1] * (1 + ret));
-        if (path[t] < 0.3 && Math.random() < delPct / 100) alive = false; // delist
-      }
-      paths.push(path);
-    }
-
-    const survivors = paths.filter(p => p[periods - 1] !== null);
-    const biasedReturn = survivors.length > 0 ? survivors.reduce((s, p) => s + p[periods - 1], 0) / survivors.length : 1;
-    const allFinal = paths.map(p => { for (let t = periods - 1; t >= 0; t--) if (p[t] !== null) return p[t]; return 0; });
-    const realReturn = allFinal.reduce((s, v) => s + v, 0) / allFinal.length;
+    // The delisted are the ones that fell the furthest; they stop at their lowest point
+    const gone = new Set(byLow.slice(0, Math.round(nStocks * delPct / 100)));
+    const paths = all.map((p, i) => gone.has(i) ? p.slice(0, p.indexOf(Math.min(...p)) + 1) : p);
+    const mean = ps => ps.reduce((sum, p) => sum + p[p.length - 1], 0) / ps.length;
+    const biasedReturn = mean(paths.filter((p, i) => !gone.has(i))), realReturn = mean(paths);
 
     document.getElementById('survBias').textContent = ((biasedReturn - 1) * 100).toFixed(1) + '%';
     document.getElementById('survReal').textContent = ((realReturn - 1) * 100).toFixed(1) + '%';
 
     let allMax = 0;
-    paths.forEach(p => p.forEach(v => { if (v !== null) allMax = Math.max(allMax, v); }));
+    all.forEach(p => { allMax = Math.max(allMax, ...p); });
 
     function toX(t) { return pad + t / (periods - 1) * pw; }
     function toY(v) { return 10 + ph - v / (allMax || 2) * ph; }
 
     // Draw all paths
-    paths.forEach(p => {
-      const surv = p[periods - 1] !== null;
-      ctx.strokeStyle = surv ? tint(ACCENT(), 0.3) : tint(RED, 0.3);
+    paths.forEach((p, i) => {
+      ctx.strokeStyle = gone.has(i) ? tint(RED, 0.6) : tint(ACCENT(), 0.3);
       ctx.lineWidth = 1; ctx.beginPath();
-      for (let t = 0; t < periods; t++) {
-        if (p[t] === null) break;
-        t === 0 ? ctx.moveTo(toX(t), toY(p[t])) : ctx.lineTo(toX(t), toY(p[t]));
-      }
+      p.forEach((v, t) => { t === 0 ? ctx.moveTo(toX(t), toY(v)) : ctx.lineTo(toX(t), toY(v)); });
       ctx.stroke();
-      // Mark delist with X
-      if (!surv) {
-        for (let t = periods - 1; t >= 0; t--) {
-          if (p[t] !== null) {
-            ctx.fillStyle = RED; ctx.font = `bold 12px ${MONO()}`; ctx.textAlign = 'center';
-            ctx.fillText('×', toX(t), toY(p[t]));
-            break;
-          }
-        }
+      if (gone.has(i)) {
+        ctx.fillStyle = RED; ctx.font = `bold 12px ${MONO()}`; ctx.textAlign = 'center';
+        ctx.fillText('×', toX(p.length - 1), toY(p[p.length - 1]) + 4);
       }
     });
 
@@ -1444,6 +1461,7 @@ DRAWS['confidence-intervals'] = function() {
   const nS = document.getElementById('ciN');
   const confS = document.getElementById('ciConf');
   if (!nS || !confS) return;
+  const nCIs = 20, luck = Array.from({ length: nCIs }, gauss); // the same samples, so that only the width changes
 
   function draw() {
     const n = +nS.value, conf = +confS.value;
@@ -1451,26 +1469,23 @@ DRAWS['confidence-intervals'] = function() {
     document.getElementById('ciConfV').textContent = conf + '%';
     ctx.clearRect(0, 0, w, h);
 
-    // Z values for confidence levels
-    const zMap = { 80: 1.28, 85: 1.44, 90: 1.645, 95: 1.96, 99: 2.576 };
-    const z = zMap[conf] || 1.96;
+    const z = quantile(0.5 + conf / 200);
     const trueMean = 50, trueSigma = 10;
 
     // Draw 20 CIs from different samples
-    const nCIs = 20;
-    const pad = 40, barH = Math.min(10, (h - 30) / nCIs - 2);
+    const pad = 40, barH = Math.min(10, (h - 32) / nCIs - 3);
+    const toX = v => pad + (v - 34) / 32 * (w - pad * 2);
     let hits = 0;
 
     for (let i = 0; i < nCIs; i++) {
       // Sample mean
-      const sampleMean = trueMean + gauss() * trueSigma / Math.sqrt(n);
+      const sampleMean = trueMean + luck[i] * trueSigma / Math.sqrt(n);
       const me = z * trueSigma / Math.sqrt(n);
       const lo = sampleMean - me, hi = sampleMean + me;
       const contains = lo <= trueMean && hi >= trueMean;
       if (contains) hits++;
 
       const y = 10 + i * (barH + 3);
-      function toX(v) { return pad + (v - 20) / 60 * (w - pad * 2); }
 
       ctx.strokeStyle = contains ? BLUE : RED; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(toX(lo), y + barH / 2); ctx.lineTo(toX(hi), y + barH / 2); ctx.stroke();
@@ -1479,7 +1494,7 @@ DRAWS['confidence-intervals'] = function() {
     }
 
     // True mean line
-    const tmX = pad + (trueMean - 20) / 60 * (w - pad * 2);
+    const tmX = toX(trueMean);
     ctx.strokeStyle = ACCENT(); ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
     ctx.beginPath(); ctx.moveTo(tmX, 5); ctx.lineTo(tmX, h - 20); ctx.stroke();
     ctx.setLineDash([]);
@@ -1706,14 +1721,6 @@ DRAWS['effect-size'] = function() {
     ctx.fillStyle = GREEN; ctx.fillText('B', toX(diff), 22);
   }
 
-  function normalCdf(x) {
-    const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741, a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
-    const sign = x < 0 ? -1 : 1; x = Math.abs(x) / Math.sqrt(2);
-    const t = 1 / (1 + p * x);
-    const y = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
-    return 0.5 * (1 + sign * y);
-  }
-
   diffS.oninput = draw;
   draw();
 };
@@ -1727,14 +1734,6 @@ DRAWS['power-analysis'] = function() {
   const dS = document.getElementById('powD');
   const alphaS = document.getElementById('powAlpha');
   if (!dS || !alphaS) return;
-
-  function normalCdf(x) {
-    const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741, a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
-    const sign = x < 0 ? -1 : 1; x = Math.abs(x) / Math.sqrt(2);
-    const t = 1 / (1 + p * x);
-    const y = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
-    return 0.5 * (1 + sign * y);
-  }
 
   function draw() {
     const d = +dS.value / 100;
@@ -1750,14 +1749,13 @@ DRAWS['power-analysis'] = function() {
     function toX(n) { return pad + n / 300 * pw; }
     function toY(p) { return 10 + ph * (1 - p); }
 
-    // Power curve
-    const zAlpha = -Math.log(2 * alpha) * 0.6 + 0.8; // rough approximation
+    // Power of a two-sided t-test: the normal curve, with the z²/4 that the t costs
+    const z = quantile(1 - alpha / 2);
+    const nNeeded = Math.ceil(2 * ((z + quantile(0.8)) / d) ** 2 + z * z / 4);
     ctx.strokeStyle = ACCENT(); ctx.lineWidth = 2.5; ctx.beginPath();
-    let nNeeded = null;
     for (let n = 5; n <= 300; n += 2) {
-      const power = normalCdf(d * Math.sqrt(n / 2) - 1.96);
+      const power = normalCdf(d * Math.sqrt((n - z * z / 4) / 2) - z);
       if (n === 5) ctx.moveTo(toX(n), toY(power)); else ctx.lineTo(toX(n), toY(power));
-      if (power >= 0.8 && nNeeded === null) nNeeded = n;
     }
     ctx.stroke();
 
@@ -1768,7 +1766,7 @@ DRAWS['power-analysis'] = function() {
     ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'right';
     ctx.fillText('80%', pad - 4, toY(0.8) + 4);
 
-    if (nNeeded) {
+    if (nNeeded <= 300) {
       ctx.strokeStyle = GREEN; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
       ctx.beginPath(); ctx.moveTo(toX(nNeeded), toY(0.8)); ctx.lineTo(toX(nNeeded), 10 + ph); ctx.stroke();
       ctx.setLineDash([]);
@@ -1776,7 +1774,7 @@ DRAWS['power-analysis'] = function() {
       ctx.fillText(`n=${nNeeded}`, toX(nNeeded), 10 + ph + 14);
     }
 
-    document.getElementById('powN').textContent = nNeeded ? nNeeded + '/group' : '>300';
+    document.getElementById('powN').textContent = nNeeded + '/group';
 
     ctx.fillStyle = MUTED(); ctx.textAlign = 'center';
     ctx.fillText('Sample size per group', pad + pw / 2, h - 4);
@@ -2029,35 +2027,6 @@ DRAWS['scipy-statsmodels'] = function() {
 
 /* ── Learning Curve Playground ── */
 window.updateLCPlayground = function() {
-  const complexity = parseInt(document.getElementById('lcComplexity')?.value || 5);
-  const size = parseInt(document.getElementById('lcSize')?.value || 200);
-  const noise = parseInt(document.getElementById('lcNoise')?.value || 3);
-  const cv = document.getElementById('lcComplexV'); if (cv) cv.textContent = complexity;
-  const sv = document.getElementById('lcSizeV'); if (sv) sv.textContent = size;
-  const nv = document.getElementById('lcNoiseV'); if (nv) nv.textContent = noise;
-  const el = document.getElementById('lcDiagnosis'); if (!el) return;
-
-  const trainScore = Math.min(0.99, 0.5 + complexity * 0.05 + size * 0.0002 - noise * 0.01);
-  const valScore = Math.min(trainScore, 0.4 + size * 0.0004 - complexity * 0.03 + (10 - noise) * 0.02);
-  const gap = trainScore - valScore;
-
-  let diagnosis = '';
-  if (gap > 0.2 && valScore < 0.6) {
-    diagnosis = '⚠️ <strong>Overfitting</strong> — large train/val gap. Try: reduce complexity, add regularization, or get more data.';
-  } else if (trainScore < 0.65 && valScore < 0.6) {
-    diagnosis = '⚠️ <strong>Underfitting</strong> — both scores low. Try: increase complexity, add features, or reduce noise.';
-  } else if (gap < 0.1 && valScore > 0.7) {
-    diagnosis = '✅ <strong>Good fit</strong> — small gap, high scores. Model is generalizing well.';
-  } else if (gap > 0.15) {
-    diagnosis = '⚡ <strong>Mild overfitting</strong> — some gap. More data or slight regularization would help.';
-  } else {
-    diagnosis = '→ Moderate setup. Train: ' + trainScore.toFixed(2) + ', Val: ' + valScore.toFixed(2) + ', Gap: ' + gap.toFixed(2);
-  }
-  el.innerHTML = diagnosis + '<br><span style="color:var(--muted);font-size:11px">Train score: ' + trainScore.toFixed(3) + ' | Val score: ' + valScore.toFixed(3) + ' | Gap: ' + gap.toFixed(3) + '</span>';
-};
-
-// ── Learning Curves Playground ──
-window.updateLCPlayground = function() {
   const complexity = +document.getElementById('lcComplexity').value;
   const size = +document.getElementById('lcSize').value;
   const noise = +document.getElementById('lcNoise').value;
@@ -2092,28 +2061,12 @@ DRAWS['hypothesis-testing'] = function() {
   const zS = document.getElementById('hypZ'), aS = document.getElementById('hypAlpha');
   if (!zS || !aS) return;
 
-  // Standard normal CDF via erf approximation
-  function phi(x) {
-    const t = 1 / (1 + 0.2316419 * Math.abs(x));
-    const d = 0.3989423 * Math.exp(-x * x / 2);
-    let p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-    return x > 0 ? 1 - p : p;
-  }
-  function zCrit(alpha) { // two-tailed critical value via bisection
-    let lo = 0, hi = 6;
-    for (let i = 0; i < 50; i++) {
-      const mid = (lo + hi) / 2;
-      if (2 * (1 - phi(mid)) > alpha) lo = mid; else hi = mid;
-    }
-    return (lo + hi) / 2;
-  }
-
   function draw() {
     const z = +zS.value / 100;
     const alpha = +aS.value / 100;
     document.getElementById('hypZV').textContent = z.toFixed(2);
     document.getElementById('hypAlphaV').textContent = alpha.toFixed(2);
-    const p = 2 * (1 - phi(Math.abs(z)));
+    const p = 2 * (1 - normalCdf(Math.abs(z)));
     const reject = p < alpha;
     document.getElementById('hypP').textContent = p < 0.0001 ? '<0.0001' : p.toFixed(4);
     const dec = document.getElementById('hypDecision');
@@ -2123,7 +2076,7 @@ DRAWS['hypothesis-testing'] = function() {
     ctx.clearRect(0, 0, w, h);
     const px = 30, pw = w - 60, py = 20, ph = h - 60;
     const xToPx = x => px + (x + 4) / 8 * pw;
-    const zc = zCrit(alpha);
+    const zc = quantile(1 - alpha / 2);
     const peak = gaussPdf(0, 0, 1);
 
     // Rejection regions (shaded tails)
@@ -2151,18 +2104,18 @@ DRAWS['hypothesis-testing'] = function() {
     ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'center';
     [-3, -2, -1, 0, 1, 2, 3].forEach(t => ctx.fillText(t, xToPx(t), py + ph + 14));
 
-    // Critical value markers
-    ctx.fillStyle = RED; ctx.font = `10px ${MONO()}`;
-    ctx.fillText('−z₍crit₎ ' + (-zc).toFixed(2), xToPx(-zc), py + 10);
-    ctx.fillText('+z₍crit₎ ' + zc.toFixed(2), xToPx(zc), py + 10);
-
     // Observed statistic
     const ox = xToPx(clamp(z, -4, 4));
     ctx.strokeStyle = ACCENT(); ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.moveTo(ox, py); ctx.lineTo(ox, py + ph); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = ACCENT(); ctx.textAlign = 'center';
-    ctx.fillText('observed z', ox, py + 26);
+    textOver(ctx, 'observed z', ox, py + 26);
+
+    // Critical value markers
+    ctx.fillStyle = RED; ctx.font = `10px ${MONO()}`;
+    textOver(ctx, '−z₍crit₎ ' + (-zc).toFixed(2), xToPx(-zc), py + 10);
+    textOver(ctx, '+z₍crit₎ ' + zc.toFixed(2), xToPx(zc), py + 10);
 
     ctx.fillStyle = MUTED(); ctx.textAlign = 'left';
     ctx.fillText('H₀ distribution — red tails = rejection region (α)', px + 4, h - 4, w - px - 12);
@@ -2187,7 +2140,8 @@ DRAWS['stat-tests'] = function() {
     document.getElementById('testNormalV').textContent = normal ? 'Yes' : 'No';
 
     let rec;
-    if (groups >= 3) rec = normal ? 'One-way ANOVA' : 'Kruskal-Wallis';
+    if (groups >= 3 && paired) rec = normal ? 'Repeated-measures ANOVA' : 'Friedman';
+    else if (groups >= 3) rec = normal ? 'One-way ANOVA' : 'Kruskal-Wallis';
     else if (paired) rec = normal ? 'Paired t-test' : 'Wilcoxon signed-rank';
     else rec = normal ? 'Welch t-test' : 'Mann-Whitney U';
     document.getElementById('testRec').textContent = rec;
@@ -2198,10 +2152,12 @@ DRAWS['stat-tests'] = function() {
       { name: 'Mann-Whitney U',      sub: '2 groups · independent · any shape' },
       { name: 'Paired t-test',       sub: '2 groups · paired · normal' },
       { name: 'Wilcoxon signed-rank',sub: '2 groups · paired · any shape' },
-      { name: 'One-way ANOVA',       sub: '3+ groups · normal' },
-      { name: 'Kruskal-Wallis',      sub: '3+ groups · any shape' },
+      { name: 'One-way ANOVA',       sub: '3+ groups · independent · normal' },
+      { name: 'Kruskal-Wallis',      sub: '3+ groups · independent · any shape' },
+      { name: 'Repeated-measures ANOVA', sub: '3+ groups · paired · normal' },
+      { name: 'Friedman',            sub: '3+ groups · paired · any shape' },
     ];
-    const cols = 2, rows = 3;
+    const cols = 2, rows = 4;
     const gx = 20, gy = 34, gw = w - 40, gh = h - 54;
     const cw = gw / cols, chh = gh / rows;
 
@@ -2218,7 +2174,7 @@ DRAWS['stat-tests'] = function() {
       ctx.strokeRect(x, y, bw, bh);
       ctx.fillStyle = hot ? ACCENT() : MUTED();
       ctx.font = `${hot ? 'bold ' : ''}12px ${MONO()}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(cell.name, x + bw / 2, y + bh / 2 - 8);
+      ctx.fillText(cell.name, x + bw / 2, y + bh / 2 - 8, bw - 10);
       ctx.font = `9px ${MONO()}`; ctx.fillStyle = MUTED();
       ctx.fillText(cell.sub, x + bw / 2, y + bh / 2 + 10, bw - 10);
       ctx.textBaseline = 'alphabetic';
@@ -2447,8 +2403,10 @@ DRAWS['eda-workflow'] = function() {
     ctx.beginPath(); ctx.moveTo(mdx, hy); ctx.lineTo(mdx, hy + hh); ctx.stroke();
     ctx.setLineDash([]);
     ctx.font = `10px ${MONO()}`; ctx.textAlign = 'center';
-    ctx.fillStyle = RED; ctx.fillText('mean', mx, hy + 10);
-    ctx.fillStyle = GREEN; ctx.fillText('median', mdx, hy + hh - 4);
+    const side = mx < mdx ? -1 : 1; // each name on its own side
+    ctx.fillStyle = RED; ctx.textAlign = side < 0 ? 'right' : 'left'; textOver(ctx, 'mean', mx + side * 6, hy + 10);
+    ctx.fillStyle = GREEN; ctx.textAlign = side < 0 ? 'left' : 'right'; textOver(ctx, 'median', mdx - side * 6, hy + 10);
+    ctx.textAlign = 'center';
 
     // Box plot (bottom)
     const by = hy + hh + 26, bh2 = 34;

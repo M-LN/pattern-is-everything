@@ -25,6 +25,19 @@ function getColor(v) {
   return getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 }
 
+/* A label that may lie across a line: the ground is cleared around its letters,
+   and it is moved in from the edge where it would run past it. */
+function textOver(ctx, text, x, y) {
+  const w = ctx.canvas.width / ctx.getTransform().a, tw = ctx.measureText(text).width;
+  const start = { left: 0, center: tw / 2, right: tw }[ctx.textAlign] || 0;
+  x = Math.max(4 + start, Math.min(x, w - 4 - tw + start));
+  ctx.save();
+  ctx.setLineDash([]); ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = getColor('--bg');
+  ctx.strokeText(text, x, y);
+  ctx.restore();
+  ctx.fillText(text, x, y);
+}
+
 const DRAWS = {};
 
 /* 01 — Confirmation Bias: funnel filter diagram */
@@ -82,7 +95,7 @@ DRAWS['confirmation-bias'] = () => {
   ctx.font = `bold 11px ${getColor('--mono') || 'monospace'}`;
   ctx.textAlign = 'center';
   ctx.fillStyle = muted;
-  ctx.fillText('All Information', w * 0.5, h * 0.11);
+  ctx.fillText('All Information', w * 0.5, h * 0.24);
   ctx.fillStyle = accent;
   ctx.fillText('BELIEF FILTER', w * 0.5, fy - 6);
   ctx.fillStyle = accent2;
@@ -148,7 +161,7 @@ DRAWS['anchoring'] = () => {
   // "Cheap?" perception
   ctx.fillStyle = muted;
   ctx.font = 'italic 10px sans-serif';
-  ctx.fillText('"Still cheap vs my anchor"', w * 0.5, h * 0.5);
+  textOver(ctx, '"Still cheap vs my anchor"', w * 0.5, h * 0.5);
 };
 
 /* 03 — Recency Bias: timeline with magnified recent section */
@@ -339,12 +352,12 @@ DRAWS['fear-and-greed'] = () => {
   ctx.font = 'bold 12px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = accent;
-  ctx.fillText('FEAR', w * 0.15, cy + 5);
+  ctx.fillText('FEAR', cx - radius, cy + 26);
   ctx.fillStyle = accent2;
-  ctx.fillText('GREED', w * 0.85, cy + 5);
+  ctx.fillText('GREED', cx + radius, cy + 26);
   ctx.fillStyle = muted;
   ctx.font = '10px sans-serif';
-  ctx.fillText('Neutral', cx, cy - radius - 8);
+  ctx.fillText('Neutral', cx, cy - radius - 16);
 };
 
 /* 07 — Loss Aversion: asymmetric value function (S-curve) */
@@ -400,9 +413,9 @@ DRAWS['loss-aversion'] = () => {
   ctx.fillText('Losses (−)', w * 0.18, cy - 8);
   ctx.fillStyle = fg;
   ctx.font = '10px sans-serif';
-  ctx.fillText('Value', cx + 12, h * 0.08);
+  textOver(ctx, 'Value', cx + 12, h * 0.08);
   ctx.fillStyle = muted;
-  ctx.fillText('Losses hurt ~2× more', w * 0.3, h * 0.9);
+  textOver(ctx, 'Losses hurt ~2× more', w * 0.3, h * 0.9);
 };
 
 /* 08 — Regret Aversion: decision paralysis fork */
@@ -573,14 +586,14 @@ DRAWS['disposition-effect'] = () => {
   ctx.font = 'bold 11px sans-serif';
   ctx.textAlign = 'left';
   ctx.fillStyle = accent2;
-  ctx.fillText('Winner → SOLD ✂️', cutX + 12, cutY);
+  textOver(ctx, 'Winner → SOLD ✂️', cutX + 12, cutY);
   ctx.fillStyle = accent;
-  ctx.fillText('Loser → HELD 😰', w * 0.6, cy + h * 0.3);
+  textOver(ctx, 'Loser → HELD 😰', w * 0.6, cy + h * 0.3);
 
   ctx.fillStyle = muted;
   ctx.font = '9px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('Buy price', startX + 20, cy + h * 0.05 - 10);
+  textOver(ctx, 'Buy price', startX + 20, cy + h * 0.05 - 10);
 };
 
 /* 11 — Herd Behavior: crowd of arrows all pointing same direction */
@@ -672,13 +685,13 @@ DRAWS['fomo'] = () => {
     const x = cx + Math.cos(l.a) * radius;
     const y = cy + Math.sin(l.a) * radius;
     ctx.fillStyle = fg;
-    ctx.fillText(l.text, x, y - 8);
+    textOver(ctx, l.text, x, y - 8);
   });
 
   // Trap center
   ctx.fillStyle = accent;
   ctx.font = 'bold 12px sans-serif';
-  ctx.fillText('TRAP', cx, cy + 4);
+  textOver(ctx, 'TRAP', cx, cy + 4);
 };
 
 /* 13 — Social Proof: network/influence diagram */
@@ -873,7 +886,7 @@ DRAWS['sunk-cost-fallacy'] = () => {
   ctx.fillText('Sunk cost — already gone', cx, h * 0.6 + bh + 18);
   ctx.fillStyle = fg;
   ctx.font = 'italic 10px sans-serif';
-  ctx.fillText('"I can\'t sell now..."', cx, top + 50);
+  textOver(ctx, '"I can\'t sell now..."', cx, top + 50);
 };
 
 /* 17 — Gambler's Fallacy: coin flips sequence */
@@ -1137,7 +1150,7 @@ DRAWS['market-sentiment-cycle'] = () => {
     if (p.label === 'EUPHORIA') { ctx.textAlign = 'center'; ctx.fillText(p.label, x, y - 10); }
     else if (turn) { ctx.textAlign = 'right'; ctx.fillText(p.label, x - 8, y + 6); }
     else if (p.x < 0.5) { ctx.textAlign = p.x < 0.1 ? 'left' : 'right'; ctx.fillText(p.label, p.x < 0.1 ? x - 6 : x - 8, p.x < 0.1 ? y + 16 : y - 4); }
-    else { const end = p.x > 0.9; ctx.textAlign = end ? 'center' : 'left'; ctx.fillText(p.label, end ? x - 2 : x + 12, end ? y - 10 : y + 2); }
+    else { const end = p.x > 0.9; ctx.textAlign = end ? 'center' : 'left'; end ? textOver(ctx, p.label, x, y + 18) : ctx.fillText(p.label, x + 12, y + 2); }
 
     // Dot
     ctx.beginPath();
@@ -1253,11 +1266,11 @@ DRAWS['euphoria-panic'] = () => {
   ctx.fillText('PANIC', w * 0.61, h * 0.95);
 
   // "This time is different" / "The world is ending"
-  ctx.font = 'italic 8px sans-serif';
+  ctx.font = 'italic 10px sans-serif';
   ctx.fillStyle = accent2;
-  ctx.fillText('"This time is different"', w * 0.375, h * 0.17);
+  ctx.textAlign = 'left'; ctx.fillText('"This time is different"', w * 0.47, h * 0.08);
   ctx.fillStyle = accent;
-  ctx.fillText('"The world is ending"', w * 0.61, h * 0.85);
+  ctx.textAlign = 'right'; ctx.fillText('"The world is ending"', w * 0.5, h * 0.85);
 };
 
 /* 24 — Smart Money vs Dumb Money: divergence arrows */
@@ -1276,16 +1289,6 @@ DRAWS['smart-money-dumb-money'] = () => {
   ctx.moveTo(w * 0.05, h * 0.5);
   ctx.lineTo(w * 0.95, h * 0.5);
   ctx.stroke();
-
-  // Market phases
-  const phases = ['Bottom', 'Markup', 'Top', 'Markdown'];
-  phases.forEach((p, i) => {
-    const x = w * (0.15 + i * 0.22);
-    ctx.fillStyle = muted;
-    ctx.font = '9px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(p, x, h * 0.5 + 14);
-  });
 
   // Smart money arrows (buy at bottom, sell at top)
   const smart = [
@@ -1360,6 +1363,16 @@ DRAWS['smart-money-dumb-money'] = () => {
   ctx.fillText('— Smart Money', w * 0.05, h * 0.08);
   ctx.fillStyle = accent;
   ctx.fillText('- - Dumb Money', w * 0.05, h * 0.95);
+
+  // Market phases
+  const phases = ['Bottom', 'Markup', 'Top', 'Markdown'];
+  phases.forEach((p, i) => {
+    const x = w * (0.15 + i * 0.22);
+    ctx.fillStyle = muted;
+    ctx.font = '9px sans-serif';
+    ctx.textAlign = 'center';
+    textOver(ctx, p, x, h * 0.5 + 14);
+  });
 };
 
 /* 25 — Mean Reversion: rubber band stretching back to mean */
@@ -1426,7 +1439,7 @@ DRAWS['mean-reversion-psychology'] = () => {
   ctx.textAlign = 'center';
   ctx.fillStyle = muted;
   ctx.textAlign = 'right';
-  ctx.fillText('MEAN', w - 6, my - 5);
+  textOver(ctx, 'MEAN', w - 6, my - 5);
   ctx.fillStyle = accent;
   ctx.fillText('Overshoot', w * 0.25, h * 0.12);
   ctx.fillStyle = accent2;

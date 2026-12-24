@@ -24,6 +24,19 @@ function setupCanvas(id) {
   return { c, ctx, w: r.width, h: r.height };
 }
 function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+/* A label that may lie across a line: the ground is cleared around its letters,
+   and it is moved in from the edge where it would run past it. */
+function textOver(ctx, text, x, y) {
+  const w = ctx.canvas.width / ctx.getTransform().a, tw = ctx.measureText(text).width;
+  const start = { left: 0, center: tw / 2, right: tw }[ctx.textAlign] || 0;
+  x = Math.max(4 + start, Math.min(x, w - 4 - tw + start));
+  ctx.save();
+  ctx.setLineDash([]); ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = css('--bg');
+  ctx.strokeText(text, x, y);
+  ctx.restore();
+  ctx.fillText(text, x, y);
+}
 function lerp(a, b, t) { return a + (b - a) * t; }
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
@@ -99,7 +112,7 @@ function flow({ ctx, w, h }, { nodes, edges, lanes = 1, note, down = w < 620 }) 
   });
   const text = (t, x, y, align, color) => {
     ctx.font = type - 1 + 'px monospace'; ctx.textAlign = align; ctx.textBaseline = 'middle';
-    ctx.fillStyle = color || MUTED(); ctx.fillText(t, x, y);
+    ctx.fillStyle = color || MUTED(); textOver(ctx, t, x, y);
   };
   for (const b of box) {
     drawBox(ctx, b.x, b.y, b.bw, bh, b.color + '2e', b.label, b.color, type);
@@ -272,10 +285,10 @@ DRAWS['latency-throughput'] = function () {
     p50El.textContent = p50.toFixed(1) + 'ms';
     p99El.textContent = p99.toFixed(1) + 'ms';
 
-    const maxLat = p99 * 1.3;
+    const maxLat = (10 + batchSlider.max * 1.5) + (3 + batchSlider.max * 0.5) * 3.5; // one scale for every batch size, so that the picture moves
 
     // Histogram
-    const bins = 30;
+    const bins = 60;
     const binW = maxLat / bins;
     const counts = new Array(bins).fill(0);
     samples.forEach(v => { const b = Math.min(bins - 1, Math.floor(v / binW)); counts[b]++; });
@@ -297,8 +310,8 @@ DRAWS['latency-throughput'] = function () {
     ctx.setLineDash([4, 3]); ctx.strokeStyle = ACCENT(); ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(p50x, my); ctx.lineTo(p50x, my + gh); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = ACCENT(); ctx.font = '9px monospace'; ctx.textAlign = 'center';
-    ctx.fillText('p50', p50x, my - 4);
+    ctx.fillStyle = ACCENT(); ctx.font = '9px monospace'; ctx.textAlign = 'right';
+    ctx.fillText('p50', p50x + 2, my - 4);
 
     // p99 line
     const p99x = mx + (p99 / maxLat) * gw;
@@ -306,11 +319,11 @@ DRAWS['latency-throughput'] = function () {
     ctx.beginPath(); ctx.moveTo(p99x, my); ctx.lineTo(p99x, my + gh); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = RED; ctx.font = '9px monospace';
-    ctx.fillText('p99', p99x, my - 4);
+    ctx.textAlign = 'left'; ctx.fillText('p99', Math.min(p99x - 2, w - 20), my - 4);
 
     // Axis label
     ctx.fillStyle = MUTED(); ctx.font = '9px monospace'; ctx.textAlign = 'center';
-    ctx.fillText('Latency (ms)', mx + gw / 2, h - 4);
+    ctx.fillText('Latency, 0 to ' + Math.round(maxLat) + ' ms', mx + gw / 2, h - 8);
   }
 
   draw();
@@ -489,7 +502,7 @@ DRAWS['model-monitoring'] = function () {
     ctx.beginPath(); ctx.moveTo(mx, threshY); ctx.lineTo(mx + gw, threshY); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = RED; ctx.font = '9px monospace'; ctx.textAlign = 'right';
-    ctx.fillText('SLO: 92%', mx + gw, threshY - 4);
+    textOver(ctx, 'SLO: 92%', mx + gw, threshY - 4);
 
     ctx.fillStyle = MUTED(); ctx.font = '9px monospace'; ctx.textAlign = 'left';
     ctx.fillText('accuracy over time →', mx, my - 4);
@@ -683,7 +696,7 @@ DRAWS['ci-cd-ml'] = function () {
     { label: 'Push', color: MUTED(), sub: 'git push' },
     { label: 'Data Test', color: GREEN, sub: 'schema ✓' },
     { label: 'Train', color: BLUE, sub: 'retrain' },
-    { label: 'Eval Gate', color: ACCENT(), sub: 'AUC ≥ 0.93', fail: '✕ fail → notify' },
+    { label: 'Eval Gate', color: ACCENT(), sub: 'AUC ≥ 0.93', fail: '✕ notify' },
     { label: 'Deploy', color: PURPLE, sub: 'canary 5%' },
   ] });
 };
@@ -938,8 +951,8 @@ DRAWS['cost-governance'] = function () {
     // Legend
     const ly = by + bh + 20;
     items.forEach((it, i) => {
-      const lx = mx + (i % 3) * ((w - 60) / 3);
-      const row = Math.floor(i / 3);
+      const per = w < 480 ? 2 : 3, lx = mx + (i % per) * ((w - 60) / per);
+      const row = Math.floor(i / per);
       ctx.fillStyle = it.color;
       ctx.fillRect(lx, ly + row * 20, 10, 10);
       ctx.font = '9px monospace'; ctx.textAlign = 'left'; ctx.fillStyle = MONO();
@@ -1000,7 +1013,7 @@ DRAWS['fairness-audits'] = function () {
     const metrics = ['Pos Rate', 'FPR', 'FNR'];
     const colors = [BLUE, GREEN, ACCENT()];
 
-    const mx = 80, my = 30, gw = w - mx - 40, gh = h - my - 50;
+    const mx = w < 480 ? 24 : 80, my = 30, gw = w - mx - (w < 480 ? 12 : 40), gh = h - my - 50;
     const barW = 30, gap = 20;
     const groupW = metrics.length * barW + (metrics.length - 1) * 6;
     const totalW = groups.length * groupW + gap;

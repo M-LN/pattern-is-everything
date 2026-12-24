@@ -26,6 +26,19 @@ function getColor(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
+/* A label that may lie across a line: the ground is cleared around its letters,
+   and it is moved in from the edge where it would run past it. */
+function textOver(ctx, text, x, y) {
+  const w = ctx.canvas.width / ctx.getTransform().a, tw = ctx.measureText(text).width;
+  const start = { left: 0, center: tw / 2, right: tw }[ctx.textAlign] || 0;
+  x = Math.max(4 + start, Math.min(x, w - 4 - tw + start));
+  ctx.save();
+  ctx.setLineDash([]); ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = getColor('--bg');
+  ctx.strokeText(text, x, y);
+  ctx.restore();
+  ctx.fillText(text, x, y);
+}
+
 /* helper: draw a price‑like zigzag line */
 function drawPrice(ctx, pts, color, width) {
   ctx.beginPath();
@@ -206,9 +219,9 @@ rsi(canvas) {
   for (let i = 0; i < 30; i++) { v += (Math.random()-0.48)*12; v = Math.max(10,Math.min(90,v)); rsi.push([w*0.05+i*(w*0.9/29), h*0.05 + (1-v/100)*h*0.9]); }
   drawPrice(ctx, rsi, accent, 2);
   ctx.fillStyle = red; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'right';
-  ctx.fillText('70 — Overbought', w - 5, ob - 4);
-  ctx.fillStyle = green; ctx.fillText('30 — Oversold', w - 5, os + 14);
-  ctx.fillStyle = muted; ctx.fillText('50', w - 5, h*0.5 - 4);
+  ctx.textAlign = 'left'; ctx.fillText('70 — Overbought', 5, ob - 6);
+  ctx.fillStyle = green; ctx.fillText('30 — Oversold', 5, os + 14); ctx.textAlign = 'right';
+  ctx.fillStyle = muted; textOver(ctx, '50', w - 5, h*0.5 - 4);
 },
 
 /* ─────────── 07 Stochastic ─────────── */
@@ -237,7 +250,7 @@ stochastic(canvas) {
   drawPrice(ctx, dLine, red, 1.5);
   ctx.fillStyle = accent; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'left';
   ctx.fillText('%K (fast)', 8, h*0.08);
-  ctx.fillStyle = red; ctx.fillText('%D (signal)', 8, h*0.18);
+  ctx.fillStyle = red; ctx.fillText('%D (signal)', 8, h*0.08+13);
   ctx.fillStyle = muted; ctx.textAlign = 'right';
   ctx.fillText('80', w-5, ob+12); ctx.fillText('20', w-5, os-4);
 },
@@ -261,7 +274,7 @@ cci(canvas) {
   for (let i = 0; i < 30; i++) { cv += (Math.random()-0.48)*40; cv = Math.max(-200,Math.min(200,cv)); line.push([w*0.05+i*(w*0.9/29), zero - (cv/200)*h*0.45]); }
   drawPrice(ctx, line, accent, 2);
   ctx.fillStyle = red; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'right';
-  ctx.fillText('+100', w-5, p100-4);
+  textOver(ctx, '+100', w-5, p100-4);
   ctx.fillStyle = green; ctx.fillText('-100', w-5, n100+12);
   ctx.fillStyle = muted; ctx.fillText('0', w-5, zero-4);
 },
@@ -375,7 +388,6 @@ adx(canvas) {
   ctx.setLineDash([4,3]); ctx.beginPath(); ctx.moveTo(0,t25); ctx.lineTo(w,t25);
   ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = muted; ctx.font = '9px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'right';
-  ctx.fillText('25 (trend threshold)', w-5, t25-3);
   // ADX line
   const adxLine = []; let av = 20;
   for (let i = 0; i < 30; i++) { av += (Math.random()-0.45)*5; av = Math.max(8,Math.min(70,av)); adxLine.push([w*0.05+i*(w*0.9/29), h*0.9-(av/80)*h*0.8]); }
@@ -392,6 +404,7 @@ adx(canvas) {
   ctx.fillText('ADX (strength)', 5, 12);
   ctx.fillStyle = green; ctx.fillText('+DI (bullish)', 5, 24);
   ctx.fillStyle = red; ctx.fillText('−DI (bearish)', 5, 36);
+  ctx.fillStyle = muted; ctx.textAlign = 'right'; ctx.fillText('dashed: 25, a trend above it', w-5, h-10);
 },
 
 /* ─────────── 13 Parabolic SAR ─────────── */
@@ -460,8 +473,8 @@ ichimoku(canvas) {
   }
   drawPrice(ctx, price, fg, 2);
   ctx.fillStyle = green; ctx.font = '9px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText('Senkou A', 5, h*0.25);
-  ctx.fillStyle = red; ctx.fillText('Senkou B', 5, h*0.68);
+  textOver(ctx, 'Senkou A', 5, h*0.25);
+  ctx.fillStyle = red; textOver(ctx, 'Senkou B', 5, h*0.68);
   ctx.fillStyle = muted; ctx.textAlign = 'center';
   ctx.fillText('Price above cloud → bullish · Below → bearish', w*0.5, h-5);
 },
@@ -491,7 +504,7 @@ aroon(canvas) {
   ctx.fillText('Aroon Up', 5, 12);
   ctx.fillStyle = red; ctx.fillText('Aroon Down', 5, 24);
   ctx.fillStyle = muted; ctx.textAlign = 'right';
-  ctx.fillText('70', w-5, t70+12); ctx.fillText('30', w-5, t30-4);
+  textOver(ctx, '70', w-5, t70+12); textOver(ctx, '30', w-5, t30-4);
 },
 
 /* ─────────── 16 Bollinger Bands ─────────── */
@@ -526,7 +539,7 @@ aroon(canvas) {
   drawPrice(ctx, price, fg, 1.5);
   // Squeeze label
   ctx.fillStyle = muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('← Squeeze →', w*0.5, h*0.5);
+  ctx.fillText('↑ squeeze', w*0.45, h*0.68);
   ctx.fillText('Narrow bands = low volatility = big move coming', w*0.5, h-6);
 },
 
@@ -704,7 +717,7 @@ obv(canvas) {
   const red = getColor('--accent') || '#2a44b8';
   const muted = getColor('--muted') || '#666';
   // CLV diagram for a candle
-  const cx = w*0.25, cw = 30, cy = h*0.2, ch = h*0.6;
+  const cx = w < 480 ? 28 : w*0.25, cw = 30, cy = h*0.2, ch = h*0.6;
   // Candle bar
   ctx.strokeStyle = fg; ctx.lineWidth = 1;
   ctx.strokeRect(cx-cw/2, cy, cw, ch);
@@ -720,7 +733,7 @@ obv(canvas) {
   ctx.fillStyle = green+'20'; ctx.fillRect(cx-cw/2, closeY, cw, cy+ch-closeY);
   // Formula
   ctx.fillStyle = fg; ctx.font = '11px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'left';
-  const fx = w*0.55;
+  const fx = w < 480 ? 92 : w*0.55;
   ctx.fillText('CLV = ((C−L) − (H−C)) / (H−L)', fx, h*0.3);
   ctx.fillText('A/D = Σ(CLV × Volume)', fx, h*0.45);
   ctx.fillStyle = muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif';

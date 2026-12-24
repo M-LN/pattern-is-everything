@@ -23,16 +23,13 @@ function clipText(ctx, text, max){
   return text.trimEnd()+'…';
 }
 
-const COLUMN = 770; // px: a visualization's width in the reader and on a topic page
 function setupCanvas(id){
   const c = document.getElementById(id);
   if(!c) return null;
-  const r = c.getBoundingClientRect();
-  if(r.width < 1 || r.height < 1) return null;
-  // The drawings are laid out for the height they have in a full column. On a
-  // narrow screen they keep it, or their lower part would be cut away.
-  if(!c.dataset.h) c.dataset.h = Math.round(COLUMN * c.height / c.width);
-  const w = r.width, h = Math.max(r.width < COLUMN ? 0 : r.height, +c.dataset.h);
+  // The height stands in the markup: the same at every width, or the lower part
+  // of a drawing would be cut away on a phone.
+  const { width: w, height: h } = c.getBoundingClientRect();
+  if(w < 1 || h < 1) return null;
   c.width = w * DPR;
   c.height = h * DPR;
   const ctx = c.getContext('2d');
@@ -325,7 +322,7 @@ const DRAWS = {
     ctx.fillStyle = C.accent2 + '33'; ctx.strokeStyle = C.accent2; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.roundRect(x, kvY, kvW, boxH, 4); ctx.fill(); ctx.stroke();
     ctx.fillStyle = C.accent2; ctx.font = '10px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
-    ctx.fillText('K'+i+'/V'+i, x+kvW/2, kvY+boxH/2+4);
+    ctx.fillText('K'+i+'/V'+i, x+kvW/2, kvY+boxH/2+4, kvW-6);
   }
   ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
   ctx.fillText('KV heads', startX, kvY+boxH+18);
@@ -407,25 +404,31 @@ const DRAWS = {
   const C = colors();
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
 
-  const cx = w/2, boxW = 120, boxH = 32, gap = 12;
+  const cx = w/2, boxW = 120, boxH = 32;
   const stages = [
-    { y:30, label:'Input x', color:C.muted },
-    { y:70, label:'RMSNorm', color:C.accent4 },
-    { y:110, label:'Self-Attention', color:C.accent },
-    { y:155, label:'+ Residual', color:C.accent2 },
-    { y:195, label:'RMSNorm', color:C.accent4 },
-    { y:235, label:'FFN (SwiGLU)', color:C.accent3 },
-    { y:280, label:'+ Residual', color:C.accent2 },
-    { y:320, label:'Output', color:C.muted },
+    { y:30, label:'Input x', color:C.muted, does:'one vector per token' },
+    { y:70, label:'RMSNorm', color:C.accent4, does:'brought to an even size' },
+    { y:110, label:'Self-Attention', color:C.accent, does:'tokens take from each other' },
+    { y:155, label:'+ Residual', color:C.accent2, does:'the input is added back' },
+    { y:195, label:'RMSNorm', color:C.accent4, does:'an even size again' },
+    { y:235, label:'FFN (SwiGLU)', color:C.accent3, does:'each token on its own' },
+    { y:280, label:'+ Residual', color:C.accent2, does:'added back again' },
+    { y:320, label:'Output', color:C.muted, does:'on to the next block' },
   ];
+  const step = stepAt['transformer-block'];
 
   stages.forEach((st,i) => {
     const x = cx - boxW/2;
     // Box
-    ctx.fillStyle = st.color + '22'; ctx.strokeStyle = st.color; ctx.lineWidth = 1.5;
+    const active = i === step;
+    ctx.fillStyle = st.color + (active ? '55' : '22'); ctx.strokeStyle = st.color; ctx.lineWidth = active ? 2.5 : 1.5;
     ctx.beginPath(); ctx.roundRect(x, st.y, boxW, boxH, 6); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = st.color; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = st.color; ctx.font = (active ? 'bold ' : '')+'11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(st.label, cx, st.y + boxH/2 + 4);
+    if(active){ // what it does, to the left of the box
+      ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'right';
+      wrapText(ctx, st.does, Math.min(170, x-20)).forEach((line, k, all) => ctx.fillText(line, x-12, st.y+boxH/2+4+(k-(all.length-1)/2)*14));
+    }
     // Arrow down
     if(i < stages.length-1){
       const ny = stages[i+1].y;
@@ -468,14 +471,16 @@ const DRAWS = {
   const n = tokens.length;
   const sz = 36, pad = 80;
   const ox = (w - n*sz)/2, oy = 54;
+  const step = stepAt['decoder-only'], seen = (step ?? n-1)+1; // tokens so far
 
   // Draw causal mask
   ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = C.fg;
   ctx.fillText('Causal Attention Mask', w/2, 22);
 
-  for(let i=0;i<n;i++){
+  for(let i=0;i<seen;i++){
     for(let j=0;j<n;j++){
       const canAttend = j <= i;
+      ctx.globalAlpha = step === undefined || i === step ? 1 : .45;
       ctx.fillStyle = canAttend ? C.accent2 + '55' : C.accent + '15';
       ctx.fillRect(ox+j*sz, oy+i*sz, sz-2, sz-2);
       ctx.fillStyle = canAttend ? C.accent2 : C.muted + '44';
@@ -483,9 +488,10 @@ const DRAWS = {
       ctx.fillText(canAttend ? '✓' : '×', ox+j*sz+sz/2, oy+i*sz+sz/2+4);
     }
   }
+  ctx.globalAlpha = 1;
   // Token labels
   ctx.font = '10px "IBM Plex Mono", monospace'; ctx.fillStyle = C.fg;
-  tokens.forEach((t,i) => {
+  tokens.slice(0, seen).forEach((t,i) => {
     ctx.fillText(t, ox+i*sz+sz/2, oy-6);
     ctx.save(); ctx.translate(ox-8, oy+i*sz+sz/2); ctx.rotate(-Math.PI/2);
     ctx.fillText(t, 0, 0); ctx.restore();
@@ -494,7 +500,12 @@ const DRAWS = {
   // Autoregressive arrow at bottom
   ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
   ctx.textAlign = 'center';
-  ctx.fillText('✓ can attend to    |    × masked (future tokens)', w/2, oy+n*sz+20);
+  if(step === undefined) ctx.fillText('✓ can attend to    |    × masked (future tokens)', w/2, oy+n*sz+20);
+  else {
+    ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif';
+    ctx.fillText(`“${tokens.slice(0, seen).join(' ')}”`, w/2, oy+n*sz+20);
+    ctx.fillText(tokens[seen] ? `→ the next token: “${tokens[seen]}”` : '→ and so on, one token at a time', w/2, oy+n*sz+38);
+  }
   ctx.textAlign = 'left';
 },
 
@@ -505,7 +516,7 @@ const DRAWS = {
   const C = colors();
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
   const layers = parseInt(document.getElementById('kvLayers')?.value||16);
-  const step = window._kvStep || 0;
+  const step = window._kvStep;
 
   const padL = 80, padR = 20, padT = 40, padB = 30;
   const barH = Math.min(16, (h-padT-padB)/layers - 2);
@@ -685,7 +696,7 @@ const DRAWS = {
   const {ctx,w,h} = s;
   const C = colors();
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
-  const step = window._pretrainStep || 0;
+  const step = window._pretrainStep;
   const maxSteps = 200;
 
   const pad = 60, pw = w-2*pad, ph = h-2*pad;
@@ -706,7 +717,7 @@ const DRAWS = {
     const x = pad + (t/maxSteps)*pw;
     const base = 4.5*Math.exp(-t*0.02) + 1.8;
     const noise = (rand()-0.5)*0.15*Math.exp(-t*0.01);
-    const y = pad + (1-(base+noise-1.5)/3.5)*ph;
+    const y = pad + (1-(base+noise-1.5)/5)*ph;
     if(t===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
   }
   ctx.stroke();
@@ -819,7 +830,7 @@ const DRAWS = {
   const {ctx,w,h} = s;
   const C = colors();
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
-  const st = stage || 1;
+  const st = stage || 3; // all three, until one is chosen
 
   const boxes = [
     [
@@ -859,7 +870,7 @@ const DRAWS = {
       ctx.strokeStyle = b.color + opacity; ctx.lineWidth = isActive ? 1.5 : 0.5;
       ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 4); ctx.fill(); ctx.stroke();
       ctx.fillStyle = b.color + opacity; ctx.font = (w < 480 ? '9px' : '11px')+' "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(b.label, b.x+b.w/2, b.y+b.h/2+4);
+      ctx.fillText(b.label, b.x+b.w/2, b.y+b.h/2+4, b.w-4);
     });
     edges[si].forEach(([a, b]) => {
       const from = stage_boxes[a], to = stage_boxes[b];
@@ -925,21 +936,23 @@ const DRAWS = {
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
 
   const stages = [
-    { label:'Raw crawl', count:'250B pages', pct:1.0, color:C.muted },
-    { label:'Language filter', count:'~150B', pct:0.6, color:C.accent3 },
-    { label:'Quality classifier', count:'~40B', pct:0.16, color:C.accent },
-    { label:'Deduplication', count:'~25B', pct:0.10, color:C.accent4 },
-    { label:'Decontamination', count:'~24B', pct:0.096, color:C.accent2 },
-    { label:'Final dataset', count:'~15T tokens', pct:0.08, color:C.accent2 },
+    { label:'Raw crawl', does:'all that the crawler found', count:'250B pages', pct:1.0, color:C.muted },
+    { label:'Language filter', does:'out: pages in other languages', count:'~150B', pct:0.6, color:C.accent3 },
+    { label:'Quality classifier', does:'out: spam and pages with little in them', count:'~40B', pct:0.16, color:C.accent },
+    { label:'Deduplication', does:'out: copies of the same text', count:'~25B', pct:0.10, color:C.accent4 },
+    { label:'Decontamination', does:'out: text that is also in the tests', count:'~24B', pct:0.096, color:C.accent2 },
+    { label:'Final dataset', does:'what the model is trained on', count:'~15T tokens', pct:0.08, color:C.accent2 },
   ];
   // Names to the left, what is left to the right, the funnel between them.
   const pad = w < 480 ? 10 : 30, nameW = 104, countW = 82;
   const x0 = pad+nameW, maxW = w-2*pad-nameW-countW, barH = 28, gap = 12, startY = 44;
 
   ctx.fillStyle = C.fg; ctx.font = '13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('What is left after each step', w/2, 22);
+  const step = stepAt['data-curation'];
+  ctx.fillText(step === undefined ? 'What is left after each step' : `${stages[step].label}: ${stages[step].does}`, w/2, 22);
 
   stages.forEach((st, i) => {
+    ctx.globalAlpha = step === undefined || i <= step ? 1 : .15;
     const y = startY + i*(barH+gap), barW = maxW*st.pct;
     ctx.fillStyle = st.color + '55'; ctx.strokeStyle = st.color; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.roundRect(x0+(maxW-barW)/2, y, barW, barH, 4); ctx.fill(); ctx.stroke();
@@ -948,6 +961,7 @@ const DRAWS = {
     ctx.fillStyle = C.muted; ctx.textAlign = 'right';
     ctx.fillText(st.count, w-pad, y+barH/2+4);
   });
+  ctx.globalAlpha = 1;
   ctx.textAlign = 'left';
 },
 
@@ -958,7 +972,7 @@ const DRAWS = {
   const C = colors();
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
   const beamW = parseInt(document.getElementById('beamWidth')?.value||3);
-  const step = window._decodingStep || 0;
+  const step = stepOf('decoding-strategies');
 
   ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(`Beam Search — width=${beamW}`, w/2, 20);
@@ -1001,7 +1015,8 @@ const DRAWS = {
     });
     // Keep top beamW
     nextLevel.sort((a,b)=>b.score-a.score);
-    currentLevel = nextLevel.slice(0, beamW);
+    currentLevel = nextLevel.slice(0, beamW).sort((a,b)=>a.x-b.x);
+    currentLevel.forEach((node, k) => { node.x = w/2 + (k-(currentLevel.length-1)/2)*Math.min(130, (w-60)/currentLevel.length); });
   }
 
   // Draw connections and nodes (BFS from root)
@@ -1117,7 +1132,7 @@ const DRAWS = {
   };
   const heading = (text, y) => {
     ctx.fillStyle = C.muted; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText(text, pad, y);
+    ctx.fillText(text, pad, y, w-2*pad);
   };
 
   // Standard autoregressive
@@ -1127,9 +1142,9 @@ const DRAWS = {
 
   // Speculative: K cheap drafts, then one pass that checks them all
   const specY = 136, draftW = (inner-K*gap)/(K+1.4);
-  heading('Speculative: a small model drafts, the full model checks once', specY-8);
-  srand(Date.now()&0xFF);
-  const accepted = Math.floor(rand()*K) + 1;
+  heading('Speculative: a small model drafts, the full one checks once', specY-8);
+  if(!spec) newBatch();
+  const accepted = specAccepted(K);
   for(let i=0; i<K; i++){
     const ok = i < accepted;
     box(pad+i*(draftW+gap), specY, draftW, C.accent3, [
@@ -1140,9 +1155,9 @@ const DRAWS = {
 
   // Summary
   ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(`Result: ${accepted}/${K} accepted → ${accepted+1} tokens in ~1 forward pass`, w/2, specY+66);
+  ctx.fillText(`Batch ${spec.n}: ${accepted}/${K} accepted → ${accepted+1} token${accepted ? 's' : ''} from one pass`, w/2, specY+66, w-12);
   ctx.fillStyle = C.accent2;
-  ctx.fillText(`Speedup: ~${(accepted+1).toFixed(1)}× vs standard`, w/2, specY+86);
+  ctx.fillText(`On average so far: ${(spec.tokens/spec.n).toFixed(1)} tokens a pass, against 1`, w/2, specY+86, w-12);
   ctx.textAlign = 'left';
 },
 
@@ -1212,7 +1227,7 @@ const DRAWS = {
   ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(cfg.label, w/2, 22);
   ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif';
-  ctx.fillText(`${cfg.bits}-bit → ${cfg.levels} distinct levels → ${cfg.bytes}B per weight → avg error: ${avgErr.toFixed(4)}`, w/2, h-16);
+  ctx.fillText(`${cfg.bits}-bit → ${cfg.levels} distinct levels → ${cfg.bytes}B per weight → avg error: ${avgErr.toFixed(4)}`, w/2, h-16, w-12);
   ctx.fillText(`70B model: ${(70*cfg.bytes).toFixed(0)} GB`, w/2, h-34);
 
   // Legend
@@ -1263,7 +1278,7 @@ const DRAWS = {
       row++;
     });
     ctx.fillStyle = C.accent; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('⚠ Pre-allocates max_len per request → memory fragmentation', w/2, h-14);
+    ctx.fillText('⚠ Pre-allocates max_len per request → memory fragmentation', w/2, h-14, w-12);
   } else {
     // Paged: blocks allocated on-demand, interleaved
     srand(42);
@@ -1277,6 +1292,10 @@ const DRAWS = {
     for(let i=blocks.length-1;i>0;i--){
       const j=Math.floor(rand()*i); [blocks[i],blocks[j]]=[blocks[j],blocks[i]];
     }
+    // A new request takes the next free ones, a block at a time
+    [6, 9, 4, 7].slice(0, window._kvExtra).forEach((len, k) => {
+      for(let b=0; b<len; b++) blocks.push({ req:4+k, color:reqColors[k] });
+    });
     // Fill grid
     for(let i=0;i<rows*cols;i++){
       const col = i%cols, row = Math.floor(i/cols);
@@ -1298,7 +1317,7 @@ const DRAWS = {
       }
     }
     ctx.fillStyle = C.accent2; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('✓ Blocks allocated on-demand, no fragmentation, ~0% waste', w/2, h-14);
+    ctx.fillText('✓ Blocks allocated on-demand, no fragmentation, ~0% waste', w/2, h-14, w-12);
   }
   ctx.textAlign = 'left';
 },
@@ -1437,7 +1456,7 @@ const DRAWS = {
   const {ctx,w,h} = s;
   const C = colors();
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
-  const step = window._ragStep || 0;
+  const step = stepOf('rag');
 
   // Spread stages across full width with padding
   // (on a phone: narrower boxes, so that the arrows still have room)
@@ -1466,7 +1485,7 @@ const DRAWS = {
     ctx.font = active ? 'bold 20px "IBM Plex Sans", sans-serif' : '18px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(st.icon, st.x+boxW/2, y+24);
     ctx.font = (active ? 'bold ' : '') + (boxW < 56 ? 9 : 11) + 'px "IBM Plex Sans", sans-serif';
-    ctx.fillText(st.label, st.x+boxW/2, y+43);
+    ctx.fillText(st.label, st.x+boxW/2, y+43, boxW-5);
     // Arrow
     if(i < stages.length-1){
       const nx = stages[i+1].x;
@@ -1569,7 +1588,7 @@ const DRAWS = {
   ctx.beginPath(); ctx.arc(pad+qx*pw, pad+qy*ph, radiusR, 0, Math.PI*2); ctx.stroke();
 
   ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(`K=${K} nearest neighbors (cosine similarity in embedding space)`, w/2, h-8);
+  ctx.fillText(`K=${K} nearest neighbors (cosine similarity in embedding space)`, w/2, h-8, w-12);
   ctx.textAlign = 'left';
 },
 
@@ -1579,7 +1598,7 @@ const DRAWS = {
   const {ctx,w,h} = s;
   const C = colors();
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
-  const step = window._funcStep || 0;
+  const step = stepOf('function-calling');
 
   const flow = [
     { label:'User: "Weather in Oslo?"', x:50, y:30, w:190, color:C.accent3, note:'' },
@@ -1599,7 +1618,7 @@ const DRAWS = {
     ctx.lineWidth = active ? 2.5 : 1.5;
     ctx.beginPath(); ctx.roundRect(st.x, st.y, st.w, 34, 6); ctx.fill(); ctx.stroke();
     ctx.fillStyle = st.color; ctx.font = (active?'bold ':'')+' 11px "IBM Plex Mono", monospace'; ctx.textAlign = 'left';
-    ctx.fillText(st.label, st.x+10, st.y+21);
+    ctx.fillText(st.label, st.x+10, st.y+21, st.w-20);
     // Arrow to next
     if(i < visible-1){
       ctx.strokeStyle = st.color+'88'; ctx.lineWidth = 1.5;
@@ -1626,7 +1645,7 @@ const DRAWS = {
   const {ctx,w,h} = s;
   const C = colors();
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
-  const step = window._agentStep || 0;
+  const step = stepOf('agents');
 
   const loop = [
     { label:'Thought', sub:'I need to search for...', color:C.accent4 },
@@ -1768,6 +1787,25 @@ const DRAWS = {
    GLOBAL DRAW TRIGGERS — called from topic HTML controls
    ═══════════════════════════════════════════════════════════════ */
 
+/* Pictures that build up in steps open on the finished one, so that there is
+   something to see. Play runs through them from the first step; Next step goes
+   one on, and from the last to the first. */
+const STEPS = { rag: 6, 'function-calling': 5, agents: 7, 'decoding-strategies': 5,
+  'transformer-block': 8, 'decoder-only': 6, 'data-curation': 6 };
+const stepAt = {};
+let stepTimer = null;
+const stepOf = id => stepAt[id] ?? STEPS[id]-1;
+function stepTo(id, n){ stepAt[id] = n; DRAWS[id](); }
+function stepNext(id){ clearInterval(stepTimer); stepTo(id, (stepOf(id)+1) % STEPS[id]); }
+function stepPlay(id){
+  clearInterval(stepTimer);
+  stepTo(id, 0);
+  stepTimer = setInterval(() => {
+    stepTo(id, stepOf(id)+1);
+    if(stepOf(id) >= STEPS[id]-1) clearInterval(stepTimer);
+  }, 1000);
+}
+
 /* Positional Encoding */
 function drawPosEnc(m){ DRAWS['positional-encoding'](m); }
 
@@ -1780,21 +1818,14 @@ function drawMHA(m){ DRAWS['multi-head-attention'](m); }
 /* Feed-Forward */
 function drawFFN(m){ DRAWS['feed-forward'](m); }
 
-/* Transformer Block */
-function drawTFBlock(){ DRAWS['transformer-block'](); }
-function animTFBlock(){ drawTFBlock(); /* simple for now */ }
-
-/* Decoder-Only */
-function animDecoder(){ DRAWS['decoder-only'](); }
-function resetDecoder(){ DRAWS['decoder-only'](); }
-
 /* Embeddings */
 function resetEmbed(){ DRAWS['embeddings'](); }
 
 /* KV-Cache */
-window._kvStep = 0;
-function animKVCache(){ window._kvStep = Math.min(20, (window._kvStep||0)+1); DRAWS['kv-cache'](); }
-function resetKVCache(){ window._kvStep = 0; DRAWS['kv-cache'](); }
+window._kvStep = 8;
+function drawKVCache(){ DRAWS['kv-cache'](); }
+function animKVCache(){ window._kvStep = Math.min(20, window._kvStep+1); drawKVCache(); }
+function resetKVCache(){ window._kvStep = 0; drawKVCache(); }
 
 /* Context Windows */
 function drawCtx(m){ DRAWS['context-windows'](m); }
@@ -1808,7 +1839,7 @@ function resetMoE(){ window._moeToken = 42; DRAWS['mixture-of-experts'](); }
 function drawScaling(m){ DRAWS['scaling-laws'](m); }
 
 /* Pre-Training */
-window._pretrainStep = 0;
+window._pretrainStep = 200;
 let _pretrainAnim = null;
 function animPretrain(){
   window._pretrainStep = 0;
@@ -1816,7 +1847,6 @@ function animPretrain(){
   function step(){ window._pretrainStep+=2; DRAWS['pre-training'](); if(window._pretrainStep<200) _pretrainAnim=requestAnimationFrame(step); }
   step();
 }
-function resetPretrain(){ if(_pretrainAnim) cancelAnimationFrame(_pretrainAnim); window._pretrainStep=0; DRAWS['pre-training'](); }
 
 /* Fine-Tuning */
 function drawFinetune(m){ DRAWS['fine-tuning'](m); }
@@ -1832,28 +1862,31 @@ window._dpoStep = 0;
 function animDPO(){ window._dpoStep = Math.min(8, (window._dpoStep||0)+1); DRAWS['dpo'](); }
 function resetDPO(){ window._dpoStep = 0; DRAWS['dpo'](); }
 
-/* Data Curation */
-function animData(){ DRAWS['data-curation'](); }
-function resetData(){ DRAWS['data-curation'](); }
-
 /* Decoding Strategies */
-window._decodingStep = 0;
-function animDecoding(){ window._decodingStep = Math.min(4, (window._decodingStep||0)+1); DRAWS['decoding-strategies'](); }
-function resetDecoding(){ window._decodingStep = 0; DRAWS['decoding-strategies'](); }
+function drawDecoding(){ DRAWS['decoding-strategies'](); }
 
 /* Sampling */
 function drawSampling(){ DRAWS['sampling'](); }
 
 /* Speculative Decoding */
-function animSpec(){ DRAWS['speculative-decoding'](); }
-function resetSpec(){ DRAWS['speculative-decoding'](); }
+// The full model agrees with a draft four times in five; the first miss ends the run,
+// and the full model's own token takes its place.
+let spec = null; // the batch on show, and what the batches have given so far
+const specAccepted = K => { const miss = spec.luck.findIndex(u => u > 0.8); return miss < 0 ? K : Math.min(miss, K); };
+function newBatch(){
+  spec = { luck: Array.from({ length: 12 }, Math.random), n: (spec ? spec.n : 0)+1, tokens: spec ? spec.tokens : 0 };
+  spec.tokens += specAccepted(+(document.getElementById('specK')?.value||4))+1;
+}
+function drawSpec(){ newBatch(); DRAWS['speculative-decoding'](); }
+function setSpecK(){ spec = null; DRAWS['speculative-decoding'](); }
 
 /* Quantization */
 function drawQuant(m){ DRAWS['quantization'](m); }
 
 /* KV-Cache Optimization */
 function drawKVOpt(m){ DRAWS['kv-cache-opt'](m); }
-function animKVOpt(){ drawKVOpt('paged'); }
+window._kvExtra = 0; // requests that have joined the first four
+function animKVOpt(){ window._kvExtra = (window._kvExtra+1) % 5; drawKVOpt('paged'); }
 
 /* Batching */
 function drawBatch(m){ DRAWS['batching'](m); }
@@ -1861,23 +1894,8 @@ function drawBatch(m){ DRAWS['batching'](m); }
 /* Prompt Engineering */
 function drawPrompt(m){ DRAWS['prompt-engineering'](m); }
 
-/* RAG */
-window._ragStep = 0;
-function animRAG(){ window._ragStep = (window._ragStep+1)%6; DRAWS['rag'](); }
-function resetRAG(){ window._ragStep = 0; DRAWS['rag'](); }
-
 /* Embedding Search */
 function drawSearch(){ DRAWS['embedding-search'](); }
-
-/* Function Calling */
-window._funcStep = 0;
-function animFunc(){ window._funcStep = (window._funcStep+1)%5; DRAWS['function-calling'](); }
-function resetFunc(){ window._funcStep = 0; DRAWS['function-calling'](); }
-
-/* Agents */
-window._agentStep = 0;
-function animAgent(){ window._agentStep = (window._agentStep+1)%7; DRAWS['agents'](); }
-function resetAgent(){ window._agentStep = 0; DRAWS['agents'](); }
 
 /* Evaluation */
 function drawEval(m){ DRAWS['evaluation'](m); }

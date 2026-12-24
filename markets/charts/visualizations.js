@@ -26,6 +26,19 @@ function getColor(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
+/* A label that may lie across a line: the ground is cleared around its letters,
+   and it is moved in from the edge where it would run past it. */
+function textOver(ctx, text, x, y) {
+  const w = ctx.canvas.width / ctx.getTransform().a, tw = ctx.measureText(text).width;
+  const start = { left: 0, center: tw / 2, right: tw }[ctx.textAlign] || 0;
+  x = Math.max(4 + start, Math.min(x, w - 4 - tw + start));
+  ctx.save();
+  ctx.setLineDash([]); ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = getColor('--bg');
+  ctx.strokeText(text, x, y);
+  ctx.restore();
+  ctx.fillText(text, x, y);
+}
+
 /* Candlesticks: one scale for body and wicks, so they always belong together.
    A candle is [open, close, high, low] on a price scale from 0 to 1; without
    high and low it gets short wicks. `c.at(price)` is the y of a price. */
@@ -75,8 +88,8 @@ const DRAWS = {
   ctx.fillText('Left Shoulder', w*0.15, h*0.33);
   ctx.fillText('Head', w*0.38, h*0.08);
   ctx.fillText('Right Shoulder', w*0.62, h*0.28);
-  ctx.fillStyle = red; ctx.fillText('Neckline', w*0.48, h*0.57);
-  ctx.fillStyle = muted; ctx.fillText('↓ Breakdown target', w*0.85, h*0.85);
+  ctx.fillStyle = red; textOver(ctx, 'Neckline', w*0.48, h*0.6+16);
+  ctx.fillStyle = muted; ctx.textAlign = 'right'; textOver(ctx, '↓ Breakdown target', w*0.78, h*0.85);
 },
 
 /* ─────────── 02 Inverse H&S ─────────── */
@@ -102,7 +115,7 @@ const DRAWS = {
   ctx.fillText('Head', w*0.38, h*0.93);
   ctx.fillText('R Shoulder', w*0.62, h*0.73);
   ctx.fillStyle = green; ctx.fillText('Neckline', w*0.48, h*0.37);
-  ctx.fillStyle = muted; ctx.fillText('↑ Breakout target', w*0.85, h*0.08);
+  ctx.fillStyle = muted; textOver(ctx, '↑ Breakout target', w*0.85, h*0.08);
 },
 
 /* ─────────── 03 Double Top ─────────── */
@@ -169,8 +182,8 @@ const DRAWS = {
   ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(w*0.05,h*0.2); ctx.lineTo(w*0.95,h*0.2);
   ctx.strokeStyle = green; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Selling pressure fades', w*0.3, h*0.55);
-  ctx.fillText('Buying builds', w*0.72, h*0.55);
+  ctx.fillText('Selling fades', w*0.36, h*0.45);
+  ctx.fillText('Buying builds', w*0.65, h*0.45);
   ctx.fillStyle = green; ctx.fillText('Neckline / Breakout', w*0.5, h*0.15);
 },
 
@@ -197,7 +210,7 @@ const DRAWS = {
   ctx.beginPath(); ctx.moveTo(w*0.55,h*0.35); ctx.lineTo(w*0.85,h*0.05);
   ctx.strokeStyle = green; ctx.lineWidth = 2; ctx.setLineDash([4,3]); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Pole', w*0.12, h*0.55);
+  textOver(ctx, 'Pole', w*0.09, h*0.45);
   ctx.fillText('Flag', w*0.4, h*0.58);
   ctx.fillStyle = green; ctx.fillText('Breakout ↑', w*0.72, h*0.08);
 },
@@ -221,9 +234,9 @@ const DRAWS = {
   ctx.beginPath(); ctx.moveTo(w*0.55,h*0.65); ctx.lineTo(w*0.85,h*0.95);
   ctx.strokeStyle = red; ctx.lineWidth = 2; ctx.setLineDash([4,3]); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Pole', w*0.12, h*0.45);
+  textOver(ctx, 'Pole', w*0.09, h*0.6);
   ctx.fillText('Flag', w*0.4, h*0.42);
-  ctx.fillStyle = red; ctx.fillText('Breakdown ↓', w*0.72, h*0.92);
+  ctx.fillStyle = red; ctx.textAlign = 'right'; textOver(ctx, 'Breakdown ↓', w*0.74, h*0.92);
 },
 
 /* ─────────── 08 Pennant ─────────── */
@@ -245,9 +258,9 @@ pennant(canvas) {
   ctx.beginPath(); ctx.moveTo(w*0.52,h*0.38); ctx.lineTo(w*0.85,h*0.05);
   ctx.strokeStyle = green; ctx.lineWidth = 2; ctx.setLineDash([4,3]); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Pole', w*0.1, h*0.55);
+  textOver(ctx, 'Pole', w*0.07, h*0.4);
   ctx.fillText('Pennant', w*0.37, h*0.52);
-  ctx.fillStyle = green; ctx.fillText('Breakout', w*0.72, h*0.08);
+  ctx.fillStyle = green; textOver(ctx, 'Breakout', w*0.72, h*0.08);
   ctx.fillStyle = muted; ctx.fillText('(converging lines — unlike flag\'s parallel)', w*0.5, h*0.95);
 },
 
@@ -325,7 +338,7 @@ pennant(canvas) {
   ctx.strokeStyle = getColor('--accent')||'#2a44b8'; ctx.stroke();
   ctx.setLineDash([]);
   ctx.fillStyle = muted; ctx.font = '9px \"IBM Plex Sans\", sans-serif';
-  ctx.fillText('Can break either way', w*0.5, h*0.52);
+  ctx.textAlign = 'left'; ctx.fillText('can break', w*0.7+10, h*0.47); ctx.fillText('either way', w*0.7+10, h*0.47+13);
 },
 
 /* ─────────── 12 Rising Wedge ─────────── */
@@ -344,7 +357,7 @@ pennant(canvas) {
   ctx.beginPath(); ctx.moveTo(w*0.6,h*0.35); ctx.lineTo(w*0.9,h*0.85);
   ctx.strokeStyle = red; ctx.lineWidth = 2; ctx.setLineDash([4,3]); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = red; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Bearish breakdown', w*0.82, h*0.78);
+  ctx.textAlign = 'right'; textOver(ctx, 'Bearish breakdown', w*0.78, h*0.78); ctx.textAlign = 'center';
   ctx.fillStyle = muted;
   ctx.fillText('Both lines slope up', w*0.35, h*0.92);
   ctx.fillText('but range narrows', w*0.35, h*0.98);
@@ -365,7 +378,7 @@ pennant(canvas) {
   ctx.beginPath(); ctx.moveTo(w*0.6,h*0.68); ctx.lineTo(w*0.9,h*0.15);
   ctx.strokeStyle = green; ctx.lineWidth = 2; ctx.setLineDash([4,3]); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = green; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Bullish breakout', w*0.82, h*0.18);
+  textOver(ctx, 'Bullish breakout', w*0.82, h*0.18);
   ctx.fillStyle = muted;
   ctx.fillText('Both lines slope down', w*0.35, h*0.08);
 },
@@ -389,7 +402,7 @@ pennant(canvas) {
   ctx.fillStyle = muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('Higher highs', w*0.6, h*0.08);
   ctx.fillText('Lower lows', w*0.6, h*0.95);
-  ctx.fillText('Megaphone — expanding volatility', w*0.5, h*0.5);
+  ctx.textAlign = 'left'; ctx.fillText('Swings', 8, h*0.47); ctx.fillText('that widen', 8, h*0.53);
 },
 
 /* ─────────── 15 Rectangle ─────────── */
@@ -552,7 +565,7 @@ trendlines(canvas) {
   });
   ctx.fillStyle = muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('Trendline connects 3+ swing lows', w*0.5, h-8);
-  ctx.fillStyle = green; ctx.fillText('Touch points', w*0.85, h*0.25);
+  ctx.fillStyle = green; textOver(ctx, 'Touch points', w*0.85, h*0.3);
 },
 
 /* ─────────── 23 Channels ─────────── */
@@ -636,7 +649,7 @@ gaps(canvas) {
   ctx.fillStyle = muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('Cup', w*0.35, h*0.55);
   ctx.fillText('Handle', w*0.78, h*0.45);
-  ctx.fillStyle = green; ctx.fillText('Breakout ↑', w*0.92, h*0.1);
+  ctx.fillStyle = green; ctx.textAlign = 'right'; textOver(ctx, 'Breakout ↑', w*0.88, h*0.09); ctx.textAlign = 'center';
   ctx.fillStyle = muted; ctx.font = '9px \"IBM Plex Sans\", sans-serif';
   ctx.fillText('Target = breakout + cup depth', w*0.5, h-6);
 },

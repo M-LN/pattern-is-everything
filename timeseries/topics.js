@@ -733,8 +733,6 @@ function buildStationarity() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The assumption that makes forecasting possible</p>
-  <p class="prose">A time series is <strong>stationary</strong> if its statistical properties (mean, variance, and autocovariance) do not change over time. Most classical models (ARIMA, ETS) require stationarity. If your series has a trend or changing variance, you must transform it first.</p>
-  <div class="fb"><div class="fm">E[y<sub>t</sub>] = &mu; &nbsp;&nbsp;&amp;&nbsp;&nbsp; Var(y<sub>t</sub>) = &sigma;&sup2; &nbsp;&nbsp;&amp;&nbsp;&nbsp; Cov(y<sub>t</sub>, y<sub>t&minus;k</sub>) = f(k)</div><div class="fd"><span>Stationarity</span> means the joint distribution of any collection of time steps depends only on the gaps between them, not on the absolute position in time.</div></div>
   <div class="va">
     <div class="vl">Interactive: stationary vs non-stationary series</div>
     <canvas id="stationCanvas" role="img" aria-label="Stationarity: Interactive: stationary vs non-stationary series" height="260"></canvas>
@@ -742,6 +740,8 @@ function buildStationarity() {
       <div class="cg"><span class="cl">Trend Strength</span><input type="range" aria-label="Trend Strength" id="stationTrend" min="0" max="100" step="1" value="0"><span class="vd" id="stationTrendV">0</span></div>
     </div>
   </div>
+  <p class="prose">A time series is <strong>stationary</strong> if its statistical properties (mean, variance, and autocovariance) do not change over time. Most classical models (ARIMA, ETS) require stationarity. If your series has a trend or changing variance, you must transform it first.</p>
+  <div class="fb"><div class="fm">E[y<sub>t</sub>] = &mu; &nbsp;&nbsp;&amp;&nbsp;&nbsp; Var(y<sub>t</sub>) = &sigma;&sup2; &nbsp;&nbsp;&amp;&nbsp;&nbsp; Cov(y<sub>t</sub>, y<sub>t&minus;k</sub>) = f(k)</div><div class="fd"><span>Stationarity</span> means the joint distribution of any collection of time steps depends only on the gaps between them, not on the absolute position in time.</div></div>
   <table class="mt">
     <thead><tr><th>Test</th><th>Null Hypothesis</th><th>Action</th></tr></thead>
     <tbody>
@@ -773,8 +773,6 @@ function buildAutocorrelation() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Measuring how a series remembers its own past</p>
-  <p class="prose">The <strong>autocorrelation function (ACF)</strong> measures correlation between a series and its lagged values. The <strong>partial autocorrelation function (PACF)</strong> removes the influence of intermediate lags. Together they reveal the memory structure and guide ARIMA order selection.</p>
-  <div class="fb"><div class="fm">ACF(k) = Cov(y<sub>t</sub>, y<sub>t&minus;k</sub>) / Var(y<sub>t</sub>)</div><div class="fd"><span>ACF</span> at lag k is the Pearson correlation between a series and itself shifted by k steps. Values outside the confidence band are significant.</div></div>
   <div class="va">
     <div class="vl">Interactive: ACF and PACF plots</div>
     <canvas id="acfCanvas" role="img" aria-label="Autocorrelation (ACF/PACF): Interactive: ACF and PACF plots" height="260"></canvas>
@@ -783,6 +781,8 @@ function buildAutocorrelation() {
       <div class="cg"><span class="cl">MA Order (q)</span><input type="range" aria-label="MA Order (q)" id="acfQ" min="0" max="5" step="1" value="0"><span class="vd" id="acfQV">0</span></div>
     </div>
   </div>
+  <p class="prose">The <strong>autocorrelation function (ACF)</strong> measures correlation between a series and its lagged values. The <strong>partial autocorrelation function (PACF)</strong> removes the influence of intermediate lags. Together they reveal the memory structure and guide ARIMA order selection.</p>
+  <div class="fb"><div class="fm">ACF(k) = Cov(y<sub>t</sub>, y<sub>t&minus;k</sub>) / Var(y<sub>t</sub>)</div><div class="fd"><span>ACF</span> at lag k is the Pearson correlation between a series and itself shifted by k steps. Values outside the confidence band are significant.</div></div>
   <table class="mt">
     <thead><tr><th>Pattern</th><th>ACF</th><th>PACF</th><th>Model</th></tr></thead>
     <tbody>
@@ -812,8 +812,6 @@ function buildDecomposition() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Separating signal from noise, season from trend</p>
-  <p class="prose"><strong>Decomposition</strong> splits a time series into three components: <strong>trend</strong> (long-term direction), <strong>seasonality</strong> (repeating patterns), and <strong>residual</strong> (noise). This reveals the structure hidden in raw data and guides model choice.</p>
-  <div class="fb"><div class="fm">y<sub>t</sub> = T<sub>t</sub> + S<sub>t</sub> + R<sub>t</sub> &nbsp;&nbsp;(additive) &nbsp;&nbsp;|&nbsp;&nbsp; y<sub>t</sub> = T<sub>t</sub> &times; S<sub>t</sub> &times; R<sub>t</sub> &nbsp;&nbsp;(multiplicative)</div><div class="fd"><span>Additive</span> when seasonal amplitude is constant. <span>Multiplicative</span> when it grows with the level.</div></div>
   <div class="va">
     <div class="vl">Interactive &mdash; STL decomposition</div>
     <canvas id="decompCanvas" role="img" aria-label="Decomposition: Interactive: STL decomposition" height="320"></canvas>
@@ -822,6 +820,8 @@ function buildDecomposition() {
       <div class="cg"><span class="cl">Trend Strength</span><input type="range" aria-label="Trend Strength" id="decompTrend" min="0" max="100" step="1" value="50"><span class="vd" id="decompTrendV">50</span></div>
     </div>
   </div>
+  <p class="prose"><strong>Decomposition</strong> splits a time series into three components: <strong>trend</strong> (long-term direction), <strong>seasonality</strong> (repeating patterns), and <strong>residual</strong> (noise). This reveals the structure hidden in raw data and guides model choice.</p>
+  <div class="fb"><div class="fm">y<sub>t</sub> = T<sub>t</sub> + S<sub>t</sub> + R<sub>t</sub> &nbsp;&nbsp;(additive) &nbsp;&nbsp;|&nbsp;&nbsp; y<sub>t</sub> = T<sub>t</sub> &times; S<sub>t</sub> &times; R<sub>t</sub> &nbsp;&nbsp;(multiplicative)</div><div class="fd"><span>Additive</span> when seasonal amplitude is constant. <span>Multiplicative</span> when it grows with the level.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; STL decomposition</span>
 <span class="kw">from</span> statsmodels.tsa.seasonal <span class="kw">import</span> STL
 
@@ -843,8 +843,6 @@ function buildDifferencing() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The simplest way to make a series stationary</p>
-  <p class="prose"><strong>Differencing</strong> subtracts the previous observation from the current one: &Delta;y<sub>t</sub> = y<sub>t</sub> &minus; y<sub>t&minus;1</sub>. This removes trends. <strong>Second differencing</strong> removes quadratic trends. <strong>Seasonal differencing</strong> (y<sub>t</sub> &minus; y<sub>t&minus;m</sub>) removes periodic patterns.</p>
-  <div class="fb"><div class="fm">&Delta;y<sub>t</sub> = y<sub>t</sub> &minus; y<sub>t&minus;1</sub> &nbsp;&nbsp;|&nbsp;&nbsp; &Delta;<sup>2</sup>y<sub>t</sub> = &Delta;y<sub>t</sub> &minus; &Delta;y<sub>t&minus;1</sub> &nbsp;&nbsp;|&nbsp;&nbsp; &Delta;<sub>m</sub>y<sub>t</sub> = y<sub>t</sub> &minus; y<sub>t&minus;m</sub></div><div class="fd">The <span>d</span> parameter in ARIMA(p,d,q) is the number of regular differences needed for stationarity.</div></div>
   <div class="va">
     <div class="vl">Interactive &mdash; differencing levels</div>
     <canvas id="diffCanvas" role="img" aria-label="Differencing: Interactive: differencing levels" height="260"></canvas>
@@ -852,6 +850,8 @@ function buildDifferencing() {
       <div class="cg"><span class="cl">Differences (d)</span><input type="range" aria-label="Differences (d)" id="diffD" min="0" max="2" step="1" value="0"><span class="vd" id="diffDV">0</span></div>
     </div>
   </div>
+  <p class="prose"><strong>Differencing</strong> subtracts the previous observation from the current one: &Delta;y<sub>t</sub> = y<sub>t</sub> &minus; y<sub>t&minus;1</sub>. This removes trends. <strong>Second differencing</strong> removes quadratic trends. <strong>Seasonal differencing</strong> (y<sub>t</sub> &minus; y<sub>t&minus;m</sub>) removes periodic patterns.</p>
+  <div class="fb"><div class="fm">&Delta;y<sub>t</sub> = y<sub>t</sub> &minus; y<sub>t&minus;1</sub> &nbsp;&nbsp;|&nbsp;&nbsp; &Delta;<sup>2</sup>y<sub>t</sub> = &Delta;y<sub>t</sub> &minus; &Delta;y<sub>t&minus;1</sub> &nbsp;&nbsp;|&nbsp;&nbsp; &Delta;<sub>m</sub>y<sub>t</sub> = y<sub>t</sub> &minus; y<sub>t&minus;m</sub></div><div class="fd">The <span>d</span> parameter in ARIMA(p,d,q) is the number of regular differences needed for stationarity.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; differencing</span>
 <span class="kw">import</span> pandas <span class="kw">as</span> pd
 
@@ -873,7 +873,6 @@ function buildResampling() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Converting between time granularities</p>
-  <p class="prose"><strong>Downsampling</strong> aggregates high-frequency data (e.g., ticks &rarr; daily). <strong>Upsampling</strong> fills gaps in lower-frequency data (e.g., monthly &rarr; daily with interpolation). Proper frequency alignment prevents lookahead bias and ensures your features match your target.</p>
   <div class="va">
     <div class="vl">Interactive &mdash; resampling effects</div>
     <canvas id="resampleCanvas" role="img" aria-label="Resampling &amp; Frequency: Interactive: resampling effects" height="260"></canvas>
@@ -881,6 +880,7 @@ function buildResampling() {
       <div class="cg"><span class="cl">Target Frequency</span><input type="range" aria-label="Target Frequency" id="resampleFreq" min="1" max="5" step="1" value="1"><span class="vd" id="resampleFreqV">1x</span></div>
     </div>
   </div>
+  <p class="prose"><strong>Downsampling</strong> aggregates high-frequency data (e.g., ticks &rarr; daily). <strong>Upsampling</strong> fills gaps in lower-frequency data (e.g., monthly &rarr; daily with interpolation). Proper frequency alignment prevents lookahead bias and ensures your features match your target.</p>
   <div class="code-block"><pre><span class="cm"># Python &mdash; resampling with pandas</span>
 <span class="cm"># Downsample: daily &rarr; weekly (OHLCV)</span>
 weekly = df.resample(<span class="st">'W'</span>).agg({
@@ -904,8 +904,6 @@ function buildARModels() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Regressing a series on its own past</p>
-  <p class="prose">An <strong>AR(p)</strong> model predicts each value as a weighted sum of the previous p values plus noise. The weights (&phi; coefficients) capture how strongly the series depends on each lag. PACF cutoff at lag p identifies the order.</p>
-  <div class="fb"><div class="fm">y<sub>t</sub> = c + &phi;<sub>1</sub>y<sub>t&minus;1</sub> + &phi;<sub>2</sub>y<sub>t&minus;2</sub> + &hellip; + &phi;<sub>p</sub>y<sub>t&minus;p</sub> + &epsilon;<sub>t</sub></div><div class="fd">Each <span>&phi;</span> coefficient tells you how much influence a past value has. Stationarity requires all roots of the characteristic polynomial to lie outside the unit circle.</div></div>
   <div class="va">
     <div class="vl">Interactive: AR(p) process simulation</div>
     <canvas id="arCanvas" role="img" aria-label="AR Models: Interactive: AR(p) process simulation" height="260"></canvas>
@@ -914,6 +912,8 @@ function buildARModels() {
       <div class="cg"><span class="cl">Order (p)</span><input type="range" aria-label="Order (p)" id="arOrder" min="1" max="3" step="1" value="1"><span class="vd" id="arOrderV">1</span></div>
     </div>
   </div>
+  <p class="prose">An <strong>AR(p)</strong> model predicts each value as a weighted sum of the previous p values plus noise. The weights (&phi; coefficients) capture how strongly the series depends on each lag. PACF cutoff at lag p identifies the order.</p>
+  <div class="fb"><div class="fm">y<sub>t</sub> = c + &phi;<sub>1</sub>y<sub>t&minus;1</sub> + &phi;<sub>2</sub>y<sub>t&minus;2</sub> + &hellip; + &phi;<sub>p</sub>y<sub>t&minus;p</sub> + &epsilon;<sub>t</sub></div><div class="fd">Each <span>&phi;</span> coefficient tells you how much influence a past value has. Stationarity requires all roots of the characteristic polynomial to lie outside the unit circle.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; fit AR model</span>
 <span class="kw">from</span> statsmodels.tsa.ar_model <span class="kw">import</span> AutoReg
 
@@ -934,8 +934,6 @@ function buildMAModels() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Modeling dependence through past shocks</p>
-  <p class="prose">An <strong>MA(q)</strong> model expresses each value as a weighted sum of q past error terms. While AR uses past values, MA uses past surprises. ACF cutoff at lag q identifies the order.</p>
-  <div class="fb"><div class="fm">y<sub>t</sub> = c + &epsilon;<sub>t</sub> + &theta;<sub>1</sub>&epsilon;<sub>t&minus;1</sub> + &theta;<sub>2</sub>&epsilon;<sub>t&minus;2</sub> + &hellip; + &theta;<sub>q</sub>&epsilon;<sub>t&minus;q</sub></div><div class="fd">Each <span>&theta;</span> coefficient controls the impact of a past shock. MA models have finite memory: the effect of a shock dies out after exactly q steps.</div></div>
   <div class="va">
     <div class="vl">Interactive: MA(q) impulse response</div>
     <canvas id="maCanvas" role="img" aria-label="MA Models: Interactive: MA(q) impulse response" height="260"></canvas>
@@ -944,6 +942,8 @@ function buildMAModels() {
       <div class="cg"><span class="cl">Order (q)</span><input type="range" aria-label="Order (q)" id="maOrder" min="1" max="3" step="1" value="1"><span class="vd" id="maOrderV">1</span></div>
     </div>
   </div>
+  <p class="prose">An <strong>MA(q)</strong> model expresses each value as a weighted sum of q past error terms. While AR uses past values, MA uses past surprises. ACF cutoff at lag q identifies the order.</p>
+  <div class="fb"><div class="fm">y<sub>t</sub> = c + &epsilon;<sub>t</sub> + &theta;<sub>1</sub>&epsilon;<sub>t&minus;1</sub> + &theta;<sub>2</sub>&epsilon;<sub>t&minus;2</sub> + &hellip; + &theta;<sub>q</sub>&epsilon;<sub>t&minus;q</sub></div><div class="fd">Each <span>&theta;</span> coefficient controls the impact of a past shock. MA models have finite memory: the effect of a shock dies out after exactly q steps.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; fit MA model</span>
 <span class="kw">from</span> statsmodels.tsa.arima.model <span class="kw">import</span> ARIMA
 
@@ -963,8 +963,6 @@ function buildARIMA() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The workhorse of classical forecasting</p>
-  <p class="prose"><strong>ARIMA(p,d,q)</strong> combines autoregression (AR), differencing (I), and moving average (MA). The Box-Jenkins methodology uses ACF/PACF to identify orders, fits the model, then checks residuals for white noise. Auto-ARIMA automates this.</p>
-  <div class="fb"><div class="fm">&Delta;<sup>d</sup>y<sub>t</sub> = c + &phi;<sub>1</sub>&Delta;<sup>d</sup>y<sub>t&minus;1</sub> + &hellip; + &theta;<sub>1</sub>&epsilon;<sub>t&minus;1</sub> + &hellip; + &epsilon;<sub>t</sub></div><div class="fd">ARIMA unifies the three operations: <span>differentiate</span> to stationarize, <span>AR</span> for lag dependence, <span>MA</span> for shock dependence.</div></div>
   <div class="va">
     <div class="vl">Interactive: ARIMA forecast with confidence intervals</div>
     <canvas id="arimaCanvas" role="img" aria-label="ARIMA: Interactive: ARIMA forecast with confidence intervals" height="260"></canvas>
@@ -974,6 +972,8 @@ function buildARIMA() {
       <div class="cg"><span class="cl">q (MA)</span><input type="range" aria-label="q (MA)" id="arimaQ" min="0" max="4" step="1" value="1"><span class="vd" id="arimaQV">1</span></div>
     </div>
   </div>
+  <p class="prose"><strong>ARIMA(p,d,q)</strong> combines autoregression (AR), differencing (I), and moving average (MA). The Box-Jenkins methodology uses ACF/PACF to identify orders, fits the model, then checks residuals for white noise. Auto-ARIMA automates this.</p>
+  <div class="fb"><div class="fm">&Delta;<sup>d</sup>y<sub>t</sub> = c + &phi;<sub>1</sub>&Delta;<sup>d</sup>y<sub>t&minus;1</sub> + &hellip; + &theta;<sub>1</sub>&epsilon;<sub>t&minus;1</sub> + &hellip; + &epsilon;<sub>t</sub></div><div class="fd">ARIMA unifies the three operations: <span>differentiate</span> to stationarize, <span>AR</span> for lag dependence, <span>MA</span> for shock dependence.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; auto ARIMA</span>
 <span class="kw">from</span> pmdarima <span class="kw">import</span> auto_arima
 
@@ -1032,8 +1032,6 @@ function buildSARIMA() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// ARIMA with seasonal intelligence</p>
-  <p class="prose"><strong>SARIMA(p,d,q)(P,D,Q)<sub>m</sub></strong> adds seasonal AR, differencing, and MA terms at seasonal lag m. This captures repeating patterns at fixed intervals: weekly (m=7), monthly (m=12), quarterly (m=4).</p>
-  <div class="fb"><div class="fm">SARIMA(p,d,q)(P,D,Q)<sub>m</sub></div><div class="fd"><span>Lowercase</span> = non-seasonal orders. <span>Uppercase</span> = seasonal orders at lag m. The model simultaneously captures short-term dynamics and periodic patterns.</div></div>
   <div class="va">
     <div class="vl">Interactive: seasonal pattern visualization</div>
     <canvas id="sarimaCanvas" role="img" aria-label="SARIMA: Interactive: seasonal pattern visualization" height="260"></canvas>
@@ -1042,6 +1040,8 @@ function buildSARIMA() {
       <div class="cg"><span class="cl">Seasonal Strength</span><input type="range" aria-label="Seasonal Strength" id="sarimaS" min="0" max="100" step="1" value="60"><span class="vd" id="sarimaSV">60</span></div>
     </div>
   </div>
+  <p class="prose"><strong>SARIMA(p,d,q)(P,D,Q)<sub>m</sub></strong> adds seasonal AR, differencing, and MA terms at seasonal lag m. This captures repeating patterns at fixed intervals: weekly (m=7), monthly (m=12), quarterly (m=4).</p>
+  <div class="fb"><div class="fm">SARIMA(p,d,q)(P,D,Q)<sub>m</sub></div><div class="fd"><span>Lowercase</span> = non-seasonal orders. <span>Uppercase</span> = seasonal orders at lag m. The model simultaneously captures short-term dynamics and periodic patterns.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; SARIMA</span>
 <span class="kw">from</span> statsmodels.tsa.statespace.sarimax <span class="kw">import</span> SARIMAX
 
@@ -1064,8 +1064,6 @@ function buildExponentialSmoothing() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Weighted averages that fade the past</p>
-  <p class="prose"><strong>Exponential smoothing (ETS)</strong> assigns exponentially decreasing weights to past observations. <strong>Simple</strong> smoothing handles level-only series. <strong>Holt&rsquo;s</strong> adds trend. <strong>Holt-Winters</strong> adds seasonality. The ETS framework (Error, Trend, Seasonality) covers 30 model variants.</p>
-  <div class="fb"><div class="fm">SES: &nbsp; &#x1D453;&#x302;<sub>t+1</sub> = &alpha;y<sub>t</sub> + (1&minus;&alpha;)&#x1D453;&#x302;<sub>t</sub></div><div class="fd"><span>&alpha;</span> (0&ndash;1) balances responsiveness with stability. Close to 1 = reactive to recent data. Close to 0 = smooth, slow to adapt.</div></div>
   <div class="va">
     <div class="vl">Interactive &mdash; exponential smoothing</div>
     <canvas id="etsCanvas" role="img" aria-label="Exponential Smoothing: Interactive: exponential smoothing" height="260"></canvas>
@@ -1073,6 +1071,8 @@ function buildExponentialSmoothing() {
       <div class="cg"><span class="cl">Alpha (&alpha;)</span><input type="range" aria-label="Alpha (α)" id="etsAlpha" min="1" max="99" step="1" value="30"><span class="vd" id="etsAlphaV">0.30</span></div>
     </div>
   </div>
+  <p class="prose"><strong>Exponential smoothing (ETS)</strong> assigns exponentially decreasing weights to past observations. <strong>Simple</strong> smoothing handles level-only series. <strong>Holt&rsquo;s</strong> adds trend. <strong>Holt-Winters</strong> adds seasonality. The ETS framework (Error, Trend, Seasonality) covers 30 model variants.</p>
+  <div class="fb"><div class="fm">SES: &nbsp; &#x1D453;&#x302;<sub>t+1</sub> = &alpha;y<sub>t</sub> + (1&minus;&alpha;)&#x1D453;&#x302;<sub>t</sub></div><div class="fd"><span>&alpha;</span> (0&ndash;1) balances responsiveness with stability. Close to 1 = reactive to recent data. Close to 0 = smooth, slow to adapt.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; Holt-Winters</span>
 <span class="kw">from</span> statsmodels.tsa.holtwinters <span class="kw">import</span> ExponentialSmoothing
 
@@ -1095,12 +1095,12 @@ function buildProphet() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Decomposable forecasting at scale</p>
-  <p class="prose">Facebook&rsquo;s <strong>Prophet</strong> fits an additive model: y(t) = g(t) + s(t) + h(t) + &epsilon;. The <strong>trend</strong> g(t) can be linear or logistic (saturating). <strong>Seasonality</strong> s(t) uses Fourier series. <strong>Holidays</strong> h(t) handle irregular events. Changepoints are detected automatically.</p>
-  <div class="fb"><div class="fm">y(t) = g(t) + s(t) + h(t) + &epsilon;<sub>t</sub></div><div class="fd"><span>g(t)</span> = trend (linear/logistic), <span>s(t)</span> = seasonality (Fourier), <span>h(t)</span> = holidays/events. All components are interpretable.</div></div>
   <div class="va">
     <div class="vl">Interactive: Prophet component decomposition</div>
     <canvas id="prophetCanvas" role="img" aria-label="Prophet: Interactive: Prophet component decomposition" height="300"></canvas>
   </div>
+  <p class="prose">Facebook&rsquo;s <strong>Prophet</strong> fits an additive model: y(t) = g(t) + s(t) + h(t) + &epsilon;. The <strong>trend</strong> g(t) can be linear or logistic (saturating). <strong>Seasonality</strong> s(t) uses Fourier series. <strong>Holidays</strong> h(t) handle irregular events. Changepoints are detected automatically.</p>
+  <div class="fb"><div class="fm">y(t) = g(t) + s(t) + h(t) + &epsilon;<sub>t</sub></div><div class="fd"><span>g(t)</span> = trend (linear/logistic), <span>s(t)</span> = seasonality (Fourier), <span>h(t)</span> = holidays/events. All components are interpretable.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; Prophet</span>
 <span class="kw">from</span> prophet <span class="kw">import</span> Prophet
 
@@ -1126,8 +1126,6 @@ function buildStateSpace() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Hidden states evolving under noise</p>
-  <p class="prose"><strong>State-space models</strong> assume a hidden state evolves over time according to a transition equation, and we observe it with noise through an observation equation. The <strong>Kalman filter</strong> optimally estimates the hidden state. ETS and ARIMA can both be written in state-space form.</p>
-  <div class="fb"><div class="fm">State: &nbsp; x<sub>t</sub> = F&middot;x<sub>t&minus;1</sub> + w<sub>t</sub> &nbsp;&nbsp;|&nbsp;&nbsp; Obs: &nbsp; y<sub>t</sub> = H&middot;x<sub>t</sub> + v<sub>t</sub></div><div class="fd">The <span>Kalman filter</span> recursively estimates x<sub>t</sub> from noisy observations y<sub>t</sub>, balancing model prediction with measurement update.</div></div>
   <div class="va">
     <div class="vl">Interactive: Kalman filter tracking</div>
     <canvas id="kalmanCanvas" role="img" aria-label="State-Space Models: Interactive: Kalman filter tracking" height="260"></canvas>
@@ -1136,6 +1134,8 @@ function buildStateSpace() {
       <div class="cg"><span class="cl">Observation Noise</span><input type="range" aria-label="Observation Noise" id="kalmanR" min="1" max="100" step="1" value="50"><span class="vd" id="kalmanRV">50</span></div>
     </div>
   </div>
+  <p class="prose"><strong>State-space models</strong> assume a hidden state evolves over time according to a transition equation, and we observe it with noise through an observation equation. The <strong>Kalman filter</strong> optimally estimates the hidden state. ETS and ARIMA can both be written in state-space form.</p>
+  <div class="fb"><div class="fm">State: &nbsp; x<sub>t</sub> = F&middot;x<sub>t&minus;1</sub> + w<sub>t</sub> &nbsp;&nbsp;|&nbsp;&nbsp; Obs: &nbsp; y<sub>t</sub> = H&middot;x<sub>t</sub> + v<sub>t</sub></div><div class="fd">The <span>Kalman filter</span> recursively estimates x<sub>t</sub> from noisy observations y<sub>t</sub>, balancing model prediction with measurement update.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; Kalman-based structural model</span>
 <span class="kw">from</span> statsmodels.tsa.statespace.structural <span class="kw">import</span> UnobservedComponents
 
@@ -1158,8 +1158,6 @@ function buildGARCH() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Modeling volatility that clusters</p>
-  <p class="prose">Financial returns exhibit <strong>volatility clustering</strong>: calm periods and turbulent periods tend to persist. <strong>GARCH(1,1)</strong> models the conditional variance as a function of past squared returns and past variance, capturing this self-exciting behaviour.</p>
-  <div class="fb"><div class="fm">&sigma;<sup>2</sup><sub>t</sub> = &omega; + &alpha;&epsilon;<sup>2</sup><sub>t&minus;1</sub> + &beta;&sigma;<sup>2</sup><sub>t&minus;1</sub></div><div class="fd"><span>&alpha;</span> captures the reaction to recent shocks. <span>&beta;</span> captures persistence of volatility. <span>&alpha; + &beta;</span> close to 1 means high persistence.</div></div>
   <div class="va">
     <div class="vl">Interactive: GARCH volatility clustering</div>
     <canvas id="garchCanvas" role="img" aria-label="GARCH: Interactive: GARCH volatility clustering" height="260"></canvas>
@@ -1168,6 +1166,8 @@ function buildGARCH() {
       <div class="cg"><span class="cl">&beta; (persistence)</span><input type="range" aria-label="β (persistence)" id="garchB" min="50" max="98" step="1" value="85"><span class="vd" id="garchBV">0.85</span></div>
     </div>
   </div>
+  <p class="prose">Financial returns exhibit <strong>volatility clustering</strong>: calm periods and turbulent periods tend to persist. <strong>GARCH(1,1)</strong> models the conditional variance as a function of past squared returns and past variance, capturing this self-exciting behaviour.</p>
+  <div class="fb"><div class="fm">&sigma;<sup>2</sup><sub>t</sub> = &omega; + &alpha;&epsilon;<sup>2</sup><sub>t&minus;1</sub> + &beta;&sigma;<sup>2</sup><sub>t&minus;1</sub></div><div class="fd"><span>&alpha;</span> captures the reaction to recent shocks. <span>&beta;</span> captures persistence of volatility. <span>&alpha; + &beta;</span> close to 1 means high persistence.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; GARCH(1,1)</span>
 <span class="kw">from</span> arch <span class="kw">import</span> arch_model
 
@@ -1190,12 +1190,12 @@ function buildVARModels() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Multiple series forecasting each other</p>
-  <p class="prose"><strong>Vector Autoregression (VAR)</strong> generalises AR to multiple interrelated series. Each variable is modeled as a linear function of all variables&rsquo; lags. <strong>Granger causality</strong> tests whether one series helps predict another. <strong>Impulse response</strong> functions show how shocks propagate.</p>
-  <div class="fb"><div class="fm">Y<sub>t</sub> = c + A<sub>1</sub>Y<sub>t&minus;1</sub> + A<sub>2</sub>Y<sub>t&minus;2</sub> + &hellip; + A<sub>p</sub>Y<sub>t&minus;p</sub> + &epsilon;<sub>t</sub></div><div class="fd"><span>Y</span> is a vector of all variables. Each <span>A</span> is a coefficient matrix capturing cross-series dependencies at that lag.</div></div>
   <div class="va">
     <div class="vl">Interactive: VAR impulse response</div>
     <canvas id="varCanvas" role="img" aria-label="VAR Models: Interactive: VAR impulse response" height="260"></canvas>
   </div>
+  <p class="prose"><strong>Vector Autoregression (VAR)</strong> generalises AR to multiple interrelated series. Each variable is modeled as a linear function of all variables&rsquo; lags. <strong>Granger causality</strong> tests whether one series helps predict another. <strong>Impulse response</strong> functions show how shocks propagate.</p>
+  <div class="fb"><div class="fm">Y<sub>t</sub> = c + A<sub>1</sub>Y<sub>t&minus;1</sub> + A<sub>2</sub>Y<sub>t&minus;2</sub> + &hellip; + A<sub>p</sub>Y<sub>t&minus;p</sub> + &epsilon;<sub>t</sub></div><div class="fd"><span>Y</span> is a vector of all variables. Each <span>A</span> is a coefficient matrix capturing cross-series dependencies at that lag.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; VAR</span>
 <span class="kw">from</span> statsmodels.tsa.api <span class="kw">import</span> VAR
 
@@ -1220,7 +1220,6 @@ function buildChangepointDetection() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Finding where the rules change</p>
-  <p class="prose">A <strong>changepoint</strong> is where the statistical properties of a series abruptly shift: a new mean, variance, or trend slope. <strong>PELT</strong> (Pruned Exact Linear Time) finds optimal changepoints efficiently. <strong>BOCPD</strong> (Bayesian Online Changepoint Detection) detects them in real-time.</p>
   <div class="va">
     <div class="vl">Interactive &mdash; changepoint detection</div>
     <canvas id="cpCanvas" role="img" aria-label="Changepoint Detection: Interactive: changepoint detection" height="260"></canvas>
@@ -1228,6 +1227,7 @@ function buildChangepointDetection() {
       <div class="cg"><span class="cl">Sensitivity</span><input type="range" aria-label="Sensitivity" id="cpSens" min="1" max="100" step="1" value="50"><span class="vd" id="cpSensV">50</span></div>
     </div>
   </div>
+  <p class="prose">A <strong>changepoint</strong> is where the statistical properties of a series abruptly shift: a new mean, variance, or trend slope. <strong>PELT</strong> (Pruned Exact Linear Time) finds optimal changepoints efficiently. <strong>BOCPD</strong> (Bayesian Online Changepoint Detection) detects them in real-time.</p>
   <div class="code-block"><pre><span class="cm"># Python &mdash; changepoint detection with ruptures</span>
 <span class="kw">import</span> ruptures <span class="kw">as</span> rpt
 
@@ -1248,12 +1248,12 @@ function buildRNNForTS() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Sequence processing with recurrent memory</p>
-  <p class="prose"><strong>Recurrent Neural Networks</strong> process sequences step by step, carrying a hidden state that summarises the past. Each step updates the hidden state and optionally produces an output. The RNN learns temporal patterns through backpropagation through time (BPTT), though vanilla RNNs struggle with long-range dependencies.</p>
-  <div class="fb"><div class="fm">h<sub>t</sub> = tanh(W<sub>h</sub>h<sub>t&minus;1</sub> + W<sub>x</sub>x<sub>t</sub> + b)</div><div class="fd">The hidden state <span>h<sub>t</sub></span> is a compressed summary of all inputs seen so far. <span>Vanishing gradients</span> make plain RNNs forget early inputs.</div></div>
   <div class="va">
     <div class="vl">Interactive: RNN unrolled through time</div>
     <canvas id="rnnCanvas" role="img" aria-label="RNNs for Time Series: Interactive: RNN unrolled through time" height="260"></canvas>
   </div>
+  <p class="prose"><strong>Recurrent Neural Networks</strong> process sequences step by step, carrying a hidden state that summarises the past. Each step updates the hidden state and optionally produces an output. The RNN learns temporal patterns through backpropagation through time (BPTT), though vanilla RNNs struggle with long-range dependencies.</p>
+  <div class="fb"><div class="fm">h<sub>t</sub> = tanh(W<sub>h</sub>h<sub>t&minus;1</sub> + W<sub>x</sub>x<sub>t</sub> + b)</div><div class="fd">The hidden state <span>h<sub>t</sub></span> is a compressed summary of all inputs seen so far. <span>Vanishing gradients</span> make plain RNNs forget early inputs.</div></div>
   <div class="code-block"><pre><span class="cm"># PyTorch &mdash; basic RNN for forecasting</span>
 <span class="kw">import</span> torch.nn <span class="kw">as</span> nn
 
@@ -1279,12 +1279,12 @@ function buildLSTMForTS() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Gated architectures for long-range memory</p>
-  <p class="prose"><strong>LSTM</strong> adds a cell state and three gates (forget, input, output) to control information flow, solving the vanishing gradient problem. <strong>GRU</strong> simplifies this to two gates (reset, update) with comparable performance. Both are the default deep learning baseline for time series.</p>
-  <div class="fb"><div class="fm">LSTM: &nbsp; f<sub>t</sub> = &sigma;(W<sub>f</sub>[h<sub>t&minus;1</sub>,x<sub>t</sub>]) &nbsp;&nbsp;|&nbsp;&nbsp; i<sub>t</sub> = &sigma;(W<sub>i</sub>[h<sub>t&minus;1</sub>,x<sub>t</sub>]) &nbsp;&nbsp;|&nbsp;&nbsp; o<sub>t</sub> = &sigma;(W<sub>o</sub>[h<sub>t&minus;1</sub>,x<sub>t</sub>])</div><div class="fd">The <span>forget gate</span> decides what to discard, the <span>input gate</span> what to write, and the <span>output gate</span> what to expose.</div></div>
   <div class="va">
     <div class="vl">Interactive: LSTM gate activations</div>
     <canvas id="lstmCanvas" role="img" aria-label="LSTM &amp; GRU: Interactive: LSTM gate activations" height="260"></canvas>
   </div>
+  <p class="prose"><strong>LSTM</strong> adds a cell state and three gates (forget, input, output) to control information flow, solving the vanishing gradient problem. <strong>GRU</strong> simplifies this to two gates (reset, update) with comparable performance. Both are the default deep learning baseline for time series.</p>
+  <div class="fb"><div class="fm">LSTM: &nbsp; f<sub>t</sub> = &sigma;(W<sub>f</sub>[h<sub>t&minus;1</sub>,x<sub>t</sub>]) &nbsp;&nbsp;|&nbsp;&nbsp; i<sub>t</sub> = &sigma;(W<sub>i</sub>[h<sub>t&minus;1</sub>,x<sub>t</sub>]) &nbsp;&nbsp;|&nbsp;&nbsp; o<sub>t</sub> = &sigma;(W<sub>o</sub>[h<sub>t&minus;1</sub>,x<sub>t</sub>])</div><div class="fd">The <span>forget gate</span> decides what to discard, the <span>input gate</span> what to write, and the <span>output gate</span> what to expose.</div></div>
   <div class="code-block"><pre><span class="cm"># PyTorch &mdash; LSTM for multi-step forecasting</span>
 <span class="kw">class</span> LSTMForecaster(nn.Module):
     <span class="kw">def</span> __init__(self, n_features, hidden, n_out):
@@ -1309,8 +1309,6 @@ function buildTemporalCNN() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Convolutions that see the past, never the future</p>
-  <p class="prose"><strong>Temporal Convolutional Networks</strong> apply 1D causal convolutions with increasing dilation rates to capture long-range dependencies. Unlike RNNs, they are fully parallelisable during training. The <strong>receptive field</strong> grows exponentially with depth, allowing efficient long-context processing.</p>
-  <div class="fb"><div class="fm">Receptive field = 1 + 2 &times; (k&minus;1) &times; &sum; d<sub>i</sub></div><div class="fd"><span>k</span> = kernel size, <span>d<sub>i</sub></span> = dilation at layer i. Doubling dilation each layer (1,2,4,8&hellip;) yields exponential growth.</div></div>
   <div class="va">
     <div class="vl">Interactive: dilated causal convolutions</div>
     <canvas id="tcnCanvas" role="img" aria-label="Temporal CNN (TCN): Interactive: dilated causal convolutions" height="260"></canvas>
@@ -1319,6 +1317,8 @@ function buildTemporalCNN() {
       <div class="cg"><span class="cl">Kernel Size</span><input type="range" aria-label="Kernel Size" id="tcnKernel" min="2" max="5" step="1" value="3"><span class="vd" id="tcnKernelV">3</span></div>
     </div>
   </div>
+  <p class="prose"><strong>Temporal Convolutional Networks</strong> apply 1D causal convolutions with increasing dilation rates to capture long-range dependencies. Unlike RNNs, they are fully parallelisable during training. The <strong>receptive field</strong> grows exponentially with depth, allowing efficient long-context processing.</p>
+  <div class="fb"><div class="fm">Receptive field = 1 + 2 &times; (k&minus;1) &times; &sum; d<sub>i</sub></div><div class="fd"><span>k</span> = kernel size, <span>d<sub>i</sub></span> = dilation at layer i. Doubling dilation each layer (1,2,4,8&hellip;) yields exponential growth.</div></div>
   <div class="code-block"><pre><span class="cm"># PyTorch &mdash; basic TCN block</span>
 <span class="kw">class</span> TCNBlock(nn.Module):
     <span class="kw">def</span> __init__(self, in_ch, out_ch, k, d):
@@ -1342,11 +1342,11 @@ function buildTransformersForTS() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Attention-based forecasting at scale</p>
-  <p class="prose"><strong>Time-series transformers</strong> adapt the attention mechanism from NLP for temporal data. <strong>Informer</strong> uses ProbSparse attention for long sequences. <strong>Autoformer</strong> integrates decomposition into the architecture. <strong>PatchTST</strong> treats time windows as patches, achieving state-of-the-art results with channel-independent processing.</p>
   <div class="va">
     <div class="vl">Interactive: patched attention for time series</div>
     <canvas id="tsfmCanvas" role="img" aria-label="Transformers for Time Series: Interactive: patched attention for time series" height="260"></canvas>
   </div>
+  <p class="prose"><strong>Time-series transformers</strong> adapt the attention mechanism from NLP for temporal data. <strong>Informer</strong> uses ProbSparse attention for long sequences. <strong>Autoformer</strong> integrates decomposition into the architecture. <strong>PatchTST</strong> treats time windows as patches, achieving state-of-the-art results with channel-independent processing.</p>
   <table class="mt">
     <thead><tr><th>Model</th><th>Key Innovation</th><th>Best For</th></tr></thead>
     <tbody>
@@ -1379,11 +1379,11 @@ function buildNBEATS() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Pure MLP architectures for forecasting</p>
-  <p class="prose"><strong>N-BEATS</strong> uses stacks of fully-connected blocks that produce both a <strong>backward forecast</strong> (reconstructing the input) and a <strong>forward forecast</strong>. Residual connections between blocks let each stack focus on what previous stacks missed. The interpretable variant decomposes into trend and seasonal basis functions. <strong>N-HiTS</strong> adds hierarchical interpolation for efficiency.</p>
   <div class="va">
     <div class="vl">Interactive: N-BEATS block architecture</div>
     <canvas id="nbeatsCanvas" role="img" aria-label="N-BEATS &amp; N-HiTS: Interactive: N-BEATS block architecture" height="260"></canvas>
   </div>
+  <p class="prose"><strong>N-BEATS</strong> uses stacks of fully-connected blocks that produce both a <strong>backward forecast</strong> (reconstructing the input) and a <strong>forward forecast</strong>. Residual connections between blocks let each stack focus on what previous stacks missed. The interpretable variant decomposes into trend and seasonal basis functions. <strong>N-HiTS</strong> adds hierarchical interpolation for efficiency.</p>
   <div class="code-block"><pre><span class="cm"># Python &mdash; N-BEATS with Darts</span>
 <span class="kw">from</span> darts.models <span class="kw">import</span> NBEATSModel
 
@@ -1410,11 +1410,11 @@ function buildFeatureEngineering() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Turning raw timestamps into predictive signals</p>
-  <p class="prose">Time series features fall into three categories: <strong>lag features</strong> (past values), <strong>rolling statistics</strong> (windowed mean/std/min/max), and <strong>calendar features</strong> (day of week, month, holiday flags). Fourier features encode seasonality as continuous sine/cosine pairs.</p>
   <div class="va">
     <div class="vl">Interactive &mdash; feature construction</div>
     <canvas id="feCanvas" role="img" aria-label="Feature Engineering: Interactive: feature construction" height="260"></canvas>
   </div>
+  <p class="prose">Time series features fall into three categories: <strong>lag features</strong> (past values), <strong>rolling statistics</strong> (windowed mean/std/min/max), and <strong>calendar features</strong> (day of week, month, holiday flags). Fourier features encode seasonality as continuous sine/cosine pairs.</p>
   <table class="mt">
     <thead><tr><th>Feature Type</th><th>Examples</th><th>Captures</th></tr></thead>
     <tbody>
@@ -1448,7 +1448,6 @@ function buildCrossValidationTS() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Never shuffle time series</p>
-  <p class="prose">Standard k-fold cross-validation breaks temporal ordering and causes <strong>data leakage</strong>. Time series requires <strong>expanding window</strong> (growing training set), <strong>sliding window</strong> (fixed-size window), or <strong>walk-forward</strong> validation. A <strong>purge gap</strong> between train and test prevents contamination from lagged features.</p>
   <div class="va">
     <div class="vl">Interactive: temporal cross-validation splits</div>
     <canvas id="tscvCanvas" role="img" aria-label="Cross-Validation for TS: Interactive: temporal cross-validation splits" height="260"></canvas>
@@ -1457,6 +1456,7 @@ function buildCrossValidationTS() {
       <div class="cg"><span class="cl">Strategy</span><input type="range" aria-label="Strategy" id="tscvMode" min="1" max="2" step="1" value="1"><span class="vd" id="tscvModeV">Expanding</span></div>
     </div>
   </div>
+  <p class="prose">Standard k-fold cross-validation breaks temporal ordering and causes <strong>data leakage</strong>. Time series requires <strong>expanding window</strong> (growing training set), <strong>sliding window</strong> (fixed-size window), or <strong>walk-forward</strong> validation. A <strong>purge gap</strong> between train and test prevents contamination from lagged features.</p>
   <div class="code-block"><pre><span class="cm"># Python &mdash; time series cross validation</span>
 <span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> TimeSeriesSplit
 
@@ -1504,12 +1504,12 @@ function buildBacktestingForecasts() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// How good are your predictions, really?</p>
-  <p class="prose"><strong>Rolling-origin backtesting</strong> simulates how your model would have performed if deployed at each past point. Evaluate with <strong>MAE</strong> (robust to outliers), <strong>RMSE</strong> (penalises large errors), <strong>MAPE</strong> (scale-free), and <strong>SMAPE</strong> (symmetric). Always evaluate across multiple horizons.</p>
-  <div class="fb"><div class="fm">MAE = (1/n)&sum;|y<sub>t</sub> &minus; &#x1D453;&#x302;<sub>t</sub>| &nbsp;&nbsp;|&nbsp;&nbsp; MAPE = (100/n)&sum;|y<sub>t</sub> &minus; &#x1D453;&#x302;<sub>t</sub>| / |y<sub>t</sub>|</div><div class="fd">Choose your metric based on your decision context. <span>MAE</span> in original units, <span>MAPE</span> for stakeholder communication, <span>RMSE</span> when large errors are costly.</div></div>
   <div class="va">
     <div class="vl">Interactive: forecast accuracy metrics</div>
     <canvas id="btCanvas" role="img" aria-label="Backtesting Forecasts: Interactive: forecast accuracy metrics" height="260"></canvas>
   </div>
+  <p class="prose"><strong>Rolling-origin backtesting</strong> simulates how your model would have performed if deployed at each past point. Evaluate with <strong>MAE</strong> (robust to outliers), <strong>RMSE</strong> (penalises large errors), <strong>MAPE</strong> (scale-free), and <strong>SMAPE</strong> (symmetric). Always evaluate across multiple horizons.</p>
+  <div class="fb"><div class="fm">MAE = (1/n)&sum;|y<sub>t</sub> &minus; &#x1D453;&#x302;<sub>t</sub>| &nbsp;&nbsp;|&nbsp;&nbsp; MAPE = (100/n)&sum;|y<sub>t</sub> &minus; &#x1D453;&#x302;<sub>t</sub>| / |y<sub>t</sub>|</div><div class="fd">Choose your metric based on your decision context. <span>MAE</span> in original units, <span>MAPE</span> for stakeholder communication, <span>RMSE</span> when large errors are costly.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; backtesting with Darts</span>
 <span class="kw">from</span> darts.metrics <span class="kw">import</span> mae, rmse, mape
 
@@ -1533,7 +1533,6 @@ function buildAnomalyDetection() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Finding the signal in the noise</p>
-  <p class="prose">Temporal anomalies are observations that deviate from expected patterns. <strong>Point anomalies</strong> are individual outliers. <strong>Contextual anomalies</strong> are normal values at the wrong time (e.g., summer demand in winter). Methods range from simple z-score thresholds to autoencoders that learn the normal pattern.</p>
   <div class="va">
     <div class="vl">Interactive: anomaly detection methods</div>
     <canvas id="anomCanvas" role="img" aria-label="Anomaly Detection: Interactive: anomaly detection methods" height="260"></canvas>
@@ -1541,6 +1540,7 @@ function buildAnomalyDetection() {
       <div class="cg"><span class="cl">Threshold (&sigma;)</span><input type="range" aria-label="Threshold (σ)" id="anomThresh" min="1" max="5" step="0.5" value="2"><span class="vd" id="anomThreshV">2.0</span></div>
     </div>
   </div>
+  <p class="prose">Temporal anomalies are observations that deviate from expected patterns. <strong>Point anomalies</strong> are individual outliers. <strong>Contextual anomalies</strong> are normal values at the wrong time (e.g., summer demand in winter). Methods range from simple z-score thresholds to autoencoders that learn the normal pattern.</p>
   <div class="code-block"><pre><span class="cm"># Python &mdash; anomaly detection</span>
 <span class="kw">from</span> sklearn.ensemble <span class="kw">import</span> IsolationForest
 
@@ -1565,11 +1565,11 @@ function buildForecastEnsembles() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Combining models for better accuracy</p>
-  <p class="prose">No single model wins everywhere. <strong>Ensemble forecasting</strong> combines diverse models (ARIMA, ETS, neural nets) for more robust predictions. The simplest approach (equal-weight average) is surprisingly hard to beat. More sophisticated methods include <strong>inverse-error weighting</strong> and <strong>stacking</strong> with a meta-learner.</p>
   <div class="va">
     <div class="vl">Interactive: ensemble vs individual forecasts</div>
     <canvas id="ensembleCanvas" role="img" aria-label="Forecast Ensembles: Interactive: ensemble vs individual forecasts" height="260"></canvas>
   </div>
+  <p class="prose">No single model wins everywhere. <strong>Ensemble forecasting</strong> combines diverse models (ARIMA, ETS, neural nets) for more robust predictions. The simplest approach (equal-weight average) is surprisingly hard to beat. More sophisticated methods include <strong>inverse-error weighting</strong> and <strong>stacking</strong> with a meta-learner.</p>
   <table class="mt">
     <thead><tr><th>Method</th><th>Approach</th><th>When</th></tr></thead>
     <tbody>

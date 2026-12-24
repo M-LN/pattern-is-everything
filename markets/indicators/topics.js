@@ -718,7 +718,7 @@ function buildContent() {
     // otherwise the first sentence of its content (which for a formula-led topic
     // was the formula, cut at its first decimal point).
     html += `<p class="sub">// ${t.pattern || t.content.split('.')[0] + '.'}</p>`;
-    html += `<div class="va"><canvas id="${t.id.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())}Canvas" role="img" aria-label="${ariaAttr(t.title)} \u2014 visualization"></canvas></div>`;
+    html += `<div class="va"><canvas class="fit" id="${t.id.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())}Canvas" role="img" aria-label="${ariaAttr(t.title)} \u2014 visualization"></canvas></div>`;
     html += `<div class="topic-body">${builders[t.id] ? builders[t.id]() : `<p>${t.content}</p>`}</div>`;
     html += depthHtml(t.id);
     if (PATTERN_BRIDGES[t.id]) html += PATTERN_BRIDGES[t.id];
