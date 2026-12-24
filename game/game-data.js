@@ -9,15 +9,15 @@ const DOMAINS = {
 };
 
 const COLLECTIONS = {
-  'stats':        { domain: 'ml',      label: 'The Toolkit' },
-  'ml-math':      { domain: 'ml',      label: 'ML & Math' },
-  'llm':          { domain: 'ml',      label: 'LLM' },
-  'charts':       { domain: 'markets', label: 'Chart Patterns' },
-  'indicators':   { domain: 'markets', label: 'Indicators' },
-  'psychology':   { domain: 'markets', label: 'Psychology' },
-  'mlops':        { domain: 'ml',      label: 'MLOps' },
-  'timeseries':   { domain: 'ml',      label: 'Timeseries' },
-  'risk':         { domain: 'markets', label: 'Risk & Portfolio' }
+  'stats':        { domain: 'ml',      label: 'Statistics' },
+  'ml-math':      { domain: 'ml',      label: 'ML math' },
+  'llm':          { domain: 'ml',      label: 'Language models' },
+  'charts':       { domain: 'markets', label: 'Chart patterns' },
+  'indicators':   { domain: 'markets', label: 'Technical indicators' },
+  'psychology':   { domain: 'markets', label: 'Market psychology' },
+  'mlops':        { domain: 'ml',      label: 'Models in production' },
+  'timeseries':   { domain: 'ml',      label: 'Time series' },
+  'risk':         { domain: 'markets', label: 'Risk and portfolio' }
 };
 
 const GAME_TOPICS = [

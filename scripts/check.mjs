@@ -3,10 +3,9 @@
    Exits non-zero if anything is out of sync. Validates:
      1. Every collection deep link (href="...#id") across all HTML and the
         learning-path JS resolves against search-index.json
-     2. Declared topic counts (page badges, meta descriptions, hub stat
-        numbers, homepage totals) match the collections' actual TOPIC_DATA
-     3. Sandbox activity counts on hub/collection cards match each lab's
-        actual TOPIC_DATA
+     2. Declared counts (every data-count on the home page and the hubs,
+        meta descriptions) match the collections' and labs' TOPIC_DATA
+     3. Every page's header is the one in scripts/header.mjs
      4. game/game-data.js is in sync with the collections (counts + ids)
      5. Pre-rendered topic pages are present and built from the current
         topics.js
@@ -36,6 +35,7 @@ import { buildConnections } from './connections.mjs';
 import { execFileSync } from 'node:child_process';
 import { contentInventory, MIN_WORDS } from './content-report.mjs';
 import { reviewQueue } from './reviews.mjs';
+import { syncHeaders } from './header.mjs';
 
 const COLLECTIONS = [
   { col: 'stats',      dir: 'stats',               path: '/stats/',               universe: 'stats' },
@@ -77,6 +77,10 @@ function htmlFiles(root = '.') {
 const topicsByCol = new Map(COLLECTIONS.map(c => [c.col, extractTopicData(`${c.dir}/topics.js`)]));
 const index = JSON.parse(readFileSync('search-index.json', 'utf8'));
 const validAnchors = new Set(index.map(e => e.path));
+// A section of a collection (/stats/#sec-decisions) opens its overview there.
+for (const { dir, path } of COLLECTIONS)
+  for (const m of readFileSync(`${dir}/topics.js`, 'utf8').matchAll(/\bid:\s*['"](sec-[\w-]+)['"]/g))
+    validAnchors.add(`${path}#${m[1]}`);
 const total = [...topicsByCol.values()].reduce((a, t) => a + t.length, 0);
 const uniTotal = u => COLLECTIONS.filter(c => c.universe === u)
   .reduce((a, c) => a + topicsByCol.get(c.col).length, 0);
@@ -118,34 +122,33 @@ console.log('2. Topic counts');
   const home = readFileSync('index.html', 'utf8');
   const homeTotal = home.match(/id="totalTopics">(\d+)</);
   if (!homeTotal || +homeTotal[1] !== total) fail(`homepage total says ${homeTotal?.[1]}, actual ${total}`);
-  for (const [hub, u] of [['ml/index.html', 'ml'], ['markets/index.html', 'markets']]) {
-    const n = uniTotal(u);
-    const src = readFileSync(hub, 'utf8');
-    const stat = src.match(/collections, <em>(\d+) topics<\/em>/);
-    if (!stat || +stat[1] !== n) fail(`${hub} heading says ${stat?.[1]} topics, actual ${n}`);
+  /* Every count the pages print carries its own name, data-count="llm" or
+     data-count="lab-chaos", and must be the actual number. */
+  const counts = { essays: index.filter(e => e.path.startsWith('/essays/')).length };
+  for (const c of COLLECTIONS) {
+    counts[c.col] = topicsByCol.get(c.col).length;
+    if (c.universe !== c.col) counts[c.universe] = uniTotal(c.universe);
   }
+  for (const l of LABS) counts[`lab-${l}`] = extractTopicData(`sandbox/${l}/activities.js`).length;
+  let shown = 0;
+  for (const f of ['index.html', 'ml/index.html', 'markets/index.html', 'stats/index.html', 'sandbox/index.html']) {
+    const found = [...readFileSync(f, 'utf8').matchAll(/data-count="([\w-]+)">(\d+)/g)];
+    if (!found.length) fail(`${f}: no data-count on the page`);
+    for (const [, key, n] of found) {
+      shown++;
+      if (+n !== counts[key]) fail(`${f}: ${key} says ${n}, actual ${counts[key]}`);
+    }
+  }
+  ok(`${shown} counts on the home page and hubs match`);
   if (!failures) ok(`collections ${[...topicsByCol.values()].map(t => t.length).join('/')} · total ${total} · ml ${uniTotal('ml')} · markets ${uniTotal('markets')}`);
 }
 
-/* ── 3. Sandbox activity counts ── */
-console.log('3. Sandbox activity counts');
+/* ── 3. Site header ── */
+console.log('3. Site header');
 {
-  const actual = Object.fromEntries(LABS.map(l => [l, extractTopicData(`sandbox/${l}/activities.js`).length]));
-  const hub = readFileSync('sandbox/index.html', 'utf8');
-  const labels = { ml: 'ML Lab', markets: 'Markets Lab', stats: 'Stats Lab', chaos: 'Chaos Lab', dl: 'DL Lab' };
-  let bad = 0;
-  for (const [lab, label] of Object.entries(labels)) {
-    const m = hub.match(new RegExp(`Enter ${label}(?: —|:) (\\d+) Activities`));
-    if (m && +m[1] !== actual[lab]) { bad++; fail(`sandbox hub: ${label} says ${m[1]}, actual ${actual[lab]}`); }
-  }
-  for (const [page, lab] of [['stats/index.html', 'stats'], ['ml/index.html', 'ml'], ['markets/index.html', 'markets']]) {
-    const src = readFileSync(page, 'utf8');
-    const m = src.match(/(\d+) hands-on activities/);
-    if (m && +m[1] !== actual[lab]) { bad++; fail(`${page}: card says ${m[1]} hands-on activities, actual ${actual[lab]}`); }
-    const chip = src.match(/>(\d+) Activities</);
-    if (chip && +chip[1] !== actual[lab]) { bad++; fail(`${page}: chip says ${chip[1]} Activities, actual ${actual[lab]}`); }
-  }
-  if (!bad) ok(`labs ${LABS.map(l => `${l} ${actual[l]}`).join(', ')} — all cards agree`);
+  const { pages, stale } = syncHeaders({ check: true });
+  if (stale.length) fail(`${stale.length} page(s) with another header than scripts/header.mjs writes: ${stale.slice(0, 5).join(', ')}`);
+  else ok(`${pages} pages carry the shared header`);
 }
 
 /* ── 4. game-data sync ── */

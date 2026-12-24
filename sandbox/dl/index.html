@@ -62,7 +62,7 @@
   <link rel="preconnect" href="https://patterniseverything.goatcounter.com">
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <link rel="stylesheet" href="../../css/fonts.css?v=3">
-  <link rel="stylesheet" href="../../css/main.css?v=48">
+  <link rel="stylesheet" href="../../css/main.css?v=49">
   <link rel="stylesheet" href="../../css/sandbox.css?v=6">
   <style>
     [data-lab="dl"] { --lab-accent: #4dd0e1; }
@@ -74,22 +74,28 @@
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
 
-<header>
-  <a class="logo-ring" href="../../index.html" title="Back to Portal"></a>
-  <h1>Deep Learning <em>Lab</em></h1>
-  <span class="topic-counter" id="topicCounter">12 Activities</span>
-  <div class="hdr-meta">Interactive Sandbox<br>Neural Architecture Families</div>
-  <div class="hdr-actions">
-    <a href="../markets/index.html" class="lab-switch">→ Markets Lab</a>
-    <button class="search-toggle" onclick="toggleSearch()" title="Search (Ctrl+K)">⌕</button>
-    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode">◐</button>
+<!-- site-header:start (scripts/header.mjs) -->
+<header class="portal-header site-header">
+  <a class="site-brand" href="/"><span class="logo-ring" aria-hidden="true"></span><span class="portal-brand">Pattern is <em>Everything</em></span></a>
+  <nav class="portal-nav" aria-label="Primary">
+    <a href="/ml/"><span class="nav-long">Machine learning</span><span class="nav-short">ML</span></a>
+    <a href="/stats/"><span class="nav-long">Statistics</span><span class="nav-short">Stats</span></a>
+    <a href="/markets/">Markets</a>
+    <a href="/essays/">Essays</a>
+    <a href="/practice/" class="is-current" aria-current="true">Practice</a>
+  </nav>
+  <div class="header-tools">
+    <button class="header-search" type="button" data-search aria-label="Search all topics" title="Search all topics"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="hs-label">Search topics</span><kbd>/</kbd></button>
+    <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   </div>
 </header>
+<!-- site-header:end -->
+<h1 class="sr-only">Deep Learning Lab</h1>
 
 <div class="layout">
 <nav id="mainNav">
   <div class="nav-progress"><div class="nav-progress-bar" id="progressBar"></div></div>
-  <div class="nav-progress-text" id="progressText">0 / 12 viewed</div>
+  <div class="nav-progress-text" id="progressText"></div>
 </nav>
 <main id="mainContent"></main>
 </div>
@@ -197,6 +203,6 @@ window.addEventListener('load', () => {
 })();
 </script>
 <script src="../../js/pattern-thread.js?v=2"></script>
-<script defer src="../../js/ui-enhance.js?v=36"></script>
+<script defer src="../../js/ui-enhance.js?v=37"></script>
 </body>
 </html>

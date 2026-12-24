@@ -88,11 +88,11 @@ function buildNav() {
       </div><div class="nav-items">`;
     sec.topics.forEach(tid => {
       if (tid === 'home') {
-        html += `<div class="ni" data-topic="home" onclick="show('home')"><span class="ni-num">\u25c9</span>Overview</div>`;
+        html += `<a class="ni" data-topic="home" href="./"><span class="ni-num">\u25c9</span>Overview</a>`;
       } else {
         num++;
         const n = String(num).padStart(2,'0');
-        html += `<div class="ni" data-topic="${tid}" onclick="show('${tid}',true)"><span class="ni-num">${n}</span>${TOPIC_NAMES[tid]}</div>`;
+        html += `<a class="ni" data-topic="${tid}" href="#${tid}"><span class="ni-num">${n}</span>${TOPIC_NAMES[tid]}</a>`;
       }
     });
     html += '</div></div>';
@@ -684,35 +684,9 @@ function buildContent() {
 function buildHome() {
   return `<div class="home active" id="home">
   <div class="home-hero">
-    <h2>MLOps &amp; <em>Production ML</em></h2>
-    <p style="margin-top:14px">A practical reference covering 25 topics: from model packaging
+    <h2>Models in production</h2>
+    <p>A practical reference covering 25 topics: from model packaging
     and serving patterns to monitoring, pipelines, and governance. What happens after you train the model.</p>
-    <p style="margin-top:10px;font-size:11px;color:var(--muted)">
-      <span class="kbd">&larr;</span> <span class="kbd">&rarr;</span> arrow keys to navigate &nbsp;&middot;&nbsp;
-      <span class="kbd">Ctrl+K</span> to search
-    </p>
-  </div>
-  <div class="cat-grid">
-    <div class="cat-card" onclick="showSection('sec-serve','model-packaging')">
-      <div class="cat-card-name">Deploy &amp; Serve</div>
-      <div class="cat-card-count">5 topics &middot; Packaging, serving patterns, rollouts, latency, GPU</div>
-    </div>
-    <div class="cat-card" onclick="showSection('sec-monitor','drift-detection')">
-      <div class="cat-card-name">Monitor &amp; Observe</div>
-      <div class="cat-card-count">5 topics &middot; Drift, dashboards, SLOs, shadow mode, data quality</div>
-    </div>
-    <div class="cat-card" onclick="showSection('sec-pipeline','ml-pipelines')">
-      <div class="cat-card-name">Pipeline &amp; Automation</div>
-      <div class="cat-card-count">5 topics &middot; Pipelines, feature stores, tracking, CI/CD</div>
-    </div>
-    <div class="cat-card" onclick="showSection('sec-scale','model-compression')">
-      <div class="cat-card-name">Scale &amp; Optimize</div>
-      <div class="cat-card-count">5 topics &middot; Compression, quantization, caching, auto-scaling</div>
-    </div>
-    <div class="cat-card" onclick="showSection('sec-govern','model-registry')">
-      <div class="cat-card-name">Governance &amp; Trust</div>
-      <div class="cat-card-count">5 topics &middot; Registry, lineage, fairness, reproducibility</div>
-    </div>
   </div>
 </div>`;
 }
@@ -726,13 +700,13 @@ function buildModelPackaging() {
   return `<div class="topic" id="model-packaging">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">01 · Deploy & Serve</div><h2>Model Packaging &amp; <em>Containers</em></h2></div>
-    <span class="topic-badge">Deployment</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Exporting models into portable, versioned artifacts</p>
   <p class="prose">A trained model sitting in a notebook is not production-ready. <strong>Model packaging</strong> wraps your model, its dependencies, and inference code into a self-contained artifact (a Docker image, an ONNX file, or an MLflow model directory) that can be deployed anywhere identically.</p>
   <div class="fb"><div class="fm">Artifact = Model + Dependencies + Inference Code + Config</div><div class="fd"><span>Packaging</span> ensures every deployment gets the exact same model, libraries, and preprocessing: no "works on my machine" surprises.</div></div>
   <div class="va">
-    <div class="vl">// Interactive: packaging pipeline flow</div>
+    <div class="vl">Interactive: packaging pipeline flow</div>
     <canvas id="packCanvas" role="img" aria-label="Model Packaging &amp; Containers: Interactive: packaging pipeline flow" height="260"></canvas>
   </div>
   <table class="mt">
@@ -771,12 +745,12 @@ function buildServingPatterns() {
   return `<div class="topic" id="serving-patterns">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">02 · Deploy & Serve</div><h2>Serving <em>Patterns</em></h2></div>
-    <span class="topic-badge">Architecture</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Real-time vs batch vs streaming: choosing your inference architecture</p>
   <p class="prose">How you serve predictions matters as much as model accuracy. <strong>Online serving</strong> returns predictions in milliseconds via API calls. <strong>Batch serving</strong> scores entire datasets on a schedule. <strong>Streaming</strong> processes events as they arrive. Each pattern has different latency, cost, and complexity profiles.</p>
   <div class="va">
-    <div class="vl">// Interactive: compare serving patterns</div>
+    <div class="vl">Interactive: compare serving patterns</div>
     <canvas id="serveCanvas" role="img" aria-label="Serving Patterns: Interactive: compare serving patterns" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Request Volume</span><input type="range" aria-label="Request Volume" id="serveVol" min="1" max="100" step="1" value="50"><span class="vd" id="serveVolV">50k/day</span></div>
@@ -815,12 +789,12 @@ function buildABRollout() {
   return `<div class="topic" id="ab-rollout">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">03 · Deploy & Serve</div><h2>A/B &amp; <em>Canary</em> Rollouts</h2></div>
-    <span class="topic-badge">Deployment</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Ship models safely with progressive traffic splitting</p>
   <p class="prose">Deploying a new model to 100% of traffic is reckless. <strong>Canary rollouts</strong> send a small fraction (1–5%) of traffic to the new model while monitoring metrics. <strong>Blue-green</strong> deploys keep the old version warm for instant rollback. <strong>A/B tests</strong> run both models simultaneously to measure real-world lift.</p>
   <div class="va">
-    <div class="vl">// Interactive: canary traffic split</div>
+    <div class="vl">Interactive: canary traffic split</div>
     <canvas id="canaryCanvas" role="img" aria-label="A/B &amp; Canary Rollouts: Interactive: canary traffic split" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Canary %</span><input type="range" aria-label="Canary %" id="canaryPct" min="0" max="100" step="1" value="5"><span class="vd" id="canaryPctV">5%</span></div>
@@ -839,7 +813,7 @@ function buildABRollout() {
 <span class="cm">#         subset: canary</span>
 <span class="cm">#       weight: 5</span></pre></div>
   <div class="callout info"><strong>Rollback triggers:</strong> Define automatic rollback criteria before deploying, e.g., if p99 latency exceeds 200ms or error rate exceeds 1%, revert immediately.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Canary rollouts apply the same risk management as <a href="../markets/risk/#fixed-fractional">position sizing</a> — start small, scale up only when evidence confirms safety. The <a href="../stats/#bayesian-ab">Bayesian A/B framework</a> from The Toolkit directly applies to evaluating canary metrics.</div>
+  <div class="callout bridge"><strong>Pattern bridge:</strong> Canary rollouts apply the same risk management as <a href="../markets/risk/#fixed-fractional">position sizing</a> — start small, scale up only when evidence confirms safety. The <a href="../stats/#bayesian-ab">Bayesian A/B framework</a> from Statistics directly applies to evaluating canary metrics.</div>
   ${depthHtml('ab-rollout')}
   <div class="topic-nav" id="nav-ab-rollout"></div>
 </div>`;
@@ -850,13 +824,13 @@ function buildLatencyThroughput() {
   return `<div class="topic" id="latency-throughput">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">04 · Deploy & Serve</div><h2>Latency &amp; <em>Throughput</em></h2></div>
-    <span class="topic-badge">Performance</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// p50, p99, batching, and the tradeoffs that define your SLA</p>
   <p class="prose"><strong>Latency</strong> is the time for a single prediction. <strong>Throughput</strong> is predictions per second. You can often trade one for the other: dynamic batching increases throughput but adds latency. p50 tells you the typical experience; <strong>p99 tells you the worst</strong>.</p>
   <div class="fb"><div class="fm">Throughput = Batch Size / Latency</div><div class="fd"><span>Batching</span> amortises fixed overhead (model loading, context switching) across multiple inputs, improving throughput at the cost of per-request latency.</div></div>
   <div class="va">
-    <div class="vl">// Interactive: latency distribution with batch size</div>
+    <div class="vl">Interactive: latency distribution with batch size</div>
     <canvas id="latencyCanvas" role="img" aria-label="Latency &amp; Throughput: Interactive: latency distribution with batch size" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Batch Size</span><input type="range" aria-label="Batch Size" id="latBatch" min="1" max="64" step="1" value="1"><span class="vd" id="latBatchV">1</span></div>
@@ -875,12 +849,12 @@ function buildGPUInference() {
   return `<div class="topic" id="gpu-inference">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">05 · Deploy & Serve</div><h2>GPU <em>Inference</em></h2></div>
-    <span class="topic-badge">Hardware</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// VRAM management, TensorRT, and knowing when CPU is enough</p>
   <p class="prose">GPUs accelerate inference through massive parallelism, but they're expensive and tricky to manage. <strong>TensorRT</strong> optimises models for NVIDIA GPUs with layer fusion and kernel auto-tuning. <strong>Triton Inference Server</strong> handles multi-model scheduling and dynamic batching on GPU.</p>
   <div class="va">
-    <div class="vl">// Interactive: GPU vs CPU throughput comparison</div>
+    <div class="vl">Interactive: GPU vs CPU throughput comparison</div>
     <canvas id="gpuCanvas" role="img" aria-label="GPU Inference: Interactive: GPU vs CPU throughput comparison" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Model Size (M params)</span><input type="range" aria-label="Model Size (M params)" id="gpuSize" min="1" max="1000" step="10" value="100"><span class="vd" id="gpuSizeV">100M</span></div>
@@ -907,13 +881,13 @@ function buildDriftDetection() {
   return `<div class="topic" id="drift-detection">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">06 · Monitor & Observe</div><h2>Drift Detection <em>in Production</em></h2></div>
-    <span class="topic-badge">Monitoring</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Detecting when the world changes under your model</p>
   <p class="prose"><strong>Data drift</strong> means input distributions have shifted. <strong>Concept drift</strong> means the relationship between inputs and targets has changed. Both silently degrade model performance. Continuous monitoring with PSI, KS tests, and page-based detection catches drift before users notice.</p>
   <div class="fb"><div class="fm">PSI = &Sigma; (p<sub>i</sub> &minus; q<sub>i</sub>) &middot; ln(p<sub>i</sub> / q<sub>i</sub>)</div><div class="fd"><span>PSI</span> &lt; 0.1 = stable &nbsp;|&nbsp; 0.1–0.2 = moderate shift &nbsp;|&nbsp; &gt; 0.2 = significant drift</div></div>
   <div class="va">
-    <div class="vl">// Interactive: reference vs production distributions</div>
+    <div class="vl">Interactive: reference vs production distributions</div>
     <canvas id="driftCanvas" role="img" aria-label="Drift Detection in Production: Interactive: reference vs production distributions" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Drift Amount</span><input type="range" aria-label="Drift Amount" id="driftAmt" min="0" max="100" step="1" value="10"><span class="vd" id="driftAmtV">0.10</span></div>
@@ -928,7 +902,7 @@ report = Report(metrics=[DataDriftPreset()])
 report.run(reference_data=df_train,
            current_data=df_prod)
 report.save_html(<span class="st">"drift_report.html"</span>)</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Drift detection in ML is the same problem as <a href="../stats/#data-drift">data drift analysis</a> in The Toolkit and <a href="../timeseries/#changepoint-detection">regime detection</a> in markets — the distribution has changed, and your old assumptions no longer hold.</div>
+  <div class="callout bridge"><strong>Pattern bridge:</strong> Drift detection in ML is the same problem as <a href="../stats/#data-drift">data drift analysis</a> in Statistics and <a href="../timeseries/#changepoint-detection">regime detection</a> in markets — the distribution has changed, and your old assumptions no longer hold.</div>
   ${depthHtml('drift-detection')}
   <div class="topic-nav" id="nav-drift-detection"></div>
 </div>`;
@@ -939,12 +913,12 @@ function buildModelMonitoring() {
   return `<div class="topic" id="model-monitoring">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">07 · Monitor & Observe</div><h2>Model Monitoring <em>Dashboards</em></h2></div>
-    <span class="topic-badge">Observability</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Prediction health, feature drift, and system metrics in one view</p>
   <p class="prose">A model monitoring dashboard tracks three layers: <strong>system metrics</strong> (latency, errors, throughput), <strong>data metrics</strong> (feature distributions, missing rates), and <strong>model metrics</strong> (prediction distribution, accuracy if labels are available). Grafana with Prometheus is a common stack.</p>
   <div class="va">
-    <div class="vl">// Interactive: monitoring dashboard simulation</div>
+    <div class="vl">Interactive: monitoring dashboard simulation</div>
     <canvas id="monitorCanvas" role="img" aria-label="Model Monitoring Dashboards: Interactive: monitoring dashboard simulation" height="260"></canvas>
   </div>
   <table class="mt">
@@ -966,13 +940,13 @@ function buildAlertingSLOs() {
   return `<div class="topic" id="alerting-slos">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">08 · Monitor & Observe</div><h2>Alerting &amp; <em>SLOs</em></h2></div>
-    <span class="topic-badge">Reliability</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Latency budgets, error budgets, and avoiding alert fatigue</p>
   <p class="prose">A <strong>Service Level Objective (SLO)</strong> defines what "good enough" means: "99.5% of predictions return within 200ms." The <strong>error budget</strong> is what's left. You can spend it on risky deployments. Too many alerts and people ignore them; too few and incidents go unnoticed.</p>
   <div class="fb"><div class="fm">Error Budget = 1 &minus; SLO target</div><div class="fd">If your SLO is 99.5% availability, your error budget is 0.5%, roughly 3.6 hours of downtime per month.</div></div>
   <div class="va">
-    <div class="vl">// Interactive: error budget burn rate</div>
+    <div class="vl">Interactive: error budget burn rate</div>
     <canvas id="sloCanvas" role="img" aria-label="Alerting &amp; SLOs: Interactive: error budget burn rate" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">SLO Target %</span><input type="range" aria-label="SLO Target %" id="sloTarget" min="90" max="100" step="0.1" value="99.5"><span class="vd" id="sloTargetV">99.5%</span></div>
@@ -989,12 +963,12 @@ function buildShadowScoring() {
   return `<div class="topic" id="shadow-scoring">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">09 · Monitor & Observe</div><h2>Shadow Mode &amp; <em>Champion/Challenger</em></h2></div>
-    <span class="topic-badge">Validation</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Validating new models in production without serving their predictions</p>
   <p class="prose">In <strong>shadow mode</strong>, the new model scores every request alongside the current champion, but only the champion's prediction is served. You collect real production data to compare: without risking user experience. When the challenger wins on key metrics, you promote it.</p>
   <div class="va">
-    <div class="vl">// Interactive: champion vs challenger comparison</div>
+    <div class="vl">Interactive: champion vs challenger comparison</div>
     <canvas id="shadowCanvas" role="img" aria-label="Shadow Mode &amp; Champion/Challenger: Interactive: champion vs challenger comparison" height="260"></canvas>
   </div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Shadow scoring is <a href="../stats/#walk-forward">walk-forward validation</a> running live. In markets, <a href="../sandbox/markets/index.html#paper-trading">paper trading</a> serves the same purpose: test with real data without real consequences.</div>
@@ -1008,12 +982,12 @@ function buildDataQuality() {
   return `<div class="topic" id="data-quality">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">10 · Monitor & Observe</div><h2>Data Quality <em>Gates</em></h2></div>
-    <span class="topic-badge">Data</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Automated checks that stop bad data before it reaches your model</p>
   <p class="prose">Garbage in, garbage out, but in production, garbage arrives silently. <strong>Data quality gates</strong> enforce schema validation, range checks, freshness constraints, and completeness thresholds. They sit in your pipeline before feature engineering and before inference.</p>
   <div class="va">
-    <div class="vl">// Interactive: data quality pipeline flow</div>
+    <div class="vl">Interactive: data quality pipeline flow</div>
     <canvas id="dqCanvas" role="img" aria-label="Data Quality Gates: Interactive: data quality pipeline flow" height="260"></canvas>
   </div>
   <div class="code-block"><pre><span class="cm"># Python: Great Expectations data quality check</span>
@@ -1039,12 +1013,12 @@ function buildMLPipelines() {
   return `<div class="topic" id="ml-pipelines">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">11 · Pipeline & Automation</div><h2>ML <em>Pipelines</em></h2></div>
-    <span class="topic-badge">Automation</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Composing training, validation, and deployment into reproducible DAGs</p>
   <p class="prose">An <strong>ML pipeline</strong> is a directed acyclic graph (DAG) of steps: data ingestion → preprocessing → training → evaluation → deployment. Each step is versioned, cacheable, and independently retriable. Kubeflow, Airflow, Vertex, and SageMaker Pipelines are the main orchestrators.</p>
   <div class="va">
-    <div class="vl">// Interactive: ML pipeline DAG</div>
+    <div class="vl">Interactive: ML pipeline DAG</div>
     <canvas id="pipeCanvas" role="img" aria-label="ML Pipelines: Interactive: ML pipeline DAG" height="260"></canvas>
   </div>
   <table class="mt">
@@ -1067,12 +1041,12 @@ function buildFeatureStores() {
   return `<div class="topic" id="feature-stores">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">12 · Pipeline & Automation</div><h2>Feature <em>Stores</em></h2></div>
-    <span class="topic-badge">Data</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Centralized feature management with online/offline consistency</p>
   <p class="prose">A <strong>feature store</strong> serves two stores from one source of truth: the <strong>offline store</strong> (historical data for training) and the <strong>online store</strong> (low-latency data for serving). This solves the training-serving skew problem: the features your model trains on are identical to what it sees in production.</p>
   <div class="va">
-    <div class="vl">// Interactive: feature store architecture</div>
+    <div class="vl">Interactive: feature store architecture</div>
     <canvas id="featCanvas" role="img" aria-label="Feature Stores: Interactive: feature store architecture" height="260"></canvas>
   </div>
   <div class="code-block"><pre><span class="cm"># Python: Feast feature store</span>
@@ -1103,12 +1077,12 @@ function buildExperimentTracking() {
   return `<div class="topic" id="experiment-tracking">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">13 · Pipeline & Automation</div><h2>Experiment <em>Tracking</em></h2></div>
-    <span class="topic-badge">Workflow</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Logging every run so you never lose a good result</p>
   <p class="prose"><strong>Experiment tracking</strong> logs hyperparameters, metrics, artifacts, and code versions for every training run. Three months from now, when someone asks "which model was that?" you can answer. MLflow, Weights &amp; Biases, and Neptune are the main tools.</p>
   <div class="va">
-    <div class="vl">// Interactive: experiment comparison table</div>
+    <div class="vl">Interactive: experiment comparison table</div>
     <canvas id="expCanvas" role="img" aria-label="Experiment Tracking: Interactive: experiment comparison table" height="260"></canvas>
   </div>
   <div class="code-block"><pre><span class="cm"># Python: MLflow experiment tracking</span>
@@ -1121,7 +1095,7 @@ mlflow.set_experiment(<span class="st">"fraud-detection"</span>)
     mlflow.log_metric(<span class="st">"auc"</span>, <span class="st">0.942</span>)
     mlflow.log_metric(<span class="st">"f1"</span>, <span class="st">0.873</span>)
     mlflow.sklearn.log_model(model, <span class="st">"model"</span>)</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Experiment tracking is the ML version of a <a href="../markets/psychology/#hindsight-bias">trading journal</a> — systematic logging that turns isolated attempts into cumulative learning. The <a href="../stats/#comparing-runs">comparing runs</a> framework from The Toolkit gives you the statistical tests to compare tracked experiments.</div>
+  <div class="callout bridge"><strong>Pattern bridge:</strong> Experiment tracking is the ML version of a <a href="../markets/psychology/#hindsight-bias">trading journal</a> — systematic logging that turns isolated attempts into cumulative learning. The <a href="../stats/#comparing-runs">comparing runs</a> framework from Statistics gives you the statistical tests to compare tracked experiments.</div>
   ${depthHtml('experiment-tracking')}
   <div class="topic-nav" id="nav-experiment-tracking"></div>
 </div>`;
@@ -1132,12 +1106,12 @@ function buildCICDML() {
   return `<div class="topic" id="ci-cd-ml">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">14 · Pipeline & Automation</div><h2>CI/CD <em>for ML</em></h2></div>
-    <span class="topic-badge">DevOps</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Automated testing of data, models, and deployments</p>
   <p class="prose">ML CI/CD extends traditional CI/CD with three additional test layers: <strong>data validation</strong> (schema + quality), <strong>model validation</strong> (performance thresholds), and <strong>serving validation</strong> (latency + correctness). A merge should trigger retraining, evaluation, and conditional deployment.</p>
   <div class="va">
-    <div class="vl">// Interactive: CI/CD pipeline stages</div>
+    <div class="vl">Interactive: CI/CD pipeline stages</div>
     <canvas id="cicdCanvas" role="img" aria-label="CI/CD for ML: Interactive: CI/CD pipeline stages" height="260"></canvas>
   </div>
   <table class="mt">
@@ -1160,12 +1134,12 @@ function buildOrchestration() {
   return `<div class="topic" id="orchestration">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">15 · Pipeline & Automation</div><h2>Orchestration &amp; <em>Scheduling</em></h2></div>
-    <span class="topic-badge">Infrastructure</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// DAGs, retries, backfills, and trigger strategies</p>
   <p class="prose"><strong>Orchestrators</strong> manage the when, how, and what-if of ML workflows. Airflow, Prefect, and Dagster define DAGs with dependency resolution, automatic retries, and backfill capabilities. Good orchestration means your retraining runs reliably at 2 AM without you.</p>
   <div class="va">
-    <div class="vl">// Interactive: DAG dependency graph</div>
+    <div class="vl">Interactive: DAG dependency graph</div>
     <canvas id="orchCanvas" role="img" aria-label="Orchestration &amp; Scheduling: Interactive: DAG dependency graph" height="260"></canvas>
   </div>
   <div class="code-block"><pre><span class="cm"># Python: Airflow DAG for retraining</span>
@@ -1194,13 +1168,13 @@ function buildModelCompression() {
   return `<div class="topic" id="model-compression">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">16 · Scale & Optimize</div><h2>Model <em>Compression</em></h2></div>
-    <span class="topic-badge">Optimization</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Pruning, distillation, and the lottery ticket hypothesis</p>
   <p class="prose"><strong>Pruning</strong> removes unimportant weights (structured or unstructured). <strong>Knowledge distillation</strong> trains a small "student" model to mimic a large "teacher." The <strong>lottery ticket hypothesis</strong> suggests sparse subnetworks within large models can match full performance, if you find the right ticket.</p>
   <div class="fb"><div class="fm">Compression Ratio = Original Size / Compressed Size</div><div class="fd">A 4× compression ratio means your model is 75% smaller: faster only if the hardware and runtime exploit the compression.</div></div>
   <div class="va">
-    <div class="vl">// Interactive: pruning vs accuracy tradeoff</div>
+    <div class="vl">Interactive: pruning vs accuracy tradeoff</div>
     <canvas id="compressCanvas" role="img" aria-label="Model Compression: Interactive: pruning vs accuracy tradeoff" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Sparsity %</span><input type="range" aria-label="Sparsity %" id="compSparsity" min="0" max="99" step="1" value="50"><span class="vd" id="compSparsityV">50%</span></div>
@@ -1218,13 +1192,13 @@ function buildQuantization() {
   return `<div class="topic" id="quantization">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">17 · Scale & Optimize</div><h2><em>Quantization</em></h2></div>
-    <span class="topic-badge">Optimization</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// FP32 → INT8: trading precision for speed</p>
   <p class="prose"><strong>Quantization</strong> reduces weight precision from 32-bit floats to 16-bit or 8-bit integers. <strong>Post-training quantization (PTQ)</strong> is the quick path: just convert. <strong>Quantization-aware training (QAT)</strong> simulates low precision during training for better accuracy at INT8.</p>
   <div class="fb"><div class="fm">Memory &prop; bits &times; parameters</div><div class="fd">INT8 uses 4× less memory than FP32, enabling larger batch sizes and faster inference.</div></div>
   <div class="va">
-    <div class="vl">// Interactive: precision vs accuracy vs speed</div>
+    <div class="vl">Interactive: precision vs accuracy vs speed</div>
     <canvas id="quantCanvas" role="img" aria-label="Quantization: Interactive: precision vs accuracy vs speed" height="260"></canvas>
   </div>
   <table class="mt">
@@ -1247,12 +1221,12 @@ function buildCachingLayers() {
   return `<div class="topic" id="caching-layers">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">18 · Scale & Optimize</div><h2>Caching &amp; <em>Prediction Stores</em></h2></div>
-    <span class="topic-badge">Performance</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Don't predict what you've already predicted</p>
   <p class="prose">If 80% of your requests are repeated inputs (product recommendations, credit scores), a <strong>prediction cache</strong> (Redis, Memcached) can serve them in microseconds. <strong>Prediction stores</strong> precompute scores for all known entities on a schedule. TTL and invalidation strategies keep results fresh.</p>
   <div class="va">
-    <div class="vl">// Interactive: cache hit rate vs latency</div>
+    <div class="vl">Interactive: cache hit rate vs latency</div>
     <canvas id="cacheCanvas" role="img" aria-label="Caching &amp; Prediction Stores: Interactive: cache hit rate vs latency" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Cache Hit Rate %</span><input type="range" aria-label="Cache Hit Rate %" id="cacheHit" min="0" max="100" step="1" value="70"><span class="vd" id="cacheHitV">70%</span></div>
@@ -1270,12 +1244,12 @@ function buildAutoScaling() {
   return `<div class="topic" id="auto-scaling">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">19 · Scale & Optimize</div><h2>Auto-Scaling <em>Endpoints</em></h2></div>
-    <span class="topic-badge">Infrastructure</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Scaling with demand, and scaling back to save money</p>
   <p class="prose"><strong>Horizontal Pod Autoscaler (HPA)</strong> adds replicas when CPU/memory/custom metrics exceed thresholds. <strong>Scale-to-zero</strong> (Knative, serverless) eliminates idle costs but adds cold start latency. The right strategy depends on traffic patterns: bursty vs steady, latency-tolerant vs strict SLO.</p>
   <div class="va">
-    <div class="vl">// Interactive: replica count vs traffic</div>
+    <div class="vl">Interactive: replica count vs traffic</div>
     <canvas id="scaleCanvas" role="img" aria-label="Auto-Scaling Endpoints: Interactive: replica count vs traffic" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Traffic Load</span><input type="range" aria-label="Traffic Load" id="scaleLoad" min="0" max="100" step="1" value="50"><span class="vd" id="scaleLoadV">50%</span></div>
@@ -1293,12 +1267,12 @@ function buildCostGovernance() {
   return `<div class="topic" id="cost-governance">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">20 · Scale & Optimize</div><h2>Cost <em>Governance</em></h2></div>
-    <span class="topic-badge">FinOps</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Tracking cost per prediction and eliminating ML waste</p>
   <p class="prose">ML workloads are expensive: GPUs, storage, compute for training and serving. <strong>Cost governance</strong> tracks cost per prediction, GPU utilisation, idle resources, and spot vs reserved savings. The goal: same model quality at lower cost, or better models at the same cost.</p>
   <div class="va">
-    <div class="vl">// Interactive: cost breakdown by category</div>
+    <div class="vl">Interactive: cost breakdown by category</div>
     <canvas id="costCanvas" role="img" aria-label="Cost Governance: Interactive: cost breakdown by category" height="260"></canvas>
   </div>
   <table class="mt">
@@ -1321,12 +1295,12 @@ function buildModelRegistry() {
   return `<div class="topic" id="model-registry">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">21 · Governance & Trust</div><h2>Model Registry &amp; <em>Versioning</em></h2></div>
-    <span class="topic-badge">Governance</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Central catalog with staging, production, and archive states</p>
   <p class="prose">A <strong>model registry</strong> is a versioned catalog where every model has metadata (who trained it, on what data, with which hyperparameters) and a lifecycle stage: <em>staging</em> → <em>production</em> → <em>archived</em>. Approval workflows ensure no model reaches production without review.</p>
   <div class="va">
-    <div class="vl">// Interactive: model lifecycle states</div>
+    <div class="vl">Interactive: model lifecycle states</div>
     <canvas id="regCanvas" role="img" aria-label="Model Registry &amp; Versioning: Interactive: model lifecycle states" height="260"></canvas>
   </div>
   <div class="code-block"><pre><span class="cm"># Python: MLflow model registry</span>
@@ -1356,12 +1330,12 @@ function buildLineageTracking() {
   return `<div class="topic" id="lineage-tracking">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">22 · Governance & Trust</div><h2>Lineage <em>Tracking</em></h2></div>
-    <span class="topic-badge">Audit</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Tracing every prediction back to its training data and code</p>
   <p class="prose"><strong>Lineage tracking</strong> records the full provenance chain: which data → which features → which code → which model → which prediction. When a model misbehaves, you can trace backwards to find the root cause. Regulatory compliance (GDPR, finance) often requires this.</p>
   <div class="va">
-    <div class="vl">// Interactive: lineage graph</div>
+    <div class="vl">Interactive: lineage graph</div>
     <canvas id="lineageCanvas" role="img" aria-label="Lineage Tracking: Interactive: lineage graph" height="260"></canvas>
   </div>
   <div class="callout bridge"><strong>Pattern bridge:</strong> Lineage tracking is the ML equivalent of <a href="../ml-math/#backprop">backpropagation</a> for accountability — tracing effects back to causes. In markets, <a href="../markets/risk/#return-attribution">performance attribution</a> traces returns back to specific decisions.</div>
@@ -1375,13 +1349,13 @@ function buildFairnessAudits() {
   return `<div class="topic" id="fairness-audits">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">23 · Governance & Trust</div><h2>Fairness <em>Audits</em></h2></div>
-    <span class="topic-badge">Ethics</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Testing for bias across protected groups</p>
   <p class="prose"><strong>Fairness audits</strong> measure whether your model treats different groups equitably. <strong>Demographic parity</strong> checks if positive rates are equal across groups. <strong>Equalized odds</strong> checks if error rates are equal. No single metric captures all fairness: you must choose which definition matches your context.</p>
   <div class="fb"><div class="fm">Disparate Impact = P(ŷ=1|G=a) / P(ŷ=1|G=b)</div><div class="fd">A ratio below 0.8 (the "four-fifths rule") suggests adverse impact against group b.</div></div>
   <div class="va">
-    <div class="vl">// Interactive: fairness metrics across groups</div>
+    <div class="vl">Interactive: fairness metrics across groups</div>
     <canvas id="fairCanvas" role="img" aria-label="Fairness Audits: Interactive: fairness metrics across groups" height="260"></canvas>
   </div>
   <div class="code-block"><pre><span class="cm"># Python: Fairlearn fairness assessment</span>
@@ -1407,12 +1381,12 @@ function buildReproducibility() {
   return `<div class="topic" id="reproducibility">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">24 · Governance & Trust</div><h2><em>Reproducibility</em></h2></div>
-    <span class="topic-badge">Science</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Ensuring any result can be replicated exactly</p>
   <p class="prose"><strong>Reproducibility</strong> means anyone can re-run your experiment and get the same result. This requires pinned dependencies, fixed random seeds, versioned data (DVC), containerised environments, and recorded hardware specs. Without it, your "state of the art" result is just a story.</p>
   <div class="va">
-    <div class="vl">// Interactive: reproducibility checklist</div>
+    <div class="vl">Interactive: reproducibility checklist</div>
     <canvas id="reproCanvas" role="img" aria-label="Reproducibility: Interactive: reproducibility checklist" height="260"></canvas>
   </div>
   <div class="code-block"><pre><span class="cm"># Python: reproducibility essentials</span>
@@ -1440,12 +1414,12 @@ function buildIncidentResponse() {
   return `<div class="topic" id="incident-response">
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">25 · Governance & Trust</div><h2>Incident Response <em>for ML</em></h2></div>
-    <span class="topic-badge">Operations</span><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
+    <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// When models fail in production: rollback, fallback, postmortem</p>
   <p class="prose">ML incidents are different from software bugs: the code runs fine, but predictions are wrong. <strong>Rollback</strong> reverts to the previous model version. <strong>Fallbacks</strong> (rule-based defaults, cached predictions) serve something when the model is down. <strong>Circuit breakers</strong> automatically switch to fallback when error rates spike.</p>
   <div class="va">
-    <div class="vl">// Interactive: incident response decision tree</div>
+    <div class="vl">Interactive: incident response decision tree</div>
     <canvas id="incidentCanvas" role="img" aria-label="Incident Response for ML: Interactive: incident response decision tree" height="260"></canvas>
   </div>
   <table class="mt">

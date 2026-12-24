@@ -4,7 +4,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 const SECTIONS = [
-  { id:'sec-essays', title:'Pattern Essays', topics:['home','essay-bell','essay-mean','essay-tail','essay-signal','essay-map','essay-feedback','essay-walk','essay-threshold','essay-survivor','essay-fractal','essay-simpson','essay-kalman','essay-spring','essay-forking','essay-memory','essay-bottleneck','essay-reversible'] },
+  { id:'sec-essays', title:'Essays', topics:['home','essay-bell','essay-mean','essay-tail','essay-signal','essay-map','essay-feedback','essay-walk','essay-threshold','essay-survivor','essay-fractal','essay-simpson','essay-kalman','essay-spring','essay-forking','essay-memory','essay-bottleneck','essay-reversible'] },
 ];
 
 const TOPICS = SECTIONS.flatMap(s => s.topics);
@@ -32,23 +32,23 @@ const TOPIC_NAMES = {
 
 /* ── Full topic data for search ── */
 const TOPIC_DATA = [
-  { id:'essay-bell', reviewed:'2026-10-02', num:'E1', title:'The Bell in Everything', category:'Pattern Essays', keywords:['normal distribution','gaussian','central limit theorem','bell curve','aggregation','independence','emergence'], content:'Normal distributions emerge wherever many small, independent forces combine.' },
-  { id:'essay-mean', reviewed:'2026-10-02', num:'E2', title:'Regression to the Mean', category:'Pattern Essays', keywords:['regression','mean reversion','extremes','Galton','inheritance','arithmetic','luck'], content:'Extreme outcomes tend to be followed by less extreme ones \u2014 not a force, just arithmetic.' },
-  { id:'essay-tail', reviewed:'2026-10-02', num:'E3', title:'The Long Tail', category:'Pattern Essays', keywords:['power law','Pareto','Zipf','inequality','scale-free','fat tails','rare events','wealth'], content:'Most things are small. A few are enormous. The pattern repeats across domains that seem unrelated.' },
-  { id:'essay-signal', reviewed:'2026-10-02', num:'E4', title:'Signal in the Noise', category:'Pattern Essays', keywords:['noise','overfitting','randomness','pattern recognition','apophenia','data','uncertainty'], content:'Every dataset is a mix of pattern and randomness. The hard part is not inventing signal where there is none.' },
-  { id:'essay-map', reviewed:'2026-10-02', num:'E5', title:'The Map and the Territory', category:'Pattern Essays', keywords:['model','abstraction','simplification','representation','Borges','assumptions','residuals'], content:'A model is a deliberate simplification. The danger is forgetting what was left out.' },
-  { id:'essay-feedback', reviewed:'2026-10-02', num:'E6', title:'The Feedback Loop', category:'Pattern Essays', keywords:['feedback','compounding','exponential','S-curve','logistic','growth','tipping point','self-reinforcing'], content:'When a system\'s output feeds back into its input, small nudges can cascade into enormous change, or freeze everything in place.' },
-  { id:'essay-walk', reviewed:'2026-10-02', num:'E7', title:'The Random Walk', category:'Pattern Essays', keywords:['random walk','Brownian motion','stock prices','drift','volatility','unpredictability','efficient market','path dependence'], content:'Each step is random, yet the path that emerges is not without structure. Distance grows: just not in the direction you expect.' },
-  { id:'essay-threshold', reviewed:'2026-10-02', num:'E8', title:'The Threshold', category:'Pattern Essays', keywords:['threshold','tipping point','phase transition','sigmoid','bifurcation','critical point','nonlinear','catastrophe'], content:'Many systems stay quiet for a long time, then change all at once. The threshold is the hidden line that separates gradual from sudden.' },
-  { id:'essay-survivor', reviewed:'2026-10-02', num:'E9', title:'Survivorship Bias', category:'Pattern Essays', keywords:['survivorship bias','selection bias','missing data','Wald','bombers','survivors','hidden failures','censored'], content:'We study what survived and forget what did not. The missing data is often where the real lesson hides.' },
-  { id:'essay-fractal', reviewed:'2026-10-02', num:'E10', title:'The Fractal', category:'Pattern Essays', keywords:['fractal','self-similarity','scale invariance','Mandelbrot','recursion','coastline','dimension','branching'], content:'Zoom in and the pattern repeats. Self-similarity across scales is one of nature\u2019s most common signatures.' },
-  { id:'essay-simpson', reviewed:'2026-10-02', num:'E11', title:'Simpson\u2019s Paradox', category:'Pattern Essays', keywords:['Simpson paradox','confounding','aggregation','lurking variable','reversal','subgroups','causation','statistics'], content:'A trend can point one way in every group and the opposite way when the groups are combined. Aggregation can lie.' },
-  { id:'essay-kalman', reviewed:'2026-10-02', num:'E12', title:'The Deep Kalman Filter', category:'Pattern Essays', keywords:['Kalman filter','deep Kalman filter','state estimation','hidden state','sensor fusion','hotspot temperature','generator','transformer winding','state of charge','battery','EHR','health monitoring','filtering','prediction','measurement','process noise','Kalman gain','neural network','latent state'], content:'You cannot measure everything directly. The Kalman filter estimates a hidden state by blending what it predicts with what it noisily measures \u2014 and the deep version learns the model from data.' },
-  { id:'essay-spring', reviewed:'2026-10-02', num:'E13', title:'The Coiled Spring', category:'Pattern Essays', keywords:['volatility clustering','compression','squeeze','triangle','breakout','range','GARCH','Mandelbrot','elastic rebound'], content:'Volatility clusters: a narrowing range stores up a move. Compression warns about the size of what comes next, not its direction.' },
-  { id:'essay-forking', reviewed:'2026-10-02', num:'E14', title:'The Garden of Forking Paths', category:'Pattern Essays', keywords:['multiple testing','data snooping','p-hacking','backtest overfitting','forking paths','Gelman','Borges','false discovery','hyperparameter search'], content:'Every choice in an analysis is a fork. Try enough rules and one will pass by luck; the best result of a search is always flattered.' },
-  { id:'essay-memory', reviewed:'2026-10-02', num:'E15', title:'How Long Is Memory?', category:'Pattern Essays', keywords:['memory','autocorrelation','forgetting curve','Ebbinghaus','Hurst','long memory','moving average','LSTM','attention','retention'], content:'Every model of a sequence decides how far back the past matters and how fast it fades, usually with a parameter nobody looks at.' },
-  { id:'essay-bottleneck', reviewed:'2026-10-02', num:'E16', title:'The Bottleneck', category:'Pattern Essays', keywords:['bottleneck','queueing','Little\'s law','throughput','latency','utilisation','theory of constraints','Goldratt','funnel'], content:'A system goes no faster than its slowest step, and as it nears full capacity, waiting time grows far faster than the load.' },
-  { id:'essay-reversible', reviewed:'2026-10-02', num:'E17', title:'Small, Reversible Bets', category:'Pattern Essays', keywords:['reversibility','two-way door','ruin','Kelly','ergodicity','rollback','shadow mode','position sizing','sunk cost','optionality'], content:'Make mistakes cheap to undo, and size the ones you cannot undo so that being wrong is survivable.' },
+  { id:'essay-bell', reviewed:'2026-10-02', num:'E1', title:'The Bell in Everything', category:'Essays', keywords:['normal distribution','gaussian','central limit theorem','bell curve','aggregation','independence','emergence'], content:'Normal distributions emerge wherever many small, independent forces combine.' },
+  { id:'essay-mean', reviewed:'2026-10-02', num:'E2', title:'Regression to the Mean', category:'Essays', keywords:['regression','mean reversion','extremes','Galton','inheritance','arithmetic','luck'], content:'Extreme outcomes tend to be followed by less extreme ones \u2014 not a force, just arithmetic.' },
+  { id:'essay-tail', reviewed:'2026-10-02', num:'E3', title:'The Long Tail', category:'Essays', keywords:['power law','Pareto','Zipf','inequality','scale-free','fat tails','rare events','wealth'], content:'Most things are small. A few are enormous. The pattern repeats across domains that seem unrelated.' },
+  { id:'essay-signal', reviewed:'2026-10-02', num:'E4', title:'Signal in the Noise', category:'Essays', keywords:['noise','overfitting','randomness','pattern recognition','apophenia','data','uncertainty'], content:'Every dataset is a mix of pattern and randomness. The hard part is not inventing signal where there is none.' },
+  { id:'essay-map', reviewed:'2026-10-02', num:'E5', title:'The Map and the Territory', category:'Essays', keywords:['model','abstraction','simplification','representation','Borges','assumptions','residuals'], content:'A model is a deliberate simplification. The danger is forgetting what was left out.' },
+  { id:'essay-feedback', reviewed:'2026-10-02', num:'E6', title:'The Feedback Loop', category:'Essays', keywords:['feedback','compounding','exponential','S-curve','logistic','growth','tipping point','self-reinforcing'], content:'When a system\'s output feeds back into its input, small nudges can cascade into enormous change, or freeze everything in place.' },
+  { id:'essay-walk', reviewed:'2026-10-02', num:'E7', title:'The Random Walk', category:'Essays', keywords:['random walk','Brownian motion','stock prices','drift','volatility','unpredictability','efficient market','path dependence'], content:'Each step is random, yet the path that emerges is not without structure. Distance grows: just not in the direction you expect.' },
+  { id:'essay-threshold', reviewed:'2026-10-02', num:'E8', title:'The Threshold', category:'Essays', keywords:['threshold','tipping point','phase transition','sigmoid','bifurcation','critical point','nonlinear','catastrophe'], content:'Many systems stay quiet for a long time, then change all at once. The threshold is the hidden line that separates gradual from sudden.' },
+  { id:'essay-survivor', reviewed:'2026-10-02', num:'E9', title:'Survivorship Bias', category:'Essays', keywords:['survivorship bias','selection bias','missing data','Wald','bombers','survivors','hidden failures','censored'], content:'We study what survived and forget what did not. The missing data is often where the real lesson hides.' },
+  { id:'essay-fractal', reviewed:'2026-10-02', num:'E10', title:'The Fractal', category:'Essays', keywords:['fractal','self-similarity','scale invariance','Mandelbrot','recursion','coastline','dimension','branching'], content:'Zoom in and the pattern repeats. Self-similarity across scales is one of nature\u2019s most common signatures.' },
+  { id:'essay-simpson', reviewed:'2026-10-02', num:'E11', title:'Simpson\u2019s Paradox', category:'Essays', keywords:['Simpson paradox','confounding','aggregation','lurking variable','reversal','subgroups','causation','statistics'], content:'A trend can point one way in every group and the opposite way when the groups are combined. Aggregation can lie.' },
+  { id:'essay-kalman', reviewed:'2026-10-02', num:'E12', title:'The Deep Kalman Filter', category:'Essays', keywords:['Kalman filter','deep Kalman filter','state estimation','hidden state','sensor fusion','hotspot temperature','generator','transformer winding','state of charge','battery','EHR','health monitoring','filtering','prediction','measurement','process noise','Kalman gain','neural network','latent state'], content:'You cannot measure everything directly. The Kalman filter estimates a hidden state by blending what it predicts with what it noisily measures \u2014 and the deep version learns the model from data.' },
+  { id:'essay-spring', reviewed:'2026-10-02', num:'E13', title:'The Coiled Spring', category:'Essays', keywords:['volatility clustering','compression','squeeze','triangle','breakout','range','GARCH','Mandelbrot','elastic rebound'], content:'Volatility clusters: a narrowing range stores up a move. Compression warns about the size of what comes next, not its direction.' },
+  { id:'essay-forking', reviewed:'2026-10-02', num:'E14', title:'The Garden of Forking Paths', category:'Essays', keywords:['multiple testing','data snooping','p-hacking','backtest overfitting','forking paths','Gelman','Borges','false discovery','hyperparameter search'], content:'Every choice in an analysis is a fork. Try enough rules and one will pass by luck; the best result of a search is always flattered.' },
+  { id:'essay-memory', reviewed:'2026-10-02', num:'E15', title:'How Long Is Memory?', category:'Essays', keywords:['memory','autocorrelation','forgetting curve','Ebbinghaus','Hurst','long memory','moving average','LSTM','attention','retention'], content:'Every model of a sequence decides how far back the past matters and how fast it fades, usually with a parameter nobody looks at.' },
+  { id:'essay-bottleneck', reviewed:'2026-10-02', num:'E16', title:'The Bottleneck', category:'Essays', keywords:['bottleneck','queueing','Little\'s law','throughput','latency','utilisation','theory of constraints','Goldratt','funnel'], content:'A system goes no faster than its slowest step, and as it nears full capacity, waiting time grows far faster than the load.' },
+  { id:'essay-reversible', reviewed:'2026-10-02', num:'E17', title:'Small, Reversible Bets', category:'Essays', keywords:['reversibility','two-way door','ruin','Kelly','ergodicity','rollback','shadow mode','position sizing','sunk cost','optionality'], content:'Make mistakes cheap to undo, and size the ones you cannot undo so that being wrong is survivable.' },
 ];
 
 /* ═══════════════════════════════════════════════════════════════
@@ -68,10 +68,10 @@ function buildNav() {
       </div><div class="nav-items">`;
     sec.topics.forEach(tid => {
       if (tid === 'home') {
-        html += `<div class="ni" data-topic="home" onclick="show('home')"><span class="ni-num">\u25c9</span>Overview</div>`;
+        html += `<a class="ni" data-topic="home" href="./"><span class="ni-num">\u25c9</span>Overview</a>`;
       } else {
         num++;
-        html += `<div class="ni" data-topic="${tid}" onclick="show('${tid}',true)"><span class="ni-num">E${num}</span>${TOPIC_NAMES[tid]}</div>`;
+        html += `<a class="ni" data-topic="${tid}" href="#${tid}"><span class="ni-num">E${num}</span>${TOPIC_NAMES[tid]}</a>`;
       }
     });
     html += '</div></div>';
@@ -111,82 +111,8 @@ function buildContent() {
 function buildHome() {
   return `<div class="home active" id="home">
   <div class="home-hero">
-    <h2>Pattern <em>Essays</em></h2>
-    <p style="margin-top:14px">Short essays on patterns that turn up in data, in markets and in everyday life. Each has a small visualization and no formulas or code.</p>
-    <p style="margin-top:18px;font-size:11px;color:var(--muted)">
-      <span class="kbd">&larr;</span> <span class="kbd">&rarr;</span> arrow keys to navigate &nbsp;&middot;&nbsp;
-      <span class="kbd">Ctrl+K</span> to search
-    </p>
-  </div>
-  <div class="cat-grid">
-    <div class="cat-card" onclick="show('essay-bell',true)">
-      <div class="cat-card-name">The Bell in Everything</div>
-      <div class="cat-card-count">Normal distributions emerge wherever many small forces combine</div>
-    </div>
-    <div class="cat-card" onclick="show('essay-mean',true)">
-      <div class="cat-card-name">Regression to the Mean</div>
-      <div class="cat-card-count">Extreme outcomes pull back toward the centre</div>
-    </div>
-    <div class="cat-card" onclick="show('essay-tail',true)">
-      <div class="cat-card-name">The Long Tail</div>
-      <div class="cat-card-count">Most things are small, and a few are enormous</div>
-    </div>
-    <div class="cat-card" onclick="show('essay-signal',true)">
-      <div class="cat-card-name">Signal in the Noise</div>
-      <div class="cat-card-count">Every dataset mixes pattern and randomness</div>
-    </div>
-    <div class="cat-card" onclick="show('essay-map',true)">
-      <div class="cat-card-name">The Map and the Territory</div>
-      <div class="cat-card-count">A model is a deliberate simplification</div>
-    </div>
-    <div class="cat-card" onclick="show('essay-feedback',true)">
-      <div class="cat-card-name">The Feedback Loop</div>
-      <div class="cat-card-count">Small nudges cascade into enormous change</div>
-    </div>
-    <div class="cat-card" onclick="show('essay-walk',true)">
-      <div class="cat-card-name">The Random Walk</div>
-      <div class="cat-card-count">Each step is random, yet the path has structure</div>
-    </div>
-    <div class="cat-card" onclick="show('essay-threshold',true)">
-      <div class="cat-card-name">The Threshold</div>
-      <div class="cat-card-count">Quiet for a long time, then all at once</div>
-    </div>
-    <div class="cat-card" onclick="show('essay-survivor',true)">
-      <div class="cat-card-name">Survivorship Bias</div>
-      <div class="cat-card-count">We study what survived and forget what did not</div>
-    </div>
-    <div class="cat-card" onclick="show('essay-fractal',true)">
-      <div class="cat-card-name">The Fractal</div>
-      <div class="cat-card-count">Zoom in and the pattern repeats itself</div>
-    </div>
-    <div class="cat-card" onclick="show('essay-simpson',true)">
-      <div class="cat-card-name">Simpson\u2019s Paradox</div>
-      <div class="cat-card-count">Every group says one thing, and the total says another</div>
-    </div>
-    <div class="cat-card" onclick="show('essay-kalman',true)">
-      <div class="cat-card-name">The Deep Kalman Filter</div>
-      <div class="cat-card-count">Estimating what you cannot measure: predict, then correct</div>
-    </div>
-    <div class="cat-card" onclick="show('essay-spring',true)">
-      <div class="cat-card-name">The Coiled Spring</div>
-      <div class="cat-card-count">Quiet gathers before loud. A squeeze warns about size, not direction</div>
-    </div>
-    <div class="cat-card" onclick="show('essay-forking',true)">
-      <div class="cat-card-name">The Garden of Forking Paths</div>
-      <div class="cat-card-count">Try enough paths and one will work by luck alone</div>
-    </div>
-    <div class="cat-card" onclick="show('essay-memory',true)">
-      <div class="cat-card-name">How Long Is Memory?</div>
-      <div class="cat-card-count">Every model decides how much the past matters</div>
-    </div>
-    <div class="cat-card" onclick="show('essay-bottleneck',true)">
-      <div class="cat-card-name">The Bottleneck</div>
-      <div class="cat-card-count">The slowest step sets the pace, and waiting explodes near capacity</div>
-    </div>
-    <div class="cat-card" onclick="show('essay-reversible',true)">
-      <div class="cat-card-name">Small, Reversible Bets</div>
-      <div class="cat-card-count">Make mistakes cheap to undo, and survivable when you cannot</div>
-    </div>
+    <h2>Essays</h2>
+    <p>Short essays on patterns that turn up in data, in markets and in everyday life. Each has a small visualization and no formulas or code.</p>
   </div>
 </div>`;
 }
@@ -199,8 +125,7 @@ function buildHome() {
 function buildEssayBell() {
   return `<div class="topic pattern-essay" id="essay-bell">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">E1 \u2014 Pattern Essays</div><h2>The Bell in <em>Everything</em></h2></div>
-    <div class="topic-badge-group"><span class="topic-badge">Essay</span></div>
+    <div class="topic-meta"><div class="topic-num">Essay 1</div><h2>The Bell in <em>Everything</em></h2></div>
   </div>
   <p class="sub">// Wherever many small, independent forces combine, the same shape appears</p>
   <p class="prose">Measure the heights of a thousand strangers. Plot them. A bell curve forms. Nobody designed it. Height is the sum of many small genetic and environmental nudges, each roughly independent and each roughly random. The Central Limit Theorem says this will happen whenever you add up enough of these small forces, regardless of what each one looks like individually.</p>
@@ -223,7 +148,7 @@ function buildEssayBell() {
     <div class="essay-ref">[3] Lyon, A. (2014). Why are Normal Distributions Normal? <em>The British Journal for the Philosophy of Science, 65</em>(3), 621\u2013649. <a href="https://doi.org/10.1093/bjps/axs046" target="_blank" rel="noopener">doi:10.1093/bjps/axs046</a></div>
   </div>
   <p class="depth-note" style="margin:10px 0 0">Last reviewed ${reviewedOn('essay-bell')} · <a href="../about/#checked">How this site checks its content</a> · ${reportLink('essay-bell')}</p>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The same emergence powers the <a href="../stats/index.html#distribution-shape">distribution shape</a> topic in The Toolkit, and the <a href="../stats/index.html#confidence-intervals">confidence interval</a> relies on this bell to set its width.</div>
+  <div class="callout bridge"><strong>Pattern bridge:</strong> The same emergence powers the <a href="../stats/index.html#distribution-shape">distribution shape</a> topic in Statistics, and the <a href="../stats/index.html#confidence-intervals">confidence interval</a> relies on this bell to set its width.</div>
   <div class="topic-nav" id="nav-essay-bell"></div>
 </div>`;
 }
@@ -232,8 +157,7 @@ function buildEssayBell() {
 function buildEssayMean() {
   return `<div class="topic pattern-essay" id="essay-mean">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">E2 \u2014 Pattern Essays</div><h2>Regression to the <em>Mean</em></h2></div>
-    <div class="topic-badge-group"><span class="topic-badge">Essay</span></div>
+    <div class="topic-meta"><div class="topic-num">Essay 2</div><h2>Regression to the <em>Mean</em></h2></div>
   </div>
   <p class="sub">// Extreme outcomes are followed by less extreme ones, and the cause is arithmetic</p>
   <p class="prose">Francis Galton measured parents and children in the 1880s and noticed something odd. The tallest parents tended to have children who were tall, though not <em>quite</em> as tall. The shortest parents had children who were short, though not quite as short. He called it &ldquo;regression toward mediocrity.&rdquo;</p>
@@ -265,8 +189,7 @@ function buildEssayMean() {
 function buildEssayTail() {
   return `<div class="topic pattern-essay" id="essay-tail">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">E3 \u2014 Pattern Essays</div><h2>The Long <em>Tail</em></h2></div>
-    <div class="topic-badge-group"><span class="topic-badge">Essay</span></div>
+    <div class="topic-meta"><div class="topic-num">Essay 3</div><h2>The Long <em>Tail</em></h2></div>
   </div>
   <p class="sub">// Most things are small, a few are enormous, and the pattern keeps repeating</p>
   <p class="prose">Rank cities by population and plot the result. A handful of megacities tower on the left; thousands of towns form a long, whispering tail stretching to the right. Now do the same with word frequencies, website traffic, the energy released by earthquakes, or personal wealth. The shape is the same: steep drop, then a tail that refuses to die.</p>
@@ -298,8 +221,7 @@ function buildEssayTail() {
 function buildEssaySignal() {
   return `<div class="topic pattern-essay" id="essay-signal">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">E4 \u2014 Pattern Essays</div><h2>Signal in the <em>Noise</em></h2></div>
-    <div class="topic-badge-group"><span class="topic-badge">Essay</span></div>
+    <div class="topic-meta"><div class="topic-num">Essay 4</div><h2>Signal in the <em>Noise</em></h2></div>
   </div>
   <p class="sub">// Finding patterns is easy. The hard part is resisting them where there are none</p>
   <p class="prose">Scatter a hundred random points on a plane. Stare long enough and you will see clusters, streaks, shapes. The human brain is a pattern-completion machine, built for a world where mistaking a shadow for a predator was safer than ignoring a predator. That wiring does not switch off when you look at data.</p>
@@ -331,8 +253,7 @@ function buildEssaySignal() {
 function buildEssayMap() {
   return `<div class="topic pattern-essay" id="essay-map">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">E5 \u2014 Pattern Essays</div><h2>The Map and the <em>Territory</em></h2></div>
-    <div class="topic-badge-group"><span class="topic-badge">Essay</span></div>
+    <div class="topic-meta"><div class="topic-num">Essay 5</div><h2>The Map and the <em>Territory</em></h2></div>
   </div>
   <p class="sub">// A model is a deliberate simplification, and the danger is forgetting what was left out</p>
   <p class="prose">Jorge Luis Borges imagined an empire whose cartographers drew a map so detailed it was the same size as the empire itself. It was, of course, useless. A map’s value lies in what it <em>leaves out</em>. Drop the irrelevant streets and the unchanged fields, and what remains becomes visible.</p>
@@ -364,8 +285,7 @@ function buildEssayMap() {
 function buildEssayFeedback() {
   return `<div class="topic pattern-essay" id="essay-feedback">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">E6 · Pattern Essays</div><h2>The Feedback <em>Loop</em></h2></div>
-    <div class="topic-badge-group"><span class="topic-badge">Essay</span></div>
+    <div class="topic-meta"><div class="topic-num">Essay 6</div><h2>The Feedback <em>Loop</em></h2></div>
   </div>
   <p class="sub">// When a system’s output feeds back into its input, small nudges can cascade into enormous change</p>
   <p class="prose">A savings account grows slowly at first. Interest earns interest, which earns more interest. After a few years the line barely looks bent. After a few decades it curves sharply upward. The rules never changed. Only time passed. This is compounding: the simplest and most powerful feedback loop.</p>
@@ -397,8 +317,7 @@ function buildEssayFeedback() {
 function buildEssayWalk() {
   return `<div class="topic pattern-essay" id="essay-walk">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">E7 · Pattern Essays</div><h2>The Random <em>Walk</em></h2></div>
-    <div class="topic-badge-group"><span class="topic-badge">Essay</span></div>
+    <div class="topic-meta"><div class="topic-num">Essay 7</div><h2>The Random <em>Walk</em></h2></div>
   </div>
   <p class="sub">// Each step is random, yet the path that emerges has structure</p>
   <p class="prose">Imagine a drunkard leaving a lamp post, each step equally likely to go left or right. Where will they be after a thousand steps? Not where they started. The distance from the lamp post grows, though in no predictable direction. This is a random walk, and it describes stock prices, the diffusion of molecules, the path of a pollen grain in water.</p>
@@ -426,8 +345,7 @@ function buildEssayWalk() {
 function buildEssayThreshold() {
   return `<div class="topic pattern-essay" id="essay-threshold">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">E8 · Pattern Essays</div><h2>The <em>Threshold</em></h2></div>
-    <div class="topic-badge-group"><span class="topic-badge">Essay</span></div>
+    <div class="topic-meta"><div class="topic-num">Essay 8</div><h2>The <em>Threshold</em></h2></div>
   </div>
   <p class="sub">// Many systems stay quiet for a long time, then change all at once</p>
   <p class="prose">Add grains of sand to a pile, one at a time. For a long while, nothing dramatic happens. Then, at some unpredictable moment, a single grain triggers an avalanche. The pile was always close to collapse. The last grain gets the credit it did not deserve.</p>
@@ -459,8 +377,7 @@ function buildEssayThreshold() {
 function buildEssaySurvivor() {
   return `<div class="topic pattern-essay" id="essay-survivor">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">E9 \u2014 Pattern Essays</div><h2>Survivorship <em>Bias</em></h2></div>
-    <div class="topic-badge-group"><span class="topic-badge">Essay</span></div>
+    <div class="topic-meta"><div class="topic-num">Essay 9</div><h2>Survivorship <em>Bias</em></h2></div>
   </div>
   <p class="sub">// We study what survived and forget everything that did not</p>
   <p class="prose">During the Second World War, the U.S. military studied bombers returning from missions and mapped where they were riddled with bullet holes: the wings, the fuselage, the tail. The instinct was to reinforce those areas. The statistician Abraham Wald saw it differently: the holes showed where a plane could be hit <em>and still come home</em>. The places with no holes, the engines and the cockpit, were where the lost planes had been struck. Reinforce the gaps, he argued, not the marks.</p>
@@ -492,8 +409,7 @@ function buildEssaySurvivor() {
 function buildEssayFractal() {
   return `<div class="topic pattern-essay" id="essay-fractal">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">E10 \u2014 Pattern Essays</div><h2>The <em>Fractal</em></h2></div>
-    <div class="topic-badge-group"><span class="topic-badge">Essay</span></div>
+    <div class="topic-meta"><div class="topic-num">Essay 10</div><h2>The <em>Fractal</em></h2></div>
   </div>
   <p class="sub">// Zoom in and the pattern repeats, the same shape living inside itself</p>
   <p class="prose">How long is the coastline of Britain? It sounds like a question with an answer, until you try to measure it. Use a long ruler and you cut across the bays; use a shorter one and you trace into each inlet, finding more length. Shrink the ruler again and the coastline grows once more. The closer you look, the more detail appears, and the detail looks like the whole.</p>
@@ -525,8 +441,7 @@ function buildEssayFractal() {
 function buildEssaySimpson() {
   return `<div class="topic pattern-essay" id="essay-simpson">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">E11 \u2014 Pattern Essays</div><h2>Simpson\u2019s <em>Paradox</em></h2></div>
-    <div class="topic-badge-group"><span class="topic-badge">Essay</span></div>
+    <div class="topic-meta"><div class="topic-num">Essay 11</div><h2>Simpson\u2019s <em>Paradox</em></h2></div>
   </div>
   <p class="sub">// A trend can point one way in every group and the opposite way once they are combined</p>
   <p class="prose">In 1973, Berkeley appeared to admit men at a higher rate than women, hinting at bias. But when admissions were broken down department by department, most departments showed no bias against women, and several slightly favoured them. The reversal was real, not a mistake. Women had applied in larger numbers to the most competitive departments, where everyone\u2019s odds were low. The aggregate hid the structure.</p>
@@ -558,8 +473,7 @@ function buildEssaySimpson() {
 function buildEssayKalman() {
   return `<div class="topic pattern-essay" id="essay-kalman">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">E12 \u2014 Pattern Essays</div><h2>The Deep <em>Kalman Filter</em></h2></div>
-    <div class="topic-badge-group"><span class="topic-badge">Essay</span><span class="reading-time">4 min read</span></div>
+    <div class="topic-meta"><div class="topic-num">Essay 12</div><h2>The Deep <em>Kalman Filter</em></h2></div>
   </div>
   <p class="sub">// Estimating what you cannot measure: predict, then correct, then predict again</p>
   <p class="prose">Some of the most important numbers in the world cannot be measured directly. The temperature deep inside a spinning generator. The exact charge left in a battery. The true health of a patient between hospital visits. In each case the quantity that matters is <em>hidden</em>, whether wrapped in insulation, sealed in a cell or inside a body, and all we have are noisy, indirect signals from the outside.</p>
@@ -601,7 +515,7 @@ function buildEssayKalman() {
     <div class="essay-ref">[4] IEC 60076-7 (2018). <em>Power transformers \u2014 Part 7: Loading guide for mineral-oil-immersed power transformers.</em> International Electrotechnical Commission.</div>
   </div>
   <p class="depth-note" style="margin:10px 0 0">Last reviewed ${reviewedOn('essay-kalman')} · <a href="../about/#checked">How this site checks its content</a> · ${reportLink('essay-kalman')}</p>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> This essay is the applied face of <a href="../timeseries/index.html#state-space">state-space models</a> in The Toolkit, where the Kalman filter lives, and the \u201cdeep\u201d half borrows the learned dynamics of <a href="../timeseries/index.html#lstm-for-ts">recurrent networks</a>. How much of the past any model should keep is the question of <a href="index.html#essay-memory">How Long Is Memory?</a></div>
+  <div class="callout bridge"><strong>Pattern bridge:</strong> This essay is the applied face of <a href="../timeseries/index.html#state-space">state-space models</a> in Time series, where the Kalman filter lives, and the \u201cdeep\u201d half borrows the learned dynamics of <a href="../timeseries/index.html#lstm-for-ts">recurrent networks</a>. How much of the past any model should keep is the question of <a href="index.html#essay-memory">How Long Is Memory?</a></div>
   <div class="topic-nav" id="nav-essay-kalman"></div>
 </div>`;
 }
@@ -610,8 +524,7 @@ function buildEssayKalman() {
 function buildEssaySpring() {
   return `<div class="topic pattern-essay" id="essay-spring">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">E13 · Pattern Essays</div><h2>The Coiled <em>Spring</em></h2></div>
-    <div class="topic-badge-group"><span class="topic-badge">Essay</span><span class="reading-time">4 min read</span></div>
+    <div class="topic-meta"><div class="topic-num">Essay 13</div><h2>The Coiled <em>Spring</em></h2></div>
   </div>
   <p class="sub">// Quiet gathers before loud. A narrowing range warns about size, not direction</p>
   <p class="prose">In 1963 Benoît Mandelbrot noticed something about cotton prices that every trader already felt: large changes tend to be followed by large changes, of either sign, and small changes by small ones. Calm comes in stretches, and so do storms. Volatility has a memory even when direction does not.</p>
@@ -663,8 +576,7 @@ function buildEssaySpring() {
 function buildEssayForking() {
   return `<div class="topic pattern-essay" id="essay-forking">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">E14 · Pattern Essays</div><h2>The Garden of <em>Forking Paths</em></h2></div>
-    <div class="topic-badge-group"><span class="topic-badge">Essay</span><span class="reading-time">4 min read</span></div>
+    <div class="topic-meta"><div class="topic-num">Essay 14</div><h2>The Garden of <em>Forking Paths</em></h2></div>
   </div>
   <p class="sub">// Try enough paths and one of them will lead somewhere by luck alone</p>
   <p class="prose">In a 1941 story by Jorge Luis Borges, the labyrinth turns out to be a novel in which every choice is taken. At each fork the story splits, and all the branches go on. Seventy years later the statisticians Andrew Gelman and Eric Loken borrowed the title for a quieter problem. A researcher rarely runs twenty tests and reports the best. More often they run one, and the data decide which one: which outliers to drop, which window to use, which subgroup looked interesting. Each choice is a fork, and the path actually taken was chosen by the noise.</p>
@@ -707,7 +619,7 @@ function buildEssayForking() {
     <div class="essay-ref">[6] Bailey, D. H., Borwein, J. M., López de Prado, M. &amp; Zhu, Q. J. (2014). Pseudo-Mathematics and Financial Charlatanism: The Effects of Backtest Overfitting on Out-of-Sample Performance. <em>Notices of the AMS, 61</em>(5), 458–471. <a href="https://doi.org/10.1090/noti1105" target="_blank" rel="noopener">doi:10.1090/noti1105</a></div>
   </div>
   <p class="depth-note" style="margin:10px 0 0">Last reviewed ${reviewedOn('essay-forking')} · <a href="../about/#checked">How this site checks its content</a> · ${reportLink('essay-forking')}</p>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The defences are in The Toolkit: <a href="../stats/index.html#hypothesis-testing">hypothesis testing</a> says what a p-value means for a single test, and <a href="../stats/index.html#walk-forward">walk-forward validation</a> keeps the future out of the search.</div>
+  <div class="callout bridge"><strong>Pattern bridge:</strong> The defences are in Statistics: <a href="../stats/index.html#hypothesis-testing">hypothesis testing</a> says what a p-value means for a single test, and <a href="../stats/index.html#walk-forward">walk-forward validation</a> keeps the future out of the search.</div>
   <div class="topic-nav" id="nav-essay-forking"></div>
 </div>`;
 }
@@ -716,8 +628,7 @@ function buildEssayForking() {
 function buildEssayMemory() {
   return `<div class="topic pattern-essay" id="essay-memory">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">E15 · Pattern Essays</div><h2>How Long Is <em>Memory?</em></h2></div>
-    <div class="topic-badge-group"><span class="topic-badge">Essay</span><span class="reading-time">4 min read</span></div>
+    <div class="topic-meta"><div class="topic-num">Essay 15</div><h2>How Long Is <em>Memory?</em></h2></div>
   </div>
   <p class="sub">// Every model decides how much the past matters, usually with a number nobody looks at</p>
   <p class="prose">In 1885 Hermann Ebbinghaus learned lists of nonsense syllables and tested himself at intervals afterwards. What he retained fell quickly at first and then more slowly: a forgetting curve. Some sixty-five years later the hydrologist Harold Edwin Hurst, planning dams on the Nile, found the opposite surprise. Wet years clustered with wet years and dry with dry over spans far longer than anyone expected; the river remembered.</p>
@@ -772,8 +683,7 @@ function buildEssayMemory() {
 function buildEssayBottleneck() {
   return `<div class="topic pattern-essay" id="essay-bottleneck">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">E16 · Pattern Essays</div><h2>The <em>Bottleneck</em></h2></div>
-    <div class="topic-badge-group"><span class="topic-badge">Essay</span><span class="reading-time">4 min read</span></div>
+    <div class="topic-meta"><div class="topic-num">Essay 16</div><h2>The <em>Bottleneck</em></h2></div>
   </div>
   <p class="sub">// A system goes no faster than its slowest step, and near full capacity the waiting explodes</p>
   <p class="prose">In <em>The Goal</em>, a 1984 novel about a failing factory, Eliyahu Goldratt has his plant manager learn the lesson on a scout hike. The column of boys can only move as fast as the slowest one; hurrying the others just stretches the line. In the factory it is a single machine, and every improvement made anywhere else only grows the pile of parts waiting in front of it.</p>
@@ -824,8 +734,7 @@ function buildEssayBottleneck() {
 function buildEssayReversible() {
   return `<div class="topic pattern-essay" id="essay-reversible">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">E17 · Pattern Essays</div><h2>Small, Reversible <em>Bets</em></h2></div>
-    <div class="topic-badge-group"><span class="topic-badge">Essay</span><span class="reading-time">4 min read</span></div>
+    <div class="topic-meta"><div class="topic-num">Essay 17</div><h2>Small, Reversible <em>Bets</em></h2></div>
   </div>
   <p class="sub">// Make mistakes cheap to undo, and size the ones you cannot undo so that being wrong is survivable</p>
   <p class="prose">In his 2015 letter to shareholders, Jeff Bezos split decisions into two kinds. Some are one-way doors: once through, you cannot come back, and they deserve slow, careful thought. Most are two-way doors: if the room on the other side is wrong, you walk back out. The common mistake, he argued, is treating the second kind like the first: deliberating for weeks over choices that could have been tried, measured and reversed in days.</p>

@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Chart Patterns — Pattern is Everything</title>
+  <title>Chart patterns — Pattern is Everything</title>
   <meta name="description" content="25 interactive chart patterns: head & shoulders, double tops, flags, wedges, cup & handle, and more.">
-  <meta property="og:title" content="Chart Patterns — Pattern is Everything">
+  <meta property="og:title" content="Chart patterns — Pattern is Everything">
   <meta property="og:description" content="25 interactive chart patterns with visual breakdowns.">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
@@ -18,7 +18,7 @@
   {
     "@context": "https://schema.org",
     "@type": "Course",
-    "name": "Chart Patterns",
+    "name": "Chart patterns",
     "url": "https://patterniseverything.com/markets/charts/",
     "description": "25 interactive chart patterns — head & shoulders, double tops, flags, wedges, cup & handle, and more.",
     "provider": { "@type": "Organization", "name": "Pattern is Everything" },
@@ -27,7 +27,7 @@
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://patterniseverything.com/" },
         { "@type": "ListItem", "position": 2, "name": "Market Patterns", "item": "https://patterniseverything.com/markets/" },
-        { "@type": "ListItem", "position": 3, "name": "Chart Patterns" }
+        { "@type": "ListItem", "position": 3, "name": "Chart patterns" }
       ]
     }
   }
@@ -57,13 +57,13 @@
   <link rel="preconnect" href="https://patterniseverything.goatcounter.com">
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <link rel="stylesheet" href="../../css/fonts.css?v=3">
-  <link rel="stylesheet" href="../../css/main.css?v=48">
+  <link rel="stylesheet" href="../../css/main.css?v=49">
   <meta property="og:url" content="https://patterniseverything.com/markets/charts/">
   <meta property="og:image" content="https://patterniseverything.com/assets/social-preview.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:site_name" content="Pattern is Everything">
-  <meta name="twitter:title" content="Chart Patterns — Pattern is Everything">
+  <meta name="twitter:title" content="Chart patterns — Pattern is Everything">
   <meta name="twitter:description" content="25 interactive chart patterns with visual breakdowns.">
   <meta name="twitter:image" content="https://patterniseverything.com/assets/social-preview.png">
 
@@ -74,56 +74,37 @@
 <div class="page-loader" id="pageLoader" role="status" aria-label="Loading"><canvas id="loaderCanvas" aria-hidden="true"></canvas></div>
 <script src="../../js/pattern-loader.js?v=1"></script>
 
-<div class="portal-header" role="banner">
-  <a class="logo-ring" href="../../index.html" title="Back to Pattern is Everything"></a>
-  <h1 style="font-family:var(--serif);font-size:20px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">
-    Chart <em style="font-style:italic;color:var(--accent2)">Patterns</em>
-  </h1>
+<!-- site-header:start (scripts/header.mjs) -->
+<header class="portal-header site-header">
+  <a class="site-brand" href="/"><span class="logo-ring" aria-hidden="true"></span><span class="portal-brand">Pattern is <em>Everything</em></span></a>
   <nav class="portal-nav" aria-label="Primary">
-    <a href="/ml/">ML</a>
-    <a href="/stats/">Stats</a>
-    <a href="/markets/" class="is-current">Markets</a>
+    <a href="/ml/"><span class="nav-long">Machine learning</span><span class="nav-short">ML</span></a>
+    <a href="/stats/"><span class="nav-long">Statistics</span><span class="nav-short">Stats</span></a>
+    <a href="/markets/" class="is-current" aria-current="true">Markets</a>
     <a href="/essays/">Essays</a>
-    <a href="/guides/">Guides</a>
-    <a href="/cases/">Cases</a>
-    <a href="/start/">Start here</a>
+    <a href="/practice/">Practice</a>
   </nav>
-  <div style="margin-left:auto;display:flex;gap:8px;align-items:center;">
-    <button class="search-toggle" onclick="toggleSearch()" title="Search (Ctrl+K)">⌕</button>
-    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode">◐</button>
-    <a class="back-link" href="../index.html">← Markets</a>
+  <div class="header-tools">
+    <button class="header-search" type="button" data-search aria-label="Search all topics" title="Search all topics"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="hs-label">Search topics</span><kbd>/</kbd></button>
+    <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   </div>
-</div>
-
-
-<!-- Rendered here rather than injected by js/market-evidence-warning.js after
-     load, which pushed the whole page down ~280px (layout shift). The script
-     still runs and leaves an existing panel alone. -->
-<section class="market-evidence-panel">
-  <div class="market-evidence-copy">
-    <div class="market-evidence-kicker">Evidence Check</div>
-    <div class="market-evidence-title">Market patterns are hypotheses, not guarantees</div>
-    <p>Risk and portfolio math can be statistical. Chart patterns, indicators, and psychology signals are usually heuristic or debated until validated with out-of-sample data, costs, slippage, and regime checks.</p>
-  </div>
-  <div class="market-evidence-legend" aria-label="Evidence label legend">
-    <span class="evidence-badge statistical">Statistical</span>
-    <span class="evidence-badge heuristic">Heuristic</span>
-    <span class="evidence-badge debated">Debated</span>
-  </div>
-</section>
+</header>
+<!-- site-header:end -->
+<h1 class="sr-only">Chart patterns</h1>
 <div class="layout">
 <nav id="mainNav">
   <div class="nav-progress"><div class="nav-progress-bar" id="progressBar"></div></div>
-  <div class="nav-progress-text" id="progressText">0 / 25 viewed</div>
+  <div class="nav-progress-text" id="progressText"></div>
 </nav>
 <main id="mainContent"></main>
 </div>
 
+<p class="market-note"><strong>Hypotheses, not guarantees.</strong> Risk math can be statistical; chart patterns, indicators and psychology signals are mostly heuristic or debated until tested on out-of-sample data, with costs. <a href="/about/#labels">What the labels mean</a></p>
+
 <!-- topic-index:start -->
-<div class="topic-index" role="navigation" aria-label="All topics">
-  <div class="topic-index-head">All 25 topics</div>
-      <div class="ti-group">
-        <div class="ti-group-title">Reversal Patterns</div>
+<div class="topic-index" role="navigation" aria-label="All 25 topics">
+      <div class="ti-group" data-sec="sec-reversal">
+        <h2 class="ti-group-title">Reversal Patterns</h2>
         <ul>
         <li><a href="head-and-shoulders/">Head &amp; Shoulders</a></li>
         <li><a href="inverse-head-and-shoulders/">Inverse Head &amp; Shoulders</a></li>
@@ -132,8 +113,8 @@
         <li><a href="rounding-bottom/">Rounding Bottom</a></li>
         </ul>
       </div>
-      <div class="ti-group">
-        <div class="ti-group-title">Continuation Patterns</div>
+      <div class="ti-group" data-sec="sec-continuation">
+        <h2 class="ti-group-title">Continuation Patterns</h2>
         <ul>
         <li><a href="bull-flag/">Bull Flag</a></li>
         <li><a href="bear-flag/">Bear Flag</a></li>
@@ -142,8 +123,8 @@
         <li><a href="descending-triangle/">Descending Triangle</a></li>
         </ul>
       </div>
-      <div class="ti-group">
-        <div class="ti-group-title">Bilateral &amp; Wedge</div>
+      <div class="ti-group" data-sec="sec-bilateral">
+        <h2 class="ti-group-title">Bilateral &amp; Wedge</h2>
         <ul>
         <li><a href="symmetric-triangle/">Symmetric Triangle</a></li>
         <li><a href="rising-wedge/">Rising Wedge</a></li>
@@ -152,8 +133,8 @@
         <li><a href="rectangle/">Rectangle</a></li>
         </ul>
       </div>
-      <div class="ti-group">
-        <div class="ti-group-title">Candlestick Patterns</div>
+      <div class="ti-group" data-sec="sec-candlestick">
+        <h2 class="ti-group-title">Candlestick Patterns</h2>
         <ul>
         <li><a href="doji/">Doji</a></li>
         <li><a href="hammer/">Hammer</a></li>
@@ -162,8 +143,8 @@
         <li><a href="evening-star/">Evening Star</a></li>
         </ul>
       </div>
-      <div class="ti-group">
-        <div class="ti-group-title">Structural Analysis</div>
+      <div class="ti-group" data-sec="sec-structure">
+        <h2 class="ti-group-title">Structural Analysis</h2>
         <ul>
         <li><a href="support-resistance/">Support &amp; Resistance</a></li>
         <li><a href="trendlines/">Trendlines</a></li>
@@ -175,22 +156,21 @@
 </div>
 <!-- topic-index:end -->
 
-<script src="../../js/topic-depth.js?v=9"></script>
+<script src="../../js/topic-depth.js?v=10"></script>
 <script src="../../js/self-check.js?v=2"></script>
 <script src="../../js/code-run.js?v=2" defer></script>
-<script src="topics.js?v=12"></script>
+<script src="topics.js?v=13"></script>
 <script src="../../js/progress.js?v=1" defer></script>
 <script src="../../js/return-trail.js?v=2" defer></script>
-<script src="../../js/connections.js?v=3" defer></script>
+<script src="../../js/connections.js?v=4" defer></script>
 <script src="../../js/track.js?v=1" defer></script>
 <script src="../../js/trails.js?v=1" defer></script>
-<script src="../../js/collection-reader.js?v=11" data-viz="visualizations.js?v=2"></script>
+<script src="../../js/collection-reader.js?v=12" data-viz="visualizations.js?v=2"></script>
 <script src="../../js/pattern-thread.js?v=2"></script>
 <script src="../../js/evidence-taxonomy.js?v=2"></script>
-<script src="../../js/practical-template.js?v=3"></script>
-<script src="../../js/market-evidence-warning.js?v=1"></script>
-<script src="../../js/learning-path.js?v=5"></script>
+<script src="../../js/practical-template.js?v=4"></script>
+<script src="../../js/learning-path.js?v=6"></script>
 <script src="../../js/topic-meta.js?v=1"></script>
-<script src="../../js/ui-enhance.js?v=36" defer></script>
+<script src="../../js/ui-enhance.js?v=37" defer></script>
 </body>
 </html>

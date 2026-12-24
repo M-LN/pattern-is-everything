@@ -11,6 +11,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { GUIDES } from './guides-data.mjs';
+import { siteHeader } from './header.mjs';
 
 const SITE = 'https://patterniseverything.com';
 const REVIEWED = '2 October 2026';
@@ -57,15 +58,11 @@ ${gr.items.map(it => `<label class="g-item"><input type="checkbox" data-k="${n++
 }
 
 const CSS = `
-    body { padding-top: var(--hdr-h); }
-    .portal-header { position: fixed; top: 0; left: 0; right: 0; height: var(--hdr-h); background: var(--bg); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 28px; gap: 16px; z-index: 200; backdrop-filter: blur(12px); }
-    .back-link { font-family: var(--sans); font-size: 11px; color: var(--muted); text-decoration: none; }
-    .back-link:hover { color: var(--accent); }
     .guide { width: min(780px, calc(100% - 32px)); margin: 0 auto 80px; }
     .guide-hero { padding: 48px 0 10px; }
-    .crumb { font: 500 12px var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
+    .crumb { font: 500 14px var(--sans); color: var(--muted); }
     .crumb a { color: var(--accent); text-underline-offset: 2px; }
-    .guide-hero h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 5.5vw, 48px); line-height: 1.08; letter-spacing: -.02em; margin: 10px 0 12px; }
+    .guide-hero h2 { font-family: var(--sans); font-weight: 600; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; letter-spacing: -.02em; margin: 10px 0 12px; }
     .guide-hero p { color: var(--muted); line-height: 1.75; margin: 0; }
     .g-before { margin: 22px 0 26px; padding: 14px 16px; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 10px 10px 0; line-height: 1.7; }
     .guide a, .g-read a { color: var(--accent); text-underline-offset: 2px; }
@@ -83,22 +80,22 @@ const CSS = `
     .g-opt > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
     .g-next { padding: 14px 14px 16px; }
     .g-result { border-radius: 10px; padding: 14px 16px; background: color-mix(in srgb, var(--accent) 7%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
-    .g-kicker { font: 500 12px var(--sans); letter-spacing: 0; text-transform: none; color: var(--accent); }
+    .g-kicker { font: 500 14px var(--sans); color: var(--muted); }
     .g-name { font-family: var(--serif); font-weight: 700; font-size: 22px; margin: 4px 0 8px; line-height: 1.25; }
-    .g-code { display: block; font-family: var(--mono); font-size: 12.5px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; margin: 0 0 8px; overflow-x: auto; white-space: pre; }
+    .g-code { display: block; font-family: var(--mono); font-size: 13px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; margin: 0 0 8px; overflow-x: auto; white-space: pre; }
     .g-result p { margin: 0 0 8px; line-height: 1.7; }
     .g-read { font-size: 14px; line-height: 1.8; }
-    .g-read > span:first-child { font: 500 12px var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); margin-right: 4px; }
-    .g-progress { font: 500 12px var(--sans); color: var(--muted); margin: 0 0 10px; }
+    .g-read > span:first-child { font: 500 13px var(--sans); color: var(--muted); margin-right: 4px; }
+    .g-progress { font: 500 14px var(--sans); color: var(--muted); margin: 0 0 10px; }
     .g-group { border: 1px solid var(--border); border-radius: 12px; padding: 6px 16px 10px; margin: 0 0 14px; background: var(--surface); }
     .g-group legend { font-family: var(--serif); font-weight: 700; font-size: 19px; padding: 0 6px; }
     .g-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border); line-height: 1.6; cursor: pointer; }
     .g-group .g-item:first-of-type { border-top: 0; }
     .g-item input { margin-top: 5px; width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
-    .g-item .g-read { display: block; font-size: 13px; margin-top: 2px; }
+    .g-item .g-read { display: block; font-size: 14px; margin-top: 2px; }
     .g-item input:checked + span { color: var(--muted); }
     .g-tools { margin: 16px 0 0; display: flex; gap: 10px; }
-    .g-tools button { font: 500 12px var(--sans); padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; }
+    .g-tools button { font: 500 14px var(--sans); padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; }
     .g-tools button:hover { color: var(--accent); border-color: var(--accent); }
     .g-cards { display: grid; gap: 12px; margin: 24px 0; }
     .g-card { display: block; text-decoration: none; color: inherit; border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; background: var(--surface); }
@@ -107,7 +104,7 @@ const CSS = `
     .g-card h3 { font-family: var(--serif); font-size: 22px; margin: 0 0 6px; color: var(--text); }
     .g-card p { margin: 0; color: var(--muted); line-height: 1.6; }
     .reviewed { font-family: var(--sans); font-size: 12px; color: var(--muted); margin-top: 32px; }
-    @media (max-width: 600px) { .portal-header { padding: 0 16px; } .g-opt > summary { padding-left: 34px; } .g-opt > summary::before { left: 12px; } }`;
+    @media (max-width: 600px) { .g-opt > summary { padding-left: 34px; } .g-opt > summary::before { left: 12px; } }`;
 
 /* A guide's share card (scripts/build-page-cards.mjs), versioned by its hash; the hub keeps the site card. */
 function card(id) {
@@ -145,7 +142,7 @@ function page({ title, desc, path, heroTitle, crumb, body, script, og }) {
   <meta property="og:site_name" content="Pattern is Everything">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/css/fonts.css?v=3">
-  <link rel="stylesheet" href="/css/main.css?v=48">
+  <link rel="stylesheet" href="/css/main.css?v=49">
   <script>(function(){var s=null;try{s=localStorage.getItem('theme')}catch(e){}if(s)document.documentElement.setAttribute('data-theme',s);else if(window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.setAttribute('data-theme','dark');})()</script>
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <style>${CSS}
@@ -153,22 +150,8 @@ function page({ title, desc, path, heroTitle, crumb, body, script, og }) {
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
-<header class="portal-header">
-  <a class="logo-ring" href="/" title="Back to Pattern is Everything"></a>
-  <h1 style="font-family:var(--serif);font-size:20px;font-weight:700;letter-spacing:-.01em;">${heroTitle}</h1>
-  <nav class="portal-nav" aria-label="Primary">
-    <a href="/ml/">ML</a>
-    <a href="/stats/">Stats</a>
-    <a href="/markets/">Markets</a>
-    <a href="/essays/">Essays</a>
-    <a href="/guides/" class="is-current" aria-current="page">Guides</a>
-    <a href="/cases/">Cases</a>
-    <a href="/start/">Start here</a>
-  </nav>
-  <div style="margin-left:auto;display:flex;gap:12px;align-items:center;">
-    <a class="back-link" href="/">Home</a>
-  </div>
-</header>
+${siteHeader(path)}
+<h1 class="sr-only">${heroTitle}</h1>
 <main class="guide" id="mainContent">
 ${crumb}
 ${body}
@@ -176,7 +159,7 @@ ${body}
 </main>
 <script src="/js/track.js?v=1" defer></script>
 ${script ? '<script src="/js/guides.js?v=2" defer></script>' : ''}
-<script src="/js/ui-enhance.js?v=36" defer></script>
+<script src="/js/ui-enhance.js?v=37" defer></script>
 </body>
 </html>
 `;
@@ -201,7 +184,7 @@ ${g.kind === 'tree' ? node(g.root) : checklist(g)}
 files['guides/index.html'] = page({
   title: 'Guides', desc: 'Start from the problem: decision guides and checklists that lead to the right method and the topics behind it.',
   path: '/guides/', heroTitle: 'Guides',
-  crumb: `<section class="guide-hero"><div class="crumb">Guides</div><h2>Start from the <em style="color:var(--accent)">problem</em></h2><p>The topics are organised by subject. These guides start from what you are trying to do (choose a test, pick a metric, check a backtest), and lead to the method and the topics that explain it.</p></section>`,
+  crumb: `<section class="guide-hero"><h2>Guides</h2><p>Start from what you are trying to do. Answer a few questions, or work down a checklist, and get to the method and the topics that explain it.</p></section>`,
   body: `<div class="g-cards">
 ${GUIDES.map(g => `<a class="g-card" href="/guides/${g.id}/"><div class="g-kicker">${g.kind === 'tree' ? 'Decision guide' : 'Checklist'} · ${g.minutes} min</div><h3>${esc(g.title)}</h3><p>${esc(g.blurb)}</p></a>`).join('\n')}
 </div>`,

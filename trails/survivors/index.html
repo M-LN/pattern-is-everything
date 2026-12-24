@@ -79,7 +79,7 @@
   }
   </script>
   <link rel="stylesheet" href="/css/fonts.css?v=3">
-  <link rel="stylesheet" href="/css/main.css?v=48">
+  <link rel="stylesheet" href="/css/main.css?v=49">
   <link rel="preconnect" href="https://patterniseverything.goatcounter.com">
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -87,29 +87,27 @@
 <a class="skip-link" href="#mainContent">Skip to main content</a>
 <script>(function(){var s=localStorage.getItem('theme');if(s)document.documentElement.setAttribute('data-theme',s);else if(window.matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.setAttribute('data-theme','dark');})()</script>
 
-<div class="portal-header" role="banner">
-  <a class="logo-ring" href="/" title="Back to Pattern is Everything"></a>
-  <h1 style="font-family:var(--serif);font-size:20px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">
-    Pattern <em style="font-style:italic;color:var(--accent)">trails</em>
-  </h1>
+<!-- site-header:start (scripts/header.mjs) -->
+<header class="portal-header site-header">
+  <a class="site-brand" href="/"><span class="logo-ring" aria-hidden="true"></span><span class="portal-brand">Pattern is <em>Everything</em></span></a>
   <nav class="portal-nav" aria-label="Primary">
-    <a href="/ml/">ML</a>
-    <a href="/stats/">Stats</a>
+    <a href="/ml/"><span class="nav-long">Machine learning</span><span class="nav-short">ML</span></a>
+    <a href="/stats/"><span class="nav-long">Statistics</span><span class="nav-short">Stats</span></a>
     <a href="/markets/">Markets</a>
     <a href="/essays/">Essays</a>
-    <a href="/guides/">Guides</a>
-    <a href="/cases/">Cases</a>
-    <a href="/start/">Start here</a>
+    <a href="/practice/" class="is-current" aria-current="true">Practice</a>
   </nav>
-  <div style="margin-left:auto;display:flex;gap:8px;align-items:center;">
-    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode">◐</button>
-    <a class="back-link" href="/trails/">← All trails</a>
+  <div class="header-tools">
+    <button class="header-search" type="button" data-search aria-label="Search all topics" title="Search all topics"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="hs-label">Search topics</span><kbd>/</kbd></button>
+    <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   </div>
-</div>
+</header>
+<!-- site-header:end -->
+<h1 class="sr-only">Pattern trails</h1>
 
 <main class="trail-page" id="mainContent">
 <div class="trail-hero">
-  <div class="trail-kicker">Pattern trail · 7 stops · Pattern Essays · The Toolkit · Market Psychology · Timeseries Engineering</div>
+  <div class="trail-kicker"><a href="/trails/">Trails</a> · 7 stops</div>
   <h2>Survivors and false patterns</h2>
   <p class="trail-intro">The data you can see is often the data that survived. Patterns found in it can be an artefact of what went missing. These stops show how the trap works, and the habits that keep you out of it.</p>
   <div class="trail-actions">
@@ -123,7 +121,7 @@
     <a class="trail-stop-link" href="/essays/?trail=survivors#essay-survivor" data-trail-nav>
       <span class="trail-stop-num" aria-hidden="true">1</span>
       <span class="trail-stop-text">
-        <span class="trail-stop-col">Pattern Essays</span>
+        <span class="trail-stop-col">Essays</span>
         <span class="trail-stop-title">Survivorship Bias</span>
         <span class="trail-stop-note">We study what survived and forget everything that did not, and the survivors look smarter than they were.</span>
       </span>
@@ -134,7 +132,7 @@
     <a class="trail-stop-link" href="/stats/?trail=survivors#survivorship-bias" data-trail-nav>
       <span class="trail-stop-num" aria-hidden="true">2</span>
       <span class="trail-stop-text">
-        <span class="trail-stop-col">The Toolkit</span>
+        <span class="trail-stop-col">Statistics</span>
         <span class="trail-stop-title">Survivorship &amp; Look-Ahead Bias</span>
         <span class="trail-stop-note">The same trap in a backtest: today's index members, or knowledge you would not have had at the time, make a strategy look better than it could have been.</span>
       </span>
@@ -145,7 +143,7 @@
     <a class="trail-stop-link" href="/markets/psychology/?trail=survivors#hindsight-bias" data-trail-nav>
       <span class="trail-stop-num" aria-hidden="true">3</span>
       <span class="trail-stop-text">
-        <span class="trail-stop-col">Market Psychology</span>
+        <span class="trail-stop-col">Market psychology</span>
         <span class="trail-stop-title">Hindsight Bias</span>
         <span class="trail-stop-note">After the fact, the outcome looks obvious. That feeling is the memory of what happened, not evidence you could have known.</span>
       </span>
@@ -156,7 +154,7 @@
     <a class="trail-stop-link" href="/stats/?trail=survivors#cross-validation" data-trail-nav>
       <span class="trail-stop-num" aria-hidden="true">4</span>
       <span class="trail-stop-text">
-        <span class="trail-stop-col">The Toolkit</span>
+        <span class="trail-stop-col">Statistics</span>
         <span class="trail-stop-title">Cross-Validation Done Right</span>
         <span class="trail-stop-note">Honest evaluation starts with honest splits: no answers leaking into the data the model learns from.</span>
       </span>
@@ -167,7 +165,7 @@
     <a class="trail-stop-link" href="/timeseries/?trail=survivors#backtesting-forecasts" data-trail-nav>
       <span class="trail-stop-num" aria-hidden="true">5</span>
       <span class="trail-stop-text">
-        <span class="trail-stop-col">Timeseries Engineering</span>
+        <span class="trail-stop-col">Time series</span>
         <span class="trail-stop-title">Backtesting Forecasts</span>
         <span class="trail-stop-note">For anything ordered in time, test the way you would have used it: forward, one step at a time.</span>
       </span>
@@ -178,7 +176,7 @@
     <a class="trail-stop-link" href="/stats/?trail=survivors#learning-curves" data-trail-nav>
       <span class="trail-stop-num" aria-hidden="true">6</span>
       <span class="trail-stop-text">
-        <span class="trail-stop-col">The Toolkit</span>
+        <span class="trail-stop-col">Statistics</span>
         <span class="trail-stop-title">Learning Curves &amp; Overfitting</span>
         <span class="trail-stop-note">The gap between training and validation performance is overfitting made visible.</span>
       </span>
@@ -189,7 +187,7 @@
     <a class="trail-stop-link" href="/essays/?trail=survivors#essay-map" data-trail-nav>
       <span class="trail-stop-num" aria-hidden="true">7</span>
       <span class="trail-stop-text">
-        <span class="trail-stop-col">Pattern Essays</span>
+        <span class="trail-stop-col">Essays</span>
         <span class="trail-stop-title">The Map and the Territory</span>
         <span class="trail-stop-note">Every model is a simplification. The danger is forgetting what was left out, including everything that did not survive into the data.</span>
       </span>
@@ -209,7 +207,7 @@
     <a class="trail-card" href="/trails/bell-curve/" data-trail="bell-curve">
       <div class="trail-card-strip" aria-hidden="true"><img src="/assets/thumbs/essays/essay-bell.webp?v=13e7e1bb" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/stats/clt-sampling.webp?v=ee0a94a7" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/stats/distribution-shape.webp?v=adf40caf" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/markets/indicators/bollinger-bands.webp?v=b422d8a6" alt="" loading="lazy" decoding="async"></div>
       <div class="trail-card-body">
-        <div class="trail-card-kicker">7 stops · Pattern Essays · The Toolkit · Technical Indicators · Risk &amp; Portfolio</div>
+        <div class="trail-card-kicker">7 stops</div>
         <div class="trail-card-title">The bell curve, everywhere</div>
         <p class="trail-card-intro">Add up enough small, independent nudges and the same curve appears: in sample averages, in price bands, in risk models. Follow it across four fields, then see where it stops being true.</p>
         <div class="trail-card-foot"><span class="trail-card-progress" data-trail-progress="bell-curve"></span><span class="trail-card-go">Follow the trail</span></div>
@@ -218,7 +216,7 @@
     <a class="trail-card" href="/trails/regression-to-the-mean/" data-trail="regression-to-the-mean">
       <div class="trail-card-strip" aria-hidden="true"><img src="/assets/thumbs/essays/essay-mean.webp?v=37752bea" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/markets/psychology/mean-reversion-psychology.webp?v=5e4e9208" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/markets/indicators/rsi.webp?v=c8b8c696" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/markets/risk/rebalancing.webp?v=c296393e" alt="" loading="lazy" decoding="async"></div>
       <div class="trail-card-body">
-        <div class="trail-card-kicker">6 stops · Pattern Essays · Market Psychology · Technical Indicators · Risk &amp; Portfolio · Timeseries Engineering · ML Math</div>
+        <div class="trail-card-kicker">6 stops</div>
         <div class="trail-card-title">Regression to the mean</div>
         <p class="trail-card-intro">Extreme results tend to be followed by less extreme ones. It looks like a force pulling things back, but it follows from how averages work. Watch the same idea turn into trading signals, portfolio rules and model penalties.</p>
         <div class="trail-card-foot"><span class="trail-card-progress" data-trail-progress="regression-to-the-mean"></span><span class="trail-card-go">Follow the trail</span></div>
@@ -227,7 +225,7 @@
     <a class="trail-card" href="/trails/signal-and-noise/" data-trail="signal-and-noise">
       <div class="trail-card-strip" aria-hidden="true"><img src="/assets/thumbs/essays/essay-signal.webp?v=0882b001" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/timeseries/decomposition.webp?v=6fe9ce0b" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/markets/indicators/sma.webp?v=7794bcbf" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/timeseries/exponential-smoothing.webp?v=5216e6ee" alt="" loading="lazy" decoding="async"></div>
       <div class="trail-card-body">
-        <div class="trail-card-kicker">7 stops · Pattern Essays · Timeseries Engineering · Technical Indicators · ML Math · The Toolkit</div>
+        <div class="trail-card-kicker">7 stops</div>
         <div class="trail-card-title">Signal in the noise</div>
         <p class="trail-card-intro">Every field has the same problem: real structure mixed with randomness. These stops are the tools for pulling them apart, and for checking you have not invented a pattern that was never there.</p>
         <div class="trail-card-foot"><span class="trail-card-progress" data-trail-progress="signal-and-noise"></span><span class="trail-card-go">Follow the trail</span></div>
@@ -236,7 +234,7 @@
     <a class="trail-card" href="/trails/feedback-loops/" data-trail="feedback-loops">
       <div class="trail-card-strip" aria-hidden="true"><img src="/assets/thumbs/essays/essay-feedback.webp?v=7ebce82a" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/markets/psychology/herd-behavior.webp?v=51a92011" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/markets/psychology/information-cascades.webp?v=b6db7ad2" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/markets/psychology/market-sentiment-cycle.webp?v=5d1cceaa" alt="" loading="lazy" decoding="async"></div>
       <div class="trail-card-body">
-        <div class="trail-card-kicker">7 stops · Pattern Essays · Market Psychology · Timeseries Engineering · MLOps &amp; Production ML</div>
+        <div class="trail-card-kicker">7 stops</div>
         <div class="trail-card-title">Feedback loops</div>
         <p class="trail-card-intro">When a system's output feeds back into its input, small nudges can snowball. Crowds, prices, volatility and even deployed models run on loops like this, and they tend to stay quiet until they don't.</p>
         <div class="trail-card-foot"><span class="trail-card-progress" data-trail-progress="feedback-loops"></span><span class="trail-card-go">Follow the trail</span></div>
@@ -245,7 +243,7 @@
     <a class="trail-card" href="/trails/momentum/" data-trail="momentum">
       <div class="trail-card-strip" aria-hidden="true"><img src="/assets/thumbs/ml-math/optimizers.webp?v=c12fc020" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/markets/indicators/ema.webp?v=ea7ea52b" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/markets/indicators/macd.webp?v=353966c0" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/markets/indicators/roc.webp?v=85ff1bc2" alt="" loading="lazy" decoding="async"></div>
       <div class="trail-card-body">
-        <div class="trail-card-kicker">7 stops · ML Math · Technical Indicators · Risk &amp; Portfolio · Market Psychology · Pattern Essays</div>
+        <div class="trail-card-kicker">7 stops</div>
         <div class="trail-card-title">Momentum</div>
         <p class="trail-card-intro">Recent direction tends to carry on, for a while. The same idea speeds up neural-network training, drives a family of trading indicators, shapes how traders add to winners and fuels the crowd. Follow it, and see where it stops paying.</p>
         <div class="trail-card-foot"><span class="trail-card-progress" data-trail-progress="momentum"></span><span class="trail-card-go">Follow the trail</span></div>
@@ -254,7 +252,7 @@
     <a class="trail-card" href="/trails/thresholds/" data-trail="thresholds">
       <div class="trail-card-strip" aria-hidden="true"><img src="/assets/thumbs/essays/essay-threshold.webp?v=e9731634" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/ml-math/activation.webp?v=c84ca4b3" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/stats/roc-auc.webp?v=87efc872" alt="" loading="lazy" decoding="async"><img src="/assets/thumbs/llm/sampling.webp?v=42d60c7d" alt="" loading="lazy" decoding="async"></div>
       <div class="trail-card-body">
-        <div class="trail-card-kicker">7 stops · Pattern Essays · ML Math · The Toolkit · LLM Engineering · Chart Patterns · Technical Indicators · Risk &amp; Portfolio</div>
+        <div class="trail-card-kicker">7 stops</div>
         <div class="trail-card-title">Thresholds and tipping points</div>
         <p class="trail-card-intro">Many systems change all at once when a line is crossed. A neuron fires, a classifier says yes, a language model drops its unlikely words, a price breaks out, a stop-loss sells. Each stop is a threshold, and each has to answer the same question: where to draw the line.</p>
         <div class="trail-card-foot"><span class="trail-card-progress" data-trail-progress="thresholds"></span><span class="trail-card-go">Follow the trail</span></div>
@@ -273,8 +271,8 @@ function toggleTheme() {
 </script>
 <script src="/js/track.js?v=1" defer></script>
 <script src="/js/progress.js?v=1" defer></script>
-<script src="/js/connections.js?v=3" defer></script>
+<script src="/js/connections.js?v=4" defer></script>
 <script src="/js/trails.js?v=1" defer></script>
-<script src="/js/ui-enhance.js?v=36" defer></script>
+<script src="/js/ui-enhance.js?v=37" defer></script>
 </body>
 </html>

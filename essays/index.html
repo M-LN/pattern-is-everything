@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pattern Essays — Pattern is Everything</title>
+  <title>Essays — Pattern is Everything</title>
   <meta name="description" content="17 short reflections on patterns in the world: the bell curve, regression to the mean, the long tail, signal and noise, models vs reality, feedback loops, random walks, thresholds, survivorship bias, fractals, Simpson's paradox, and the deep Kalman filter.">
-  <meta property="og:title" content="Pattern Essays — Pattern is Everything">
+  <meta property="og:title" content="Essays — Pattern is Everything">
   <meta property="og:description" content="17 short reflections on patterns in the world, each with an interactive visualization.">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
@@ -19,7 +19,7 @@
   {
     "@context": "https://schema.org",
     "@type": "CreativeWorkSeries",
-    "name": "Pattern Essays",
+    "name": "Essays",
     "url": "https://patterniseverything.com/essays/",
     "description": "17 short reflections on patterns in the world — the bell curve, regression to the mean, the long tail, signal and noise, models vs reality, feedback loops, random walks, thresholds, survivorship bias, fractals, Simpson's paradox, and the deep Kalman filter.",
     "provider": { "@type": "Organization", "name": "Pattern is Everything" },
@@ -27,7 +27,7 @@
       "@type": "BreadcrumbList",
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://patterniseverything.com/" },
-        { "@type": "ListItem", "position": 2, "name": "Pattern Essays" }
+        { "@type": "ListItem", "position": 2, "name": "Essays" }
       ]
     }
   }
@@ -35,7 +35,7 @@
   <link rel="preconnect" href="https://patterniseverything.goatcounter.com">
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <link rel="stylesheet" href="../css/fonts.css?v=3">
-  <link rel="stylesheet" href="../css/main.css?v=48">
+  <link rel="stylesheet" href="../css/main.css?v=49">
   <style>
     .viz-ctrl { display:flex; align-items:center; gap:10px; margin:8px auto 2px; max-width:440px; font-family:var(--sans); font-size:11px; color:var(--muted); }
     .viz-ctrl input[type=range] { flex:1; accent-color:#8b4fa8; cursor:pointer; }
@@ -51,7 +51,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:site_name" content="Pattern is Everything">
-  <meta name="twitter:title" content="Pattern Essays — Pattern is Everything">
+  <meta name="twitter:title" content="Essays — Pattern is Everything">
   <meta name="twitter:description" content="17 short reflections on patterns in the world, each with an interactive visualization.">
   <meta name="twitter:image" content="https://patterniseverything.com/assets/og/og-essays.png">
 
@@ -62,76 +62,70 @@
 <div class="page-loader" id="pageLoader" role="status" aria-label="Loading"><canvas id="loaderCanvas" aria-hidden="true"></canvas></div>
 <script src="../js/pattern-loader.js?v=1"></script>
 
-<div class="portal-header" role="banner">
-  <a class="logo-ring" href="../index.html" title="Back to Pattern is Everything"></a>
-  <h1 style="font-family:var(--serif);font-size:20px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">
-    Pattern <em style="font-style:italic;color:var(--accent)">Essays</em>
-  </h1>
+<!-- site-header:start (scripts/header.mjs) -->
+<header class="portal-header site-header">
+  <a class="site-brand" href="/"><span class="logo-ring" aria-hidden="true"></span><span class="portal-brand">Pattern is <em>Everything</em></span></a>
   <nav class="portal-nav" aria-label="Primary">
-    <a href="/ml/">ML</a>
-    <a href="/stats/">Stats</a>
+    <a href="/ml/"><span class="nav-long">Machine learning</span><span class="nav-short">ML</span></a>
+    <a href="/stats/"><span class="nav-long">Statistics</span><span class="nav-short">Stats</span></a>
     <a href="/markets/">Markets</a>
-    <a href="/essays/" class="is-current">Essays</a>
-    <a href="/guides/">Guides</a>
-    <a href="/cases/">Cases</a>
-    <a href="/start/">Start here</a>
+    <a href="/essays/" class="is-current" aria-current="page">Essays</a>
+    <a href="/practice/">Practice</a>
   </nav>
-  <div style="margin-left:auto;display:flex;gap:8px;align-items:center;">
-    <button class="search-toggle" onclick="toggleSearch()" title="Search (Ctrl+K)">⌕</button>
-    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode">◐</button>
-    <a class="back-link" href="../index.html">← Home</a>
-    <a href="feed.xml" title="RSS feed" style="font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--muted);text-decoration:none;">RSS</a>
+  <div class="header-tools">
+    <button class="header-search" type="button" data-search aria-label="Search all topics" title="Search all topics"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="hs-label">Search topics</span><kbd>/</kbd></button>
+    <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   </div>
-</div>
+</header>
+<!-- site-header:end -->
+<h1 class="sr-only">Essays</h1>
 
 
 <div class="layout">
 <nav id="mainNav">
   <div class="nav-progress"><div class="nav-progress-bar" id="progressBar"></div></div>
-  <div class="nav-progress-text" id="progressText">0 / 12 viewed</div>
+  <div class="nav-progress-text" id="progressText"></div>
 </nav>
 <main id="mainContent">
 </main>
 </div>
 
 <!-- topic-index:start -->
-<div class="topic-index" role="navigation" aria-label="All topics">
-  <div class="topic-index-head">All 17 topics</div>
-      <div class="ti-group">
-        <div class="ti-group-title">Pattern Essays</div>
+<div class="topic-index is-list" role="navigation" aria-label="All 17 topics">
+      <div class="ti-group" data-sec="sec-essays">
         <ul>
-        <li><a href="essay-bell/">The Bell in Everything</a></li>
-        <li><a href="essay-mean/">Regression to the Mean</a></li>
-        <li><a href="essay-tail/">The Long Tail</a></li>
-        <li><a href="essay-signal/">Signal in the Noise</a></li>
-        <li><a href="essay-map/">The Map and the Territory</a></li>
-        <li><a href="essay-feedback/">The Feedback Loop</a></li>
-        <li><a href="essay-walk/">The Random Walk</a></li>
-        <li><a href="essay-threshold/">The Threshold</a></li>
-        <li><a href="essay-survivor/">Survivorship Bias</a></li>
-        <li><a href="essay-fractal/">The Fractal</a></li>
-        <li><a href="essay-simpson/">Simpson’s Paradox</a></li>
-        <li><a href="essay-kalman/">The Deep Kalman Filter</a></li>
-        <li><a href="essay-spring/">The Coiled Spring</a></li>
-        <li><a href="essay-forking/">The Garden of Forking Paths</a></li>
-        <li><a href="essay-memory/">How Long Is Memory?</a></li>
-        <li><a href="essay-bottleneck/">The Bottleneck</a></li>
-        <li><a href="essay-reversible/">Small, Reversible Bets</a></li>
+        <li><a href="essay-bell/"><span class="ti-name">The Bell in Everything</span><span class="ti-line">Wherever many small, independent forces combine, the same shape appears</span></a></li>
+        <li><a href="essay-mean/"><span class="ti-name">Regression to the Mean</span><span class="ti-line">Extreme outcomes are followed by less extreme ones, and the cause is arithmetic</span></a></li>
+        <li><a href="essay-tail/"><span class="ti-name">The Long Tail</span><span class="ti-line">Most things are small, a few are enormous, and the pattern keeps repeating</span></a></li>
+        <li><a href="essay-signal/"><span class="ti-name">Signal in the Noise</span><span class="ti-line">Finding patterns is easy. The hard part is resisting them where there are none</span></a></li>
+        <li><a href="essay-map/"><span class="ti-name">The Map and the Territory</span><span class="ti-line">A model is a deliberate simplification, and the danger is forgetting what was left out</span></a></li>
+        <li><a href="essay-feedback/"><span class="ti-name">The Feedback Loop</span><span class="ti-line">When a system’s output feeds back into its input, small nudges can cascade into enormous change</span></a></li>
+        <li><a href="essay-walk/"><span class="ti-name">The Random Walk</span><span class="ti-line">Each step is random, yet the path that emerges has structure</span></a></li>
+        <li><a href="essay-threshold/"><span class="ti-name">The Threshold</span><span class="ti-line">Many systems stay quiet for a long time, then change all at once</span></a></li>
+        <li><a href="essay-survivor/"><span class="ti-name">Survivorship Bias</span><span class="ti-line">We study what survived and forget everything that did not</span></a></li>
+        <li><a href="essay-fractal/"><span class="ti-name">The Fractal</span><span class="ti-line">Zoom in and the pattern repeats, the same shape living inside itself</span></a></li>
+        <li><a href="essay-simpson/"><span class="ti-name">Simpson’s Paradox</span><span class="ti-line">A trend can point one way in every group and the opposite way once they are combined</span></a></li>
+        <li><a href="essay-kalman/"><span class="ti-name">The Deep Kalman Filter</span><span class="ti-line">Estimating what you cannot measure: predict, then correct, then predict again</span></a></li>
+        <li><a href="essay-spring/"><span class="ti-name">The Coiled Spring</span><span class="ti-line">Quiet gathers before loud. A narrowing range warns about size, not direction</span></a></li>
+        <li><a href="essay-forking/"><span class="ti-name">The Garden of Forking Paths</span><span class="ti-line">Try enough paths and one of them will lead somewhere by luck alone</span></a></li>
+        <li><a href="essay-memory/"><span class="ti-name">How Long Is Memory?</span><span class="ti-line">Every model decides how much the past matters, usually with a number nobody looks at</span></a></li>
+        <li><a href="essay-bottleneck/"><span class="ti-name">The Bottleneck</span><span class="ti-line">A system goes no faster than its slowest step, and near full capacity the waiting explodes</span></a></li>
+        <li><a href="essay-reversible/"><span class="ti-name">Small, Reversible Bets</span><span class="ti-line">Make mistakes cheap to undo, and size the ones you cannot undo so that being wrong is survivable</span></a></li>
         </ul>
       </div>
 </div>
 <!-- topic-index:end -->
 
-<script src="../js/topic-depth.js?v=9"></script>
-<script src="topics.js?v=14"></script>
+<script src="../js/topic-depth.js?v=10"></script>
+<script src="topics.js?v=15"></script>
 <script src="../js/progress.js?v=1" defer></script>
 <script src="../js/return-trail.js?v=2" defer></script>
-<script src="../js/connections.js?v=3" defer></script>
+<script src="../js/connections.js?v=4" defer></script>
 <script src="../js/track.js?v=1" defer></script>
 <script src="../js/trails.js?v=1" defer></script>
-<script src="../js/collection-reader.js?v=11" data-viz="visualizations.js?v=6"></script>
+<script src="../js/collection-reader.js?v=12" data-viz="visualizations.js?v=6"></script>
 <script src="../js/pattern-thread.js?v=2"></script>
 <script src="../js/topic-meta.js?v=1"></script>
-<script defer src="../js/ui-enhance.js?v=36"></script>
+<script defer src="../js/ui-enhance.js?v=37"></script>
 </body>
 </html>

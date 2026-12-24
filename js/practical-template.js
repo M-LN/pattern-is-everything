@@ -106,6 +106,9 @@
     Object.entries(TEMPLATES).forEach(([id, config]) => {
       const topic = document.getElementById(id);
       if (!topic || topic.querySelector('.practical-template')) return;
+      // With the topic's other working notes, when it has any (topic-depth.js).
+      const notes = topic.querySelector('.in-practice');
+      if (notes) { notes.insertAdjacentHTML('beforeend', buildTemplate(id, config)); return; }
       const anchor = topic.querySelector('.topic-nav') || topic.lastElementChild;
       if (!anchor) return;
       anchor.insertAdjacentHTML('beforebegin', buildTemplate(id, config));
