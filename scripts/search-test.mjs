@@ -12,7 +12,7 @@ export function loadSearch() {
   const words = JSON.parse(readFileSync('search-words.json', 'utf8'));
   if (index.length !== words.topics.length) throw new Error('search-words.json does not match search-index.json: run scripts/build.mjs');
   const pages = eval(readFileSync('js/ui-enhance.js', 'utf8').match(/var PAGES = (\[[\s\S]*?\n {2}\]);/)[1]);
-  return globalThis.ppSearch(index.map((t, i) => ({ ...t, w: words.topics[i] })).concat(words.labs, pages), words.common);
+  return globalThis.ppSearch(index.map((t, i) => ({ ...t, w: words.topics[i] })).concat(words.labs, pages).map(e => ({ ...e, q: words.asks[e.path] })), words.common);
 }
 
 const EXPECT = {
@@ -33,6 +33,14 @@ const EXPECT = {
   // punctuation and joining
   'p-value': '/stats/#hypothesis-testing', 'p value': '/stats/#hypothesis-testing', 'pvalue': '/stats/#hypothesis-testing',
   'a/b test': '/stats/#bayesian-ab', 'ab test': '/stats/#bayesian-ab', 'nbeats': '/timeseries/#nbeats', 't-test': '/guides/which-test/',
+  // a question, from someone who does not know the name (scripts/asks.mjs)
+  'is my result real': '/stats/#hypothesis-testing', 'how many people do i need': '/stats/#power-analysis',
+  'does one thing cause another': '/stats/#correlation-causation', 'strange values in my data': '/stats/#outlier-detection',
+  'too many variables': '/ml-math/#pca', 'recognise images': '/ml-math/#cnn', 'how does chatgpt choose the next word': '/llm/#decoding-strategies',
+  'why does chatgpt make things up': '/llm/#rag', 'model got worse after launch': '/mlops/#model-monitoring', 'predict next month': '/guides/which-forecast/',
+  'when should i sell': '/markets/risk/#stop-losses', 'follow the crowd': '/markets/psychology/#herd-behavior', 'beat the market': '/markets/risk/#alpha-generation',
+  'overbought': '/markets/indicators/#rsi', 'price turns at the same level': '/markets/charts/#support-resistance', 'what is machine learning': '/ml/',
+  'only looking at the winners': '/stats/#survivorship-bias', 'positive test but am i sick': '/ml-math/#bayes',
   // half a word, as someone types
   'overfit': '/stats/#learning-curves', 'embed': '/ml-math/#embeddings', 'confus': '/stats/#confusion-matrix',
 };

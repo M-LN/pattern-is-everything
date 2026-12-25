@@ -5,10 +5,10 @@
 
 const SECTIONS = [
   { id:'sec-foundations', title:'Foundations',        topics:['home','stationarity','autocorrelation','decomposition','differencing','resampling'] },
-  { id:'sec-classical',  title:'Classical Models',   topics:['ar-models','ma-models','arima','sarima','exponential-smoothing'] },
-  { id:'sec-advanced',   title:'Advanced Models',    topics:['prophet','state-space','garch','var-models','changepoint-detection'] },
-  { id:'sec-deep',       title:'Deep Learning',      topics:['rnn-for-ts','lstm-for-ts','temporal-cnn','transformers-for-ts','nbeats'] },
-  { id:'sec-practice',   title:'Practice & Tooling', topics:['feature-engineering','cross-validation-ts','backtesting-forecasts','anomaly-detection','forecast-ensembles'] },
+  { id:'sec-classical',  title:'Classical models',   topics:['ar-models','ma-models','arima','sarima','exponential-smoothing'] },
+  { id:'sec-advanced',   title:'Advanced models',    topics:['prophet','state-space','garch','var-models','changepoint-detection'] },
+  { id:'sec-deep',       title:'Deep learning',      topics:['rnn-for-ts','lstm-for-ts','temporal-cnn','transformers-for-ts','nbeats'] },
+  { id:'sec-practice',   title:'Practice and tooling', topics:['feature-engineering','cross-validation-ts','backtesting-forecasts','anomaly-detection','forecast-ensembles'] },
 ];
 
 const TOPICS = SECTIONS.flatMap(s => s.topics);
@@ -49,26 +49,26 @@ const TOPIC_DATA = [
   { id:'decomposition', evidence:'statistical', reviewed:'2026-10-02', num:'03', title:'Decomposition', category:'Foundations', keywords:['trend','seasonality','residual','additive','multiplicative','STL','seasonal decompose','Loess'], content:'Splitting a series into trend, seasonal, and residual components: additive vs multiplicative decomposition.' },
   { id:'differencing', evidence:'statistical', reviewed:'2026-10-02', num:'04', title:'Differencing', category:'Foundations', keywords:['first difference','second difference','seasonal differencing','integration','d parameter','remove trend','unit root'], content:'Removing trends and seasonality by subtracting lagged values: the I in ARIMA.' },
   { id:'resampling', evidence:'statistical', reviewed:'2026-10-02', num:'05', title:'Resampling & Frequency', category:'Foundations', keywords:['downsampling','upsampling','interpolation','frequency conversion','resample','aggregate','asfreq','fill'], content:'Converting between frequencies: aggregating ticks to daily bars, interpolating gaps, and alignment.' },
-  { id:'ar-models', evidence:'statistical', reviewed:'2026-10-02', num:'06', title:'AR Models', category:'Classical Models', keywords:['autoregressive','AR(p)','lag coefficients','Yule-Walker','past values','linear','order selection','regression on self'], content:'Predicting from past values: AR(p) models regress a series on its own lagged observations.' },
-  { id:'ma-models', evidence:'statistical', reviewed:'2026-10-02', num:'07', title:'MA Models', category:'Classical Models', keywords:['moving average','MA(q)','error terms','white noise','shock','impulse response','past errors','invertibility'], content:'Predicting from past errors: MA(q) models express each value as a linear combination of past shocks.' },
-  { id:'arima', evidence:'statistical', reviewed:'2026-10-02', num:'08', title:'ARIMA', category:'Classical Models', keywords:['ARIMA','p d q','Box-Jenkins','AIC','BIC','auto-arima','integrated','model selection','forecast'], content:'The workhorse of classical forecasting: combining autoregression, differencing, and moving average.' },
-  { id:'sarima', evidence:'statistical', reviewed:'2026-10-02', num:'09', title:'SARIMA', category:'Classical Models', keywords:['seasonal ARIMA','P D Q m','seasonal order','monthly','weekly','annual cycle','seasonal pattern','periodic'], content:'Extending ARIMA with seasonal terms: capturing weekly, monthly, or annual cycles in data.' },
-  { id:'exponential-smoothing', evidence:'statistical', reviewed:'2026-10-02', num:'10', title:'Exponential Smoothing', category:'Classical Models', keywords:['ETS','Holt','Holt-Winters','alpha','beta','gamma','simple exponential','double','triple','level','trend','season'], content:'Weighted averages of past observations: from simple smoothing to Holt-Winters with trend and seasonality.' },
-  { id:'prophet', evidence:'statistical', reviewed:'2026-10-02', num:'11', title:'Prophet', category:'Advanced Models', keywords:['Facebook Prophet','additive model','holidays','changepoints','yearly','weekly','fourier','growth','logistic','saturating'], content:'Facebooks decomposable additive model: trend + seasonality + holidays with automatic changepoint detection.' },
-  { id:'state-space', evidence:'statistical', reviewed:'2026-10-02', num:'12', title:'State-Space Models', category:'Advanced Models', keywords:['Kalman filter','hidden state','observation equation','state equation','innovation','smoothing','dynamic linear model','structural'], content:'A hidden state evolves over time, and we observe it with noise: Kalman filters and structural time series.' },
-  { id:'garch', evidence:'statistical', reviewed:'2026-10-02', num:'13', title:'GARCH', category:'Advanced Models', keywords:['volatility clustering','ARCH','GARCH(1,1)','conditional variance','heteroscedasticity','financial volatility','risk','VaR'], content:'Modeling time-varying volatility, when the variance of returns itself has memory and clusters.' },
-  { id:'var-models', evidence:'statistical', reviewed:'2026-10-02', num:'14', title:'VAR Models', category:'Advanced Models', keywords:['vector autoregression','multivariate','Granger causality','impulse response','cointegration','endogenous','cross-series'], content:'Modeling multiple interrelated time series simultaneously, each variable depends on its own and others lags.' },
-  { id:'changepoint-detection', evidence:'statistical', reviewed:'2026-10-02', num:'15', title:'Changepoint Detection', category:'Advanced Models', keywords:['structural break','regime change','PELT','BOCPD','Bayesian online','cusum','shift detection','breakpoint'], content:'Finding where the statistical properties of a series change: structural breaks, regime shifts, and CUSUM.' },
-  { id:'rnn-for-ts', evidence:'statistical', reviewed:'2026-10-02', num:'16', title:'RNNs for Time Series', category:'Deep Learning', keywords:['recurrent neural network','sequence','hidden state','backpropagation through time','BPTT','vanishing gradient','Elman'], content:'Processing sequences step by step with memory: the basics of recurrent networks for temporal data.' },
-  { id:'lstm-for-ts', evidence:'statistical', reviewed:'2026-10-02', num:'17', title:'LSTM & GRU', category:'Deep Learning', keywords:['long short-term memory','gated recurrent unit','forget gate','input gate','output gate','cell state','long-range dependency'], content:'Gated recurrent architectures that learn long-range dependencies: the default deep learning baseline for time series.' },
-  { id:'temporal-cnn', evidence:'statistical', reviewed:'2026-10-02', num:'18', title:'Temporal CNN (TCN)', category:'Deep Learning', keywords:['temporal convolutional network','dilated convolution','causal convolution','WaveNet','receptive field','1D convolution','parallel'], content:'Applying dilated causal convolutions to sequences: large receptive fields with parallelisable training.' },
-  { id:'transformers-for-ts', evidence:'debated', reviewed:'2026-10-02', num:'19', title:'Transformers for Time Series', category:'Deep Learning', keywords:['attention','Informer','Autoformer','PatchTST','time series transformer','positional encoding','self-attention','token'], content:'Attention-based architectures adapted for forecasting: from Informer to PatchTST and beyond.' },
-  { id:'nbeats', evidence:'statistical', reviewed:'2026-10-02', num:'20', title:'N-BEATS & N-HiTS', category:'Deep Learning', keywords:['neural basis expansion','backward forecast','forward forecast','interpretable','generic','hierarchical','stack','block'], content:'Pure neural architectures with interpretable/generic stacks: no recurrence, no attention, just MLPs on lookback windows.' },
-  { id:'feature-engineering', evidence:'statistical', reviewed:'2026-10-02', num:'21', title:'Feature Engineering', category:'Practice & Tooling', keywords:['lag features','rolling mean','rolling std','calendar features','Fourier features','holiday','day of week','cyclical encoding'], content:'Turning raw timestamps into predictive features: lags, rolling statistics, calendar variables, and Fourier terms.' },
-  { id:'cross-validation-ts', evidence:'statistical', reviewed:'2026-10-02', num:'22', title:'Cross-Validation for TS', category:'Practice & Tooling', keywords:['expanding window','sliding window','walk-forward','temporal split','no shuffle','time split','train test split','purging'], content:'Never shuffle time series: expanding window, sliding window, and walk-forward validation strategies.' },
-  { id:'backtesting-forecasts', evidence:'statistical', reviewed:'2026-10-02', num:'23', title:'Backtesting Forecasts', category:'Practice & Tooling', keywords:['MAE','RMSE','MAPE','SMAPE','forecast horizon','multi-step','rolling origin','out-of-sample','accuracy'], content:'Evaluating forecast quality with rolling-origin backtests: MAE, RMSE, MAPE, and multi-horizon metrics.' },
-  { id:'anomaly-detection', evidence:'statistical', reviewed:'2026-10-02', num:'24', title:'Anomaly Detection', category:'Practice & Tooling', keywords:['outlier','spike','dip','z-score','isolation forest','autoencoder','threshold','contextual anomaly','seasonal anomaly'], content:'Finding abnormal observations in temporal data: statistical thresholds, isolation forests, and autoencoder methods.' },
-  { id:'forecast-ensembles', evidence:'statistical', reviewed:'2026-10-02', num:'25', title:'Forecast Ensembles', category:'Practice & Tooling', keywords:['ensemble','stacking','weighted average','model combination','diverse','bagging','boosting','meta-learner','blend'], content:'Combining multiple forecasters for better accuracy: simple averages, weighted blends, and stacking.' },
+  { id:'ar-models', evidence:'statistical', reviewed:'2026-10-02', num:'06', title:'AR Models', category:'Classical models', keywords:['autoregressive','AR(p)','lag coefficients','Yule-Walker','past values','linear','order selection','regression on self'], content:'Predicting from past values: AR(p) models regress a series on its own lagged observations.' },
+  { id:'ma-models', evidence:'statistical', reviewed:'2026-10-02', num:'07', title:'MA Models', category:'Classical models', keywords:['moving average','MA(q)','error terms','white noise','shock','impulse response','past errors','invertibility'], content:'Predicting from past errors: MA(q) models express each value as a linear combination of past shocks.' },
+  { id:'arima', evidence:'statistical', reviewed:'2026-10-02', num:'08', title:'ARIMA', category:'Classical models', keywords:['ARIMA','p d q','Box-Jenkins','AIC','BIC','auto-arima','integrated','model selection','forecast'], content:'The workhorse of classical forecasting: combining autoregression, differencing, and moving average.' },
+  { id:'sarima', evidence:'statistical', reviewed:'2026-10-02', num:'09', title:'SARIMA', category:'Classical models', keywords:['seasonal ARIMA','P D Q m','seasonal order','monthly','weekly','annual cycle','seasonal pattern','periodic'], content:'Extending ARIMA with seasonal terms: capturing weekly, monthly, or annual cycles in data.' },
+  { id:'exponential-smoothing', evidence:'statistical', reviewed:'2026-10-02', num:'10', title:'Exponential Smoothing', category:'Classical models', keywords:['ETS','Holt','Holt-Winters','alpha','beta','gamma','simple exponential','double','triple','level','trend','season'], content:'Weighted averages of past observations: from simple smoothing to Holt-Winters with trend and seasonality.' },
+  { id:'prophet', evidence:'statistical', reviewed:'2026-10-02', num:'11', title:'Prophet', category:'Advanced models', keywords:['Facebook Prophet','additive model','holidays','changepoints','yearly','weekly','fourier','growth','logistic','saturating'], content:'Facebooks decomposable additive model: trend + seasonality + holidays with automatic changepoint detection.' },
+  { id:'state-space', evidence:'statistical', reviewed:'2026-10-02', num:'12', title:'State-Space Models', category:'Advanced models', keywords:['Kalman filter','hidden state','observation equation','state equation','innovation','smoothing','dynamic linear model','structural'], content:'A hidden state evolves over time, and we observe it with noise: Kalman filters and structural time series.' },
+  { id:'garch', evidence:'statistical', reviewed:'2026-10-02', num:'13', title:'GARCH', category:'Advanced models', keywords:['volatility clustering','ARCH','GARCH(1,1)','conditional variance','heteroscedasticity','financial volatility','risk','VaR'], content:'Modeling time-varying volatility, when the variance of returns itself has memory and clusters.' },
+  { id:'var-models', evidence:'statistical', reviewed:'2026-10-02', num:'14', title:'VAR Models', category:'Advanced models', keywords:['vector autoregression','multivariate','Granger causality','impulse response','cointegration','endogenous','cross-series'], content:'Modeling multiple interrelated time series simultaneously, each variable depends on its own and others lags.' },
+  { id:'changepoint-detection', evidence:'statistical', reviewed:'2026-10-02', num:'15', title:'Changepoint Detection', category:'Advanced models', keywords:['structural break','regime change','PELT','BOCPD','Bayesian online','cusum','shift detection','breakpoint'], content:'Finding where the statistical properties of a series change: structural breaks, regime shifts, and CUSUM.' },
+  { id:'rnn-for-ts', evidence:'statistical', reviewed:'2026-10-02', num:'16', title:'RNNs for Time Series', category:'Deep learning', keywords:['recurrent neural network','sequence','hidden state','backpropagation through time','BPTT','vanishing gradient','Elman'], content:'Processing sequences step by step with memory: the basics of recurrent networks for temporal data.' },
+  { id:'lstm-for-ts', evidence:'statistical', reviewed:'2026-10-02', num:'17', title:'LSTM & GRU', category:'Deep learning', keywords:['long short-term memory','gated recurrent unit','forget gate','input gate','output gate','cell state','long-range dependency'], content:'Gated recurrent architectures that learn long-range dependencies: the default deep learning baseline for time series.' },
+  { id:'temporal-cnn', evidence:'statistical', reviewed:'2026-10-02', num:'18', title:'Temporal CNN (TCN)', category:'Deep learning', keywords:['temporal convolutional network','dilated convolution','causal convolution','WaveNet','receptive field','1D convolution','parallel'], content:'Applying dilated causal convolutions to sequences: large receptive fields with parallelisable training.' },
+  { id:'transformers-for-ts', evidence:'debated', reviewed:'2026-10-02', num:'19', title:'Transformers for Time Series', category:'Deep learning', keywords:['attention','Informer','Autoformer','PatchTST','time series transformer','positional encoding','self-attention','token'], content:'Attention-based architectures adapted for forecasting: from Informer to PatchTST and beyond.' },
+  { id:'nbeats', evidence:'statistical', reviewed:'2026-10-02', num:'20', title:'N-BEATS & N-HiTS', category:'Deep learning', keywords:['neural basis expansion','backward forecast','forward forecast','interpretable','generic','hierarchical','stack','block'], content:'Pure neural architectures with interpretable/generic stacks: no recurrence, no attention, just MLPs on lookback windows.' },
+  { id:'feature-engineering', evidence:'statistical', reviewed:'2026-10-02', num:'21', title:'Feature Engineering', category:'Practice and tooling', keywords:['lag features','rolling mean','rolling std','calendar features','Fourier features','holiday','day of week','cyclical encoding'], content:'Turning raw timestamps into predictive features: lags, rolling statistics, calendar variables, and Fourier terms.' },
+  { id:'cross-validation-ts', evidence:'statistical', reviewed:'2026-10-02', num:'22', title:'Cross-Validation for TS', category:'Practice and tooling', keywords:['expanding window','sliding window','walk-forward','temporal split','no shuffle','time split','train test split','purging'], content:'Never shuffle time series: expanding window, sliding window, and walk-forward validation strategies.' },
+  { id:'backtesting-forecasts', evidence:'statistical', reviewed:'2026-10-02', num:'23', title:'Backtesting Forecasts', category:'Practice and tooling', keywords:['MAE','RMSE','MAPE','SMAPE','forecast horizon','multi-step','rolling origin','out-of-sample','accuracy'], content:'Evaluating forecast quality with rolling-origin backtests: MAE, RMSE, MAPE, and multi-horizon metrics.' },
+  { id:'anomaly-detection', evidence:'statistical', reviewed:'2026-10-02', num:'24', title:'Anomaly Detection', category:'Practice and tooling', keywords:['outlier','spike','dip','z-score','isolation forest','autoencoder','threshold','contextual anomaly','seasonal anomaly'], content:'Finding abnormal observations in temporal data: statistical thresholds, isolation forests, and autoencoder methods.' },
+  { id:'forecast-ensembles', evidence:'statistical', reviewed:'2026-10-02', num:'25', title:'Forecast Ensembles', category:'Practice and tooling', keywords:['ensemble','stacking','weighted average','model combination','diverse','bagging','boosting','meta-learner','blend'], content:'Combining multiple forecasters for better accuracy: simple averages, weighted blends, and stacking.' },
 ];
 
 /* ═══════════════════════════════════════════════════════════════
@@ -900,7 +900,7 @@ daily = monthly.resample(<span class="st">'D'</span>).ffill()</pre></div>
 function buildARModels() {
   return `<div class="topic" id="ar-models">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">06 · Classical Models</div><h2>AR <em>Models</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">06 · Classical models</div><h2>AR <em>Models</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Regressing a series on its own past</p>
@@ -930,7 +930,7 @@ forecast = model.predict(start=len(series), end=len(series)+<span class="st">10<
 function buildMAModels() {
   return `<div class="topic" id="ma-models">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">07 · Classical Models</div><h2>MA <em>Models</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">07 · Classical models</div><h2>MA <em>Models</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Modeling dependence through past shocks</p>
@@ -959,7 +959,7 @@ print(model.summary())</pre></div>
 function buildARIMA() {
   return `<div class="topic" id="arima">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">08 · Classical Models</div><h2><em>ARIMA</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">08 · Classical models</div><h2><em>ARIMA</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The workhorse of classical forecasting</p>
@@ -1028,7 +1028,7 @@ plt.show()</code></pre>
 function buildSARIMA() {
   return `<div class="topic" id="sarima">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">09 · Classical Models</div><h2><em>SARIMA</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">09 · Classical models</div><h2><em>SARIMA</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// ARIMA with seasonal intelligence</p>
@@ -1060,7 +1060,7 @@ ci = forecast.conf_int(alpha=<span class="st">0.05</span>)</pre></div>
 function buildExponentialSmoothing() {
   return `<div class="topic" id="exponential-smoothing">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">10 · Classical Models</div><h2>Exponential <em>Smoothing</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">10 · Classical models</div><h2>Exponential <em>Smoothing</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Weighted averages that fade the past</p>
@@ -1091,7 +1091,7 @@ forecast = model.forecast(steps=<span class="st">12</span>)</pre></div>
 function buildProphet() {
   return `<div class="topic" id="prophet">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">11 · Advanced Models</div><h2><em>Prophet</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">11 · Advanced models</div><h2><em>Prophet</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Decomposable forecasting at scale</p>
@@ -1122,7 +1122,7 @@ model.plot_components(forecast)</pre></div>
 function buildStateSpace() {
   return `<div class="topic" id="state-space">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">12 · Advanced Models</div><h2>State-Space <em>Models</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">12 · Advanced models</div><h2>State-Space <em>Models</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Hidden states evolving under noise</p>
@@ -1154,7 +1154,7 @@ forecast = model.get_forecast(steps=<span class="st">24</span>)</pre></div>
 function buildGARCH() {
   return `<div class="topic" id="garch">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">13 · Advanced Models</div><h2><em>GARCH</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">13 · Advanced models</div><h2><em>GARCH</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Modeling volatility that clusters</p>
@@ -1186,7 +1186,7 @@ fcast = result.forecast(horizon=<span class="st">5</span>)</pre></div>
 function buildVARModels() {
   return `<div class="topic" id="var-models">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">14 · Advanced Models</div><h2>VAR <em>Models</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">14 · Advanced models</div><h2>VAR <em>Models</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Multiple series forecasting each other</p>
@@ -1216,7 +1216,7 @@ irf.plot()</pre></div>
 function buildChangepointDetection() {
   return `<div class="topic" id="changepoint-detection">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">15 · Advanced Models</div><h2>Changepoint <em>Detection</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">15 · Advanced models</div><h2>Changepoint <em>Detection</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Finding where the rules change</p>
@@ -1244,7 +1244,7 @@ rpt.display(signal, breakpoints)</pre></div>
 function buildRNNForTS() {
   return `<div class="topic" id="rnn-for-ts">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">16 · Deep Learning</div><h2>RNNs for <em>Time Series</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">16 · Deep learning</div><h2>RNNs for <em>Time Series</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Sequence processing with recurrent memory</p>
@@ -1275,7 +1275,7 @@ function buildRNNForTS() {
 function buildLSTMForTS() {
   return `<div class="topic" id="lstm-for-ts">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">17 · Deep Learning</div><h2>LSTM &amp; <em>GRU</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">17 · Deep learning</div><h2>LSTM &amp; <em>GRU</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Gated architectures for long-range memory</p>
@@ -1305,7 +1305,7 @@ function buildLSTMForTS() {
 function buildTemporalCNN() {
   return `<div class="topic" id="temporal-cnn">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">18 · Deep Learning</div><h2>Temporal <em>CNN (TCN)</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">18 · Deep learning</div><h2>Temporal <em>CNN (TCN)</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Convolutions that see the past, never the future</p>
@@ -1338,7 +1338,7 @@ function buildTemporalCNN() {
 function buildTransformersForTS() {
   return `<div class="topic" id="transformers-for-ts">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">19 · Deep Learning</div><h2>Transformers for <em>Time Series</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">19 · Deep learning</div><h2>Transformers for <em>Time Series</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Attention-based forecasting at scale</p>
@@ -1375,7 +1375,7 @@ model = TFTModel(input_chunk_length=<span class="st">96</span>, output_chunk_len
 function buildNBEATS() {
   return `<div class="topic" id="nbeats">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">20 · Deep Learning</div><h2>N-BEATS &amp; <em>N-HiTS</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">20 · Deep learning</div><h2>N-BEATS &amp; <em>N-HiTS</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Pure MLP architectures for forecasting</p>
@@ -1406,7 +1406,7 @@ pred = model.predict(n=<span class="st">24</span>)</pre></div>
 function buildFeatureEngineering() {
   return `<div class="topic" id="feature-engineering">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">21 · Practice & Tooling</div><h2>Feature <em>Engineering</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">21 · Practice and tooling</div><h2>Feature <em>Engineering</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Turning raw timestamps into predictive signals</p>
@@ -1444,7 +1444,7 @@ df[<span class="st">'cos_365'</span>] = np.cos(<span class="st">2</span> * np.pi
 function buildCrossValidationTS() {
   return `<div class="topic" id="cross-validation-ts">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">22 · Practice & Tooling</div><h2>Cross-Validation <em>for TS</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">22 · Practice and tooling</div><h2>Cross-Validation <em>for TS</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Never shuffle time series</p>
@@ -1500,7 +1500,7 @@ tscv = TimeSeriesSplit(n_splits=<span class="st">5</span>, gap=<span class="st">
 function buildBacktestingForecasts() {
   return `<div class="topic" id="backtesting-forecasts">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">23 · Practice & Tooling</div><h2>Backtesting <em>Forecasts</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">23 · Practice and tooling</div><h2>Backtesting <em>Forecasts</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// How good are your predictions, really?</p>
@@ -1529,7 +1529,7 @@ print(<span class="st">f"RMSE: </span>{rmse(series, backtest):.3f}<span class="s
 function buildAnomalyDetection() {
   return `<div class="topic" id="anomaly-detection">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">24 · Practice & Tooling</div><h2>Anomaly <em>Detection</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">24 · Practice and tooling</div><h2>Anomaly <em>Detection</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Finding the signal in the noise</p>
@@ -1561,7 +1561,7 @@ labels = clf.fit_predict(features)</pre></div>
 function buildForecastEnsembles() {
   return `<div class="topic" id="forecast-ensembles">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">25 · Practice & Tooling</div><h2>Forecast <em>Ensembles</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">25 · Practice and tooling</div><h2>Forecast <em>Ensembles</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Combining models for better accuracy</p>

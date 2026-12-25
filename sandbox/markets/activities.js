@@ -54,7 +54,7 @@ const NARRATIONS = {
 };
 
 const SECTIONS = [
-  { id:'sec-markets-lab', title:'Markets Lab', topics:['indicator-playground','candlestick-spotter','paper-trading','risk-calculator','ma-crossover','support-resistance','volume-profile'] },
+  { id:'sec-markets-lab', title:'Markets lab', topics:['indicator-playground','candlestick-spotter','paper-trading','risk-calculator','ma-crossover','support-resistance','volume-profile'] },
 ];
 
 const TOPICS = SECTIONS.flatMap(s => s.topics);
@@ -71,13 +71,13 @@ const TOPIC_NAMES = {
 
 /* ── Full activity data for search ── */
 const TOPIC_DATA = [
-  { id:'indicator-playground', num:'01', title:'Indicator Playground', category:'Markets Lab', keywords:['SMA','EMA','RSI','bollinger','MACD','moving average','indicator','technical analysis','candlestick','OHLC'], content:'Put SMA, EMA, RSI, Bollinger Bands and MACD on a price chart, and see what each of them makes of the same prices.' },
-  { id:'candlestick-spotter', num:'02', title:'Candlestick Pattern Spotter', category:'Markets Lab', keywords:['doji','hammer','engulfing','morning star','evening star','pattern','candle','quiz','recognition'], content:'Test your pattern-recognition skills: identify candlestick formations in randomly generated charts and build your score.' },
-  { id:'paper-trading', num:'03', title:'Paper Trading Sim', category:'Markets Lab', keywords:['paper trade','buy','sell','P&L','position','portfolio','simulation','chart','trading'], content:'Step through a price chart bar-by-bar, buy and sell with virtual cash, and track your profit & loss in real time.' },
-  { id:'risk-calculator', num:'04', title:'Risk Calculator', category:'Markets Lab', keywords:['position size','risk','reward','stop loss','kelly','risk management','R:R','percentage risk'], content:'Calculate optimal position sizes, stop-loss placement, and risk/reward ratios. Visualise the Kelly criterion for bankroll growth.' },
-  { id:'ma-crossover', num:'05', title:'Moving Average Crossover', category:'Markets Lab', keywords:['SMA','moving average','crossover','golden cross','death cross','signal','trend','fast','slow'], content:'Two moving averages on a price chart. See where they cross, and count how often the crosses were right on 300 charts.' },
-  { id:'support-resistance', num:'06', title:'Support & Resistance', category:'Markets Lab', keywords:['support','resistance','level','pivot','swing high','swing low','bounce','break','S/R'], content:'Lines where the price has turned before. See whether they hold on this chart and on 500 others, and draw your own to compare.' },
-  { id:'volume-profile', num:'07', title:'Volume Profile', category:'Markets Lab', keywords:['volume profile','POC','point of control','value area','VAH','VAL','market profile','histogram','volume'], content:'View a horizontal volume histogram overlaid on price action. Identify the Point of Control, Value Area High and Low for context on where the market traded most.' },
+  { id:'indicator-playground', num:'01', title:'Indicator Playground', category:'Markets lab', keywords:['SMA','EMA','RSI','bollinger','MACD','moving average','indicator','technical analysis','candlestick','OHLC'], content:'Put SMA, EMA, RSI, Bollinger Bands and MACD on a price chart, and see what each of them makes of the same prices.' },
+  { id:'candlestick-spotter', num:'02', title:'Candlestick Pattern Spotter', category:'Markets lab', keywords:['doji','hammer','engulfing','morning star','evening star','pattern','candle','quiz','recognition'], content:'Test your pattern-recognition skills: identify candlestick formations in randomly generated charts and build your score.' },
+  { id:'paper-trading', num:'03', title:'Paper Trading Sim', category:'Markets lab', keywords:['paper trade','buy','sell','P&L','position','portfolio','simulation','chart','trading'], content:'Step through a price chart bar-by-bar, buy and sell with virtual cash, and track your profit & loss in real time.' },
+  { id:'risk-calculator', num:'04', title:'Risk Calculator', category:'Markets lab', keywords:['position size','risk','reward','stop loss','kelly','risk management','R:R','percentage risk'], content:'Calculate optimal position sizes, stop-loss placement, and risk/reward ratios. Visualise the Kelly criterion for bankroll growth.' },
+  { id:'ma-crossover', num:'05', title:'Moving Average Crossover', category:'Markets lab', keywords:['SMA','moving average','crossover','golden cross','death cross','signal','trend','fast','slow'], content:'Two moving averages on a price chart. See where they cross, and count how often the crosses were right on 300 charts.' },
+  { id:'support-resistance', num:'06', title:'Support & Resistance', category:'Markets lab', keywords:['support','resistance','level','pivot','swing high','swing low','bounce','break','S/R'], content:'Lines where the price has turned before. See whether they hold on this chart and on 500 others, and draw your own to compare.' },
+  { id:'volume-profile', num:'07', title:'Volume Profile', category:'Markets lab', keywords:['volume profile','POC','point of control','value area','VAH','VAL','market profile','histogram','volume'], content:'View a horizontal volume histogram overlaid on price action. Identify the Point of Control, Value Area High and Low for context on where the market traded most.' },
 ];
 
 /* ── Hints system ── */

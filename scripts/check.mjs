@@ -149,6 +149,28 @@ console.log('2. Topic counts');
   if (!failures) ok(`collections ${[...topicsByCol.values()].map(t => t.length).join('/')} · total ${total} · ml ${uniTotal('ml')} · markets ${uniTotal('markets')}`);
 }
 
+/* ── 2b. One name for each group ── */
+console.log('2b. Links to a group of topics');
+{
+  /* A group is called the same wherever it is linked from, and a hub's card
+     lists every group of its collection. */
+  const text = h => h.replace(/&amp;/g, '&');
+  const links = [];
+  for (const f of ['index.html', 'ml/index.html', 'markets/index.html'])
+    for (const [, col, sec, name] of readFileSync(f, 'utf8').matchAll(/<a href="\/([\w/-]+)\/#(sec-[\w-]+)">([^<]*)<\/a>/g))
+      links.push({ f, col, sec, name: text(name) });
+  let bad = 0;
+  for (const c of COLLECTIONS) {
+    const groups = new Map([...readFileSync(`${c.dir}/index.html`, 'utf8')
+      .matchAll(/data-sec="([\w-]+)">\s*<h2 class="ti-group-title">([^<]*)</g)].map(m => [m[1], text(m[2])]));
+    const here = links.filter(l => l.col === c.dir);
+    for (const l of here) if (groups.get(l.sec) !== l.name) { bad++; fail(`${l.f}: "${l.name}" goes to a group called "${groups.get(l.sec)}"`); }
+    const hub = here.filter(l => l.f !== 'index.html');
+    if (hub.length && hub.length !== groups.size) { bad++; fail(`${hub[0].f}: ${hub.length} of ${c.dir}'s ${groups.size} groups`); }
+  }
+  if (!bad) ok(`${links.length} links carry their group's name`);
+}
+
 /* ── 3. Site header ── */
 console.log('3. Site header');
 {
@@ -505,6 +527,13 @@ console.log('10e. Evidence labels, sources and review dates');
 /* ── 10f. Search ── */
 console.log('10f. Search');
 {
+  const { askLines } = await import('./asks.mjs');
+  const labs = JSON.parse(readFileSync('search-words.json', 'utf8')).labs;
+  const silent = index.concat(labs).map(e => e.path).filter(p => !askLines[p]);
+  if (silent.length) fail(`scripts/asks.mjs: no questions for ${silent.slice(0, 5).join(', ')}`);
+  const known = new Set(index.concat(labs).map(e => e.path));
+  const lost = Object.keys(askLines).filter(p => p.includes('#') ? !known.has(p) : !existsSync(`.${p}index.html`));
+  if (lost.length) fail(`scripts/asks.mjs: questions for pages that do not exist: ${lost.slice(0, 5).join(', ')}`);
   const { total, missed } = testSearch();
   if (missed.length) fail(`${missed.length} of ${total} queries miss their page: ${missed.slice(0, 5).join('; ')}`);
   else ok(`${total} queries find their page`);

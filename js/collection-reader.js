@@ -328,7 +328,7 @@ function applyTopic(id, scrollNav, nav) {
   document.body.classList.toggle('hub-home', id === 'home');
   const ni = document.querySelector(`.ni[data-topic="${id}"]`);
   if (ni) { ni.classList.add('active'); if (scrollNav) ni.scrollIntoView({ block: 'nearest' }); }
-  if (nav.anchor) nav.anchor.scrollIntoView({ block: 'start' });
+  if (nav.anchor) nav.anchor.scrollIntoView({ block: 'start', behavior: 'instant' });
   else window.scrollTo({ top: nav.y || 0, behavior: 'instant' });
 }
 

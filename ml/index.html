@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://patterniseverything.goatcounter.com">
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <link rel="stylesheet" href="../css/fonts.css?v=3">
-  <link rel="stylesheet" href="../css/main.css?v=51">
+  <link rel="stylesheet" href="../css/main.css?v=52">
   <meta property="og:url" content="https://patterniseverything.com/ml/">
   <meta property="og:image" content="https://patterniseverything.com/assets/og/og-ml.png?v=a4da0714">
   <meta property="og:image:width" content="1200">
@@ -73,10 +73,52 @@
 
 <section class="home-block">
   <div class="hub-grid">
-    <a class="hub-card" href="/ml-math/"><h2>ML math</h2><p>From vectors and gradients to diffusion models: the maths, a picture of it, and PyTorch code.</p><span class="hub-count" data-count="ml-math">38 topics</span></a>
-    <a class="hub-card" href="/llm/"><h2>Language models</h2><p>How they work and how to build with them: tokens, attention, training, retrieval, agents, evaluation.</p><span class="hub-count" data-count="llm">30 topics</span></a>
-    <a class="hub-card" href="/mlops/"><h2>Models in production</h2><p>Serving, monitoring, pipelines and governance: what happens after the model is trained.</p><span class="hub-count" data-count="mlops">25 topics</span></a>
-    <a class="hub-card" href="/timeseries/"><h2>Time series</h2><p>Forecasting data that comes in order: stationarity, ARIMA, neural forecasters, honest backtests.</p><span class="hub-count" data-count="timeseries">25 topics</span></a>
+    <div class="hub-card">
+      <h2><a href="/ml-math/">ML math</a> <span class="hub-count" data-count="ml-math">38 topics</span></h2>
+      <p>From vectors and gradients to diffusion models: the maths, a picture of it, and PyTorch code.</p>
+      <ul class="hub-groups">
+        <li><a href="/ml-math/#sec-foundations">Foundations</a></li>
+        <li><a href="/ml-math/#sec-training">Training</a></li>
+        <li><a href="/ml-math/#sec-core">Probability and metrics</a></li>
+        <li><a href="/ml-math/#sec-deep">Deep learning</a></li>
+        <li><a href="/ml-math/#sec-sequence">Sequence models</a></li>
+        <li><a href="/ml-math/#sec-generative">Compress and generate</a></li>
+        <li><a href="/ml-math/#sec-modern">Language models</a></li>
+      </ul>
+    </div>
+    <div class="hub-card">
+      <h2><a href="/llm/">Language models</a> <span class="hub-count" data-count="llm">30 topics</span></h2>
+      <p>How they work and how to build with them: tokens, attention, training, retrieval, agents, evaluation.</p>
+      <ul class="hub-groups">
+        <li><a href="/llm/#sec-foundations">Foundations</a></li>
+        <li><a href="/llm/#sec-architecture">Architecture</a></li>
+        <li><a href="/llm/#sec-training">Training</a></li>
+        <li><a href="/llm/#sec-inference">Inference</a></li>
+        <li><a href="/llm/#sec-applications">Applications</a></li>
+      </ul>
+    </div>
+    <div class="hub-card">
+      <h2><a href="/mlops/">Models in production</a> <span class="hub-count" data-count="mlops">25 topics</span></h2>
+      <p>Serving, monitoring, pipelines and governance: what happens after the model is trained.</p>
+      <ul class="hub-groups">
+        <li><a href="/mlops/#sec-serve">Deploy and serve</a></li>
+        <li><a href="/mlops/#sec-monitor">Monitor and observe</a></li>
+        <li><a href="/mlops/#sec-pipeline">Pipelines and automation</a></li>
+        <li><a href="/mlops/#sec-scale">Scale and optimize</a></li>
+        <li><a href="/mlops/#sec-govern">Governance and trust</a></li>
+      </ul>
+    </div>
+    <div class="hub-card">
+      <h2><a href="/timeseries/">Time series</a> <span class="hub-count" data-count="timeseries">25 topics</span></h2>
+      <p>Forecasting data that comes in order: stationarity, ARIMA, neural forecasters, honest backtests.</p>
+      <ul class="hub-groups">
+        <li><a href="/timeseries/#sec-foundations">Foundations</a></li>
+        <li><a href="/timeseries/#sec-classical">Classical models</a></li>
+        <li><a href="/timeseries/#sec-advanced">Advanced models</a></li>
+        <li><a href="/timeseries/#sec-deep">Deep learning</a></li>
+        <li><a href="/timeseries/#sec-practice">Practice and tooling</a></li>
+      </ul>
+    </div>
   </div>
 </section>
 
@@ -111,6 +153,6 @@ else if (window.matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.setAttribute('data-theme', 'dark');
 
 </script>
-<script defer src="../js/ui-enhance.js?v=38"></script>
+<script defer src="../js/ui-enhance.js?v=39"></script>
 </body>
 </html>

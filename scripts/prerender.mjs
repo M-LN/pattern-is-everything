@@ -145,7 +145,7 @@ ${items}
 `;
 }
 
-function page({ topic, html, prev, next, col, key, fingerprint, vizSrc, connections }) {
+function page({ topic, html, prev, next, group, col, key, fingerprint, vizSrc, connections }) {
   const up = '../'.repeat(col.depth + 1);          // site root from /<col>/<id>/
   const coll = '../';                              // collection root
   const url = `${SITE}/${col.dir}/${topic.id}/`;
@@ -219,7 +219,7 @@ function page({ topic, html, prev, next, col, key, fingerprint, vizSrc, connecti
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <link rel="preload" as="font" type="font/woff2" href="${up}assets/fonts/ibm-plex-sans-var.woff2" crossorigin>
   <link rel="stylesheet" href="${up}css/fonts.css?v=3">
-  <link rel="stylesheet" href="${up}css/main.css?v=51">
+  <link rel="stylesheet" href="${up}css/main.css?v=52">
   <style>
     .crumbs { font-family: var(--sans); font-size: 13px; color: var(--muted); margin-bottom: 20px; }
     .crumbs a { color: var(--muted); text-underline-offset: 2px; text-decoration-color: var(--border2); }
@@ -240,7 +240,7 @@ ${siteHeader(`/${col.dir}/${topic.id}/`)}
 
 <div role="main" class="topic-page" id="mainContent">
   <div class="crumbs" role="navigation" aria-label="Breadcrumb">
-    <a href="${up}index.html">Home</a> / <a href="${coll}">${esc(col.label)}</a> / ${esc(topic.title)}
+    <a href="${up}index.html">Home</a> / <a href="${coll}">${esc(col.label)}</a>${group ? ` / <a href="${coll}#${group.id}">${esc(group.title)}</a>` : ''} / ${esc(topic.title)}
   </div>
 ${html}
 ${linkedFromHtml(col, topic, up, connections)}  <div class="topic-nav">
@@ -274,7 +274,7 @@ window.addEventListener('load', function () {
 <script src="${up}js/return-trail.js?v=2" defer></script>
 <script src="${up}js/connections.js?v=4" defer></script>
 <script src="${up}js/track.js?v=1" defer></script>
-<script src="${up}js/ui-enhance.js?v=38" defer></script>
+<script src="${up}js/ui-enhance.js?v=39" defer></script>
 ${html.includes('class="selfcheck"') ? `<script src="${up}js/self-check.js?v=3" defer></script>
 ` : ''}${html.includes('data-run="') ? `<script src="${up}js/code-run.js?v=2" defer></script>
 ` : ''}</body>
@@ -355,15 +355,16 @@ const I_END = '<!-- topic-index:end -->';
 
 /* The collection's list of topics, written into its page's served HTML: what a
    visitor picks from on the overview, and the only links on the site that
-   lead a crawler to the pre-rendered pages. A collection in one section (the
-   essays) needs no section title; there each entry gets its one-line idea. */
+   lead a crawler to the pre-rendered pages. Each name comes with the topic's
+   idea in one line, so that a visitor need not know the name to pick it. A
+   collection in one section (the essays) needs no section title. */
 async function syncTopicIndex(col, data, sections, connections, check, markStale) {
   const file = join(ROOT, col.dir, 'index.html');
   const raw = await readFile(file, 'utf8');
   const eol = eolOf(raw), html = lf(raw);
   const byId = new Map(data.map(t => [t.id, t]));
   const single = sections.length === 1;
-  const line = id => single && connections ? (connections.topics[`/${col.dir}/#${id}`] || {}).p : '';
+  const line = id => connections ? (connections.topics[`/${col.dir}/#${id}`] || {}).p : '';
   const groups = sections
     .map(sec => {
       const items = sec.topics.filter(id => byId.has(id)).map(id =>
@@ -374,6 +375,8 @@ async function syncTopicIndex(col, data, sections, connections, check, markStale
     }).filter(Boolean).join('\n');
 
   const block = [I_START,
+    ...(single ? [] : ['<div class="ti-jump" role="navigation" aria-label="Groups of topics">',
+      ...sections.map(sec => `      <a href="#${esc(sec.id)}">${esc(sec.title)}</a>`), '</div>']),
     `<div class="topic-index${single ? ' is-list' : ''}" role="navigation" aria-label="All ${data.length} topics">`,
     groups,
     '</div>',
@@ -465,6 +468,7 @@ async function run() {
       const out = join(ROOT, col.dir, topic.id, 'index.html');
       const body = page({
         topic, html: rebase(topic.html, topicIds), col, key, fingerprint, vizSrc, connections,
+        group: sections.length > 1 && sections.find(s => s.topics.includes(topic.id)),
         prev: i > 0 ? data[i - 1] : null,
         next: i < data.length - 1 ? data[i + 1] : null,
       });

@@ -4,14 +4,14 @@
    ═══════════════════════════════════════════════════════════════ */
 
 const SECTIONS = [
-  { id:'sec-evaluate',    title:'Evaluate Your Model',       topics:['home','confusion-matrix','roc-auc','regression-metrics','cross-validation','comparing-runs','learning-curves'] },
-  { id:'sec-features',    title:'Understand Your Features',  topics:['shap-values','permutation-importance','pdp-ice','feature-correlation','information-gain'] },
-  { id:'sec-data',        title:'Analyze Your Data',         topics:['distribution-shape','outlier-detection','missing-data','data-drift','class-imbalance'] },
-  { id:'sec-backtest',    title:'Backtest & Validate',       topics:['sharpe-ratio','max-drawdown','walk-forward','monte-carlo','survivorship-bias'] },
-  { id:'sec-decisions',   title:'Make Decisions',            topics:['confidence-intervals','bootstrap-methods','bayesian-ab','effect-size','power-analysis'] },
-  { id:'sec-foundations', title:'Statistical Foundations',   topics:['hypothesis-testing','stat-tests','clt-sampling','correlation-causation'] },
-  { id:'sec-analytics',   title:'Data Analytics',            topics:['eda-workflow','groupby-aggregation','cohort-retention','funnel-analysis'] },
-  { id:'sec-python',      title:'Python Power Tools',        topics:['sklearn-eval','shap-library','optuna','pandas-ta','scipy-statsmodels'] },
+  { id:'sec-evaluate',    title:'Evaluate a model',       topics:['home','confusion-matrix','roc-auc','regression-metrics','cross-validation','comparing-runs','learning-curves'] },
+  { id:'sec-features',    title:'Understand your features',  topics:['shap-values','permutation-importance','pdp-ice','feature-correlation','information-gain'] },
+  { id:'sec-data',        title:'Check your data',         topics:['distribution-shape','outlier-detection','missing-data','data-drift','class-imbalance'] },
+  { id:'sec-backtest',    title:'Backtest and validate',       topics:['sharpe-ratio','max-drawdown','walk-forward','monte-carlo','survivorship-bias'] },
+  { id:'sec-decisions',   title:'Make decisions',            topics:['confidence-intervals','bootstrap-methods','bayesian-ab','effect-size','power-analysis'] },
+  { id:'sec-foundations', title:'Foundations',   topics:['hypothesis-testing','stat-tests','clt-sampling','correlation-causation'] },
+  { id:'sec-analytics',   title:'Explore and summarize',            topics:['eda-workflow','groupby-aggregation','cohort-retention','funnel-analysis'] },
+  { id:'sec-python',      title:'Python tools',        topics:['sklearn-eval','shap-library','optuna','pandas-ta','scipy-statsmodels'] },
 ];
 
 const TOPICS = SECTIONS.flatMap(s => s.topics);
@@ -61,45 +61,45 @@ const TOPIC_NAMES = {
 
 /* ── Full topic data for search ── */
 const TOPIC_DATA = [
-  { id:'confusion-matrix', evidence:'statistical', reviewed:'2026-10-02', num:'01', title:'Confusion Matrix & Classification Metrics', category:'Evaluate Your Model', keywords:['precision','recall','f1','accuracy','true positive','false positive','false negative','true negative','classification report','threshold'], content:'The foundation of classification evaluation: TP, FP, TN, FN and the metrics built on them.' },
-  { id:'roc-auc', evidence:'statistical', reviewed:'2026-10-02', num:'02', title:'ROC & AUC Curves', category:'Evaluate Your Model', keywords:['receiver operating characteristic','area under curve','threshold','TPR','FPR','multi-class','comparison','sensitivity','specificity'], content:'Visualizing model performance across all thresholds: the ROC curve and the AUC score.' },
-  { id:'regression-metrics', evidence:'statistical', reviewed:'2026-10-02', num:'03', title:'Regression Metrics', category:'Evaluate Your Model', keywords:['MAE','RMSE','R-squared','adjusted R²','mean absolute error','root mean square','residuals','explained variance'], content:'MAE, RMSE, R², which metric for which regression problem and what the numbers actually mean.' },
-  { id:'cross-validation', evidence:'statistical', reviewed:'2026-10-02', num:'04', title:'Cross-Validation Done Right', category:'Evaluate Your Model', keywords:['k-fold','stratified','time series split','data leakage','train test split','validation','holdout','nested'], content:'Splitting your data without leaks: k-fold, stratified, time-series split, and the leakage traps.' },
-  { id:'comparing-runs', evidence:'statistical', reviewed:'2026-10-02', num:'05', title:'Comparing Model Runs', category:'Evaluate Your Model', keywords:['paired t-test','McNemar','Wilcoxon','statistical significance','model comparison','ablation','improvement','p-value'], content:'Is this improvement real? Statistical tests for comparing model performance across runs.' },
-  { id:'learning-curves', evidence:'statistical', reviewed:'2026-10-02', num:'06', title:'Learning Curves & Overfitting', category:'Evaluate Your Model', keywords:['training curve','validation curve','overfitting','underfitting','early stopping','bias variance','generalization','gap'], content:'Training vs validation curves: reading the gap to diagnose overfitting, underfitting, and when to stop.' },
-  { id:'shap-values', evidence:'statistical', reviewed:'2026-10-02', num:'07', title:'SHAP Values', category:'Understand Your Features', keywords:['shapley','feature importance','explainability','force plot','summary plot','dependence plot','TreeExplainer','KernelExplainer','waterfall'], content:'Game-theoretic feature attribution: understand exactly why your model made each prediction.' },
-  { id:'permutation-importance', evidence:'statistical', reviewed:'2026-10-02', num:'08', title:'Permutation Importance', category:'Understand Your Features', keywords:['feature importance','shuffle','model-agnostic','correlated features','baseline','drop column','sklearn'], content:'Shuffle a feature, measure the damage: a model-agnostic way to rank feature importance.' },
-  { id:'pdp-ice', evidence:'statistical', reviewed:'2026-10-02', num:'09', title:'Partial Dependence & ICE', category:'Understand Your Features', keywords:['partial dependence plot','individual conditional expectation','marginal effect','interaction','feature effect','PDP'], content:'How does changing one feature affect predictions? PD shows the average, ICE shows every instance.' },
-  { id:'feature-correlation', evidence:'statistical', reviewed:'2026-10-02', num:'10', title:'Feature Correlation & Multicollinearity', category:'Understand Your Features', keywords:['heatmap','VIF','variance inflation factor','collinearity','correlation matrix','redundant features','drop'], content:'Spotting redundant features: correlation heatmaps, VIF, and deciding what to drop.' },
-  { id:'information-gain', evidence:'statistical', reviewed:'2026-10-02', num:'11', title:'Information Gain & Mutual Information', category:'Understand Your Features', keywords:['entropy','mutual information','feature selection','nonlinear','KL divergence','information theory','bits'], content:'Beyond linear correlation: information-theoretic measures that capture any kind of dependency.' },
-  { id:'distribution-shape', evidence:'statistical', reviewed:'2026-10-02', num:'12', title:'Distribution Shape', category:'Analyze Your Data', keywords:['skewness','kurtosis','QQ plot','normal','histogram','density','heavy tails','symmetric','log transform'], content:'Skewness, kurtosis, QQ plots: is your data normal, and does it matter?' },
-  { id:'outlier-detection', evidence:'statistical', reviewed:'2026-10-02', num:'13', title:'Outlier Detection', category:'Analyze Your Data', keywords:['IQR','z-score','isolation forest','DBSCAN','anomaly','robust','winsorize','extreme values'], content:'IQR, Z-score, Isolation Forest: finding extreme values and knowing when they are the signal.' },
-  { id:'missing-data', evidence:'statistical', reviewed:'2026-10-02', num:'14', title:'Missing Data Strategies', category:'Analyze Your Data', keywords:['imputation','MICE','KNN impute','MCAR','MAR','MNAR','missingness','dropna','fillna'], content:'Imputation, MICE, missingness patterns: handling gaps without corrupting your analysis.' },
-  { id:'data-drift', evidence:'statistical', reviewed:'2026-10-02', num:'15', title:'Data Drift & Distribution Shift', category:'Analyze Your Data', keywords:['PSI','population stability index','KS test','Kolmogorov-Smirnov','concept drift','covariate shift','monitoring','model decay'], content:'Is your model still valid? PSI, KS test, and detecting when the world has changed under your model.' },
-  { id:'class-imbalance', evidence:'statistical', reviewed:'2026-10-02', num:'16', title:'Sampling & Class Imbalance', category:'Analyze Your Data', keywords:['SMOTE','undersampling','oversampling','stratification','class weights','imbalanced-learn','rare events','fraud'], content:'SMOTE, undersampling, class weights: strategies when your classes are nowhere near 50/50.' },
-  { id:'sharpe-ratio', evidence:'statistical', reviewed:'2026-10-02', num:'17', title:'Sharpe Ratio & Risk-Adjusted Returns', category:'Backtest & Validate', keywords:['Sharpe','Sortino','Calmar','risk-adjusted','volatility','excess return','risk free rate','annualized'], content:'Interpreting Sharpe, Sortino, Calmar: the standard ways to measure return per unit of risk.' },
-  { id:'max-drawdown', evidence:'statistical', reviewed:'2026-10-02', num:'18', title:'Maximum Drawdown & Recovery', category:'Backtest & Validate', keywords:['drawdown','peak to trough','recovery time','worst case','underwater','risk tolerance','equity curve'], content:'Measuring worst-case loss from peak: drawdown depth, duration, and recovery time.' },
-  { id:'walk-forward', evidence:'statistical', reviewed:'2026-10-02', num:'19', title:'Walk-Forward Validation', category:'Backtest & Validate', keywords:['rolling window','anchored','expanding window','time series','look-ahead bias','out of sample','backtest'], content:'Rolling window backtesting: the right way to validate strategies on time-ordered data.' },
-  { id:'monte-carlo', evidence:'statistical', reviewed:'2026-10-02', num:'20', title:'Monte Carlo Simulation', category:'Backtest & Validate', keywords:['simulation','random paths','confidence','bootstrapped returns','path dependence','percentile','fan chart'], content:'Simulating thousands of equity paths: confidence bands on strategy performance.' },
-  { id:'survivorship-bias', evidence:'statistical', reviewed:'2026-10-02', num:'21', title:'Survivorship & Look-Ahead Bias', category:'Backtest & Validate', keywords:['survivorship','look-ahead','selection bias','delisted','backtest traps','data snooping','forward looking'], content:'The silent traps that make your backtest a fantasy, and how to avoid them.' },
-  { id:'confidence-intervals', evidence:'statistical', reviewed:'2026-10-02', num:'22', title:'Confidence Intervals', category:'Make Decisions', keywords:['confidence level','margin of error','bootstrap CI','parametric','width','95%','interval estimate','uncertainty'], content:'How sure are you? Bootstrap and parametric confidence intervals, and interpreting their width.' },
-  { id:'bootstrap-methods', evidence:'statistical', reviewed:'2026-10-02', num:'23', title:'Bootstrap Methods', category:'Make Decisions', keywords:['resampling','nonparametric','percentile method','BCa','empirical distribution','bootstrap distribution','estimate'], content:'Estimate anything with resampling: the nonparametric Swiss army knife for uncertainty.' },
-  { id:'bayesian-ab', evidence:'statistical', reviewed:'2026-10-02', num:'24', title:'Bayesian A/B Testing', category:'Make Decisions', keywords:['credible interval','posterior','prior','probability of improvement','early stopping','conversion rate','Beta-Binomial'], content:'Is version B actually better? Bayesian credible intervals and probability of improvement.' },
-  { id:'effect-size', evidence:'statistical', reviewed:'2026-10-02', num:'25', title:'Effect Size & Practical Significance', category:'Make Decisions', keywords:["Cohen's d",'practical significance','meaningful difference','small medium large','overlap','statistical vs practical'], content:"Statistically significant \u2260 meaningful \u2014 Cohen's d and the difference between p-values and impact." },
-  { id:'power-analysis', evidence:'statistical', reviewed:'2026-10-02', num:'26', title:'Power Analysis', category:'Make Decisions', keywords:['sample size','MDE','minimum detectable effect','type II error','statistical power','beta','experiment planning'], content:'How much data do you need? Sample size planning for experiments that can actually detect effects.' },
-  { id:'hypothesis-testing', evidence:'statistical', reviewed:'2026-10-02', num:'27', title:'Hypothesis Testing & p-values', category:'Statistical Foundations', keywords:['null hypothesis','alternative hypothesis','p-value','significance','alpha','type I error','type II error','rejection region','two-tailed','test statistic'], content:'The grammar of statistical claims: null vs alternative, what a p-value actually means, and the two ways to be wrong.' },
-  { id:'stat-tests', evidence:'statistical', reviewed:'2026-10-02', num:'28', title:'Choosing the Right Statistical Test', category:'Statistical Foundations', keywords:['t-test','chi-square','ANOVA','Mann-Whitney','Wilcoxon','Kruskal-Wallis','parametric','nonparametric','paired','normality'], content:'A decision map for statistical tests: t-test, chi-square, ANOVA, and their nonparametric cousins, and when each applies.' },
-  { id:'clt-sampling', evidence:'mathematical', reviewed:'2026-10-02', num:'29', title:'Central Limit Theorem & Sampling', category:'Statistical Foundations', keywords:['central limit theorem','CLT','sampling distribution','standard error','sample mean','normal approximation','law of large numbers','sample size'], content:'Why averages become normal: the theorem underneath every confidence interval and t-test you have ever run.' },
-  { id:'correlation-causation', evidence:'statistical', reviewed:'2026-10-02', num:'30', title:"Correlation, Causation & Simpson's Paradox", category:'Statistical Foundations', keywords:['correlation','causation','confounder','Simpson paradox','spurious correlation','lurking variable','selection bias','reverse causality','subgroup'], content:'Why correlated is not caused: confounders, Simpson’s paradox, and trends that reverse when you split the data.' },
-  { id:'eda-workflow', evidence:'practice', reviewed:'2026-10-02', num:'31', title:'Exploratory Data Analysis (EDA)', category:'Data Analytics', keywords:['EDA','describe','summary statistics','data profiling','histogram','box plot','missing values','data types','value counts','skew'], content:'The first hour with any dataset: a repeatable workflow for profiling shape, types, gaps, and distributions before modeling.' },
-  { id:'groupby-aggregation', evidence:'practice', reviewed:'2026-10-02', num:'32', title:'GroupBy, Pivot & Aggregation', category:'Data Analytics', keywords:['groupby','pivot table','aggregation','split-apply-combine','crosstab','resample','mean sum count','SQL GROUP BY','segment'], content:'Split-apply-combine: the single most-used pattern in data analytics, from pandas groupby to SQL GROUP BY.' },
-  { id:'cohort-retention', evidence:'statistical', reviewed:'2026-10-02', num:'33', title:'Cohort & Retention Analysis', category:'Data Analytics', keywords:['cohort','retention','churn','retention curve','heatmap','user analytics','LTV','signup month','engagement','triangle chart'], content:'Group users by when they arrived, track them over time: the retention heatmap that reveals whether your product actually keeps people.' },
-  { id:'funnel-analysis', evidence:'statistical', reviewed:'2026-10-02', num:'34', title:'Funnel & Conversion Analysis', category:'Data Analytics', keywords:['funnel','conversion rate','drop-off','landing page','checkout','signup flow','stage','bottleneck','product analytics','events'], content:'Where do users leak out? Multiplying stage conversions, finding the biggest drop-off, and fixing the right bottleneck.' },
-  { id:'sklearn-eval', evidence:'practice', reviewed:'2026-10-02', num:'35', title:'scikit-learn Evaluation Suite', category:'Python Power Tools', keywords:['classification_report','cross_val_score','learning_curve','confusion_matrix','GridSearchCV','sklearn metrics','pipeline'], content:'The Swiss army knife: classification_report, cross_val_score, learning_curve, and the metrics module.' },
-  { id:'shap-library', evidence:'practice', reviewed:'2026-10-02', num:'36', title:'SHAP Library', category:'Python Power Tools', keywords:['shap','TreeExplainer','force_plot','summary_plot','waterfall','dependence_plot','KernelExplainer','DeepExplainer'], content:'TreeExplainer, force_plot, summary_plot, waterfall: the complete SHAP visualization toolkit.' },
-  { id:'optuna', evidence:'practice', reviewed:'2026-10-02', num:'37', title:'Optuna', category:'Python Power Tools', keywords:['hyperparameter','optimization','pruning','study','TPE','random search','Bayesian optimization','trial','objective'], content:'Smart hyperparameter tuning: TPE, pruning, study visualization, and integration with any framework.' },
-  { id:'pandas-ta', evidence:'practice', reviewed:'2026-10-02', num:'38', title:'pandas-ta & yfinance', category:'Python Power Tools', keywords:['technical indicators','yfinance','market data','SMA','RSI','MACD','Bollinger','candlestick','OHLCV','download'], content:'Technical indicators + market data in one-liners: pandas-ta for TA, yfinance for data.' },
-  { id:'scipy-statsmodels', evidence:'practice', reviewed:'2026-10-02', num:'39', title:'scipy.stats & statsmodels', category:'Python Power Tools', keywords:['scipy','statsmodels','statistical tests','ttest_ind','OLS','regression diagnostics','time series','ARIMA','ADF'], content:'Statistical tests, regression diagnostics, time series: the Python stats foundation.' },
+  { id:'confusion-matrix', evidence:'statistical', reviewed:'2026-10-02', num:'01', title:'Confusion Matrix & Classification Metrics', category:'Evaluate a model', keywords:['precision','recall','f1','accuracy','true positive','false positive','false negative','true negative','classification report','threshold'], content:'The foundation of classification evaluation: TP, FP, TN, FN and the metrics built on them.' },
+  { id:'roc-auc', evidence:'statistical', reviewed:'2026-10-02', num:'02', title:'ROC & AUC Curves', category:'Evaluate a model', keywords:['receiver operating characteristic','area under curve','threshold','TPR','FPR','multi-class','comparison','sensitivity','specificity'], content:'Visualizing model performance across all thresholds: the ROC curve and the AUC score.' },
+  { id:'regression-metrics', evidence:'statistical', reviewed:'2026-10-02', num:'03', title:'Regression Metrics', category:'Evaluate a model', keywords:['MAE','RMSE','R-squared','adjusted R²','mean absolute error','root mean square','residuals','explained variance'], content:'MAE, RMSE, R², which metric for which regression problem and what the numbers actually mean.' },
+  { id:'cross-validation', evidence:'statistical', reviewed:'2026-10-02', num:'04', title:'Cross-Validation Done Right', category:'Evaluate a model', keywords:['k-fold','stratified','time series split','data leakage','train test split','validation','holdout','nested'], content:'Splitting your data without leaks: k-fold, stratified, time-series split, and the leakage traps.' },
+  { id:'comparing-runs', evidence:'statistical', reviewed:'2026-10-02', num:'05', title:'Comparing Model Runs', category:'Evaluate a model', keywords:['paired t-test','McNemar','Wilcoxon','statistical significance','model comparison','ablation','improvement','p-value'], content:'Is this improvement real? Statistical tests for comparing model performance across runs.' },
+  { id:'learning-curves', evidence:'statistical', reviewed:'2026-10-02', num:'06', title:'Learning Curves & Overfitting', category:'Evaluate a model', keywords:['training curve','validation curve','overfitting','underfitting','early stopping','bias variance','generalization','gap'], content:'Training vs validation curves: reading the gap to diagnose overfitting, underfitting, and when to stop.' },
+  { id:'shap-values', evidence:'statistical', reviewed:'2026-10-02', num:'07', title:'SHAP Values', category:'Understand your features', keywords:['shapley','feature importance','explainability','force plot','summary plot','dependence plot','TreeExplainer','KernelExplainer','waterfall'], content:'Game-theoretic feature attribution: understand exactly why your model made each prediction.' },
+  { id:'permutation-importance', evidence:'statistical', reviewed:'2026-10-02', num:'08', title:'Permutation Importance', category:'Understand your features', keywords:['feature importance','shuffle','model-agnostic','correlated features','baseline','drop column','sklearn'], content:'Shuffle a feature, measure the damage: a model-agnostic way to rank feature importance.' },
+  { id:'pdp-ice', evidence:'statistical', reviewed:'2026-10-02', num:'09', title:'Partial Dependence & ICE', category:'Understand your features', keywords:['partial dependence plot','individual conditional expectation','marginal effect','interaction','feature effect','PDP'], content:'How does changing one feature affect predictions? PD shows the average, ICE shows every instance.' },
+  { id:'feature-correlation', evidence:'statistical', reviewed:'2026-10-02', num:'10', title:'Feature Correlation & Multicollinearity', category:'Understand your features', keywords:['heatmap','VIF','variance inflation factor','collinearity','correlation matrix','redundant features','drop'], content:'Spotting redundant features: correlation heatmaps, VIF, and deciding what to drop.' },
+  { id:'information-gain', evidence:'statistical', reviewed:'2026-10-02', num:'11', title:'Information Gain & Mutual Information', category:'Understand your features', keywords:['entropy','mutual information','feature selection','nonlinear','KL divergence','information theory','bits'], content:'Beyond linear correlation: information-theoretic measures that capture any kind of dependency.' },
+  { id:'distribution-shape', evidence:'statistical', reviewed:'2026-10-02', num:'12', title:'Distribution Shape', category:'Check your data', keywords:['skewness','kurtosis','QQ plot','normal','histogram','density','heavy tails','symmetric','log transform'], content:'Skewness, kurtosis, QQ plots: is your data normal, and does it matter?' },
+  { id:'outlier-detection', evidence:'statistical', reviewed:'2026-10-02', num:'13', title:'Outlier Detection', category:'Check your data', keywords:['IQR','z-score','isolation forest','DBSCAN','anomaly','robust','winsorize','extreme values'], content:'IQR, Z-score, Isolation Forest: finding extreme values and knowing when they are the signal.' },
+  { id:'missing-data', evidence:'statistical', reviewed:'2026-10-02', num:'14', title:'Missing Data Strategies', category:'Check your data', keywords:['imputation','MICE','KNN impute','MCAR','MAR','MNAR','missingness','dropna','fillna'], content:'Imputation, MICE, missingness patterns: handling gaps without corrupting your analysis.' },
+  { id:'data-drift', evidence:'statistical', reviewed:'2026-10-02', num:'15', title:'Data Drift & Distribution Shift', category:'Check your data', keywords:['PSI','population stability index','KS test','Kolmogorov-Smirnov','concept drift','covariate shift','monitoring','model decay'], content:'Is your model still valid? PSI, KS test, and detecting when the world has changed under your model.' },
+  { id:'class-imbalance', evidence:'statistical', reviewed:'2026-10-02', num:'16', title:'Sampling & Class Imbalance', category:'Check your data', keywords:['SMOTE','undersampling','oversampling','stratification','class weights','imbalanced-learn','rare events','fraud'], content:'SMOTE, undersampling, class weights: strategies when your classes are nowhere near 50/50.' },
+  { id:'sharpe-ratio', evidence:'statistical', reviewed:'2026-10-02', num:'17', title:'Sharpe Ratio & Risk-Adjusted Returns', category:'Backtest and validate', keywords:['Sharpe','Sortino','Calmar','risk-adjusted','volatility','excess return','risk free rate','annualized'], content:'Interpreting Sharpe, Sortino, Calmar: the standard ways to measure return per unit of risk.' },
+  { id:'max-drawdown', evidence:'statistical', reviewed:'2026-10-02', num:'18', title:'Maximum Drawdown & Recovery', category:'Backtest and validate', keywords:['drawdown','peak to trough','recovery time','worst case','underwater','risk tolerance','equity curve'], content:'Measuring worst-case loss from peak: drawdown depth, duration, and recovery time.' },
+  { id:'walk-forward', evidence:'statistical', reviewed:'2026-10-02', num:'19', title:'Walk-Forward Validation', category:'Backtest and validate', keywords:['rolling window','anchored','expanding window','time series','look-ahead bias','out of sample','backtest'], content:'Rolling window backtesting: the right way to validate strategies on time-ordered data.' },
+  { id:'monte-carlo', evidence:'statistical', reviewed:'2026-10-02', num:'20', title:'Monte Carlo Simulation', category:'Backtest and validate', keywords:['simulation','random paths','confidence','bootstrapped returns','path dependence','percentile','fan chart'], content:'Simulating thousands of equity paths: confidence bands on strategy performance.' },
+  { id:'survivorship-bias', evidence:'statistical', reviewed:'2026-10-02', num:'21', title:'Survivorship & Look-Ahead Bias', category:'Backtest and validate', keywords:['survivorship','look-ahead','selection bias','delisted','backtest traps','data snooping','forward looking'], content:'The silent traps that make your backtest a fantasy, and how to avoid them.' },
+  { id:'confidence-intervals', evidence:'statistical', reviewed:'2026-10-02', num:'22', title:'Confidence Intervals', category:'Make decisions', keywords:['confidence level','margin of error','bootstrap CI','parametric','width','95%','interval estimate','uncertainty'], content:'How sure are you? Bootstrap and parametric confidence intervals, and interpreting their width.' },
+  { id:'bootstrap-methods', evidence:'statistical', reviewed:'2026-10-02', num:'23', title:'Bootstrap Methods', category:'Make decisions', keywords:['resampling','nonparametric','percentile method','BCa','empirical distribution','bootstrap distribution','estimate'], content:'Estimate anything with resampling: the nonparametric Swiss army knife for uncertainty.' },
+  { id:'bayesian-ab', evidence:'statistical', reviewed:'2026-10-02', num:'24', title:'Bayesian A/B Testing', category:'Make decisions', keywords:['credible interval','posterior','prior','probability of improvement','early stopping','conversion rate','Beta-Binomial'], content:'Is version B actually better? Bayesian credible intervals and probability of improvement.' },
+  { id:'effect-size', evidence:'statistical', reviewed:'2026-10-02', num:'25', title:'Effect Size & Practical Significance', category:'Make decisions', keywords:["Cohen's d",'practical significance','meaningful difference','small medium large','overlap','statistical vs practical'], content:"Statistically significant \u2260 meaningful \u2014 Cohen's d and the difference between p-values and impact." },
+  { id:'power-analysis', evidence:'statistical', reviewed:'2026-10-02', num:'26', title:'Power Analysis', category:'Make decisions', keywords:['sample size','MDE','minimum detectable effect','type II error','statistical power','beta','experiment planning'], content:'How much data do you need? Sample size planning for experiments that can actually detect effects.' },
+  { id:'hypothesis-testing', evidence:'statistical', reviewed:'2026-10-02', num:'27', title:'Hypothesis Testing & p-values', category:'Foundations', keywords:['null hypothesis','alternative hypothesis','p-value','significance','alpha','type I error','type II error','rejection region','two-tailed','test statistic'], content:'The grammar of statistical claims: null vs alternative, what a p-value actually means, and the two ways to be wrong.' },
+  { id:'stat-tests', evidence:'statistical', reviewed:'2026-10-02', num:'28', title:'Choosing the Right Statistical Test', category:'Foundations', keywords:['t-test','chi-square','ANOVA','Mann-Whitney','Wilcoxon','Kruskal-Wallis','parametric','nonparametric','paired','normality'], content:'A decision map for statistical tests: t-test, chi-square, ANOVA, and their nonparametric cousins, and when each applies.' },
+  { id:'clt-sampling', evidence:'mathematical', reviewed:'2026-10-02', num:'29', title:'Central Limit Theorem & Sampling', category:'Foundations', keywords:['central limit theorem','CLT','sampling distribution','standard error','sample mean','normal approximation','law of large numbers','sample size'], content:'Why averages become normal: the theorem underneath every confidence interval and t-test you have ever run.' },
+  { id:'correlation-causation', evidence:'statistical', reviewed:'2026-10-02', num:'30', title:"Correlation, Causation & Simpson's Paradox", category:'Foundations', keywords:['correlation','causation','confounder','Simpson paradox','spurious correlation','lurking variable','selection bias','reverse causality','subgroup'], content:'Why correlated is not caused: confounders, Simpson’s paradox, and trends that reverse when you split the data.' },
+  { id:'eda-workflow', evidence:'practice', reviewed:'2026-10-02', num:'31', title:'Exploratory Data Analysis (EDA)', category:'Explore and summarize', keywords:['EDA','describe','summary statistics','data profiling','histogram','box plot','missing values','data types','value counts','skew'], content:'The first hour with any dataset: a repeatable workflow for profiling shape, types, gaps, and distributions before modeling.' },
+  { id:'groupby-aggregation', evidence:'practice', reviewed:'2026-10-02', num:'32', title:'GroupBy, Pivot & Aggregation', category:'Explore and summarize', keywords:['groupby','pivot table','aggregation','split-apply-combine','crosstab','resample','mean sum count','SQL GROUP BY','segment'], content:'Split-apply-combine: the single most-used pattern in data analytics, from pandas groupby to SQL GROUP BY.' },
+  { id:'cohort-retention', evidence:'statistical', reviewed:'2026-10-02', num:'33', title:'Cohort & Retention Analysis', category:'Explore and summarize', keywords:['cohort','retention','churn','retention curve','heatmap','user analytics','LTV','signup month','engagement','triangle chart'], content:'Group users by when they arrived, track them over time: the retention heatmap that reveals whether your product actually keeps people.' },
+  { id:'funnel-analysis', evidence:'statistical', reviewed:'2026-10-02', num:'34', title:'Funnel & Conversion Analysis', category:'Explore and summarize', keywords:['funnel','conversion rate','drop-off','landing page','checkout','signup flow','stage','bottleneck','product analytics','events'], content:'Where do users leak out? Multiplying stage conversions, finding the biggest drop-off, and fixing the right bottleneck.' },
+  { id:'sklearn-eval', evidence:'practice', reviewed:'2026-10-02', num:'35', title:'scikit-learn Evaluation Suite', category:'Python tools', keywords:['classification_report','cross_val_score','learning_curve','confusion_matrix','GridSearchCV','sklearn metrics','pipeline'], content:'The Swiss army knife: classification_report, cross_val_score, learning_curve, and the metrics module.' },
+  { id:'shap-library', evidence:'practice', reviewed:'2026-10-02', num:'36', title:'SHAP Library', category:'Python tools', keywords:['shap','TreeExplainer','force_plot','summary_plot','waterfall','dependence_plot','KernelExplainer','DeepExplainer'], content:'TreeExplainer, force_plot, summary_plot, waterfall: the complete SHAP visualization toolkit.' },
+  { id:'optuna', evidence:'practice', reviewed:'2026-10-02', num:'37', title:'Optuna', category:'Python tools', keywords:['hyperparameter','optimization','pruning','study','TPE','random search','Bayesian optimization','trial','objective'], content:'Smart hyperparameter tuning: TPE, pruning, study visualization, and integration with any framework.' },
+  { id:'pandas-ta', evidence:'practice', reviewed:'2026-10-02', num:'38', title:'pandas-ta & yfinance', category:'Python tools', keywords:['technical indicators','yfinance','market data','SMA','RSI','MACD','Bollinger','candlestick','OHLCV','download'], content:'Technical indicators + market data in one-liners: pandas-ta for TA, yfinance for data.' },
+  { id:'scipy-statsmodels', evidence:'practice', reviewed:'2026-10-02', num:'39', title:'scipy.stats & statsmodels', category:'Python tools', keywords:['scipy','statsmodels','statistical tests','ttest_ind','OLS','regression diagnostics','time series','ARIMA','ADF'], content:'Statistical tests, regression diagnostics, time series: the Python stats foundation.' },
 ];
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1040,8 +1040,7 @@ function buildHome() {
   return `<div class="home active" id="home">
   <div class="home-hero">
     <h2>Statistics</h2>
-    <p>A practical reference covering 39 topics: from model evaluation
-    and feature explainability to statistical foundations, data analytics, backtesting, and decision-making. Every topic has interactive visuals, real formulas, and Python code you can use today.</p>
+    <p>39 topics, from judging a model to making a decision. Each has a picture to play with, the formulas and Python code.</p>
   </div>
 </div>`;
 }
@@ -1054,7 +1053,7 @@ function buildHome() {
 function buildConfusionMatrix() {
   return `<div class="topic" id="confusion-matrix">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">01 · Evaluate Your Model</div><h2>Confusion Matrix &amp; <em>Classification Metrics</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">01 · Evaluate a model</div><h2>Confusion Matrix &amp; <em>Classification Metrics</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The foundation of classification evaluation: TP, FP, TN, FN and the metrics built on them</p>
@@ -1159,7 +1158,7 @@ plt.show()</code></pre>
 function buildROCAUC() {
   return `<div class="topic" id="roc-auc">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">02 · Evaluate Your Model</div><h2>ROC &amp; <em>AUC</em> Curves</h2></div>
+    <div class="topic-meta"><div class="topic-num">02 · Evaluate a model</div><h2>ROC &amp; <em>AUC</em> Curves</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Visualising model performance across all thresholds</p>
@@ -1197,7 +1196,7 @@ plt.legend(); plt.show()</pre></div>
 function buildRegressionMetrics() {
   return `<div class="topic" id="regression-metrics">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">03 · Evaluate Your Model</div><h2>Regression <em>Metrics</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">03 · Evaluate a model</div><h2>Regression <em>Metrics</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// MAE, RMSE, R², which metric for which problem and what the numbers actually mean</p>
@@ -1236,7 +1235,7 @@ print(<span class="st">f"MAE: {mae:.3f}  RMSE: {rmse:.3f}  R²: {r2:.3f}"</span>
 function buildCrossValidation() {
   return `<div class="topic" id="cross-validation">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">04 · Evaluate Your Model</div><h2>Cross-Validation <em>Done Right</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">04 · Evaluate a model</div><h2>Cross-Validation <em>Done Right</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Splitting your data without leaks: k-fold, stratified, time-series split, and the leakage traps</p>
@@ -1310,7 +1309,7 @@ scores = cross_val_score(model, X, y, cv=tscv)</pre></div>
 function buildComparingRuns() {
   return `<div class="topic" id="comparing-runs">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">05 · Evaluate Your Model</div><h2>Comparing <em>Model Runs</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">05 · Evaluate a model</div><h2>Comparing <em>Model Runs</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Is this improvement real? Statistical tests for comparing model performance across runs</p>
@@ -1348,7 +1347,7 @@ print(<span class="st">f"p = {p_val:.4f}"</span>)</pre></div>
 function buildLearningCurves() {
   return `<div class="topic" id="learning-curves">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">06 · Evaluate Your Model</div><h2>Learning Curves &amp; <em>Overfitting</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">06 · Evaluate a model</div><h2>Learning Curves &amp; <em>Overfitting</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Training vs validation curves: reading the gap to diagnose models</p>
@@ -1412,7 +1411,7 @@ plt.legend(); plt.show()</pre></div>
 function buildSHAPValues() {
   return `<div class="topic" id="shap-values">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">07 · Understand Your Features</div><h2>SHAP <em>Values</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">07 · Understand your features</div><h2>SHAP <em>Values</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Game-theoretic feature attribution: understand exactly why your model made each prediction</p>
@@ -1497,7 +1496,7 @@ shap.plots.waterfall(sv[0])       # explain one prediction</code></pre>
 function buildPermutationImportance() {
   return `<div class="topic" id="permutation-importance">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">08 · Understand Your Features</div><h2>Permutation <em>Importance</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">08 · Understand your features</div><h2>Permutation <em>Importance</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Shuffle a feature, measure the damage: a model-agnostic way to rank feature importance</p>
@@ -1534,7 +1533,7 @@ result = permutation_importance(
 function buildPDPICE() {
   return `<div class="topic" id="pdp-ice">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">09 · Understand Your Features</div><h2>Partial Dependence &amp; <em>ICE</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">09 · Understand your features</div><h2>Partial Dependence &amp; <em>ICE</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// How does changing one feature affect predictions? PDP shows the average, ICE shows every instance</p>
@@ -1569,7 +1568,7 @@ PartialDependenceDisplay.from_estimator(
 function buildFeatureCorrelation() {
   return `<div class="topic" id="feature-correlation">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">10 · Understand Your Features</div><h2>Feature Correlation &amp; <em>Multicollinearity</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">10 · Understand your features</div><h2>Feature Correlation &amp; <em>Multicollinearity</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Spotting redundant features: correlation heatmaps, VIF, and deciding what to drop</p>
@@ -1607,7 +1606,7 @@ vif[<span class="st">'VIF'</span>] = [variance_inflation_factor(X.values, i)
 function buildInformationGain() {
   return `<div class="topic" id="information-gain">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">11 · Understand Your Features</div><h2>Information Gain &amp; <em>Mutual Information</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">11 · Understand your features</div><h2>Information Gain &amp; <em>Mutual Information</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Beyond linear correlation: information-theoretic measures that capture any kind of dependency</p>
@@ -1639,7 +1638,7 @@ print(mi_series)</pre></div>
 function buildDistributionShape() {
   return `<div class="topic" id="distribution-shape">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">12 · Analyze Your Data</div><h2>Distribution <em>Shape</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">12 · Check your data</div><h2>Distribution <em>Shape</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Skewness, kurtosis, QQ plots: is your data normal, and does it matter?</p>
@@ -1676,7 +1675,7 @@ plt.show()</pre></div>
 function buildOutlierDetection() {
   return `<div class="topic" id="outlier-detection">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">13 · Analyze Your Data</div><h2>Outlier <em>Detection</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">13 · Check your data</div><h2>Outlier <em>Detection</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// IQR, Z-score, Isolation Forest: finding extreme values and knowing when they're the signal</p>
@@ -1713,7 +1712,7 @@ labels = iso.fit_predict(X)  <span class="cm"># -1 = outlier</span></pre></div>
 function buildMissingData() {
   return `<div class="topic" id="missing-data">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">14 · Analyze Your Data</div><h2>Missing Data <em>Strategies</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">14 · Check your data</div><h2>Missing Data <em>Strategies</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Imputation, MICE, missingness patterns: handling gaps without corrupting your analysis</p>
@@ -1753,7 +1752,7 @@ X_filled = imp.fit_transform(X)</pre></div>
 function buildDataDrift() {
   return `<div class="topic" id="data-drift">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">15 · Analyze Your Data</div><h2>Data Drift &amp; <em>Distribution Shift</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">15 · Check your data</div><h2>Data Drift &amp; <em>Distribution Shift</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Is your model still valid? PSI, KS test, and detecting when the world has changed</p>
@@ -1838,7 +1837,7 @@ print({'psi': psi(ref, new), 'ks': ks_stat, 'p_value': p_value})</code></pre>
 function buildClassImbalance() {
   return `<div class="topic" id="class-imbalance">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">16 · Analyze Your Data</div><h2>Sampling &amp; <em>Class Imbalance</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">16 · Check your data</div><h2>Sampling &amp; <em>Class Imbalance</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// SMOTE, undersampling, class weights: strategies when your classes are nowhere near 50/50</p>
@@ -1892,7 +1891,7 @@ model = RandomForestClassifier(class_weight=<span class="st">'balanced'</span>)<
 function buildSharpeRatio() {
   return `<div class="topic" id="sharpe-ratio">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">17 · Backtest &amp; Validate</div><h2>Sharpe Ratio &amp; <em>Risk-Adjusted Returns</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">17 · Backtest and validate</div><h2>Sharpe Ratio &amp; <em>Risk-Adjusted Returns</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Interpreting Sharpe, Sortino, Calmar: return per unit of risk</p>
@@ -1936,7 +1935,7 @@ calmar = returns.mean() * <span class="st">252</span> / abs(dd)</pre></div>
 function buildMaxDrawdown() {
   return `<div class="topic" id="max-drawdown">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">18 · Backtest &amp; Validate</div><h2>Maximum Drawdown &amp; <em>Recovery</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">18 · Backtest and validate</div><h2>Maximum Drawdown &amp; <em>Recovery</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Measuring worst-case loss from peak: depth, duration, and recovery time</p>
@@ -1976,7 +1975,7 @@ recovery_periods = underwater.astype(int).groupby(
 function buildWalkForward() {
   return `<div class="topic" id="walk-forward">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">19 · Backtest &amp; Validate</div><h2>Walk-Forward <em>Validation</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">19 · Backtest and validate</div><h2>Walk-Forward <em>Validation</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Rolling window backtesting: the right way to validate strategies on time-ordered data</p>
@@ -2024,7 +2023,7 @@ print(<span class="st">f"Walk-forward: {np.mean(results):.3f}"</span>)</pre></di
 function buildMonteCarlo() {
   return `<div class="topic" id="monte-carlo">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">20 · Backtest &amp; Validate</div><h2>Monte Carlo <em>Simulation</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">20 · Backtest and validate</div><h2>Monte Carlo <em>Simulation</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Simulating thousands of paths: confidence bands on strategy performance</p>
@@ -2065,7 +2064,7 @@ p95 = np.percentile(paths, <span class="st">95</span>, axis=<span class="st">0</
 function buildSurvivorshipBias() {
   return `<div class="topic" id="survivorship-bias">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">21 · Backtest &amp; Validate</div><h2>Survivorship &amp; <em>Look-Ahead Bias</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">21 · Backtest and validate</div><h2>Survivorship &amp; <em>Look-Ahead Bias</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The silent traps that make your backtest a fantasy</p>
@@ -2104,7 +2103,7 @@ df = df[df[<span class="st">'report_date'</span>] &lt;= df[<span class="st">'tra
 function buildConfidenceIntervals() {
   return `<div class="topic" id="confidence-intervals">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">22 · Make Decisions</div><h2>Confidence <em>Intervals</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">22 · Make decisions</div><h2>Confidence <em>Intervals</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// How sure are you? Bootstrap and parametric CIs, and interpreting their width</p>
@@ -2143,7 +2142,7 @@ ci_boot = np.percentile(boots, [<span class="st">2.5</span>, <span class="st">97
 function buildBootstrapMethods() {
   return `<div class="topic" id="bootstrap-methods">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">23 · Make Decisions</div><h2>Bootstrap <em>Methods</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">23 · Make decisions</div><h2>Bootstrap <em>Methods</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Estimate anything with resampling: the nonparametric Swiss army knife for uncertainty</p>
@@ -2182,7 +2181,7 @@ se = boots.std()</pre></div>
 function buildBayesianAB() {
   return `<div class="topic" id="bayesian-ab">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">24 · Make Decisions</div><h2>Bayesian <em>A/B Testing</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">24 · Make decisions</div><h2>Bayesian <em>A/B Testing</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Is version B actually better? Credible intervals and probability of improvement</p>
@@ -2224,7 +2223,7 @@ print(<span class="st">f"P(B > A) = {p_b_wins:.3f}"</span>)</pre></div>
 function buildEffectSize() {
   return `<div class="topic" id="effect-size">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">25 · Make Decisions</div><h2>Effect Size &amp; <em>Practical Significance</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">25 · Make decisions</div><h2>Effect Size &amp; <em>Practical Significance</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Statistically significant &ne; meaningful: Cohen's d and the difference between p-values and impact</p>
@@ -2262,7 +2261,7 @@ print(<span class="st">f"Cohen's d = {d:.3f}"</span>)</pre></div>
 function buildPowerAnalysis() {
   return `<div class="topic" id="power-analysis">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">26 · Make Decisions</div><h2>Power <em>Analysis</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">26 · Make decisions</div><h2>Power <em>Analysis</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// How much data do you need? Sample size planning for experiments that can actually detect effects</p>
@@ -2305,7 +2304,7 @@ plt.plot(ns, powers); plt.axhline(<span class="st">0.8</span>, ls=<span class="s
 function buildHypothesisTesting() {
   return `<div class="topic" id="hypothesis-testing">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">27 · Statistical Foundations</div><h2>Hypothesis Testing &amp; <em>p-values</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">27 · Foundations</div><h2>Hypothesis Testing &amp; <em>p-values</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Null vs alternative, what a p-value actually means, and the two ways to be wrong</p>
@@ -2396,7 +2395,7 @@ print(f"t = {t:.2f}, p = {p:.4f}, Cohen's d = {d:.2f}")</code></pre>
 function buildStatTests() {
   return `<div class="topic" id="stat-tests">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">28 · Statistical Foundations</div><h2>Choosing the Right <em>Statistical Test</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">28 · Foundations</div><h2>Choosing the Right <em>Statistical Test</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// t-test, chi-square, ANOVA and their nonparametric cousins: a decision map</p>
@@ -2487,7 +2486,7 @@ print(f"chi2 = {chi2:.1f}, p = {p:.4g}")</code></pre>
 function buildCLTSampling() {
   return `<div class="topic" id="clt-sampling">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">29 · Statistical Foundations</div><h2>Central Limit Theorem &amp; <em>Sampling</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">29 · Foundations</div><h2>Central Limit Theorem &amp; <em>Sampling</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Why averages become normal: the theorem underneath every CI and t-test</p>
@@ -2560,7 +2559,7 @@ plt.tight_layout(); plt.show()</code></pre>
 function buildCorrelationCausation() {
   return `<div class="topic" id="correlation-causation">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">30 · Statistical Foundations</div><h2>Correlation, Causation &amp; <em>Simpson's Paradox</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">30 · Foundations</div><h2>Correlation, Causation &amp; <em>Simpson's Paradox</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Confounders, spurious correlations, and trends that reverse when you split the data</p>
@@ -2645,7 +2644,7 @@ print(within.round(2))              # all positive</code></pre>
 function buildEDAWorkflow() {
   return `<div class="topic" id="eda-workflow">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">31 · Data Analytics</div><h2>Exploratory <em>Data Analysis</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">31 · Explore and summarize</div><h2>Exploratory <em>Data Analysis</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The first hour with any dataset: a repeatable profiling workflow</p>
@@ -2726,7 +2725,7 @@ plt.show()</code></pre>
 function buildGroupbyAggregation() {
   return `<div class="topic" id="groupby-aggregation">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">32 · Data Analytics</div><h2>GroupBy, Pivot &amp; <em>Aggregation</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">32 · Explore and summarize</div><h2>GroupBy, Pivot &amp; <em>Aggregation</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Split-apply-combine: the single most-used pattern in data analytics</p>
@@ -2809,7 +2808,7 @@ print(tips.pivot_table('total_bill', index='day',
 function buildCohortRetention() {
   return `<div class="topic" id="cohort-retention">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">33 · Data Analytics</div><h2>Cohort &amp; <em>Retention</em> Analysis</h2></div>
+    <div class="topic-meta"><div class="topic-num">33 · Explore and summarize</div><h2>Cohort &amp; <em>Retention</em> Analysis</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Group users by when they arrived, track them over time: the retention heatmap</p>
@@ -2890,7 +2889,7 @@ print((counts.div(counts[0], axis=0) * 100).round(1))</code></pre>
 function buildFunnelAnalysis() {
   return `<div class="topic" id="funnel-analysis">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">34 · Data Analytics</div><h2>Funnel &amp; <em>Conversion</em> Analysis</h2></div>
+    <div class="topic-meta"><div class="topic-num">34 · Explore and summarize</div><h2>Funnel &amp; <em>Conversion</em> Analysis</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Where do users leak out? Stage conversions, drop-offs, and fixing the right bottleneck</p>
@@ -2974,7 +2973,7 @@ print("fix first:", (funnel / funnel.shift(1)).idxmin())</code></pre>
 function buildSklearnEval() {
   return `<div class="topic" id="sklearn-eval">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">35 · Python Power Tools</div><h2>scikit-learn <em>Evaluation Suite</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">35 · Python tools</div><h2>scikit-learn <em>Evaluation Suite</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The Swiss army knife: classification_report, cross_val_score, learning_curve, and the metrics module</p>
@@ -3029,7 +3028,7 @@ grid.fit(X_train, y_train)</pre></div>
 function buildSHAPLibrary() {
   return `<div class="topic" id="shap-library">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">36 · Python Power Tools</div><h2>SHAP <em>Library</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">36 · Python tools</div><h2>SHAP <em>Library</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// TreeExplainer, force_plot, summary_plot, waterfall: the complete SHAP toolkit</p>
@@ -3077,7 +3076,7 @@ inter = explainer.shap_interaction_values(X_test)</pre></div>
 function buildOptuna() {
   return `<div class="topic" id="optuna">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">37 · Python Power Tools</div><h2><em>Optuna</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">37 · Python tools</div><h2><em>Optuna</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Smart hyperparameter tuning: TPE, pruning, study visualisation, any framework</p>
@@ -3128,7 +3127,7 @@ optuna.visualization.plot_optimization_history(study)</pre></div>
 function buildPandasTA() {
   return `<div class="topic" id="pandas-ta">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">38 · Python Power Tools</div><h2>pandas-ta &amp; <em>yfinance</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">38 · Python tools</div><h2>pandas-ta &amp; <em>yfinance</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Technical indicators + market data in one-liners</p>
@@ -3175,7 +3174,7 @@ print(df[[<span class="st">'Close'</span>, <span class="st">'SMA_20'</span>, <sp
 function buildScipyStatsmodels() {
   return `<div class="topic" id="scipy-statsmodels">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">39 · Python Power Tools</div><h2>scipy.stats &amp; <em>statsmodels</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">39 · Python tools</div><h2>scipy.stats &amp; <em>statsmodels</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Statistical tests, regression diagnostics, time series: the Python stats foundation</p>

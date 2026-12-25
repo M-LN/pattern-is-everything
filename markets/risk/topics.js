@@ -4,11 +4,11 @@
    ═══════════════════════════════════════════════════════════════ */
 
 const SECTIONS = [
-  { id:'sec-risk', title:'Risk Measures', topics:['home','value-at-risk','expected-shortfall','volatility-modeling','correlation-risk','tail-risk'] },
-  { id:'sec-port', title:'Portfolio Construction', topics:['mean-variance','risk-parity','factor-models','rebalancing','diversification'] },
-  { id:'sec-size', title:'Position Sizing', topics:['kelly-criterion','fixed-fractional','volatility-sizing','pyramiding','max-position'] },
-  { id:'sec-hedge', title:'Hedging & Protection', topics:['options-hedging','stop-losses','pairs-trading','portfolio-insurance','currency-hedging'] },
-  { id:'sec-perf', title:'Performance & Attribution', topics:['return-attribution','benchmark-tracking','alpha-generation','risk-adjusted-perf','drawdown-analysis'] },
+  { id:'sec-risk', title:'Risk measures', topics:['home','value-at-risk','expected-shortfall','volatility-modeling','correlation-risk','tail-risk'] },
+  { id:'sec-port', title:'Portfolio construction', topics:['mean-variance','risk-parity','factor-models','rebalancing','diversification'] },
+  { id:'sec-size', title:'Position sizing', topics:['kelly-criterion','fixed-fractional','volatility-sizing','pyramiding','max-position'] },
+  { id:'sec-hedge', title:'Hedging and protection', topics:['options-hedging','stop-losses','pairs-trading','portfolio-insurance','currency-hedging'] },
+  { id:'sec-perf', title:'Performance and attribution', topics:['return-attribution','benchmark-tracking','alpha-generation','risk-adjusted-perf','drawdown-analysis'] },
 ];
 
 const TOPICS = SECTIONS.flatMap(s => s.topics);
@@ -43,31 +43,31 @@ const TOPIC_NAMES = {
 };
 
 const TOPIC_DATA = [
-  { id:'value-at-risk', evidence:'statistical', reviewed:'2026-10-02', num:'01', title:'Value at Risk (VaR)', category:'Risk Measures', keywords:['var','value at risk','confidence','loss','parametric','historical','monte carlo'], content:'Maximum expected loss over a holding period at a given confidence level.' },
-  { id:'expected-shortfall', evidence:'statistical', reviewed:'2026-10-02', num:'02', title:'Expected Shortfall (CVaR)', category:'Risk Measures', keywords:['cvar','expected shortfall','conditional','tail','average','beyond'], content:'Average loss in the worst tail scenarios beyond the VaR threshold.' },
-  { id:'volatility-modeling', evidence:'statistical', reviewed:'2026-10-02', num:'03', title:'Volatility Modeling', category:'Risk Measures', keywords:['garch','ewma','realized','implied','stochastic','vol','variance'], content:'Forecasting asset volatility using GARCH, EWMA, and realized measures.' },
-  { id:'correlation-risk', evidence:'statistical', reviewed:'2026-10-02', num:'04', title:'Correlation Risk', category:'Risk Measures', keywords:['correlation','covariance','regime','breakdown','contagion','copula'], content:'Portfolio correlations shift in crises: diversification can vanish when needed most.' },
-  { id:'tail-risk', evidence:'statistical', reviewed:'2026-10-02', num:'05', title:'Tail Risk', category:'Risk Measures', keywords:['tail','kurtosis','fat tails','black swan','extreme','GPD'], content:'Extreme events beyond normal distribution assumptions drive outsized losses.' },
-  { id:'mean-variance', evidence:'mathematical', reviewed:'2026-10-02', num:'06', title:'Mean-Variance Optimization', category:'Portfolio Construction', keywords:['markowitz','efficient frontier','optimization','sharpe','quadratic','mvo'], content:'Classic Markowitz framework balancing expected return against portfolio variance.' },
-  { id:'risk-parity', evidence:'statistical', reviewed:'2026-10-02', num:'07', title:'Risk Parity', category:'Portfolio Construction', keywords:['risk parity','equal risk','contribution','all weather','bridgewater'], content:'Weight assets so each contributes equally to total portfolio risk.' },
-  { id:'factor-models', evidence:'statistical', reviewed:'2026-10-02', num:'08', title:'Factor Models', category:'Portfolio Construction', keywords:['factor','fama french','capm','beta','momentum','value','size'], content:'Decompose returns into systematic factor exposures for construction and attribution.' },
-  { id:'rebalancing', evidence:'statistical', reviewed:'2026-10-02', num:'09', title:'Rebalancing Strategies', category:'Portfolio Construction', keywords:['rebalance','threshold','calendar','drift','transaction cost','band'], content:'Maintain target allocations through calendar or threshold-based rebalancing.' },
-  { id:'diversification', evidence:'statistical', reviewed:'2026-10-02', num:'10', title:'Diversification', category:'Portfolio Construction', keywords:['diversification','asset class','cross-asset','regime','correlation','free lunch'], content:'Spread risk across uncorrelated assets, geographies, and time horizons.' },
-  { id:'kelly-criterion', evidence:'mathematical', reviewed:'2026-10-02', num:'11', title:'Kelly Criterion', category:'Position Sizing', keywords:['kelly','optimal','fraction','edge','odds','growth','geometric'], content:'Optimal bet size that maximizes long-run geometric growth rate of capital.' },
-  { id:'fixed-fractional', evidence:'heuristic', reviewed:'2026-10-02', num:'12', title:'Fixed Fractional Sizing', category:'Position Sizing', keywords:['fixed fractional','percent risk','constant','position','lot size'], content:'Risk a constant percentage of equity on each trade for consistent exposure.' },
-  { id:'volatility-sizing', evidence:'statistical', reviewed:'2026-10-02', num:'13', title:'Volatility-Based Sizing', category:'Position Sizing', keywords:['volatility','atr','normalize','size','turtle','adaptive'], content:'Scale position size inversely with volatility for equal dollar-risk across assets.' },
-  { id:'pyramiding', evidence:'heuristic', reviewed:'2026-10-02', num:'14', title:'Pyramiding', category:'Position Sizing', keywords:['pyramid','add','scale in','winner','trend','momentum'], content:'Add to winning positions in tiers as the trade moves in your favor.' },
-  { id:'max-position', evidence:'heuristic', reviewed:'2026-10-02', num:'15', title:'Maximum Position Limits', category:'Position Sizing', keywords:['max position','concentration','limit','exposure','single name','cap'], content:'Hard caps on single-name and sector exposure to prevent catastrophic concentration.' },
-  { id:'options-hedging', evidence:'statistical', reviewed:'2026-10-02', num:'16', title:'Options Hedging', category:'Hedging & Protection', keywords:['options','put','collar','protective','delta','hedge','premium'], content:'Protective puts, collars, and delta-neutral overlays to cap downside risk.' },
-  { id:'stop-losses', evidence:'debated', reviewed:'2026-10-02', num:'17', title:'Stop-Loss Strategies', category:'Hedging & Protection', keywords:['stop loss','trailing','hard stop','percentage','atr stop','exit'], content:'Mechanical exit rules (fixed, trailing, or volatility-adjusted) to limit drawdowns.' },
-  { id:'pairs-trading', evidence:'statistical', reviewed:'2026-10-02', num:'18', title:'Pairs Trading', category:'Hedging & Protection', keywords:['pairs','spread','cointegration','mean reversion','market neutral','long short'], content:'Long/short correlated pairs to profit from spread convergence while hedging market risk.' },
-  { id:'portfolio-insurance', evidence:'statistical', reviewed:'2026-10-02', num:'19', title:'Portfolio Insurance', category:'Hedging & Protection', keywords:['cppi','obpi','insurance','floor','cushion','dynamic','protection'], content:'CPPI and OBPI strategies that dynamically shift between risky and safe assets.' },
-  { id:'currency-hedging', evidence:'statistical', reviewed:'2026-10-02', num:'20', title:'Currency Hedging', category:'Hedging & Protection', keywords:['currency','fx','forward','cross-currency','unhedged','hedge ratio'], content:'Forward contracts and options to neutralize foreign exchange exposure in global portfolios.' },
-  { id:'return-attribution', evidence:'statistical', reviewed:'2026-10-02', num:'21', title:'Return Attribution', category:'Performance & Attribution', keywords:['attribution','brinson','allocation','selection','interaction','sector'], content:'Brinson decomposition of returns into allocation, selection, and interaction effects.' },
-  { id:'benchmark-tracking', evidence:'statistical', reviewed:'2026-10-02', num:'22', title:'Benchmark Tracking', category:'Performance & Attribution', keywords:['tracking error','benchmark','index','passive','active share','deviation'], content:'Tracking error measures how closely a portfolio mirrors its benchmark.' },
-  { id:'alpha-generation', evidence:'debated', reviewed:'2026-10-02', num:'23', title:'Alpha Generation', category:'Performance & Attribution', keywords:['alpha','excess return','skill','information ratio','active management'], content:'Identifying and capturing risk-adjusted excess returns above the benchmark.' },
-  { id:'risk-adjusted-perf', evidence:'statistical', reviewed:'2026-10-02', num:'24', title:'Risk-Adjusted Performance', category:'Performance & Attribution', keywords:['sharpe','sortino','calmar','treynor','information ratio','risk-adjusted'], content:'Ratios that normalize returns by risk: Sharpe, Sortino, Calmar, Treynor.' },
-  { id:'drawdown-analysis', evidence:'statistical', reviewed:'2026-10-02', num:'25', title:'Drawdown Analysis', category:'Performance & Attribution', keywords:['drawdown','maximum drawdown','recovery','underwater','peak to trough','mdd'], content:'Peak-to-trough loss analysis and recovery time for assessing strategy resilience.' },
+  { id:'value-at-risk', evidence:'statistical', reviewed:'2026-10-02', num:'01', title:'Value at Risk (VaR)', category:'Risk measures', keywords:['var','value at risk','confidence','loss','parametric','historical','monte carlo'], content:'Maximum expected loss over a holding period at a given confidence level.' },
+  { id:'expected-shortfall', evidence:'statistical', reviewed:'2026-10-02', num:'02', title:'Expected Shortfall (CVaR)', category:'Risk measures', keywords:['cvar','expected shortfall','conditional','tail','average','beyond'], content:'Average loss in the worst tail scenarios beyond the VaR threshold.' },
+  { id:'volatility-modeling', evidence:'statistical', reviewed:'2026-10-02', num:'03', title:'Volatility Modeling', category:'Risk measures', keywords:['garch','ewma','realized','implied','stochastic','vol','variance'], content:'Forecasting asset volatility using GARCH, EWMA, and realized measures.' },
+  { id:'correlation-risk', evidence:'statistical', reviewed:'2026-10-02', num:'04', title:'Correlation Risk', category:'Risk measures', keywords:['correlation','covariance','regime','breakdown','contagion','copula'], content:'Portfolio correlations shift in crises: diversification can vanish when needed most.' },
+  { id:'tail-risk', evidence:'statistical', reviewed:'2026-10-02', num:'05', title:'Tail Risk', category:'Risk measures', keywords:['tail','kurtosis','fat tails','black swan','extreme','GPD'], content:'Extreme events beyond normal distribution assumptions drive outsized losses.' },
+  { id:'mean-variance', evidence:'mathematical', reviewed:'2026-10-02', num:'06', title:'Mean-Variance Optimization', category:'Portfolio construction', keywords:['markowitz','efficient frontier','optimization','sharpe','quadratic','mvo'], content:'Classic Markowitz framework balancing expected return against portfolio variance.' },
+  { id:'risk-parity', evidence:'statistical', reviewed:'2026-10-02', num:'07', title:'Risk Parity', category:'Portfolio construction', keywords:['risk parity','equal risk','contribution','all weather','bridgewater'], content:'Weight assets so each contributes equally to total portfolio risk.' },
+  { id:'factor-models', evidence:'statistical', reviewed:'2026-10-02', num:'08', title:'Factor Models', category:'Portfolio construction', keywords:['factor','fama french','capm','beta','momentum','value','size'], content:'Decompose returns into systematic factor exposures for construction and attribution.' },
+  { id:'rebalancing', evidence:'statistical', reviewed:'2026-10-02', num:'09', title:'Rebalancing Strategies', category:'Portfolio construction', keywords:['rebalance','threshold','calendar','drift','transaction cost','band'], content:'Maintain target allocations through calendar or threshold-based rebalancing.' },
+  { id:'diversification', evidence:'statistical', reviewed:'2026-10-02', num:'10', title:'Diversification', category:'Portfolio construction', keywords:['diversification','asset class','cross-asset','regime','correlation','free lunch'], content:'Spread risk across uncorrelated assets, geographies, and time horizons.' },
+  { id:'kelly-criterion', evidence:'mathematical', reviewed:'2026-10-02', num:'11', title:'Kelly Criterion', category:'Position sizing', keywords:['kelly','optimal','fraction','edge','odds','growth','geometric'], content:'Optimal bet size that maximizes long-run geometric growth rate of capital.' },
+  { id:'fixed-fractional', evidence:'heuristic', reviewed:'2026-10-02', num:'12', title:'Fixed Fractional Sizing', category:'Position sizing', keywords:['fixed fractional','percent risk','constant','position','lot size'], content:'Risk a constant percentage of equity on each trade for consistent exposure.' },
+  { id:'volatility-sizing', evidence:'statistical', reviewed:'2026-10-02', num:'13', title:'Volatility-Based Sizing', category:'Position sizing', keywords:['volatility','atr','normalize','size','turtle','adaptive'], content:'Scale position size inversely with volatility for equal dollar-risk across assets.' },
+  { id:'pyramiding', evidence:'heuristic', reviewed:'2026-10-02', num:'14', title:'Pyramiding', category:'Position sizing', keywords:['pyramid','add','scale in','winner','trend','momentum'], content:'Add to winning positions in tiers as the trade moves in your favor.' },
+  { id:'max-position', evidence:'heuristic', reviewed:'2026-10-02', num:'15', title:'Maximum Position Limits', category:'Position sizing', keywords:['max position','concentration','limit','exposure','single name','cap'], content:'Hard caps on single-name and sector exposure to prevent catastrophic concentration.' },
+  { id:'options-hedging', evidence:'statistical', reviewed:'2026-10-02', num:'16', title:'Options Hedging', category:'Hedging and protection', keywords:['options','put','collar','protective','delta','hedge','premium'], content:'Protective puts, collars, and delta-neutral overlays to cap downside risk.' },
+  { id:'stop-losses', evidence:'debated', reviewed:'2026-10-02', num:'17', title:'Stop-Loss Strategies', category:'Hedging and protection', keywords:['stop loss','trailing','hard stop','percentage','atr stop','exit'], content:'Mechanical exit rules (fixed, trailing, or volatility-adjusted) to limit drawdowns.' },
+  { id:'pairs-trading', evidence:'statistical', reviewed:'2026-10-02', num:'18', title:'Pairs Trading', category:'Hedging and protection', keywords:['pairs','spread','cointegration','mean reversion','market neutral','long short'], content:'Long/short correlated pairs to profit from spread convergence while hedging market risk.' },
+  { id:'portfolio-insurance', evidence:'statistical', reviewed:'2026-10-02', num:'19', title:'Portfolio Insurance', category:'Hedging and protection', keywords:['cppi','obpi','insurance','floor','cushion','dynamic','protection'], content:'CPPI and OBPI strategies that dynamically shift between risky and safe assets.' },
+  { id:'currency-hedging', evidence:'statistical', reviewed:'2026-10-02', num:'20', title:'Currency Hedging', category:'Hedging and protection', keywords:['currency','fx','forward','cross-currency','unhedged','hedge ratio'], content:'Forward contracts and options to neutralize foreign exchange exposure in global portfolios.' },
+  { id:'return-attribution', evidence:'statistical', reviewed:'2026-10-02', num:'21', title:'Return Attribution', category:'Performance and attribution', keywords:['attribution','brinson','allocation','selection','interaction','sector'], content:'Brinson decomposition of returns into allocation, selection, and interaction effects.' },
+  { id:'benchmark-tracking', evidence:'statistical', reviewed:'2026-10-02', num:'22', title:'Benchmark Tracking', category:'Performance and attribution', keywords:['tracking error','benchmark','index','passive','active share','deviation'], content:'Tracking error measures how closely a portfolio mirrors its benchmark.' },
+  { id:'alpha-generation', evidence:'debated', reviewed:'2026-10-02', num:'23', title:'Alpha Generation', category:'Performance and attribution', keywords:['alpha','excess return','skill','information ratio','active management'], content:'Identifying and capturing risk-adjusted excess returns above the benchmark.' },
+  { id:'risk-adjusted-perf', evidence:'statistical', reviewed:'2026-10-02', num:'24', title:'Risk-Adjusted Performance', category:'Performance and attribution', keywords:['sharpe','sortino','calmar','treynor','information ratio','risk-adjusted'], content:'Ratios that normalize returns by risk: Sharpe, Sortino, Calmar, Treynor.' },
+  { id:'drawdown-analysis', evidence:'statistical', reviewed:'2026-10-02', num:'25', title:'Drawdown Analysis', category:'Performance and attribution', keywords:['drawdown','maximum drawdown','recovery','underwater','peak to trough','mdd'], content:'Peak-to-trough loss analysis and recovery time for assessing strategy resilience.' },
 ];
 
 /* ═══════════════════════════════════════════════════════════════ */
@@ -727,7 +727,7 @@ function buildHome() {
 
 function buildValueAtRisk() {
   return `<div class="topic" id="value-at-risk">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">01 · Risk Measures</div><h2>Value at <em>Risk</em> (VaR)</h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">01 · Risk measures</div><h2>Value at <em>Risk</em> (VaR)</h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Maximum expected loss at a chosen confidence level over a given horizon</p>
   <div class="va">
     <div class="vl">Interactive: confidence level vs. VaR threshold</div>
@@ -803,7 +803,7 @@ print(f"1-day dollar VaR: \${portfolio * var_95:,.0f}")</code></pre>
 
 function buildExpectedShortfall() {
   return `<div class="topic" id="expected-shortfall">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">02 · Risk Measures</div><h2>Expected <em>Shortfall</em> (CVaR)</h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">02 · Risk measures</div><h2>Expected <em>Shortfall</em> (CVaR)</h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Average loss in the worst &alpha; % of scenarios</p>
   <div class="va">
     <div class="vl">Interactive: tail threshold and expected shortfall region</div>
@@ -823,7 +823,7 @@ function buildExpectedShortfall() {
 
 function buildVolatilityModeling() {
   return `<div class="topic" id="volatility-modeling">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">03 · Risk Measures</div><h2>Volatility <em>Modeling</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">03 · Risk measures</div><h2>Volatility <em>Modeling</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Estimate and forecast return variance with GARCH, EWMA, and realized measures</p>
   <div class="va">
     <div class="vl">Interactive: EWMA decay parameter and conditional variance</div>
@@ -850,7 +850,7 @@ function buildVolatilityModeling() {
 
 function buildCorrelationRisk() {
   return `<div class="topic" id="correlation-risk">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">04 · Risk Measures</div><h2>Correlation <em>Risk</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">04 · Risk measures</div><h2>Correlation <em>Risk</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Correlations shift in crises: diversification can vanish when you need it most</p>
   <div class="va">
     <div class="vl">Interactive: stress level and correlation regime shift</div>
@@ -870,7 +870,7 @@ function buildCorrelationRisk() {
 
 function buildTailRisk() {
   return `<div class="topic" id="tail-risk">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">05 · Risk Measures</div><h2>Tail <em>Risk</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">05 · Risk measures</div><h2>Tail <em>Risk</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Extreme events beyond normal-distribution assumptions</p>
   <div class="va">
     <div class="vl">Interactive: kurtosis and tail weight visualization</div>
@@ -890,7 +890,7 @@ function buildTailRisk() {
 
 function buildMeanVariance() {
   return `<div class="topic" id="mean-variance">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">06 · Portfolio Construction</div><h2>Mean-Variance <em>Optimization</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">06 · Portfolio construction</div><h2>Mean-Variance <em>Optimization</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Markowitz efficient frontier: balance return against portfolio variance</p>
   <div class="va">
     <div class="vl">Interactive: risk aversion and efficient frontier</div>
@@ -917,7 +917,7 @@ function buildMeanVariance() {
 
 function buildRiskParity() {
   return `<div class="topic" id="risk-parity">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">07 · Portfolio Construction</div><h2>Risk <em>Parity</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">07 · Portfolio construction</div><h2>Risk <em>Parity</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Weight assets so each contributes equally to total portfolio risk</p>
   <div class="va">
     <div class="vl">Risk parity: equal contribution allocation</div>
@@ -934,7 +934,7 @@ function buildRiskParity() {
 
 function buildFactorModels() {
   return `<div class="topic" id="factor-models">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">08 · Portfolio Construction</div><h2>Factor <em>Models</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">08 · Portfolio construction</div><h2>Factor <em>Models</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Decompose returns into systematic factor exposures</p>
   <div class="va">
     <div class="vl">Factor decomposition: beta exposures</div>
@@ -959,7 +959,7 @@ function buildFactorModels() {
 
 function buildRebalancing() {
   return `<div class="topic" id="rebalancing">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">09 · Portfolio Construction</div><h2>Rebalancing <em>Strategies</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">09 · Portfolio construction</div><h2>Rebalancing <em>Strategies</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Maintain target allocations through disciplined rebalancing</p>
   <div class="va">
     <div class="vl">Interactive: rebalancing bands and drift over time</div>
@@ -979,7 +979,7 @@ function buildRebalancing() {
 
 function buildDiversification() {
   return `<div class="topic" id="diversification">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">10 · Portfolio Construction</div><h2><em>Diversification</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">10 · Portfolio construction</div><h2><em>Diversification</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// The only free lunch in finance: spread risk across uncorrelated bets</p>
   <div class="va">
     <div class="vl">Interactive: number of assets vs. portfolio volatility</div>
@@ -999,7 +999,7 @@ function buildDiversification() {
 
 function buildKellyCriterion() {
   return `<div class="topic" id="kelly-criterion">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">11 · Position Sizing</div><h2>Kelly <em>Criterion</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">11 · Position sizing</div><h2>Kelly <em>Criterion</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Optimal bet size for maximum geometric growth</p>
   <div class="va">
     <div class="vl">Interactive: win rate and Kelly fraction</div>
@@ -1027,7 +1027,7 @@ function buildKellyCriterion() {
 
 function buildFixedFractional() {
   return `<div class="topic" id="fixed-fractional">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">12 · Position Sizing</div><h2>Fixed Fractional <em>Sizing</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">12 · Position sizing</div><h2>Fixed Fractional <em>Sizing</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Risk a constant percentage of equity on each trade</p>
   <div class="va">
     <div class="vl">Interactive: risk fraction and equity curve</div>
@@ -1047,7 +1047,7 @@ function buildFixedFractional() {
 
 function buildVolatilitySizing() {
   return `<div class="topic" id="volatility-sizing">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">13 · Position Sizing</div><h2>Volatility-Based <em>Sizing</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">13 · Position sizing</div><h2>Volatility-Based <em>Sizing</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Normalize position size by asset volatility</p>
   <div class="va">
     <div class="vl">Volatility sizing: equal dollar-risk positions</div>
@@ -1063,7 +1063,7 @@ function buildVolatilitySizing() {
 
 function buildPyramiding() {
   return `<div class="topic" id="pyramiding">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">14 · Position Sizing</div><h2><em>Pyramiding</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">14 · Position sizing</div><h2><em>Pyramiding</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Add to winning positions in decreasing tiers</p>
   <div class="va">
     <div class="vl">Interactive: pyramid tiers and position build-up</div>
@@ -1083,7 +1083,7 @@ function buildPyramiding() {
 
 function buildMaxPosition() {
   return `<div class="topic" id="max-position">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">15 · Position Sizing</div><h2>Maximum Position <em>Limits</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">15 · Position sizing</div><h2>Maximum Position <em>Limits</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Hard caps on concentration to prevent catastrophic single-name losses</p>
   <div class="va">
     <div class="vl">Position limits: concentration caps</div>
@@ -1109,7 +1109,7 @@ function buildMaxPosition() {
 
 function buildOptionsHedging() {
   return `<div class="topic" id="options-hedging">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">16 · Hedging &amp; Protection</div><h2>Options <em>Hedging</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">16 · Hedging and protection</div><h2>Options <em>Hedging</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Protective puts, collars, and delta-neutral overlays</p>
   <div class="va">
     <div class="vl">Interactive: put strike and payoff profile</div>
@@ -1136,7 +1136,7 @@ function buildOptionsHedging() {
 
 function buildStopLosses() {
   return `<div class="topic" id="stop-losses">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">17 · Hedging &amp; Protection</div><h2>Stop-Loss <em>Strategies</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">17 · Hedging and protection</div><h2>Stop-Loss <em>Strategies</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Mechanical exit rules to limit drawdowns</p>
   <div class="va">
     <div class="vl">Interactive: ATR multiplier and stop placement</div>
@@ -1165,7 +1165,7 @@ function buildStopLosses() {
 
 function buildPairsTrading() {
   return `<div class="topic" id="pairs-trading">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">18 · Hedging &amp; Protection</div><h2>Pairs <em>Trading</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">18 · Hedging and protection</div><h2>Pairs <em>Trading</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Long/short correlated pairs to profit from spread convergence</p>
   <div class="va">
     <div class="vl">Interactive: entry z-score and spread convergence</div>
@@ -1185,7 +1185,7 @@ function buildPairsTrading() {
 
 function buildPortfolioInsurance() {
   return `<div class="topic" id="portfolio-insurance">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">19 · Hedging &amp; Protection</div><h2>Portfolio <em>Insurance</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">19 · Hedging and protection</div><h2>Portfolio <em>Insurance</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// CPPI and OBPI: dynamic protection with a floor</p>
   <div class="va">
     <div class="vl">Interactive: CPPI multiplier and portfolio path</div>
@@ -1205,7 +1205,7 @@ function buildPortfolioInsurance() {
 
 function buildCurrencyHedging() {
   return `<div class="topic" id="currency-hedging">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">20 · Hedging &amp; Protection</div><h2>Currency <em>Hedging</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">20 · Hedging and protection</div><h2>Currency <em>Hedging</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Neutralize FX exposure in global portfolios</p>
   <div class="va">
     <div class="vl">Interactive: hedge ratio and FX exposure</div>
@@ -1232,7 +1232,7 @@ function buildCurrencyHedging() {
 
 function buildReturnAttribution() {
   return `<div class="topic" id="return-attribution">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">21 · Performance &amp; Attribution</div><h2>Return <em>Attribution</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">21 · Performance and attribution</div><h2>Return <em>Attribution</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Brinson decomposition: allocation, selection, interaction</p>
   <div class="va">
     <div class="vl">Return attribution: Brinson decomposition</div>
@@ -1249,7 +1249,7 @@ function buildReturnAttribution() {
 
 function buildBenchmarkTracking() {
   return `<div class="topic" id="benchmark-tracking">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">22 · Performance &amp; Attribution</div><h2>Benchmark <em>Tracking</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">22 · Performance and attribution</div><h2>Benchmark <em>Tracking</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Tracking error measures deviation from the benchmark</p>
   <div class="va">
     <div class="vl">Interactive: active share and tracking error</div>
@@ -1269,7 +1269,7 @@ function buildBenchmarkTracking() {
 
 function buildAlphaGeneration() {
   return `<div class="topic" id="alpha-generation">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">23 · Performance &amp; Attribution</div><h2>Alpha <em>Generation</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">23 · Performance and attribution</div><h2>Alpha <em>Generation</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Capturing risk-adjusted excess returns</p>
   <div class="va">
     <div class="vl">Alpha generation: excess return decomposition</div>
@@ -1286,7 +1286,7 @@ function buildAlphaGeneration() {
 
 function buildRiskAdjustedPerf() {
   return `<div class="topic" id="risk-adjusted-perf">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">24 · Performance &amp; Attribution</div><h2>Risk-Adjusted <em>Performance</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">24 · Performance and attribution</div><h2>Risk-Adjusted <em>Performance</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Sharpe, Sortino, Calmar: normalize returns by the risk taken</p>
   <div class="va">
     <div class="vl">Risk-adjusted performance ratios</div>
@@ -1312,7 +1312,7 @@ function buildRiskAdjustedPerf() {
 
 function buildDrawdownAnalysis() {
   return `<div class="topic" id="drawdown-analysis">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">25 · Performance &amp; Attribution</div><h2>Drawdown <em>Analysis</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">25 · Performance and attribution</div><h2>Drawdown <em>Analysis</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// Peak-to-trough losses and recovery time</p>
   <div class="va">
     <div class="vl">Interactive: volatility and underwater equity curve</div>

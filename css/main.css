@@ -422,8 +422,8 @@ body.hub-home .home-hero { border-bottom: 0; padding: 0; margin: 0; }
 
 /* ── Topic index ──
    The collection's topics by section, each linking to its pre-rendered page
-   (scripts/prerender.mjs writes it). On the overview it is what a visitor
-   picks from; js/collection-reader.js opens a clicked topic in the reader and
+   (scripts/prerender.mjs writes it), with its idea in one line. On the
+   overview it is what a visitor picks from; js/collection-reader.js opens a clicked topic in the reader and
    ticks the ones already opened. Crawlers read it from the markup. */
 .topic-index { width: min(960px, calc(100% - 48px)); margin: 0 auto; padding: 24px 0 80px;
   columns: 2; column-gap: 48px; }
@@ -437,16 +437,24 @@ body.hub-home .home-hero { border-bottom: 0; padding: 0; margin: 0; }
 }
 .ti-group a:hover { color: var(--accent); }
 .ti-group a.is-seen::after { content: '✓'; margin-left: auto; color: var(--accent); font-size: 13px; }
-.topic-index.is-list { columns: auto; }
-.topic-index.is-list a { flex-wrap: wrap; gap: 2px 16px; padding: 14px 0; }
-.ti-name { flex: 0 0 260px; font-weight: 600; color: var(--text); }
-.ti-line { flex: 1 1 300px; }
+.ti-group a { flex-wrap: wrap; gap: 0 12px; }
+.ti-name { flex: 1; font-weight: 500; color: var(--text); }
+.ti-line { flex: 0 0 100%; order: 1; font-size: 14px; }
 .topic-index a:hover .ti-name { color: var(--accent); }
-body:has(#mainNav):not(.hub-home) :is(.topic-index, .overview-more, .market-note) { display: none; }
+.topic-index.is-list { columns: auto; }
+.topic-index.is-list a { gap: 2px 16px; padding: 14px 0; }
+.is-list .ti-name { flex: 0 0 260px; }
+.is-list .ti-line { flex: 1 1 300px; order: 0; font-size: 15px; }
+/* The groups, for going straight to one. */
+.ti-jump { width: min(960px, calc(100% - 48px)); margin: 0 auto; padding-top: 24px; display: flex; flex-wrap: wrap; gap: 8px; }
+.ti-jump a { padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px; font: 400 14px/1.4 var(--sans); color: var(--muted); text-decoration: none; }
+.ti-jump a:hover { border-color: var(--accent); color: var(--accent); }
+body:has(#mainNav):not(.hub-home) :is(.ti-jump, .topic-index, .overview-more, .market-note) { display: none; }
 .overview-more { padding-bottom: 88px !important; }
 @media (max-width: 720px) {
   .topic-index { columns: auto; }
   .ti-group a { padding: 12px 0; }
+  .ti-jump { padding-top: 0; }
 }
 
 /* ── Topic page ── */
@@ -1873,8 +1881,9 @@ body:not(:has(.portal-header)):not(:has(header)) .scroll-progress { top: 0; }
 }
 .cmdk-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 16px;
+  gap: 2px 16px;
   padding: 11px 16px;
   cursor: pointer;
   border-left: 2px solid transparent;
@@ -1894,6 +1903,15 @@ body:not(:has(.portal-header)):not(:has(header)) .scroll-progress { top: 0; }
   min-width: 0;
   font: 500 15px/1.4 var(--sans);
   color: var(--text);
+}
+.cmdk-line {
+  flex: 0 0 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font: 400 14px/1.45 var(--sans);
+  color: var(--muted);
 }
 .cmdk-empty {
   list-style: none;
@@ -2969,6 +2987,15 @@ a:hover > .ext-icon { opacity: 1; transform: translate(1px, -1px); }
 .hub-card:hover h2 { color: var(--accent); }
 .hub-card p { margin: 8px 0 16px; font: 400 15px/1.55 var(--sans); color: var(--muted); }
 .hub-card .hub-finding { margin-top: 0; color: var(--text); }
+/* A card that opens onto its groups: each line is a link of its own. */
+div.hub-card:hover { border-color: var(--border); }
+div.hub-card h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+div.hub-card:hover h2 { color: inherit; }
+div.hub-card p { margin-bottom: 12px; }
+.hub-card h2 a { color: var(--text); text-decoration: none; }
+.hub-card a:hover { color: var(--accent); }
+.hub-groups { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+.hub-groups a { display: block; padding: 9px 0; border-top: 1px solid var(--border); font: 400 15px/1.4 var(--sans); color: var(--muted); text-decoration: none; }
 .hub-count { margin-top: auto; font: 500 14px var(--sans); color: var(--muted); }
 
 .market-note { margin-top: 24px; padding: 0 0 0 16px; border-left: 2px solid var(--border2); font: 400 15px/1.55 var(--sans); color: var(--muted); }
@@ -3023,7 +3050,7 @@ a:hover > .ext-icon { opacity: 1; transform: translate(1px, -1px); }
 }
 @media (max-width: 720px) {
   .link-rows { grid-template-columns: 1fr; }
-  .home-block, .hub-head, .market-note, .topic-index { width: calc(100% - 40px); }
+  .home-block, .hub-head, .market-note, .ti-jump, .topic-index { width: calc(100% - 40px); }
   body.hub-home .portal-header ~ .layout #mainContent { width: calc(100% - 40px); padding-top: 36px; }
   .home-block { padding-top: 40px; }
   .home-search kbd { display: none; }
