@@ -582,13 +582,18 @@ document.addEventListener('DOMContentLoaded', () => {
   // A new theme means new colours.
   new MutationObserver(() => { cssValues.clear(); draw(); })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  // A new width means a new size. Watch the page's own column, not the window:
-  // its margins may still be on their way when the window reports its new size.
-  let width = 0;
-  new ResizeObserver(([{ contentRect }]) => {
-    if (width && width !== contentRect.width) requestAnimationFrame(draw);
-    width = contentRect.width;
-  }).observe(document.getElementById('mainContent'));
+  // A new width means a new size. Watch the box each chart stands in: the window
+  // can change without it, and it can change without the page's own column doing so.
+  const widths = new WeakMap();
+  const boxes = new ResizeObserver(entries => {
+    const changed = entries.filter(({ target, contentRect: { width } }) => {
+      const before = widths.get(target);
+      widths.set(target, width);
+      return before && width && width !== before; // 0 is an activity that is closed
+    });
+    if (changed.length) requestAnimationFrame(draw);
+  });
+  document.querySelectorAll('#mainContent canvas').forEach(c => boxes.observe(c.parentElement));
   // Labels are drawn in the page's own fonts, which may arrive after the page.
   if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(draw);
 });
