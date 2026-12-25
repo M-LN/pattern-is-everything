@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pattern-v129';
+const CACHE_NAME = 'pattern-v130';
 const OFFLINE_URL = '/404.html';
 const SHELL = [
   '/index.html',
