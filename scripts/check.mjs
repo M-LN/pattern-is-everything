@@ -528,7 +528,10 @@ console.log('10e. Evidence labels, sources and review dates');
 console.log('10f. Search');
 {
   const { askLines } = await import('./asks.mjs');
-  const labs = JSON.parse(readFileSync('search-words.json', 'utf8')).labs;
+  const { labs, ideas } = JSON.parse(readFileSync('search-words.json', 'utf8'));
+  const said = JSON.parse(readFileSync('connections.json', 'utf8')).topics;
+  const old = index.filter((e, i) => !ideas[i] || ideas[i] !== said[e.path]?.p).map(e => e.path);
+  if (old.length) fail(`search-words.json: ${old.length} line(s) differ from the topic's page: ${old.slice(0, 5).join(', ')} (run scripts/build.mjs)`);
   const silent = index.concat(labs).map(e => e.path).filter(p => !askLines[p]);
   if (silent.length) fail(`scripts/asks.mjs: no questions for ${silent.slice(0, 5).join(', ')}`);
   const known = new Set(index.concat(labs).map(e => e.path));
