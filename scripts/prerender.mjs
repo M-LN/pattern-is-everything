@@ -274,7 +274,7 @@ window.addEventListener('load', function () {
 <script src="${up}js/return-trail.js?v=2" defer></script>
 <script src="${up}js/connections.js?v=4" defer></script>
 <script src="${up}js/track.js?v=1" defer></script>
-<script src="${up}js/ui-enhance.js?v=39" defer></script>
+<script src="${up}js/ui-enhance.js?v=40" defer></script>
 ${html.includes('class="selfcheck"') ? `<script src="${up}js/self-check.js?v=3" defer></script>
 ` : ''}${html.includes('data-run="') ? `<script src="${up}js/code-run.js?v=2" defer></script>
 ` : ''}</body>

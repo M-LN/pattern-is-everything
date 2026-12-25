@@ -963,7 +963,7 @@ function buildVectors() {
     <div class="topic-meta"><div class="topic-num">01 · Foundations</div><h2>Vectors & <em>Matrices</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// The language of ML, every model is matrix multiplication under the hood</p>
+  <p class="sub">// Lists and tables of numbers, and the few operations every model is built from</p>
   <div class="va">
     <div class="vl">Interactive 2D vectors: drag to change, see dot product</div>
     <canvas id="vecCanvas" role="img" aria-label="Vectors &amp; Matrices: Interactive 2D vectors: drag to change, see dot product" height="240"></canvas>
@@ -1009,7 +1009,7 @@ function buildLinear() {
     <div class="topic-meta"><div class="topic-num">02 · Foundations</div><h2>Linear <em>Regression</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Fitting a line through data: the simplest predictive model</p>
+  <p class="sub">// The straight line that comes closest to the points: the simplest way to predict a number</p>
   <div class="va">
     <div class="vl">Interactive: drag sliders to fit the line</div>
     <canvas id="linCanvas" role="img" aria-label="Linear Regression: Interactive: drag sliders to fit the line" height="240"></canvas>
@@ -1037,7 +1037,7 @@ function buildLogistic() {
     <div class="topic-meta"><div class="topic-num">03 · Foundations</div><h2>Logistic <em>Regression</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// The bridge from regression to classification: sigmoid turns scores into probabilities</p>
+  <p class="sub">// Turn a weighted sum into a probability between 0 and 1, and so into a yes or a no</p>
   <div class="va">
     <div class="vl">Decision boundary: adjust weight and bias</div>
     <canvas id="logCanvas" role="img" aria-label="Logistic Regression: Decision boundary — adjust weight and bias" height="240"></canvas>
@@ -1070,7 +1070,7 @@ function buildGradient() {
     <div class="topic-meta"><div class="topic-num">04 · Foundations</div><h2>Gradient <em>Descent</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Rolling downhill on the loss landscape to find optimal weights</p>
+  <p class="sub">// How a model learns: find which way is downhill, take a small step, repeat</p>
   <div class="va">
     <div class="vl">Animated loss landscape: adjust learning rate and run</div>
     <canvas id="gdCanvas" role="img" aria-label="Gradient Descent: Animated loss landscape — adjust learning rate and run" height="240"></canvas>
@@ -1150,7 +1150,7 @@ function buildActivation() {
     <div class="topic-meta"><div class="topic-num">05 · Foundations</div><h2>Activation <em>Functions</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// What makes deep networks more than stacked linear transforms</p>
+  <p class="sub">// The bend after each layer, without which a deep network could do no more than a single one</p>
   <div class="va">
     <div class="vl">Select function: solid = f(x), dashed = derivative f′(x)</div>
     <div class="ctrl" style="margin:0 0 12px">
@@ -1187,7 +1187,7 @@ function buildBiasVariance() {
     <div class="topic-meta"><div class="topic-num">06 · Foundations</div><h2>Bias-Variance <em>Tradeoff</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// The fundamental tension between underfitting and overfitting</p>
+  <p class="sub">// Too simple misses the pattern, too flexible learns the noise: finding the place between</p>
   <div class="va">
     <div class="vl">Model complexity vs. error: the classic U-curve</div>
     <canvas id="bvCanvas" role="img" aria-label="Bias-Variance Tradeoff: Model complexity vs. error — the classic U-curve" height="240"></canvas>
@@ -1242,7 +1242,7 @@ function buildLoss() {
     <div class="topic-meta"><div class="topic-num">07 · Training</div><h2>Loss <em>Functions</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Measuring how wrong the model is: the objective being minimised</p>
+  <p class="sub">// One number for how wrong the model is, and the number that training tries to lower</p>
   <div class="va">
     <div class="vl">MSE vs MAE vs Huber: drag to see how penalty scales with error</div>
     <canvas id="lossCanvas" role="img" aria-label="Loss Functions: MSE vs MAE vs Huber — drag to see how penalty scales with error" height="220"></canvas>
@@ -1270,7 +1270,7 @@ function buildBackprop() {
     <div class="topic-meta"><div class="topic-num">08 · Training</div><h2><em>Back</em>propagation</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Chain rule applied through a network: how every weight gets its gradient</p>
+  <p class="sub">// Send the error backwards through the network to see how much each weight is to blame</p>
   <div class="va">
     <div class="vl">Forward pass → loss → backward pass → weight update</div>
     <canvas id="bpCanvas" role="img" aria-label="Backpropagation: Forward pass → loss → backward pass → weight update" height="260"></canvas>
@@ -1296,7 +1296,7 @@ function buildOptimizers() {
     <div class="topic-meta"><div class="topic-num">09 · Training</div><h2><em>Optimizers</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Beyond vanilla SGD: momentum, adaptive learning rates, Adam</p>
+  <p class="sub">// How large a step, and in which direction? From plain descent to momentum and Adam</p>
   <div class="va">
     <div class="vl">Three optimizers cross the same narrow valley</div>
     <canvas id="optCanvas" role="img" aria-label="Optimizers: Three optimizers cross the same narrow valley" height="240"></canvas>
@@ -1329,7 +1329,7 @@ function buildRegularization() {
     <div class="topic-meta"><div class="topic-num">10 · Training</div><h2><em>Regularization</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Preventing overfitting by constraining model complexity</p>
+  <p class="sub">// Make the model pay for being complicated, so that it learns the pattern and not the noise</p>
   <div class="va">
     <div class="vl">L1 vs L2 penalty contours: see how they constrain weights differently</div>
     <canvas id="regCanvas" role="img" aria-label="Regularization: L1 vs L2 penalty contours — see how they constrain weights differently" height="240"></canvas>
@@ -1400,7 +1400,7 @@ function buildBatchnorm() {
     <div class="topic-meta"><div class="topic-num">11 · Training</div><h2>Batch <em>Normalization</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Normalizing activations to keep training stable and fast</p>
+  <p class="sub">// Rescale the numbers between layers, so that training goes faster and steadier</p>
   <div class="va">
     <div class="vl">Effect of batch norm on activation distributions across layers</div>
     <canvas id="bnCanvas" role="img" aria-label="Batch Normalization: Effect of batch norm on activation distributions across layers" height="240"></canvas>
@@ -1427,7 +1427,7 @@ function buildLRSchedule() {
     <div class="topic-meta"><div class="topic-num">12 · Training</div><h2>LR <em>Scheduling</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Adjusting the learning rate over training for better convergence</p>
+  <p class="sub">// Large steps first, small ones later: changing the learning rate along the way</p>
   <div class="va">
     <div class="vl">Learning rate schedules: click to compare</div>
     <canvas id="lrCanvas" role="img" aria-label="LR Scheduling: Learning rate schedules — click to compare" height="230"></canvas>
@@ -1459,7 +1459,7 @@ function buildWeightInit() {
     <div class="topic-meta"><div class="topic-num">13 · Training</div><h2>Weight <em>Initialization</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// How you start determines if you converge: Xavier, He, and why they matter</p>
+  <p class="sub">// The random numbers a network starts from can decide whether it learns at all</p>
   <div class="va">
     <div class="vl">Activation variance through 10 layers with different initializations</div>
     <canvas id="initCanvas" role="img" aria-label="Weight Initialization: Activation variance through 10 layers with different initializations" height="240"></canvas>
@@ -1490,7 +1490,7 @@ function buildGradClip() {
     <div class="topic-meta"><div class="topic-num">14 · Training</div><h2>Gradient <em>Clipping</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Preventing exploding gradients by capping their magnitude</p>
+  <p class="sub">// Cap the size of each step, so that one bad batch cannot wreck the training</p>
   <div class="va">
     <div class="vl">Gradient norm over training: with and without clipping</div>
     <canvas id="clipCanvas" role="img" aria-label="Gradient Clipping: Gradient norm over training — with and without clipping" height="220"></canvas>
@@ -1520,7 +1520,7 @@ function buildSoftmax() {
     <div class="topic-meta"><div class="topic-num">15 · Probability and metrics</div><h2>Softmax & <em>Probabilities</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Converting raw scores into a probability distribution</p>
+  <p class="sub">// Turn a list of scores into probabilities that add up to one</p>
   <div class="va">
     <div class="vl">Adjust logits: watch probabilities redistribute</div>
     <canvas id="smCanvas" role="img" aria-label="Softmax: Adjust logits — watch probabilities redistribute" height="200"></canvas>
@@ -1542,7 +1542,7 @@ function buildMLE() {
     <div class="topic-meta"><div class="topic-num">16 · Probability and metrics</div><h2>MLE & <em>Gaussian</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Maximum Likelihood Estimation: why MSE and Cross-Entropy exist</p>
+  <p class="sub">// Choose the settings that make the data you saw most likely. The usual loss functions follow</p>
   <div class="va">
     <div class="vl">Gaussian distribution: adjust mean and variance</div>
     <canvas id="gaussCanvas" role="img" aria-label="MLE &amp; Gaussian: Gaussian distribution — adjust mean and variance" height="220"></canvas>
@@ -1568,7 +1568,7 @@ function buildEntropy() {
     <div class="topic-meta"><div class="topic-num">17 · Probability and metrics</div><h2><em>Entropy</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Measuring uncertainty: how much "surprise" is in a distribution</p>
+  <p class="sub">// How uncertain is the outcome? Surprise, turned into a number</p>
   <div class="va">
     <div class="vl">Binary entropy: adjust probability of heads</div>
     <canvas id="entropyCanvas" role="img" aria-label="Entropy: Binary entropy — adjust probability of heads" height="220"></canvas>
@@ -1595,7 +1595,7 @@ function buildKLDiv() {
     <div class="topic-meta"><div class="topic-num">18 · Probability and metrics</div><h2>KL <em>Divergence</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Measuring how different two probability distributions are</p>
+  <p class="sub">// How far off are you when you believe in one distribution and another is true?</p>
   <div class="va">
     <div class="vl">Visualise KL divergence between two Gaussians</div>
     <canvas id="klCanvas" role="img" aria-label="KL Divergence: Visualise KL divergence between two Gaussians" height="230"></canvas>
@@ -1620,7 +1620,7 @@ function buildBayes() {
     <div class="topic-meta"><div class="topic-num">19 · Probability and metrics</div><h2>Bayes' <em>Theorem</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Updating beliefs with evidence: the foundation of probabilistic ML</p>
+  <p class="sub">// How much should new evidence change your mind? Start from what you knew, then update</p>
   <div class="va">
     <div class="vl">Medical test: posterior probability after positive result</div>
     <canvas id="bayesCanvas" role="img" aria-label="Bayes' Theorem: Medical test — posterior probability after positive result" height="220"></canvas>
@@ -1646,7 +1646,7 @@ function buildCrossval() {
     <div class="topic-meta"><div class="topic-num">20 · Probability and metrics</div><h2>Cross-<em>Validation</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Reliable model evaluation by rotating which data is used for testing</p>
+  <p class="sub">// Every part of the data takes a turn as the test, so the score does not hang on one lucky split</p>
   <div class="va">
     <div class="vl">k-fold cross-validation: click to cycle through folds</div>
     <canvas id="cvCanvas" role="img" aria-label="Cross-Validation: k-fold cross-validation — click to cycle through folds" height="200"></canvas>
@@ -1676,7 +1676,7 @@ function buildMetrics() {
     <div class="topic-meta"><div class="topic-num">21 · Probability and metrics</div><h2>Evaluation <em>Metrics</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// How to actually measure if your model is good</p>
+  <p class="sub">// Which number says that a model is good? It depends on which mistakes hurt</p>
   <div class="va">
     <div class="vl">Interactive confusion matrix</div>
     <canvas id="metricsCanvas" role="img" aria-label="Eval Metrics: Interactive confusion matrix" height="260"></canvas>
@@ -1702,7 +1702,7 @@ function buildCosineSim() {
     <div class="topic-meta"><div class="topic-num">22 · Probability and metrics</div><h2>Cosine <em>Similarity</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Measuring angular similarity between vectors: the backbone of retrieval</p>
+  <p class="sub">// How alike are two things? Check whether their vectors point the same way</p>
   <div class="va">
     <div class="vl">Two vectors: adjust angle to see similarity change</div>
     <canvas id="cosCanvas" role="img" aria-label="Cosine Similarity: Two vectors — adjust angle to see similarity change" height="220"></canvas>
@@ -1735,7 +1735,7 @@ function buildCNN() {
     <div class="topic-meta"><div class="topic-num">23 · Deep learning</div><h2>CNN — <em>Convolutions</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Exploiting spatial structure with shared local filters</p>
+  <p class="sub">// Slide one small filter over the whole image, so that an edge is found wherever it is</p>
   <div class="va">
     <div class="vl">Convolution operation: kernel sliding over input</div>
     <canvas id="cnnCanvas" role="img" aria-label="CNN: Convolution operation — kernel sliding over input" height="240"></canvas>
@@ -1764,7 +1764,7 @@ function buildEmbeddings() {
     <div class="topic-meta"><div class="topic-num">24 · Deep learning</div><h2>Embeddings & <em>Word2Vec</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Mapping discrete tokens to continuous vector spaces</p>
+  <p class="sub">// Give every word a place in space, so that words used alike end up close together</p>
   <div class="va">
     <div class="vl">2D embedding space: semantic clusters</div>
     <canvas id="embCanvas" role="img" aria-label="Embeddings: 2D embedding space — semantic clusters" height="240"></canvas>
@@ -1788,7 +1788,7 @@ function buildAttention() {
     <div class="topic-meta"><div class="topic-num">25 · Deep learning</div><h2>Attention <em>Mechanism</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Selectively focusing on relevant parts of the input</p>
+  <p class="sub">// Let each word decide which other words to listen to</p>
   <div class="va">
     <div class="vl">Attention heatmap: click cells to boost connections</div>
     <canvas id="attCanvas" role="img" aria-label="Attention heatmap — click cells to boost connections" height="240"></canvas>
@@ -1813,7 +1813,7 @@ function buildTransformer() {
     <div class="topic-meta"><div class="topic-num">26 · Deep learning</div><h2>Transformer <em>Architecture</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// The architecture behind BERT, GPT, and all modern LLMs</p>
+  <p class="sub">// The design behind GPT and almost every language model: attention, layer upon layer</p>
   <div class="va">
     <div class="vl">Transformer block diagram</div>
     <canvas id="transCanvas" role="img" aria-label="Transformer block diagram" height="280"></canvas>
@@ -1840,7 +1840,7 @@ function buildNormalization() {
     <div class="topic-meta"><div class="topic-num">27 · Deep learning</div><h2>Normalization <em>Variants</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// LayerNorm, RMSNorm, GroupNorm, which normalisation for which architecture</p>
+  <p class="sub">// Which numbers to rescale together: LayerNorm, RMSNorm and GroupNorm, and where each is used</p>
   <p class="prose">Different architectures need different normalisation. <strong>BatchNorm</strong> works for CNNs, <strong>LayerNorm</strong> for transformers, <strong>RMSNorm</strong> for modern LLMs (faster, no mean subtraction).</p>
   <div class="fb"><div class="fm">LayerNorm: x̂ = (x − μ) / √(σ² + ε) · γ + β</div><div class="fd">Normalises over <span>features (last dim)</span>: independent of batch size. Standard for transformers.</div></div>
   <div class="fb c2"><div class="fm">RMSNorm: x̂ = x / RMS(x) · γ &nbsp;&nbsp; RMS(x) = √(Σxᵢ²/n)</div><div class="fd">Skips mean subtraction: <span>faster</span> than LayerNorm (7–64% in its authors’ tests). Used in LLaMA, Mistral, Gemma.</div></div>
@@ -1878,7 +1878,7 @@ function buildRNN() {
     <div class="topic-meta"><div class="topic-num">28 · Sequence models</div><h2>RNN — <em>Recurrent</em> Networks</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Processing sequences by passing hidden state through time</p>
+  <p class="sub">// Read a sequence one step at a time, and carry a short memory along</p>
   <div class="va">
     <div class="vl">RNN unrolled through time</div>
     <canvas id="rnnCanvas" role="img" aria-label="RNN unrolled through time" height="250"></canvas>
@@ -1905,7 +1905,7 @@ function buildLSTM() {
     <div class="topic-meta"><div class="topic-num">29 · Sequence models</div><h2>LSTM — <em>Long Short-Term</em> Memory</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Gated memory cells that solve the vanishing gradient problem</p>
+  <p class="sub">// A network with gates that decide what to keep, what to forget and what to pass on</p>
   <div class="va">
     <div class="vl">LSTM gate diagram</div>
     <canvas id="lstmCanvas" role="img" aria-label="LSTM gate diagram" height="280"></canvas>
@@ -1936,7 +1936,7 @@ function buildGRU() {
     <div class="topic-meta"><div class="topic-num">30 · Sequence models</div><h2>GRU — <em>Gated Recurrent</em> Unit</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// LSTM's streamlined sibling: two gates, one state vector</p>
+  <p class="sub">// The LSTM idea with fewer parts: two gates and one memory</p>
   <div class="va">
     <div class="vl">RNN vs GRU vs LSTM: parameter count comparison</div>
     <canvas id="gruCanvas" role="img" aria-label="GRU: RNN vs GRU vs LSTM — parameter count comparison" height="230"></canvas>
@@ -1959,7 +1959,7 @@ function buildPCA() {
     <div class="topic-meta"><div class="topic-num">31 · Compress and generate</div><h2>PCA & <em>Eigenvectors</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Finding the directions of maximum variance for dimensionality reduction</p>
+  <p class="sub">// Squeeze many columns into a few, and keep as much of the variation as you can</p>
   <div class="va">
     <div class="vl">2D data with principal components: adjust correlation</div>
     <canvas id="pcaCanvas" role="img" aria-label="PCA: 2D data with principal components — adjust correlation" height="240"></canvas>
@@ -1984,7 +1984,7 @@ function buildSVD() {
     <div class="topic-meta"><div class="topic-num">32 · Compress and generate</div><h2>SVD — <em>Singular Value</em> Decomposition</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Decomposing any matrix into rotation, scaling, and rotation</p>
+  <p class="sub">// Take any table of numbers apart into simple layers, the most important first</p>
   <div class="va">
     <div class="vl">Low-rank approximation: how many singular values do you need?</div>
     <canvas id="svdCanvas" role="img" aria-label="SVD: Low-rank approximation — how many singular values do you need?" height="240"></canvas>
@@ -2015,7 +2015,7 @@ function buildVAE() {
     <div class="topic-meta"><div class="topic-num">33 · Compress and generate</div><h2>VAE — Variational <em>Autoencoder</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Learning a structured latent space for generation and interpolation</p>
+  <p class="sub">// Learn a map of the data, smooth enough that a new point on it gives a new example</p>
   <div class="va">
     <div class="vl">VAE architecture diagram</div>
     <canvas id="vaeCanvas" role="img" aria-label="VAE architecture diagram" height="240"></canvas>
@@ -2046,7 +2046,7 @@ function buildDiffusion() {
     <div class="topic-meta"><div class="topic-num">34 · Compress and generate</div><h2>Diffusion <em>Models</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Generating by learning to reverse a noise process (DDPM, Stable Diffusion)</p>
+  <p class="sub">// Learn to remove noise, then start from pure noise and end with a picture</p>
   <div class="va">
     <div class="vl">Forward diffusion: noise being added over timesteps</div>
     <canvas id="diffCanvas" role="img" aria-label="Diffusion Models: Forward diffusion — noise being added over timesteps" height="240"></canvas>
@@ -2073,7 +2073,7 @@ function buildGAN() {
     <div class="topic-meta"><div class="topic-num">35 · Compress and generate</div><h2>GANs — Generative <em>Adversarial</em> Networks</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Two networks competing: generator vs discriminator</p>
+  <p class="sub">// A forger and a detective train against each other until the fakes are hard to tell apart</p>
   <div class="va">
     <div class="vl">GAN training dynamics</div>
     <canvas id="ganCanvas" role="img" aria-label="GANs: GAN training dynamics" height="240"></canvas>
@@ -2099,7 +2099,7 @@ function buildTokenization() {
     <div class="topic-meta"><div class="topic-num">36 · Language models</div><h2>Tokenization <em>(BPE)</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// How text becomes numbers: the first step in every language model</p>
+  <p class="sub">// How text is cut into pieces: common words stay whole, rare ones are built from parts</p>
   <div class="va">
     <div class="vl">BPE merge process: watch vocabulary build up</div>
     <canvas id="bpeCanvas" role="img" aria-label="Tokenization (BPE): BPE merge process — watch vocabulary build up" height="220"></canvas>
@@ -2141,7 +2141,7 @@ function buildLoRA() {
     <div class="topic-meta"><div class="topic-num">37 · Language models</div><h2>LoRA — <em>Low-Rank</em> Adaptation</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Training billion-parameter models by updating only tiny low-rank matrices</p>
+  <p class="sub">// Adapt a huge model by training only a small add-on, and leave the rest alone</p>
   <div class="va">
     <div class="vl">Parameter savings: full fine-tuning vs LoRA</div>
     <canvas id="loraCanvas" role="img" aria-label="LoRA: Parameter savings — full fine-tuning vs LoRA" height="220"></canvas>
@@ -2179,7 +2179,7 @@ function buildRLHF() {
     <div class="topic-meta"><div class="topic-num">38 · Language models</div><h2>RLHF — <em>Alignment</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Making language models helpful, harmless, and honest with human feedback</p>
+  <p class="sub">// People say which answer is better, and the model learns to give more of those</p>
   <div class="va">
     <div class="vl">RLHF pipeline: three-stage process</div>
     <canvas id="rlhfCanvas" role="img" aria-label="RLHF pipeline — three-stage process" height="260"></canvas>

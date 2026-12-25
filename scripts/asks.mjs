@@ -237,7 +237,7 @@ export const ASKS = {
     'overconfidence': 'i think i am better than i am | trading too much | too sure of myself',
     'disposition-effect': 'sell winners too early | hold on to losing stocks | cannot let go of a loss',
     'herd-behavior': 'follow the crowd | everyone else is buying | copying others',
-    'fomo': 'afraid of missing out | everybody gets rich but me | jumped in too late',
+    'fomo': 'afraid of missing out | why do people buy at the top | everybody gets rich but me | jumped in too late',
     'social-proof': 'it must be good since everyone does it | tips from friends and influencers',
     'contrarian-thinking': 'do the opposite of everyone else | buy when there is blood in the streets | go against the crowd',
     'information-cascades': 'people copy each other instead of thinking | how a rumour spreads',

@@ -85,7 +85,7 @@
     <a href="/practice/">Practice</a>
   </nav>
   <div class="header-tools">
-    <button class="header-search" type="button" data-search aria-label="Search all topics" title="Search all topics"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="hs-label">Search topics</span><kbd>/</kbd></button>
+    <button class="header-search" type="button" data-search aria-label="Search topics" title="Search topics, or ask a question"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="hs-label">Search topics</span><kbd aria-hidden="true">/</kbd></button>
     <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   </div>
 </header>
@@ -114,51 +114,51 @@
       <div class="ti-group" data-sec="sec-serve">
         <h2 class="ti-group-title">Deploy and serve</h2>
         <ul>
-        <li><a href="model-packaging/"><span class="ti-name">Model Packaging &amp; Containers</span><span class="ti-line">Exporting models into portable, versioned artifacts</span></a></li>
-        <li><a href="serving-patterns/"><span class="ti-name">Serving Patterns</span><span class="ti-line">Real-time vs batch vs streaming: choosing your inference architecture</span></a></li>
-        <li><a href="ab-rollout/"><span class="ti-name">A/B &amp; Canary Rollouts</span><span class="ti-line">Ship models safely with progressive traffic splitting</span></a></li>
-        <li><a href="latency-throughput/"><span class="ti-name">Latency &amp; Throughput</span><span class="ti-line">p50, p99, batching, and the tradeoffs that define your SLA</span></a></li>
-        <li><a href="gpu-inference/"><span class="ti-name">GPU Inference</span><span class="ti-line">VRAM management, TensorRT, and knowing when CPU is enough</span></a></li>
+        <li><a href="model-packaging/"><span class="ti-name">Model Packaging &amp; Containers</span><span class="ti-line">Put a model and everything it needs in one box that runs the same anywhere</span></a></li>
+        <li><a href="serving-patterns/"><span class="ti-name">Serving Patterns</span><span class="ti-line">At once, overnight or as the data streams in: three ways to deliver predictions</span></a></li>
+        <li><a href="ab-rollout/"><span class="ti-name">A/B &amp; Canary Rollouts</span><span class="ti-line">Let a few users meet the new model first, and let more in only if it holds up</span></a></li>
+        <li><a href="latency-throughput/"><span class="ti-name">Latency &amp; Throughput</span><span class="ti-line">How long one user waits, how many can be served, and why the two pull against each other</span></a></li>
+        <li><a href="gpu-inference/"><span class="ti-name">GPU Inference</span><span class="ti-line">When does a graphics card pay off, and when will an ordinary processor do?</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-monitor">
         <h2 class="ti-group-title">Monitor and observe</h2>
         <ul>
-        <li><a href="drift-detection/"><span class="ti-name">Drift Detection in Production</span><span class="ti-line">Detecting when the world changes under your model</span></a></li>
-        <li><a href="model-monitoring/"><span class="ti-name">Model Monitoring Dashboards</span><span class="ti-line">Prediction health, feature drift, and system metrics in one view</span></a></li>
-        <li><a href="alerting-slos/"><span class="ti-name">Alerting &amp; SLOs</span><span class="ti-line">Latency budgets, error budgets, and avoiding alert fatigue</span></a></li>
-        <li><a href="shadow-scoring/"><span class="ti-name">Shadow Mode &amp; Champion/Challenger</span><span class="ti-line">Validating new models in production without serving their predictions</span></a></li>
-        <li><a href="data-quality/"><span class="ti-name">Data Quality Gates</span><span class="ti-line">Automated checks that stop bad data before it reaches your model</span></a></li>
+        <li><a href="drift-detection/"><span class="ti-name">Drift Detection in Production</span><span class="ti-line">Notice when live data stops looking like the data the model was trained on</span></a></li>
+        <li><a href="model-monitoring/"><span class="ti-name">Model Monitoring Dashboards</span><span class="ti-line">What to watch once a model is live: its answers, its inputs and the system around it</span></a></li>
+        <li><a href="alerting-slos/"><span class="ti-name">Alerting &amp; SLOs</span><span class="ti-line">Decide how good is good enough, and wake people only when that is at risk</span></a></li>
+        <li><a href="shadow-scoring/"><span class="ti-name">Shadow Mode &amp; Champion/Challenger</span><span class="ti-line">Run the new model beside the old one on real traffic, without anyone seeing its answers</span></a></li>
+        <li><a href="data-quality/"><span class="ti-name">Data Quality Gates</span><span class="ti-line">Stop bad data at the door, before it reaches the model</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-pipeline">
         <h2 class="ti-group-title">Pipelines and automation</h2>
         <ul>
-        <li><a href="ml-pipelines/"><span class="ti-name">ML Pipelines</span><span class="ti-line">Composing training, validation, and deployment into reproducible DAGs</span></a></li>
-        <li><a href="feature-stores/"><span class="ti-name">Feature Stores</span><span class="ti-line">Centralized feature management with online/offline consistency</span></a></li>
-        <li><a href="experiment-tracking/"><span class="ti-name">Experiment Tracking</span><span class="ti-line">Logging every run so you never lose a good result</span></a></li>
-        <li><a href="ci-cd-ml/"><span class="ti-name">CI/CD for ML</span><span class="ti-line">Automated testing of data, models, and deployments</span></a></li>
-        <li><a href="orchestration/"><span class="ti-name">Orchestration &amp; Scheduling</span><span class="ti-line">DAGs, retries, backfills, and trigger strategies</span></a></li>
+        <li><a href="ml-pipelines/"><span class="ti-name">ML Pipelines</span><span class="ti-line">Turn the road from raw data to a running model into steps that can be repeated</span></a></li>
+        <li><a href="feature-stores/"><span class="ti-name">Feature Stores</span><span class="ti-line">Work out each input once, and use the same value in training and in production</span></a></li>
+        <li><a href="experiment-tracking/"><span class="ti-name">Experiment Tracking</span><span class="ti-line">Write down every run, so that you can find the good one again and explain it</span></a></li>
+        <li><a href="ci-cd-ml/"><span class="ti-name">CI/CD for ML</span><span class="ti-line">Test data, model and code automatically, every time something changes</span></a></li>
+        <li><a href="orchestration/"><span class="ti-name">Orchestration &amp; Scheduling</span><span class="ti-line">Run jobs in the right order, at the right time, and again when they fail</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-scale">
         <h2 class="ti-group-title">Scale and optimize</h2>
         <ul>
-        <li><a href="model-compression/"><span class="ti-name">Model Compression</span><span class="ti-line">Pruning, distillation, and the lottery ticket hypothesis</span></a></li>
-        <li><a href="quantization/"><span class="ti-name">Quantization</span><span class="ti-line">FP32 → INT8: trading precision for speed</span></a></li>
-        <li><a href="caching-layers/"><span class="ti-name">Caching &amp; Prediction Stores</span><span class="ti-line">Don't predict what you've already predicted</span></a></li>
-        <li><a href="auto-scaling/"><span class="ti-name">Auto-Scaling Endpoints</span><span class="ti-line">Scaling with demand, and scaling back to save money</span></a></li>
-        <li><a href="cost-governance/"><span class="ti-name">Cost Governance</span><span class="ti-line">Tracking cost per prediction and eliminating ML waste</span></a></li>
+        <li><a href="model-compression/"><span class="ti-name">Model Compression</span><span class="ti-line">Make a model smaller: cut weights away, or let a small model learn from the large one</span></a></li>
+        <li><a href="quantization/"><span class="ti-name">Quantization</span><span class="ti-line">Swap exact numbers for rougher ones: a smaller, faster model for a little lost accuracy</span></a></li>
+        <li><a href="caching-layers/"><span class="ti-name">Caching &amp; Prediction Stores</span><span class="ti-line">Save the answers you have already worked out, and decide how long they stay good</span></a></li>
+        <li><a href="auto-scaling/"><span class="ti-name">Auto-Scaling Endpoints</span><span class="ti-line">Add machines when it gets busy, and take them away when it does not</span></a></li>
+        <li><a href="cost-governance/"><span class="ti-name">Cost Governance</span><span class="ti-line">What does one prediction cost, and where is money being wasted?</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-govern">
         <h2 class="ti-group-title">Governance and trust</h2>
         <ul>
-        <li><a href="model-registry/"><span class="ti-name">Model Registry &amp; Versioning</span><span class="ti-line">Central catalog with staging, production, and archive states</span></a></li>
-        <li><a href="lineage-tracking/"><span class="ti-name">Lineage Tracking</span><span class="ti-line">Tracing every prediction back to its training data and code</span></a></li>
-        <li><a href="fairness-audits/"><span class="ti-name">Fairness Audits</span><span class="ti-line">Testing for bias across protected groups</span></a></li>
-        <li><a href="reproducibility/"><span class="ti-name">Reproducibility</span><span class="ti-line">Ensuring any result can be replicated exactly</span></a></li>
-        <li><a href="incident-response/"><span class="ti-name">Incident Response for ML</span><span class="ti-line">When models fail in production: rollback, fallback, postmortem</span></a></li>
+        <li><a href="model-registry/"><span class="ti-name">Model Registry &amp; Versioning</span><span class="ti-line">One place that knows every version of a model, and which one is live</span></a></li>
+        <li><a href="lineage-tracking/"><span class="ti-name">Lineage Tracking</span><span class="ti-line">Follow a prediction back to the model, the code and the data behind it</span></a></li>
+        <li><a href="fairness-audits/"><span class="ti-name">Fairness Audits</span><span class="ti-line">Does the model work equally well for everyone? Measure it group by group</span></a></li>
+        <li><a href="reproducibility/"><span class="ti-name">Reproducibility</span><span class="ti-line">Run it again and get the same result: hold the data, the code and the randomness fixed</span></a></li>
+        <li><a href="incident-response/"><span class="ti-name">Incident Response for ML</span><span class="ti-line">When a live model fails: stop the harm, go back to what worked, then find out why</span></a></li>
         </ul>
       </div>
 </div>
@@ -167,7 +167,7 @@
 <script src="../js/topic-depth.js?v=11"></script>
 <script src="../js/self-check.js?v=3"></script>
 <script src="../js/code-run.js?v=2" defer></script>
-<script src="topics.js?v=15"></script>
+<script src="topics.js?v=16"></script>
 <script src="../js/progress.js?v=1" defer></script>
 <script src="../js/return-trail.js?v=2" defer></script>
 <script src="../js/connections.js?v=4" defer></script>
@@ -177,6 +177,6 @@
 <script src="../js/pattern-thread.js?v=2"></script>
 <script src="../js/evidence-taxonomy.js?v=2"></script>
 <script src="../js/topic-meta.js?v=1"></script>
-<script src="../js/ui-enhance.js?v=39" defer></script>
+<script src="../js/ui-enhance.js?v=40" defer></script>
 </body>
 </html>

@@ -1056,7 +1056,7 @@ function buildConfusionMatrix() {
     <div class="topic-meta"><div class="topic-num">01 · Evaluate a model</div><h2>Confusion Matrix &amp; <em>Classification Metrics</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// The foundation of classification evaluation: TP, FP, TN, FN and the metrics built on them</p>
+  <p class="sub">// Count what the model got right and wrong, and in which way: where every fair score begins</p>
   <div class="va">
     <div class="vl">Interactive: adjust threshold, see all metrics update</div>
     <canvas id="cmCanvas" role="img" aria-label="Confusion Matrix &amp; Classification Metrics: Interactive: adjust threshold, see all metrics update" height="260"></canvas>
@@ -1161,7 +1161,7 @@ function buildROCAUC() {
     <div class="topic-meta"><div class="topic-num">02 · Evaluate a model</div><h2>ROC &amp; <em>AUC</em> Curves</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Visualising model performance across all thresholds</p>
+  <p class="sub">// How well does a model tell two classes apart, whatever cut-off you choose?</p>
   <div class="va">
     <div class="vl">Interactive ROC: adjust model separability</div>
     <canvas id="rocCanvas" role="img" aria-label="ROC &amp; AUC Curves: Interactive ROC: adjust model separability" height="260"></canvas>
@@ -1199,7 +1199,7 @@ function buildRegressionMetrics() {
     <div class="topic-meta"><div class="topic-num">03 · Evaluate a model</div><h2>Regression <em>Metrics</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// MAE, RMSE, R², which metric for which problem and what the numbers actually mean</p>
+  <p class="sub">// How far off are the predicted numbers? What each error measure punishes, and what it hides</p>
   <div class="va">
     <div class="vl">Interactive: drag points, see metrics update</div>
     <canvas id="regCanvas" role="img" aria-label="Regression Metrics: Interactive: drag points, see metrics update" height="260"></canvas>
@@ -1238,7 +1238,7 @@ function buildCrossValidation() {
     <div class="topic-meta"><div class="topic-num">04 · Evaluate a model</div><h2>Cross-Validation <em>Done Right</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Splitting your data without leaks: k-fold, stratified, time-series split, and the leakage traps</p>
+  <p class="sub">// Test a model several times on data it has not seen, without letting the answers leak in</p>
   <div class="va">
     <div class="vl">Interactive: k folds visualised with train/test splits</div>
     <canvas id="cvCanvas" role="img" aria-label="Cross-Validation Done Right: Interactive: k folds visualised with train/test splits" height="260"></canvas>
@@ -1312,7 +1312,7 @@ function buildComparingRuns() {
     <div class="topic-meta"><div class="topic-num">05 · Evaluate a model</div><h2>Comparing <em>Model Runs</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Is this improvement real? Statistical tests for comparing model performance across runs</p>
+  <p class="sub">// Is the new model really better, or was it a lucky run?</p>
   <div class="va">
     <div class="vl">Interactive: two model score distributions, see p-value</div>
     <canvas id="compCanvas" role="img" aria-label="Comparing Model Runs: Interactive: two model score distributions, see p-value" height="260"></canvas>
@@ -1350,7 +1350,7 @@ function buildLearningCurves() {
     <div class="topic-meta"><div class="topic-num">06 · Evaluate a model</div><h2>Learning Curves &amp; <em>Overfitting</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Training vs validation curves: reading the gap to diagnose models</p>
+  <p class="sub">// Is the model memorizing? Compare its errors on data it has seen with data it has not</p>
   <div class="va">
     <div class="vl">Interactive: adjust complexity, see the gap</div>
     <canvas id="lcCanvas" role="img" aria-label="Learning Curves &amp; Overfitting: Interactive: adjust complexity, see the gap" height="260"></canvas>
@@ -1414,7 +1414,7 @@ function buildSHAPValues() {
     <div class="topic-meta"><div class="topic-num">07 · Understand your features</div><h2>SHAP <em>Values</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Game-theoretic feature attribution: understand exactly why your model made each prediction</p>
+  <p class="sub">// Split a single prediction into what each input added or took away</p>
   <div class="va">
     <div class="vl">Interactive: feature contributions to a prediction</div>
     <canvas id="shapCanvas" role="img" aria-label="SHAP Values: Interactive: feature contributions to a prediction" height="260"></canvas>
@@ -1499,7 +1499,7 @@ function buildPermutationImportance() {
     <div class="topic-meta"><div class="topic-num">08 · Understand your features</div><h2>Permutation <em>Importance</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Shuffle a feature, measure the damage: a model-agnostic way to rank feature importance</p>
+  <p class="sub">// Shuffle one input and see how much worse the model gets: that is how much it leans on it</p>
   <div class="va">
     <div class="vl">Interactive: shuffle features, see score drop</div>
     <canvas id="piCanvas" role="img" aria-label="Permutation Importance: Interactive: shuffle features, see score drop" height="260"></canvas>
@@ -1536,7 +1536,7 @@ function buildPDPICE() {
     <div class="topic-meta"><div class="topic-num">09 · Understand your features</div><h2>Partial Dependence &amp; <em>ICE</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// How does changing one feature affect predictions? PDP shows the average, ICE shows every instance</p>
+  <p class="sub">// Change one input, keep the rest, and watch the prediction move: on average and case by case</p>
   <div class="va">
     <div class="vl">Interactive: PDP line with individual ICE curves</div>
     <canvas id="pdpCanvas" role="img" aria-label="Partial Dependence &amp; ICE: Interactive: PDP line with individual ICE curves" height="260"></canvas>
@@ -1571,7 +1571,7 @@ function buildFeatureCorrelation() {
     <div class="topic-meta"><div class="topic-num">10 · Understand your features</div><h2>Feature Correlation &amp; <em>Multicollinearity</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Spotting redundant features: correlation heatmaps, VIF, and deciding what to drop</p>
+  <p class="sub">// Find the inputs that say the same thing, and decide which of them to drop</p>
   <div class="va">
     <div class="vl">Interactive correlation heatmap</div>
     <canvas id="corrCanvas" role="img" aria-label="Feature Correlation &amp; Multicollinearity: Interactive correlation heatmap" height="260"></canvas>
@@ -1609,7 +1609,7 @@ function buildInformationGain() {
     <div class="topic-meta"><div class="topic-num">11 · Understand your features</div><h2>Information Gain &amp; <em>Mutual Information</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Beyond linear correlation: information-theoretic measures that capture any kind of dependency</p>
+  <p class="sub">// How much does one thing tell you about another, even when the link is not a straight line?</p>
   <div class="va">
     <div class="vl">Interactive: see MI vs correlation for different relationships</div>
     <canvas id="miCanvas" role="img" aria-label="Information Gain &amp; Mutual Information: Interactive: see MI vs correlation for different relationships" height="260"></canvas>
@@ -1641,7 +1641,7 @@ function buildDistributionShape() {
     <div class="topic-meta"><div class="topic-num">12 · Check your data</div><h2>Distribution <em>Shape</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Skewness, kurtosis, QQ plots: is your data normal, and does it matter?</p>
+  <p class="sub">// Is the data lopsided or full of extremes, and does it matter for what you do next?</p>
   <div class="va">
     <div class="vl">Interactive: adjust skew and kurtosis</div>
     <canvas id="distCanvas" role="img" aria-label="Distribution Shape: Interactive: adjust skew and kurtosis" height="230"></canvas>
@@ -1678,7 +1678,7 @@ function buildOutlierDetection() {
     <div class="topic-meta"><div class="topic-num">13 · Check your data</div><h2>Outlier <em>Detection</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// IQR, Z-score, Isolation Forest: finding extreme values and knowing when they're the signal</p>
+  <p class="sub">// Find the values that stick out, and decide if they are errors or the whole point</p>
   <div class="va">
     <div class="vl">Interactive: scattered points with outlier detection zones</div>
     <canvas id="outCanvas" role="img" aria-label="Outlier Detection: Interactive: scattered points with outlier detection zones" height="260"></canvas>
@@ -1715,7 +1715,7 @@ function buildMissingData() {
     <div class="topic-meta"><div class="topic-num">14 · Check your data</div><h2>Missing Data <em>Strategies</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Imputation, MICE, missingness patterns: handling gaps without corrupting your analysis</p>
+  <p class="sub">// Filling the gaps in a table without fooling yourself: it depends on why they are there</p>
   <div class="va">
     <div class="vl">Interactive: missing data patterns and imputation</div>
     <canvas id="missCanvas" role="img" aria-label="Missing Data Strategies: Interactive: missing data patterns and imputation" height="260"></canvas>
@@ -1755,7 +1755,7 @@ function buildDataDrift() {
     <div class="topic-meta"><div class="topic-num">15 · Check your data</div><h2>Data Drift &amp; <em>Distribution Shift</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Is your model still valid? PSI, KS test, and detecting when the world has changed</p>
+  <p class="sub">// Does new data still look like the data the model learned from?</p>
   <div class="va">
     <div class="vl">Interactive: reference vs new distribution with drift</div>
     <canvas id="driftCanvas" role="img" aria-label="Data Drift &amp; Distribution Shift: Interactive: reference vs new distribution with drift" height="260"></canvas>
@@ -1840,7 +1840,7 @@ function buildClassImbalance() {
     <div class="topic-meta"><div class="topic-num">16 · Check your data</div><h2>Sampling &amp; <em>Class Imbalance</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// SMOTE, undersampling, class weights: strategies when your classes are nowhere near 50/50</p>
+  <p class="sub">// When what you look for is rare, a model can ignore it and still be right 99% of the time</p>
   <div class="va">
     <div class="vl">Interactive: class ratio and resampling effect</div>
     <canvas id="imbCanvas" role="img" aria-label="Sampling &amp; Class Imbalance: Interactive: class ratio and resampling effect" height="260"></canvas>
@@ -1894,7 +1894,7 @@ function buildSharpeRatio() {
     <div class="topic-meta"><div class="topic-num">17 · Backtest and validate</div><h2>Sharpe Ratio &amp; <em>Risk-Adjusted Returns</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Interpreting Sharpe, Sortino, Calmar: return per unit of risk</p>
+  <p class="sub">// Was the return worth the swings? Return measured per unit of risk</p>
   <div class="va">
     <div class="vl">Interactive: adjust return and volatility, see ratios</div>
     <canvas id="sharpeCanvas" role="img" aria-label="Sharpe Ratio &amp; Risk-Adjusted Returns: Interactive: adjust return and volatility, see ratios" height="260"></canvas>
@@ -1938,7 +1938,7 @@ function buildMaxDrawdown() {
     <div class="topic-meta"><div class="topic-num">18 · Backtest and validate</div><h2>Maximum Drawdown &amp; <em>Recovery</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Measuring worst-case loss from peak: depth, duration, and recovery time</p>
+  <p class="sub">// The worst fall from a peak: how deep, how long, and what it takes to win it back</p>
   <div class="va">
     <div class="vl">Interactive equity curve with drawdown shading</div>
     <canvas id="ddCanvas" role="img" aria-label="Maximum Drawdown &amp; Recovery: Interactive equity curve with drawdown shading" height="260"></canvas>
@@ -1978,7 +1978,7 @@ function buildWalkForward() {
     <div class="topic-meta"><div class="topic-num">19 · Backtest and validate</div><h2>Walk-Forward <em>Validation</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Rolling window backtesting: the right way to validate strategies on time-ordered data</p>
+  <p class="sub">// Test a strategy the way it would be used: learn from the past, trade the next stretch, move on</p>
   <div class="va">
     <div class="vl">Interactive: rolling vs anchored walk-forward</div>
     <canvas id="wfCanvas" role="img" aria-label="Walk-Forward Validation: Interactive: rolling vs anchored walk-forward" height="260"></canvas>
@@ -2026,7 +2026,7 @@ function buildMonteCarlo() {
     <div class="topic-meta"><div class="topic-num">20 · Backtest and validate</div><h2>Monte Carlo <em>Simulation</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Simulating thousands of paths: confidence bands on strategy performance</p>
+  <p class="sub">// Play out thousands of possible futures and see how far apart they end</p>
   <div class="va">
     <div class="vl">Interactive: simulated equity paths with confidence bands</div>
     <canvas id="mcCanvas" role="img" aria-label="Monte Carlo Simulation: Interactive: simulated equity paths with confidence bands" height="260"></canvas>
@@ -2067,7 +2067,7 @@ function buildSurvivorshipBias() {
     <div class="topic-meta"><div class="topic-num">21 · Backtest and validate</div><h2>Survivorship &amp; <em>Look-Ahead Bias</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// The silent traps that make your backtest a fantasy</p>
+  <p class="sub">// Two ways a test flatters you: the failures are missing, or the future has slipped in</p>
   <div class="va">
     <div class="vl">Interactive: survivorship bias impact on backtest returns</div>
     <canvas id="survCanvas" role="img" aria-label="Survivorship &amp; Look-Ahead Bias: Interactive: survivorship bias impact on backtest returns" height="260"></canvas>
@@ -2106,7 +2106,7 @@ function buildConfidenceIntervals() {
     <div class="topic-meta"><div class="topic-num">22 · Make decisions</div><h2>Confidence <em>Intervals</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// How sure are you? Bootstrap and parametric CIs, and interpreting their width</p>
+  <p class="sub">// How sure can you be of a number from a sample? A range instead of a single guess</p>
   <div class="va">
     <div class="vl">Interactive: sample size vs CI width</div>
     <canvas id="ciCanvas" role="img" aria-label="Confidence Intervals: Interactive: sample size vs CI width" height="260"></canvas>
@@ -2145,7 +2145,7 @@ function buildBootstrapMethods() {
     <div class="topic-meta"><div class="topic-num">23 · Make decisions</div><h2>Bootstrap <em>Methods</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Estimate anything with resampling: the nonparametric Swiss army knife for uncertainty</p>
+  <p class="sub">// Draw from your own sample again and again to see how much an estimate could vary</p>
   <div class="va">
     <div class="vl">Interactive: bootstrap distribution of the mean</div>
     <canvas id="bootCanvas" role="img" aria-label="Bootstrap Methods: Interactive: bootstrap distribution of the mean" height="260"></canvas>
@@ -2184,7 +2184,7 @@ function buildBayesianAB() {
     <div class="topic-meta"><div class="topic-num">24 · Make decisions</div><h2>Bayesian <em>A/B Testing</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Is version B actually better? Credible intervals and probability of improvement</p>
+  <p class="sub">// How likely is it that version B beats version A, and by how much?</p>
   <div class="va">
     <div class="vl">Interactive: two posteriors, see probability of B &gt; A</div>
     <canvas id="abCanvas" role="img" aria-label="Bayesian A/B Testing: Interactive: two posteriors, see probability of B &gt; A" height="260"></canvas>
@@ -2226,7 +2226,7 @@ function buildEffectSize() {
     <div class="topic-meta"><div class="topic-num">25 · Make decisions</div><h2>Effect Size &amp; <em>Practical Significance</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Statistically significant &ne; meaningful: Cohen's d and the difference between p-values and impact</p>
+  <p class="sub">// A difference can be real and still too small to matter: how to measure its size</p>
   <div class="va">
     <div class="vl">Interactive: two distributions, see effect size and overlap</div>
     <canvas id="esCanvas" role="img" aria-label="Effect Size &amp; Practical Significance: Interactive: two distributions, see effect size and overlap" height="260"></canvas>
@@ -2264,7 +2264,7 @@ function buildPowerAnalysis() {
     <div class="topic-meta"><div class="topic-num">26 · Make decisions</div><h2>Power <em>Analysis</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// How much data do you need? Sample size planning for experiments that can actually detect effects</p>
+  <p class="sub">// How much data do you need for a fair chance of seeing the effect?</p>
   <div class="va">
     <div class="vl">Interactive: sample size vs power curve</div>
     <canvas id="powCanvas" role="img" aria-label="Power Analysis: Interactive: sample size vs power curve" height="260"></canvas>
@@ -2307,7 +2307,7 @@ function buildHypothesisTesting() {
     <div class="topic-meta"><div class="topic-num">27 · Foundations</div><h2>Hypothesis Testing &amp; <em>p-values</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Null vs alternative, what a p-value actually means, and the two ways to be wrong</p>
+  <p class="sub">// Could this be chance? What a p-value tells you, and the two ways to be wrong</p>
   <div class="va">
     <div class="vl">Interactive: slide the observed statistic and &alpha;, watch the p-value and the decision flip</div>
     <canvas id="hypCanvas" role="img" aria-label="Hypothesis Testing &amp; p-values: Interactive: slide the observed statistic and α, watch the p-value and the decision flip" height="240"></canvas>
@@ -2398,7 +2398,7 @@ function buildStatTests() {
     <div class="topic-meta"><div class="topic-num">28 · Foundations</div><h2>Choosing the Right <em>Statistical Test</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// t-test, chi-square, ANOVA and their nonparametric cousins: a decision map</p>
+  <p class="sub">// From the question you have to the test that answers it</p>
   <div class="va">
     <div class="vl">Interactive decision map: set your situation, the recommended test lights up</div>
     <canvas id="testCanvas" role="img" aria-label="Choosing the Right Statistical Test: Interactive decision map: set your situation, the recommended test lights up" height="290"></canvas>
@@ -2489,7 +2489,7 @@ function buildCLTSampling() {
     <div class="topic-meta"><div class="topic-num">29 · Foundations</div><h2>Central Limit Theorem &amp; <em>Sampling</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Why averages become normal: the theorem underneath every CI and t-test</p>
+  <p class="sub">// Why averages of almost anything form a bell curve once the sample is large enough</p>
   <div class="va">
     <div class="vl">Interactive: skew the population, grow n, watch the sample means turn normal</div>
     <canvas id="cltCanvas" role="img" aria-label="Central Limit Theorem &amp; Sampling: Interactive: skew the population, grow n, watch the sample means turn normal" height="260"></canvas>
@@ -2562,7 +2562,7 @@ function buildCorrelationCausation() {
     <div class="topic-meta"><div class="topic-num">30 · Foundations</div><h2>Correlation, Causation &amp; <em>Simpson's Paradox</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Confounders, spurious correlations, and trends that reverse when you split the data</p>
+  <p class="sub">// Two things move together. Does one cause the other, or is a third behind them both?</p>
   <div class="va">
     <div class="vl">Interactive Simpson's paradox: increase the confounder, watch the pooled trend flip against the groups</div>
     <canvas id="causCanvas" role="img" aria-label="Correlation, Causation &amp; Simpson's Paradox: Interactive Simpson's paradox — increase the confounder, watch the pooled trend flip against the groups" height="260"></canvas>
@@ -2647,7 +2647,7 @@ function buildEDAWorkflow() {
     <div class="topic-meta"><div class="topic-num">31 · Explore and summarize</div><h2>Exploratory <em>Data Analysis</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// The first hour with any dataset: a repeatable profiling workflow</p>
+  <p class="sub">// The first hour with a new dataset: what to look at, and in which order</p>
   <div class="va">
     <div class="vl">Interactive: skew the data and inject outliers, watch mean vs median diverge</div>
     <canvas id="edaCanvas" role="img" aria-label="Exploratory Data Analysis (EDA): Interactive: skew the data and inject outliers, watch mean vs median diverge" height="250"></canvas>
@@ -2728,7 +2728,7 @@ function buildGroupbyAggregation() {
     <div class="topic-meta"><div class="topic-num">32 · Explore and summarize</div><h2>GroupBy, Pivot &amp; <em>Aggregation</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Split-apply-combine: the single most-used pattern in data analytics</p>
+  <p class="sub">// Split a table into groups, work out a number for each, and set them side by side</p>
   <div class="va">
     <div class="vl">Interactive: raw rows on the left, one aggregated bar per group on the right</div>
     <canvas id="gbCanvas" role="img" aria-label="GroupBy, Pivot &amp; Aggregation: Interactive: raw rows on the left, one aggregated bar per group on the right" height="240"></canvas>
@@ -2811,7 +2811,7 @@ function buildCohortRetention() {
     <div class="topic-meta"><div class="topic-num">33 · Explore and summarize</div><h2>Cohort &amp; <em>Retention</em> Analysis</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Group users by when they arrived, track them over time: the retention heatmap</p>
+  <p class="sub">// Do people come back? Follow each month’s newcomers over time</p>
   <div class="va">
     <div class="vl">Interactive retention triangle: set churn, then let newer cohorts improve</div>
     <canvas id="cohortCanvas" role="img" aria-label="Cohort &amp; Retention Analysis: Interactive retention triangle: set churn, then let newer cohorts improve" height="250"></canvas>
@@ -2892,7 +2892,7 @@ function buildFunnelAnalysis() {
     <div class="topic-meta"><div class="topic-num">34 · Explore and summarize</div><h2>Funnel &amp; <em>Conversion</em> Analysis</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Where do users leak out? Stage conversions, drop-offs, and fixing the right bottleneck</p>
+  <p class="sub">// Where do people drop off on the way from first visit to purchase?</p>
   <div class="va">
     <div class="vl">Interactive funnel: tune two stages, watch the overall conversion and the biggest leak</div>
     <canvas id="funnelCanvas" role="img" aria-label="Funnel &amp; Conversion Analysis: Interactive funnel: tune two stages, watch the overall conversion and the biggest leak" height="250"></canvas>
@@ -2976,7 +2976,7 @@ function buildSklearnEval() {
     <div class="topic-meta"><div class="topic-num">35 · Python tools</div><h2>scikit-learn <em>Evaluation Suite</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// The Swiss army knife: classification_report, cross_val_score, learning_curve, and the metrics module</p>
+  <p class="sub">// The scikit-learn functions that test and score a model, from one split to a full report</p>
   <div class="va">
     <div class="vl">The scikit-learn evaluation workflow</div>
     <canvas id="skCanvas" role="img" aria-label="scikit-learn Evaluation Suite: The scikit-learn evaluation workflow" height="220"></canvas>
@@ -3031,7 +3031,7 @@ function buildSHAPLibrary() {
     <div class="topic-meta"><div class="topic-num">36 · Python tools</div><h2>SHAP <em>Library</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// TreeExplainer, force_plot, summary_plot, waterfall: the complete SHAP toolkit</p>
+  <p class="sub">// Explain a model in Python: which plot answers which question</p>
   <div class="va">
     <div class="vl">SHAP plot types overview</div>
     <canvas id="shapLibCanvas" role="img" aria-label="SHAP Library: SHAP plot types overview" height="220"></canvas>
@@ -3079,7 +3079,7 @@ function buildOptuna() {
     <div class="topic-meta"><div class="topic-num">37 · Python tools</div><h2><em>Optuna</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Smart hyperparameter tuning: TPE, pruning, study visualisation, any framework</p>
+  <p class="sub">// Let the computer search for good settings, and stop the hopeless tries early</p>
   <div class="va">
     <div class="vl">Optuna search space exploration</div>
     <canvas id="optunaCanvas" role="img" aria-label="Optuna search space exploration" height="220"></canvas>
@@ -3130,7 +3130,7 @@ function buildPandasTA() {
     <div class="topic-meta"><div class="topic-num">38 · Python tools</div><h2>pandas-ta &amp; <em>yfinance</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Technical indicators + market data in one-liners</p>
+  <p class="sub">// Fetch prices and work out the common indicators in a few lines of Python</p>
   <div class="va">
     <div class="vl">Price data with technical indicators</div>
     <canvas id="ptaCanvas" role="img" aria-label="pandas-ta &amp; yfinance: Price data with technical indicators" height="220"></canvas>
@@ -3177,7 +3177,7 @@ function buildScipyStatsmodels() {
     <div class="topic-meta"><div class="topic-num">39 · Python tools</div><h2>scipy.stats &amp; <em>statsmodels</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Statistical tests, regression diagnostics, time series: the Python stats foundation</p>
+  <p class="sub">// Run the classic tests and regressions in Python, and read what they print</p>
   <div class="va">
     <div class="vl">scipy.stats + statsmodels workflow</div>
     <canvas id="ssCanvas" role="img" aria-label="scipy.stats &amp; statsmodels: scipy.stats + statsmodels workflow" height="220"></canvas>

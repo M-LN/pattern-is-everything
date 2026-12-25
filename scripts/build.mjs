@@ -64,7 +64,7 @@ function extractTopicData(src, file) {
 }
 
 /* ── 1. search-index.json ── */
-const index = [];
+const index = [], groups = [];
 for (const c of COLLECTIONS) {
   const file = `${c.dir}/topics.js`;
   const data = extractTopicData(readFileSync(file, 'utf-8'), file);
@@ -75,6 +75,7 @@ for (const c of COLLECTIONS) {
       path: `${c.path}#${t.id}`,
       kw: (t.keywords || []).join(' '),
     });
+    groups.push(t.category);
   }
 }
 /* ── 1b. search-words.json ── the words in each topic's text, in the order of
@@ -116,7 +117,7 @@ for (const c of COLLECTIONS) {
   for (const dir of ['start', 'ml', 'stats', 'markets', 'essays', 'practice', 'guides', 'cases', 'sandbox', 'about'])
     lines[`/${dir}/`] ??= readFileSync(`${dir}/index.html`, 'utf-8').match(/name="description" content="([^"]*)"/)[1];
   const ideas = JSON.parse(readFileSync('connections.json', 'utf-8')).topics;
-  const out = JSON.stringify({ common, topics: words, ideas: index.map(e => ideas[e.path]?.p || ''), labs, lines, asks: askLines });
+  const out = JSON.stringify({ common, topics: words, ideas: index.map(e => ideas[e.path]?.p || ''), groups, labs, lines, asks: askLines });
   writeFileSync('search-words.json', out, 'utf-8');
   console.log(`search-words.json: ${(out.length / 1024).toFixed(1)} KB`);
 }

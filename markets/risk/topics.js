@@ -728,7 +728,7 @@ function buildHome() {
 function buildValueAtRisk() {
   return `<div class="topic" id="value-at-risk">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">01 · Risk measures</div><h2>Value at <em>Risk</em> (VaR)</h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Maximum expected loss at a chosen confidence level over a given horizon</p>
+  <p class="sub">// The loss you expect to stay within on 95 or 99 days out of 100</p>
   <div class="va">
     <div class="vl">Interactive: confidence level vs. VaR threshold</div>
     <canvas class="fit" id="cvs-value-at-risk" role="img" aria-label="Value at Risk (VaR): Interactive: confidence level vs. VaR threshold"></canvas>
@@ -804,7 +804,7 @@ print(f"1-day dollar VaR: \${portfolio * var_95:,.0f}")</code></pre>
 function buildExpectedShortfall() {
   return `<div class="topic" id="expected-shortfall">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">02 · Risk measures</div><h2>Expected <em>Shortfall</em> (CVaR)</h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Average loss in the worst &alpha; % of scenarios</p>
+  <p class="sub">// When the bad days do come, how much do you lose on average?</p>
   <div class="va">
     <div class="vl">Interactive: tail threshold and expected shortfall region</div>
     <canvas class="fit" id="cvs-expected-shortfall" role="img" aria-label="Expected Shortfall (CVaR): Interactive: tail threshold and expected shortfall region"></canvas>
@@ -824,7 +824,7 @@ function buildExpectedShortfall() {
 function buildVolatilityModeling() {
   return `<div class="topic" id="volatility-modeling">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">03 · Risk measures</div><h2>Volatility <em>Modeling</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Estimate and forecast return variance with GARCH, EWMA, and realized measures</p>
+  <p class="sub">// How much will the price swing? An estimate from how much it has been swinging</p>
   <div class="va">
     <div class="vl">Interactive: EWMA decay parameter and conditional variance</div>
     <canvas class="fit" id="cvs-volatility-modeling" role="img" aria-label="Volatility Modeling: Interactive: EWMA decay parameter and conditional variance"></canvas>
@@ -851,7 +851,7 @@ function buildVolatilityModeling() {
 function buildCorrelationRisk() {
   return `<div class="topic" id="correlation-risk">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">04 · Risk measures</div><h2>Correlation <em>Risk</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Correlations shift in crises: diversification can vanish when you need it most</p>
+  <p class="sub">// Investments that usually move apart tend to fall together in a crisis</p>
   <div class="va">
     <div class="vl">Interactive: stress level and correlation regime shift</div>
     <canvas class="fit" id="cvs-correlation-risk" role="img" aria-label="Correlation Risk: Interactive: stress level and correlation regime shift"></canvas>
@@ -871,7 +871,7 @@ function buildCorrelationRisk() {
 function buildTailRisk() {
   return `<div class="topic" id="tail-risk">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">05 · Risk measures</div><h2>Tail <em>Risk</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Extreme events beyond normal-distribution assumptions</p>
+  <p class="sub">// The rare, very large losses that a bell curve says should almost never happen</p>
   <div class="va">
     <div class="vl">Interactive: kurtosis and tail weight visualization</div>
     <canvas class="fit" id="cvs-tail-risk" role="img" aria-label="Tail Risk: Interactive: kurtosis and tail weight visualization"></canvas>
@@ -891,7 +891,7 @@ function buildTailRisk() {
 function buildMeanVariance() {
   return `<div class="topic" id="mean-variance">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">06 · Portfolio construction</div><h2>Mean-Variance <em>Optimization</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Markowitz efficient frontier: balance return against portfolio variance</p>
+  <p class="sub">// The mix of investments that gives the most return for the risk you accept</p>
   <div class="va">
     <div class="vl">Interactive: risk aversion and efficient frontier</div>
     <canvas class="fit" id="cvs-mean-variance" role="img" aria-label="Mean-Variance Optimization: Interactive: risk aversion and efficient frontier"></canvas>
@@ -918,7 +918,7 @@ function buildMeanVariance() {
 function buildRiskParity() {
   return `<div class="topic" id="risk-parity">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">07 · Portfolio construction</div><h2>Risk <em>Parity</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Weight assets so each contributes equally to total portfolio risk</p>
+  <p class="sub">// Give each investment an equal share of the risk, not of the money</p>
   <div class="va">
     <div class="vl">Risk parity: equal contribution allocation</div>
     <canvas class="fit" id="cvs-risk-parity" role="img" aria-label="Risk parity — equal contribution allocation"></canvas>
@@ -935,7 +935,7 @@ function buildRiskParity() {
 function buildFactorModels() {
   return `<div class="topic" id="factor-models">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">08 · Portfolio construction</div><h2>Factor <em>Models</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Decompose returns into systematic factor exposures</p>
+  <p class="sub">// Explain a return by the few things behind it: the market, size, value, momentum</p>
   <div class="va">
     <div class="vl">Factor decomposition: beta exposures</div>
     <canvas class="fit" id="cvs-factor-models" role="img" aria-label="Factor Models: Factor decomposition — beta exposures"></canvas>
@@ -960,7 +960,7 @@ function buildFactorModels() {
 function buildRebalancing() {
   return `<div class="topic" id="rebalancing">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">09 · Portfolio construction</div><h2>Rebalancing <em>Strategies</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Maintain target allocations through disciplined rebalancing</p>
+  <p class="sub">// Bring the portfolio back to plan when some parts have grown too large: how often is enough?</p>
   <div class="va">
     <div class="vl">Interactive: rebalancing bands and drift over time</div>
     <canvas class="fit" id="cvs-rebalancing" role="img" aria-label="Rebalancing Strategies: Interactive: rebalancing bands and drift over time"></canvas>
@@ -980,7 +980,7 @@ function buildRebalancing() {
 function buildDiversification() {
   return `<div class="topic" id="diversification">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">10 · Portfolio construction</div><h2><em>Diversification</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// The only free lunch in finance: spread risk across uncorrelated bets</p>
+  <p class="sub">// Do not put all your eggs in one basket, and check how many baskets you really have</p>
   <div class="va">
     <div class="vl">Interactive: number of assets vs. portfolio volatility</div>
     <canvas class="fit" id="cvs-diversification" role="img" aria-label="Diversification: Interactive: number of assets vs. portfolio volatility"></canvas>
@@ -1000,7 +1000,7 @@ function buildDiversification() {
 function buildKellyCriterion() {
   return `<div class="topic" id="kelly-criterion">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">11 · Position sizing</div><h2>Kelly <em>Criterion</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Optimal bet size for maximum geometric growth</p>
+  <p class="sub">// The bet size that makes money grow fastest in the long run, and why to bet less</p>
   <div class="va">
     <div class="vl">Interactive: win rate and Kelly fraction</div>
     <canvas class="fit" id="cvs-kelly-criterion" role="img" aria-label="Kelly Criterion: Interactive: win rate and Kelly fraction"></canvas>
@@ -1028,7 +1028,7 @@ function buildKellyCriterion() {
 function buildFixedFractional() {
   return `<div class="topic" id="fixed-fractional">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">12 · Position sizing</div><h2>Fixed Fractional <em>Sizing</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Risk a constant percentage of equity on each trade</p>
+  <p class="sub">// Risk the same small share of your money on every trade</p>
   <div class="va">
     <div class="vl">Interactive: risk fraction and equity curve</div>
     <canvas class="fit" id="cvs-fixed-fractional" role="img" aria-label="Fixed Fractional Sizing: Interactive: risk fraction and equity curve"></canvas>
@@ -1048,7 +1048,7 @@ function buildFixedFractional() {
 function buildVolatilitySizing() {
   return `<div class="topic" id="volatility-sizing">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">13 · Position sizing</div><h2>Volatility-Based <em>Sizing</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Normalize position size by asset volatility</p>
+  <p class="sub">// Buy less of what swings a lot, so that every position can hurt about equally</p>
   <div class="va">
     <div class="vl">Volatility sizing: equal dollar-risk positions</div>
     <canvas class="fit" id="cvs-volatility-sizing" role="img" aria-label="Volatility-Based Sizing: Volatility sizing — equal dollar-risk positions"></canvas>
@@ -1064,7 +1064,7 @@ function buildVolatilitySizing() {
 function buildPyramiding() {
   return `<div class="topic" id="pyramiding">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">14 · Position sizing</div><h2><em>Pyramiding</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Add to winning positions in decreasing tiers</p>
+  <p class="sub">// Add to a position that is winning, in smaller and smaller steps</p>
   <div class="va">
     <div class="vl">Interactive: pyramid tiers and position build-up</div>
     <canvas class="fit" id="cvs-pyramiding" role="img" aria-label="Pyramiding: Interactive: pyramid tiers and position build-up"></canvas>
@@ -1084,7 +1084,7 @@ function buildPyramiding() {
 function buildMaxPosition() {
   return `<div class="topic" id="max-position">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">15 · Position sizing</div><h2>Maximum Position <em>Limits</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Hard caps on concentration to prevent catastrophic single-name losses</p>
+  <p class="sub">// A ceiling on how much any one investment may take up</p>
   <div class="va">
     <div class="vl">Position limits: concentration caps</div>
     <canvas class="fit" id="cvs-max-position" role="img" aria-label="Maximum Position Limits: Position limits — concentration caps"></canvas>
@@ -1110,7 +1110,7 @@ function buildMaxPosition() {
 function buildOptionsHedging() {
   return `<div class="topic" id="options-hedging">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">16 · Hedging and protection</div><h2>Options <em>Hedging</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Protective puts, collars, and delta-neutral overlays</p>
+  <p class="sub">// Buy insurance against a fall: how options protect, and what the protection costs</p>
   <div class="va">
     <div class="vl">Interactive: put strike and payoff profile</div>
     <canvas class="fit" id="cvs-options-hedging" role="img" aria-label="Options Hedging: Interactive: put strike and payoff profile"></canvas>
@@ -1137,7 +1137,7 @@ function buildOptionsHedging() {
 function buildStopLosses() {
   return `<div class="topic" id="stop-losses">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">17 · Hedging and protection</div><h2>Stop-Loss <em>Strategies</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Mechanical exit rules to limit drawdowns</p>
+  <p class="sub">// Decide in advance when to sell, so that a loss stays small</p>
   <div class="va">
     <div class="vl">Interactive: ATR multiplier and stop placement</div>
     <canvas class="fit" id="cvs-stop-losses" role="img" aria-label="Stop-Loss Strategies: Interactive: ATR multiplier and stop placement"></canvas>
@@ -1166,7 +1166,7 @@ function buildStopLosses() {
 function buildPairsTrading() {
   return `<div class="topic" id="pairs-trading">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">18 · Hedging and protection</div><h2>Pairs <em>Trading</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Long/short correlated pairs to profit from spread convergence</p>
+  <p class="sub">// Two prices that follow each other drift apart: bet on them meeting again</p>
   <div class="va">
     <div class="vl">Interactive: entry z-score and spread convergence</div>
     <canvas class="fit" id="cvs-pairs-trading" role="img" aria-label="Pairs Trading: Interactive: entry z-score and spread convergence"></canvas>
@@ -1186,7 +1186,7 @@ function buildPairsTrading() {
 function buildPortfolioInsurance() {
   return `<div class="topic" id="portfolio-insurance">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">19 · Hedging and protection</div><h2>Portfolio <em>Insurance</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// CPPI and OBPI: dynamic protection with a floor</p>
+  <p class="sub">// Set a floor under your money, and take less risk the closer you get to it</p>
   <div class="va">
     <div class="vl">Interactive: CPPI multiplier and portfolio path</div>
     <canvas class="fit" id="cvs-portfolio-insurance" role="img" aria-label="Portfolio Insurance: Interactive: CPPI multiplier and portfolio path"></canvas>
@@ -1206,7 +1206,7 @@ function buildPortfolioInsurance() {
 function buildCurrencyHedging() {
   return `<div class="topic" id="currency-hedging">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">20 · Hedging and protection</div><h2>Currency <em>Hedging</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Neutralize FX exposure in global portfolios</p>
+  <p class="sub">// A foreign investment is also a bet on the currency: how to take that bet away</p>
   <div class="va">
     <div class="vl">Interactive: hedge ratio and FX exposure</div>
     <canvas class="fit" id="cvs-currency-hedging" role="img" aria-label="Currency Hedging: Interactive: hedge ratio and FX exposure"></canvas>
@@ -1233,7 +1233,7 @@ function buildCurrencyHedging() {
 function buildReturnAttribution() {
   return `<div class="topic" id="return-attribution">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">21 · Performance and attribution</div><h2>Return <em>Attribution</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Brinson decomposition: allocation, selection, interaction</p>
+  <p class="sub">// Where did the result come from: the areas you chose, or the picks within them?</p>
   <div class="va">
     <div class="vl">Return attribution: Brinson decomposition</div>
     <canvas class="fit" id="cvs-return-attribution" role="img" aria-label="Return attribution — Brinson decomposition"></canvas>
@@ -1250,7 +1250,7 @@ function buildReturnAttribution() {
 function buildBenchmarkTracking() {
   return `<div class="topic" id="benchmark-tracking">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">22 · Performance and attribution</div><h2>Benchmark <em>Tracking</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Tracking error measures deviation from the benchmark</p>
+  <p class="sub">// How closely does a portfolio follow its index, and was the gap meant?</p>
   <div class="va">
     <div class="vl">Interactive: active share and tracking error</div>
     <canvas class="fit" id="cvs-benchmark-tracking" role="img" aria-label="Benchmark Tracking: Interactive: active share and tracking error"></canvas>
@@ -1270,7 +1270,7 @@ function buildBenchmarkTracking() {
 function buildAlphaGeneration() {
   return `<div class="topic" id="alpha-generation">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">23 · Performance and attribution</div><h2>Alpha <em>Generation</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Capturing risk-adjusted excess returns</p>
+  <p class="sub">// The return left over once the risk has been paid for, and how hard it is to find</p>
   <div class="va">
     <div class="vl">Alpha generation: excess return decomposition</div>
     <canvas class="fit" id="cvs-alpha-generation" role="img" aria-label="Alpha generation — excess return decomposition"></canvas>
@@ -1287,7 +1287,7 @@ function buildAlphaGeneration() {
 function buildRiskAdjustedPerf() {
   return `<div class="topic" id="risk-adjusted-perf">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">24 · Performance and attribution</div><h2>Risk-Adjusted <em>Performance</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Sharpe, Sortino, Calmar: normalize returns by the risk taken</p>
+  <p class="sub">// Compare two investments fairly: the return set against the risk it took</p>
   <div class="va">
     <div class="vl">Risk-adjusted performance ratios</div>
     <canvas class="fit" id="cvs-risk-adjusted-perf" role="img" aria-label="Risk-adjusted performance ratios"></canvas>
@@ -1313,7 +1313,7 @@ function buildRiskAdjustedPerf() {
 function buildDrawdownAnalysis() {
   return `<div class="topic" id="drawdown-analysis">
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">25 · Performance and attribution</div><h2>Drawdown <em>Analysis</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
-  <p class="sub">// Peak-to-trough losses and recovery time</p>
+  <p class="sub">// How deep the fall was, how long it lasted, and the gain it takes to get back</p>
   <div class="va">
     <div class="vl">Interactive: volatility and underwater equity curve</div>
     <canvas class="fit" id="cvs-drawdown-analysis" role="img" aria-label="Drawdown Analysis: Interactive: volatility and underwater equity curve"></canvas>

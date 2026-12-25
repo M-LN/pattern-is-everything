@@ -732,7 +732,7 @@ function buildStationarity() {
     <div class="topic-meta"><div class="topic-num">01 · Foundations</div><h2><em>Stationarity</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// The assumption that makes forecasting possible</p>
+  <p class="sub">// Does the series behave the same way over time? The classic models assume that it does</p>
   <div class="va">
     <div class="vl">Interactive: stationary vs non-stationary series</div>
     <canvas id="stationCanvas" role="img" aria-label="Stationarity: Interactive: stationary vs non-stationary series" height="260"></canvas>
@@ -772,7 +772,7 @@ function buildAutocorrelation() {
     <div class="topic-meta"><div class="topic-num">02 · Foundations</div><h2>Autocorrelation <em>(ACF/PACF)</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Measuring how a series remembers its own past</p>
+  <p class="sub">// How much does today depend on yesterday, last week or last year?</p>
   <div class="va">
     <div class="vl">Interactive: ACF and PACF plots</div>
     <canvas id="acfCanvas" role="img" aria-label="Autocorrelation (ACF/PACF): Interactive: ACF and PACF plots" height="260"></canvas>
@@ -811,7 +811,7 @@ function buildDecomposition() {
     <div class="topic-meta"><div class="topic-num">03 · Foundations</div><h2><em>Decomposition</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Separating signal from noise, season from trend</p>
+  <p class="sub">// Split a series into its trend, its repeating season and what is left over</p>
   <div class="va">
     <div class="vl">Interactive &mdash; STL decomposition</div>
     <canvas id="decompCanvas" role="img" aria-label="Decomposition: Interactive: STL decomposition" height="320"></canvas>
@@ -842,7 +842,7 @@ function buildDifferencing() {
     <div class="topic-meta"><div class="topic-num">04 · Foundations</div><h2><em>Differencing</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// The simplest way to make a series stationary</p>
+  <p class="sub">// Look at the change from one step to the next, and the trend goes away</p>
   <div class="va">
     <div class="vl">Interactive &mdash; differencing levels</div>
     <canvas id="diffCanvas" role="img" aria-label="Differencing: Interactive: differencing levels" height="260"></canvas>
@@ -872,7 +872,7 @@ function buildResampling() {
     <div class="topic-meta"><div class="topic-num">05 · Foundations</div><h2>Resampling &amp; <em>Frequency</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Converting between time granularities</p>
+  <p class="sub">// Go from hourly to daily or back, and know what is lost or made up on the way</p>
   <div class="va">
     <div class="vl">Interactive &mdash; resampling effects</div>
     <canvas id="resampleCanvas" role="img" aria-label="Resampling &amp; Frequency: Interactive: resampling effects" height="260"></canvas>
@@ -903,7 +903,7 @@ function buildARModels() {
     <div class="topic-meta"><div class="topic-num">06 · Classical models</div><h2>AR <em>Models</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Regressing a series on its own past</p>
+  <p class="sub">// Predict the next value from the last few values</p>
   <div class="va">
     <div class="vl">Interactive: AR(p) process simulation</div>
     <canvas id="arCanvas" role="img" aria-label="AR Models: Interactive: AR(p) process simulation" height="260"></canvas>
@@ -933,7 +933,7 @@ function buildMAModels() {
     <div class="topic-meta"><div class="topic-num">07 · Classical models</div><h2>MA <em>Models</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Modeling dependence through past shocks</p>
+  <p class="sub">// Predict the next value from the last few surprises</p>
   <div class="va">
     <div class="vl">Interactive: MA(q) impulse response</div>
     <canvas id="maCanvas" role="img" aria-label="MA Models: Interactive: MA(q) impulse response" height="260"></canvas>
@@ -962,7 +962,7 @@ function buildARIMA() {
     <div class="topic-meta"><div class="topic-num">08 · Classical models</div><h2><em>ARIMA</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// The workhorse of classical forecasting</p>
+  <p class="sub">// The classic forecast: take out the trend, then use past values and past surprises</p>
   <div class="va">
     <div class="vl">Interactive: ARIMA forecast with confidence intervals</div>
     <canvas id="arimaCanvas" role="img" aria-label="ARIMA: Interactive: ARIMA forecast with confidence intervals" height="260"></canvas>
@@ -1031,7 +1031,7 @@ function buildSARIMA() {
     <div class="topic-meta"><div class="topic-num">09 · Classical models</div><h2><em>SARIMA</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// ARIMA with seasonal intelligence</p>
+  <p class="sub">// ARIMA that also remembers the same time last year</p>
   <div class="va">
     <div class="vl">Interactive: seasonal pattern visualization</div>
     <canvas id="sarimaCanvas" role="img" aria-label="SARIMA: Interactive: seasonal pattern visualization" height="260"></canvas>
@@ -1063,7 +1063,7 @@ function buildExponentialSmoothing() {
     <div class="topic-meta"><div class="topic-num">10 · Classical models</div><h2>Exponential <em>Smoothing</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Weighted averages that fade the past</p>
+  <p class="sub">// Average the past, and let the newest values count the most</p>
   <div class="va">
     <div class="vl">Interactive &mdash; exponential smoothing</div>
     <canvas id="etsCanvas" role="img" aria-label="Exponential Smoothing: Interactive: exponential smoothing" height="260"></canvas>
@@ -1094,7 +1094,7 @@ function buildProphet() {
     <div class="topic-meta"><div class="topic-num">11 · Advanced models</div><h2><em>Prophet</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Decomposable forecasting at scale</p>
+  <p class="sub">// Add up a trend, the seasons and the holidays: a forecast that is easy to read and adjust</p>
   <div class="va">
     <div class="vl">Interactive: Prophet component decomposition</div>
     <canvas id="prophetCanvas" role="img" aria-label="Prophet: Interactive: Prophet component decomposition" height="300"></canvas>
@@ -1125,7 +1125,7 @@ function buildStateSpace() {
     <div class="topic-meta"><div class="topic-num">12 · Advanced models</div><h2>State-Space <em>Models</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Hidden states evolving under noise</p>
+  <p class="sub">// Something hidden moves and you see only noisy measurements of it: follow it step by step</p>
   <div class="va">
     <div class="vl">Interactive: Kalman filter tracking</div>
     <canvas id="kalmanCanvas" role="img" aria-label="State-Space Models: Interactive: Kalman filter tracking" height="260"></canvas>
@@ -1157,7 +1157,7 @@ function buildGARCH() {
     <div class="topic-meta"><div class="topic-num">13 · Advanced models</div><h2><em>GARCH</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Modeling volatility that clusters</p>
+  <p class="sub">// Calm days follow calm days, wild follow wild: forecast how large the next swing will be</p>
   <div class="va">
     <div class="vl">Interactive: GARCH volatility clustering</div>
     <canvas id="garchCanvas" role="img" aria-label="GARCH: Interactive: GARCH volatility clustering" height="260"></canvas>
@@ -1189,7 +1189,7 @@ function buildVARModels() {
     <div class="topic-meta"><div class="topic-num">14 · Advanced models</div><h2>VAR <em>Models</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Multiple series forecasting each other</p>
+  <p class="sub">// Forecast several series together, each helped by the past of the others</p>
   <div class="va">
     <div class="vl">Interactive: VAR impulse response</div>
     <canvas id="varCanvas" role="img" aria-label="VAR Models: Interactive: VAR impulse response" height="260"></canvas>
@@ -1219,7 +1219,7 @@ function buildChangepointDetection() {
     <div class="topic-meta"><div class="topic-num">15 · Advanced models</div><h2>Changepoint <em>Detection</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Finding where the rules change</p>
+  <p class="sub">// Find the moment when the series began to behave differently</p>
   <div class="va">
     <div class="vl">Interactive &mdash; changepoint detection</div>
     <canvas id="cpCanvas" role="img" aria-label="Changepoint Detection: Interactive: changepoint detection" height="260"></canvas>
@@ -1247,7 +1247,7 @@ function buildRNNForTS() {
     <div class="topic-meta"><div class="topic-num">16 · Deep learning</div><h2>RNNs for <em>Time Series</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Sequence processing with recurrent memory</p>
+  <p class="sub">// A network that reads the series in order and carries a memory along</p>
   <div class="va">
     <div class="vl">Interactive: RNN unrolled through time</div>
     <canvas id="rnnCanvas" role="img" aria-label="RNNs for Time Series: Interactive: RNN unrolled through time" height="260"></canvas>
@@ -1278,7 +1278,7 @@ function buildLSTMForTS() {
     <div class="topic-meta"><div class="topic-num">17 · Deep learning</div><h2>LSTM &amp; <em>GRU</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Gated architectures for long-range memory</p>
+  <p class="sub">// Networks that choose what to remember, for effects that show up long after their cause</p>
   <div class="va">
     <div class="vl">Interactive: LSTM gate activations</div>
     <canvas id="lstmCanvas" role="img" aria-label="LSTM &amp; GRU: Interactive: LSTM gate activations" height="260"></canvas>
@@ -1308,7 +1308,7 @@ function buildTemporalCNN() {
     <div class="topic-meta"><div class="topic-num">18 · Deep learning</div><h2>Temporal <em>CNN (TCN)</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Convolutions that see the past, never the future</p>
+  <p class="sub">// Slide filters along time, looking only backwards, and reach far into the past</p>
   <div class="va">
     <div class="vl">Interactive: dilated causal convolutions</div>
     <canvas id="tcnCanvas" role="img" aria-label="Temporal CNN (TCN): Interactive: dilated causal convolutions" height="260"></canvas>
@@ -1341,7 +1341,7 @@ function buildTransformersForTS() {
     <div class="topic-meta"><div class="topic-num">19 · Deep learning</div><h2>Transformers for <em>Time Series</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Attention-based forecasting at scale</p>
+  <p class="sub">// Attention across the whole history, and why to test it against something simpler</p>
   <div class="va">
     <div class="vl">Interactive: patched attention for time series</div>
     <canvas id="tsfmCanvas" role="img" aria-label="Transformers for Time Series: Interactive: patched attention for time series" height="260"></canvas>
@@ -1378,7 +1378,7 @@ function buildNBEATS() {
     <div class="topic-meta"><div class="topic-num">20 · Deep learning</div><h2>N-BEATS &amp; <em>N-HiTS</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Pure MLP architectures for forecasting</p>
+  <p class="sub">// Plain stacked layers, with no memory and no attention, that still forecast well</p>
   <div class="va">
     <div class="vl">Interactive: N-BEATS block architecture</div>
     <canvas id="nbeatsCanvas" role="img" aria-label="N-BEATS &amp; N-HiTS: Interactive: N-BEATS block architecture" height="260"></canvas>
@@ -1409,7 +1409,7 @@ function buildFeatureEngineering() {
     <div class="topic-meta"><div class="topic-num">21 · Practice and tooling</div><h2>Feature <em>Engineering</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Turning raw timestamps into predictive signals</p>
+  <p class="sub">// Turn dates and past values into columns, so that any model can forecast</p>
   <div class="va">
     <div class="vl">Interactive &mdash; feature construction</div>
     <canvas id="feCanvas" role="img" aria-label="Feature Engineering: Interactive: feature construction" height="260"></canvas>
@@ -1447,7 +1447,7 @@ function buildCrossValidationTS() {
     <div class="topic-meta"><div class="topic-num">22 · Practice and tooling</div><h2>Cross-Validation <em>for TS</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Never shuffle time series</p>
+  <p class="sub">// Always train on the past, and test on what came after</p>
   <div class="va">
     <div class="vl">Interactive: temporal cross-validation splits</div>
     <canvas id="tscvCanvas" role="img" aria-label="Cross-Validation for TS: Interactive: temporal cross-validation splits" height="260"></canvas>
@@ -1503,7 +1503,7 @@ function buildBacktestingForecasts() {
     <div class="topic-meta"><div class="topic-num">23 · Practice and tooling</div><h2>Backtesting <em>Forecasts</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// How good are your predictions, really?</p>
+  <p class="sub">// How good would the forecast have been, had you used it all along?</p>
   <div class="va">
     <div class="vl">Interactive: forecast accuracy metrics</div>
     <canvas id="btCanvas" role="img" aria-label="Backtesting Forecasts: Interactive: forecast accuracy metrics" height="260"></canvas>
@@ -1532,7 +1532,7 @@ function buildAnomalyDetection() {
     <div class="topic-meta"><div class="topic-num">24 · Practice and tooling</div><h2>Anomaly <em>Detection</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Finding the signal in the noise</p>
+  <p class="sub">// Find the values that do not fit, such as a warm day in the middle of winter</p>
   <div class="va">
     <div class="vl">Interactive: anomaly detection methods</div>
     <canvas id="anomCanvas" role="img" aria-label="Anomaly Detection: Interactive: anomaly detection methods" height="260"></canvas>
@@ -1564,7 +1564,7 @@ function buildForecastEnsembles() {
     <div class="topic-meta"><div class="topic-num">25 · Practice and tooling</div><h2>Forecast <em>Ensembles</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Combining models for better accuracy</p>
+  <p class="sub">// Average several forecasts, and their errors partly cancel out</p>
   <div class="va">
     <div class="vl">Interactive: ensemble vs individual forecasts</div>
     <canvas id="ensembleCanvas" role="img" aria-label="Forecast Ensembles: Interactive: ensemble vs individual forecasts" height="260"></canvas>

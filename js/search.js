@@ -203,9 +203,10 @@
       // Stop where the results stop being about the query.
       var top = list[0].s, full = list.some(function (r) { return r.share > 0.99; });
       var about = list.filter(function (r) { return r.s >= top * 0.3 && (!full || r.share > 0.6 || r.s >= top * 0.5); });
-      // One question can fit so well that nothing else is near it. Then the
-      // next few that have most of the words come after it.
-      list.forEach(function (r) { if (about.length < 4 && r.share > 0.6 && about.indexOf(r) < 0) about.push(r); });
+      // A name ("random forest") can fit one entry so well that nothing else is
+      // near it. Then the next few that have most of its words come after it.
+      // Not for a question: those only share an everyday word with it.
+      if (use.length === typed.length) list.forEach(function (r) { if (about.length < 4 && r.share > 0.6 && about.indexOf(r) < 0) about.push(r); });
       return {
         hits: about.slice(0, 12).map(function (r) { return r.e; }),
         fixed: fixed ? phrase : null
