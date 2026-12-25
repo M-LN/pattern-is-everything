@@ -818,7 +818,7 @@ function buildTokenization() {
     <div class="topic-meta"><div class="topic-num">01 · Foundations</div><h2>Token<em>ization</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Breaking text into the atomic units a model can process</p>
+  <p class="sub">// Cut text into the pieces a model reads: larger than letters, often smaller than words</p>
   <div class="va"><div class="vl">Interactive: type text to see BPE tokenization</div><canvas id="tokenCanvas" role="img" aria-label="Tokenization: Interactive: type text to see BPE tokenization" style="height:242px"></canvas>
   <div class="ctrl"><label>Input: <input type="text" id="tokenInput" value="Hello, tokenization is fascinating!" style="width:260px;font-family:var(--mono);font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text)"></label></div></div>
   <p class="prose">LLMs don't see characters or words: they see <strong>tokens</strong>. A tokenizer maps raw text to integer IDs from a fixed vocabulary. The dominant algorithm is <strong>Byte Pair Encoding (BPE)</strong>: start with individual bytes, iteratively merge the most frequent adjacent pair until the vocabulary reaches the target size (typically 32k–128k).</p>
@@ -863,7 +863,7 @@ function buildEmbeddings() {
     <div class="topic-meta"><div class="topic-num">02 · Foundations</div><h2>Token <em>Embeddings</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Mapping discrete token IDs to continuous vector space</p>
+  <p class="sub">// Turn each piece of text into a list of numbers that captures how it is used</p>
   <div class="va"><div class="vl">Interactive: 2D embedding projection</div><canvas id="embedCanvas" role="img" aria-label="Token Embeddings: Interactive: 2D embedding projection" style="height:330px"></canvas>
   <div class="ctrl"><button class="btn" onclick="resetEmbed()">Regenerate</button></div></div>
   <p class="prose">Each token ID indexes into a <strong>learned embedding table</strong> of shape <code>(vocab_size, d_model)</code>. The result is a dense vector that captures semantic meaning. Similar tokens end up near each other in this space: "king" and "queen" are close, "cat" and "automobile" are far.</p>
@@ -899,7 +899,7 @@ function buildPositionalEncoding() {
     <div class="topic-meta"><div class="topic-num">03 · Foundations</div><h2>Positional <em>Encoding</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Giving transformers a sense of token order</p>
+  <p class="sub">// Attention does not see the order of the words by itself. This is how it is told</p>
   <div class="va"><div class="vl">Interactive: positional encoding patterns</div><canvas id="posEncCanvas" role="img" aria-label="Positional Encoding: Interactive: positional encoding patterns" style="height:308px"></canvas>
   <div class="ctrl"><button class="btn" onclick="drawPosEnc('sin')">Sinusoidal</button> <button class="btn b2" onclick="drawPosEnc('rope')">RoPE</button> <button class="btn b3" onclick="drawPosEnc('alibi')">ALiBi</button></div></div>
   <p class="prose">Self-attention is <strong>permutation-equivariant</strong>: it treats "the cat sat" identically to "sat cat the" without positional information. We need to inject position somehow.</p>
@@ -935,7 +935,7 @@ function buildSelfAttention() {
     <div class="topic-meta"><div class="topic-num">04 · Foundations</div><h2>Self-<em>Attention</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// The mechanism that lets every token look at every other token</p>
+  <p class="sub">// Every word looks at the words around it and takes what it needs from them</p>
   <div class="va"><div class="vl">Interactive: attention weight heatmap</div><canvas id="selfAttnCanvas" role="img" aria-label="Self-Attention: Interactive: attention weight heatmap" style="height:352px"></canvas>
   <div class="ctrl"><button class="btn" onclick="drawSelfAttn()">New random sequence</button> <label>Temperature: <input type="range" id="attnTemp" min="0.1" max="3" step="0.1" value="1" oninput="drawSelfAttn()"></label></div></div>
   <p class="prose">Self-attention is the <strong>core operation</strong> of transformers. Each token produces a <strong>Query</strong> (what am I looking for?), a <strong>Key</strong> (what do I contain?), and a <strong>Value</strong> (what do I output?). Attention weights are the softmax of query-key dot products.</p>
@@ -982,7 +982,7 @@ function buildMultiHeadAttention() {
     <div class="topic-meta"><div class="topic-num">05 · Foundations</div><h2>Multi-Head <em>Attention</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Running multiple attention computations in parallel</p>
+  <p class="sub">// Several attentions side by side, each free to look for something different</p>
   <div class="va"><div class="vl">Interactive: compare MHA, MQA, GQA head layouts</div><canvas id="mhaCanvas" role="img" aria-label="Multi-Head Attention: Interactive: compare MHA, MQA, GQA head layouts" style="height:308px"></canvas>
   <div class="ctrl"><button class="btn" onclick="drawMHA('mha')">MHA</button> <button class="btn b2" onclick="drawMHA('mqa')">MQA</button> <button class="btn b3" onclick="drawMHA('gqa')">GQA</button></div></div>
   <p class="prose">Instead of one big attention operation, we split into <strong>h heads</strong>, each with dimension d_k = d_model / h. Each head learns different patterns: one might track syntax, another coreference, another positional relationships.</p>
@@ -1027,7 +1027,7 @@ function buildFeedForward() {
     <div class="topic-meta"><div class="topic-num">06 · Foundations</div><h2>Feed-Forward <em>Networks</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// The per-token MLP after every attention layer</p>
+  <p class="sub">// The part that works on each word by itself, and where most of the weights sit</p>
   <div class="va"><div class="vl">Interactive: activation functions comparison</div><canvas id="ffnCanvas" role="img" aria-label="Feed-Forward Networks: Interactive: activation functions comparison" style="height:286px"></canvas>
   <div class="ctrl"><button class="btn" onclick="drawFFN('relu')">ReLU</button> <button class="btn b2" onclick="drawFFN('gelu')">GELU</button> <button class="btn b3" onclick="drawFFN('swish')">Swish</button> <button class="btn b4" onclick="drawFFN('swiglu')">SwiGLU gate</button></div></div>
   <p class="prose">After attention mixes information across tokens, the <strong>feed-forward network (FFN)</strong> processes each token independently. It expands to a higher dimension, applies a nonlinearity, and projects back down. Much of the model’s factual recall appears to live here (Geva et al. 2021).</p>
@@ -1061,7 +1061,7 @@ function buildTransformerBlock() {
     <div class="topic-meta"><div class="topic-num">07 · Architecture</div><h2>Transformer <em>Block</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// The fundamental repeating unit of every LLM</p>
+  <p class="sub">// The unit a language model is stacked from: attention, then a small network, over and over</p>
   <div class="va"><div class="vl">Interactive: data flow through a transformer block</div><canvas id="tfBlockCanvas" role="img" aria-label="Transformer Block: Interactive: data flow through a transformer block" style="height:374px"></canvas>
   <div class="ctrl"><button class="btn" onclick="stepPlay('transformer-block')">▶ Play</button> <button class="btn b2" onclick="stepNext('transformer-block')">Next step</button></div></div>
   <p class="prose">A transformer block combines attention and FFN with <strong>residual connections</strong> and <strong>layer normalization</strong>. Modern LLMs use <strong>Pre-Norm</strong> (normalize before each sublayer) rather than Post-Norm, which stabilizes training at scale.</p>
@@ -1097,7 +1097,7 @@ function buildDecoderOnly() {
     <div class="topic-meta"><div class="topic-num">08 · Architecture</div><h2>Decoder-Only <em>Models</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// The dominant architecture behind GPT, LLaMA, Mistral, and most modern LLMs</p>
+  <p class="sub">// Predict the next word from the words before it: the design of GPT, Llama and most others</p>
   <div class="va"><div class="vl">Interactive: causal mask & autoregressive generation</div><canvas id="decoderCanvas" role="img" aria-label="Decoder-Only Models: Interactive: causal mask &amp; autoregressive generation" style="height:330px"></canvas>
   <div class="ctrl"><button class="btn" onclick="stepPlay('decoder-only')">▶ Play</button> <button class="btn b2" onclick="stepNext('decoder-only')">Next step</button></div></div>
   <p class="prose">Decoder-only models use <strong>causal (left-to-right) masking</strong> so each token can only attend to itself and previous tokens: never the future. This enables <strong>autoregressive generation</strong>: predict next token, append, repeat.</p>
@@ -1131,7 +1131,7 @@ function buildKVCache() {
     <div class="topic-meta"><div class="topic-num">09 · Architecture</div><h2>KV-<em>Cache</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Cache once, reuse forever: the key to fast autoregressive generation</p>
+  <p class="sub">// Keep the work already done on earlier words, so that each new word costs little</p>
   <div class="va"><div class="vl">Interactive: KV-cache growth during generation</div><canvas id="kvCacheCanvas" role="img" aria-label="KV-Cache: Interactive: KV-cache growth during generation" style="height:308px"></canvas>
   <div class="ctrl"><button class="btn" onclick="animKVCache()">Generate token</button> <button class="btn b2" onclick="resetKVCache()">Reset</button> <label>Layers: <input type="range" id="kvLayers" min="4" max="32" step="4" value="16" oninput="drawKVCache()"></label></div></div>
   <p class="prose">During generation, each new token only needs to compute its own Q, K, V, but it attends to <strong>all previous K and V vectors</strong>. Without caching, we'd recompute K,V for all prior tokens at every step. The <strong>KV-cache</strong> stores these, turning generation from O(n²) to O(n) per step.</p>
@@ -1165,7 +1165,7 @@ function buildContextWindows() {
     <div class="topic-meta"><div class="topic-num">10 · Architecture</div><h2>Context <em>Windows</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// How much text can a model see at once, and how to push the limits</p>
+  <p class="sub">// How much text can a model see at once, and what happens to the rest?</p>
   <div class="va"><div class="vl">Interactive: attention patterns at different context lengths</div><canvas id="ctxCanvas" role="img" aria-label="Context Windows: Interactive: attention patterns at different context lengths" style="height:308px"></canvas>
   <div class="ctrl"><button class="btn" onclick="drawCtx('full')">Full attention</button> <button class="btn b2" onclick="drawCtx('sliding')">Sliding window</button> <button class="btn b3" onclick="drawCtx('sparse')">Sparse</button> <label>Context: <input type="range" id="ctxLen" min="16" max="128" step="16" value="32" oninput="drawCtx()"></label></div></div>
   <p class="prose">The context window is the maximum number of tokens a model can process in one forward pass. GPT-3 (2020) had 2K tokens; by 2024 GPT-4 Turbo offered 128K and Gemini 1.5 1M or more. Expanding context is critical for document analysis, code understanding, and long conversations.</p>
@@ -1197,7 +1197,7 @@ function buildMixtureOfExperts() {
     <div class="topic-meta"><div class="topic-num">11 · Architecture</div><h2>Mixture of <em>Experts</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// More parameters without proportionally more compute</p>
+  <p class="sub">// A very large model that uses only a small part of itself for each word</p>
   <div class="va"><div class="vl">Interactive: expert routing animation</div><canvas id="moeCanvas" role="img" aria-label="Mixture of Experts: Interactive: expert routing animation" style="height:330px"></canvas>
   <div class="ctrl"><button class="btn" onclick="animMoE()">Route new token</button> <button class="btn b2" onclick="resetMoE()">Reset</button> <label>Experts: <input type="range" id="moeExperts" min="4" max="16" step="4" value="8" oninput="resetMoE()"></label></div></div>
   <p class="prose"><strong>Mixture of Experts (MoE)</strong> replaces the single FFN with multiple "expert" FFNs and a <strong>router</strong> that selects which experts process each token. Only the top-K experts activate per token: typically K=2 out of 8–64 experts.</p>
@@ -1243,7 +1243,7 @@ function buildScalingLaws() {
     <div class="topic-meta"><div class="topic-num">12 · Architecture</div><h2>Scaling <em>Laws</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Predicting performance before spending millions on compute</p>
+  <p class="sub">// More data, more weights, more computing: how predictably a model gets better</p>
   <div class="va"><div class="vl">Interactive: scaling law curves</div><canvas id="scalingCanvas" role="img" aria-label="Scaling Laws: Interactive: scaling law curves" style="height:308px"></canvas>
   <div class="ctrl"><button class="btn" onclick="drawScaling('params')">Parameters</button> <button class="btn b2" onclick="drawScaling('data')">Data</button> <button class="btn b3" onclick="drawScaling('compute')">Compute</button></div></div>
   <p class="prose"><strong>Scaling laws</strong> reveal that LLM loss follows <strong>power laws</strong> in parameters (N), data (D), and compute (C). The <strong>Chinchilla paper</strong> showed that most models were trained on too little data: the optimal ratio is roughly 20 tokens per parameter.</p>
@@ -1280,7 +1280,7 @@ function buildPreTraining() {
     <div class="topic-meta"><div class="topic-num">13 · Training</div><h2>Pre-<em>Training</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Learning language from trillions of tokens</p>
+  <p class="sub">// Guess the next word, trillions of times over: how a model learns language</p>
   <div class="va"><div class="vl">Interactive: training loss curve</div><canvas id="pretrainCanvas" role="img" aria-label="Pre-Training: Interactive: training loss curve" style="height:286px"></canvas>
   <div class="ctrl"><button class="btn" onclick="animPretrain()">▶ Play the training</button></div></div>
   <p class="prose">Pre-training is the foundation: train a randomly-initialized transformer to predict the next token on a massive text corpus. The <strong>cross-entropy loss</strong> between predicted and actual next tokens drives all learning. The model develops grammar, facts, reasoning, and code, all from this single objective.</p>
@@ -1322,7 +1322,7 @@ function buildFineTuning() {
     <div class="topic-meta"><div class="topic-num">14 · Training</div><h2>Fine-<em>Tuning</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Turning a base model into a helpful assistant</p>
+  <p class="sub">// Take a model that already knows language, and teach it your task</p>
   <div class="va"><div class="vl">Interactive: fine-tuning effect on output distribution</div><canvas id="finetuneCanvas" role="img" aria-label="Fine-Tuning: Interactive: fine-tuning effect on output distribution" style="height:286px"></canvas>
   <div class="ctrl"><button class="btn" onclick="drawFinetune('base')">Base model</button> <button class="btn b2" onclick="drawFinetune('sft')">After SFT</button> <button class="btn b3" onclick="drawFinetune('overfit')">Overfit</button></div></div>
   <p class="prose">A pre-trained model predicts next tokens but doesn't follow instructions. <strong>Supervised Fine-Tuning (SFT)</strong> trains on curated (instruction, response) pairs: teaching the model to converse, follow directions, and output structured answers.</p>
@@ -1388,7 +1388,7 @@ function buildLoRA() {
     <div class="topic-meta"><div class="topic-num">15 · Training</div><h2>LoRA & <em>QLoRA</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Fine-tune a 70B model on a single GPU</p>
+  <p class="sub">// Adapt a large model on a single graphics card by training a small add-on</p>
   <div class="va"><div class="vl">Interactive: low-rank decomposition</div><canvas id="loraCanvas" role="img" aria-label="LoRA &amp; QLoRA: Interactive: low-rank decomposition" style="height:308px"></canvas>
   <div class="ctrl"><label>Rank r: <input type="range" id="loraRank" min="1" max="32" step="1" value="8" oninput="drawLoRA()"></label> <label>Alpha α: <input type="range" id="loraAlpha" min="1" max="64" step="1" value="16" oninput="drawLoRA()"></label></div></div>
   <p class="prose"><strong>LoRA (Low-Rank Adaptation)</strong> freezes all pre-trained weights and injects small trainable rank-decomposition matrices. Instead of updating W ∈ ℝ^(d×d), we learn W' = W + BA where B ∈ ℝ^(d×r), A ∈ ℝ^(r×d) with rank r ≪ d (typically 8–64).</p>
@@ -1424,7 +1424,7 @@ function buildRLHF() {
     <div class="topic-meta"><div class="topic-num">16 · Training</div><h2><em>RLHF</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Aligning language models with human preferences</p>
+  <p class="sub">// Teach a model from people’s choices between answers, by way of a model that learns to judge</p>
   <div class="va"><div class="vl">Interactive: RLHF pipeline stages</div><canvas id="rlhfCanvas" role="img" aria-label="RLHF: Interactive: RLHF pipeline stages" style="height:330px"></canvas>
   <div class="ctrl"><button class="btn" onclick="drawRLHF(1)">Stage 1: SFT</button> <button class="btn b2" onclick="drawRLHF(2)">Stage 2: Reward</button> <button class="btn b3" onclick="drawRLHF(3)">Stage 3: PPO</button></div></div>
   <p class="prose"><strong>RLHF (Reinforcement Learning from Human Feedback)</strong> is a 3-stage process: (1) SFT the base model, (2) train a <strong>reward model</strong> on human comparison data, (3) optimize the SFT model with <strong>PPO</strong> against the reward model while staying close to the SFT policy.</p>
@@ -1462,7 +1462,7 @@ function buildDPO() {
     <div class="topic-meta"><div class="topic-num">17 · Training</div><h2><em>DPO</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Skip the reward model: optimize preferences directly</p>
+  <p class="sub">// Learn directly from pairs of better and worse answers, without training a judge first</p>
   <div class="va"><div class="vl">Interactive: DPO preference optimization</div><canvas id="dpoCanvas" role="img" aria-label="DPO: Interactive: DPO preference optimization" style="height:286px"></canvas>
   <div class="ctrl"><button class="btn" onclick="animDPO()">Optimization step</button> <button class="btn b2" onclick="resetDPO()">Reset</button> <label>β: <input type="range" id="dpoBeta" min="0.05" max="0.5" step="0.05" value="0.1" oninput="resetDPO()"></label></div></div>
   <p class="prose"><strong>DPO</strong> reformulates RLHF as a simple classification problem: given (chosen, rejected) pairs, directly optimize the policy — no reward model, no PPO, no RL. The key insight: the optimal RLHF solution has a closed-form mapping between reward and policy.</p>
@@ -1493,7 +1493,7 @@ function buildDataCuration() {
     <div class="topic-meta"><div class="topic-num">18 · Training</div><h2>Data <em>Curation</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// The most impactful and least glamorous part of LLM training</p>
+  <p class="sub">// What a model reads decides what it becomes: filter, remove copies, mix the sources</p>
   <div class="va"><div class="vl">Interactive: data filtering funnel</div><canvas id="dataCanvas" role="img" aria-label="Data Curation: Interactive: data filtering funnel" style="height:308px"></canvas>
   <div class="ctrl"><button class="btn" onclick="stepPlay('data-curation')">▶ Play</button> <button class="btn b2" onclick="stepNext('data-curation')">Next step</button></div></div>
   <p class="prose">Data quality determines model quality. The pipeline: <strong>crawl → filter → deduplicate → classify → mix</strong>. Common Crawl’s archive spans more than 250 billion pages collected since 2008, but only a small fraction is high-quality. Aggressive filtering and deduplication are essential.</p>
@@ -1531,7 +1531,7 @@ function buildDecodingStrategies() {
     <div class="topic-meta"><div class="topic-num">19 · Inference</div><h2>Decoding <em>Strategies</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Deterministic methods for converting logits to text</p>
+  <p class="sub">// Choosing the next word: always the likeliest, or several candidate sentences at once</p>
   <div class="va"><div class="vl">Interactive: beam search tree</div><canvas id="decodingCanvas" role="img" aria-label="Decoding Strategies: Interactive: beam search tree" style="height:330px"></canvas>
   <div class="ctrl"><button class="btn" onclick="stepPlay('decoding-strategies')">▶ Play</button> <button class="btn b2" onclick="stepNext('decoding-strategies')">Next step</button> <label>Beam width: <input type="range" id="beamWidth" min="1" max="5" step="1" value="3" oninput="drawDecoding()"></label></div></div>
   <p class="prose"><strong>Greedy decoding</strong> picks the highest-probability token at each step. Simple but often suboptimal: it can miss globally better sequences. <strong>Beam search</strong> maintains K candidate sequences (beams) and prunes at each step.</p>
@@ -1568,7 +1568,7 @@ function buildSampling() {
     <div class="topic-meta"><div class="topic-num">20 · Inference</div><h2><em>Sampling</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Controlling creativity by shaping the probability distribution</p>
+  <p class="sub">// Draw the next word by chance, and set how bold the draw may be</p>
   <div class="va"><div class="vl">Interactive: probability distribution shaping</div><canvas id="samplingCanvas" role="img" aria-label="Sampling: Interactive: probability distribution shaping" style="height:330px"></canvas>
   <div class="ctrl"><label>Temp: <input type="range" id="sampTemp" min="0.1" max="2" step="0.1" value="1" oninput="drawSampling()"></label> <label>Top-K: <input type="range" id="sampTopK" min="1" max="50" step="1" value="50" oninput="drawSampling()"></label> <label>Top-P: <input type="range" id="sampTopP" min="0.1" max="1" step="0.05" value="1" oninput="drawSampling()"></label></div></div>
   <p class="prose">Instead of argmax, <strong>sample</strong> from the distribution, but shape it first. <strong>Temperature</strong> sharpens or flattens. <strong>Top-K</strong> limits to K most likely tokens. <strong>Top-P (nucleus)</strong> limits to the smallest set that sums to P probability.</p>
@@ -1605,7 +1605,7 @@ function buildSpeculativeDecoding() {
     <div class="topic-meta"><div class="topic-num">21 · Inference</div><h2>Speculative <em>Decoding</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Use a fast model to draft, a large model to verify: 2–3× speedup</p>
+  <p class="sub">// A small model guesses a few words ahead, the large one checks them: same quality, sooner</p>
   <div class="va"><div class="vl">Interactive: speculative decoding timeline</div><canvas id="specCanvas" role="img" aria-label="Speculative Decoding: Interactive: speculative decoding timeline" style="height:308px"></canvas>
   <div class="ctrl"><button class="btn" onclick="drawSpec()">Generate batch</button> <label>Draft tokens K: <input type="range" id="specK" min="2" max="8" step="1" value="4" oninput="setSpecK()"></label></div></div>
   <p class="prose">Autoregressive generation is <strong>memory-bound</strong>: each token requires loading all model weights but does minimal computation. <strong>Speculative decoding</strong> uses a small draft model to generate K candidate tokens, then the large model verifies all K in one forward pass (which is compute-bound, so it's fast).</p>
@@ -1654,7 +1654,7 @@ function buildQuantization() {
     <div class="topic-meta"><div class="topic-num">22 · Inference</div><h2>Quant<em>ization</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Shrink models 2–4× with minimal quality loss</p>
+  <p class="sub">// Store each weight with fewer digits, so that a large model fits on smaller hardware</p>
   <div class="va"><div class="vl">Interactive: precision comparison</div><canvas id="quantCanvas" role="img" aria-label="Quantization: Interactive: precision comparison" style="height:308px"></canvas>
   <div class="ctrl"><button class="btn" onclick="drawQuant('fp16')">FP16</button> <button class="btn b2" onclick="drawQuant('int8')">INT8</button> <button class="btn b3" onclick="drawQuant('int4')">INT4</button></div></div>
   <p class="prose"><strong>Quantization</strong> reduces the precision of model weights from 16-bit floats to 8-bit or 4-bit integers. This halves (or quarters) memory usage and speeds up memory-bound inference. The challenge: preserving output quality.</p>
@@ -1706,7 +1706,7 @@ function buildKVCacheOpt() {
     <div class="topic-meta"><div class="topic-num">23 · Inference</div><h2>KV-Cache <em>Optimization</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Eliminating the memory fragmentation that limits batch size</p>
+  <p class="sub">// Long conversations fill the memory of the graphics card: ways to make them take less room</p>
   <div class="va"><div class="vl">Interactive: paged vs contiguous KV-cache allocation</div><canvas id="kvOptCanvas" role="img" aria-label="KV-Cache Optimization: Interactive: paged vs contiguous KV-cache allocation" style="height:308px"></canvas>
   <div class="ctrl"><button class="btn" onclick="drawKVOpt('contiguous')">Contiguous (naive)</button> <button class="btn b2" onclick="drawKVOpt('paged')">PagedAttention</button> <button class="btn b3" onclick="animKVOpt()">Add request</button></div></div>
   <p class="prose">Standard KV-cache allocates a contiguous buffer for the maximum sequence length per request: this wastes memory (most sequences are shorter). <strong>PagedAttention</strong> (vLLM) allocates KV-cache in <em>fixed-size blocks</em> (like OS virtual memory pages), eliminating fragmentation.</p>
@@ -1741,7 +1741,7 @@ function buildBatching() {
     <div class="topic-meta"><div class="topic-num">24 · Inference</div><h2>Batching & <em>Throughput</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Serving hundreds of concurrent requests efficiently</p>
+  <p class="sub">// Answer many users at once, and keep an expensive graphics card busy</p>
   <div class="va"><div class="vl">Interactive: static vs continuous batching timeline</div><canvas id="batchCanvas" role="img" aria-label="Batching &amp; Throughput: Interactive: static vs continuous batching timeline" style="height:308px"></canvas>
   <div class="ctrl"><button class="btn" onclick="drawBatch('static')">Static batching</button> <button class="btn b2" onclick="drawBatch('continuous')">Continuous batching</button></div></div>
   <p class="prose">LLM inference has two distinct phases: <strong>prefill</strong> (process the full prompt, compute-bound, fast per token) and <strong>decode</strong> (generate one token, memory-bound, slow per token). <strong>Continuous batching</strong> dynamically adds/removes requests from a batch as they finish, rather than waiting for the longest sequence.</p>
@@ -1784,7 +1784,7 @@ function buildPromptEngineering() {
     <div class="topic-meta"><div class="topic-num">25 · Applications</div><h2>Prompt <em>Engineering</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// The craft of asking questions that get the best answers</p>
+  <p class="sub">// How to ask so that you get what you need: a clear task, examples, room to reason</p>
   <div class="va"><div class="vl">Interactive: prompt structure diagram</div><canvas id="promptCanvas" role="img" aria-label="Prompt Engineering: Interactive: prompt structure diagram" style="height:308px"></canvas>
   <div class="ctrl"><button class="btn" onclick="drawPrompt('zero')">Zero-shot</button> <button class="btn b2" onclick="drawPrompt('few')">Few-shot</button> <button class="btn b3" onclick="drawPrompt('cot')">Chain-of-thought</button></div></div>
   <p class="prose">Prompt engineering is the art of structuring inputs to maximize output quality. The key tools: <strong>system prompts</strong> (set behavior), <strong>few-shot examples</strong> (show by example), and <strong>chain-of-thought</strong> (encourage step-by-step reasoning).</p>
@@ -1823,7 +1823,7 @@ function buildRAG() {
     <div class="topic-meta"><div class="topic-num">26 · Applications</div><h2><em>RAG</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Grounding LLM answers in your own documents</p>
+  <p class="sub">// Look things up in your own documents first, then answer from what was found</p>
   <div class="va"><div class="vl">Interactive: RAG pipeline flow</div><canvas id="ragCanvas" role="img" aria-label="RAG: Interactive: RAG pipeline flow" style="height:415px"></canvas>
   <div class="ctrl"><button class="btn" onclick="stepPlay('rag')">▶ Play</button> <button class="btn b2" onclick="stepNext('rag')">Next step</button></div></div>
   <p class="prose"><strong>RAG</strong> reduces hallucination by retrieving relevant documents before generation. The pipeline: <strong>Chunk</strong> documents → <strong>Embed</strong> chunks → <strong>Store</strong> in vector DB → At query time: <strong>Embed</strong> query → <strong>Retrieve</strong> top-K chunks → <strong>Generate</strong> answer with chunks as context.</p>
@@ -1864,7 +1864,7 @@ function buildEmbeddingSearch() {
     <div class="topic-meta"><div class="topic-num">27 · Applications</div><h2>Embedding <em>Search</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Finding semantically similar content at scale</p>
+  <p class="sub">// Find texts that mean the same, even when they share no words</p>
   <div class="va"><div class="vl">Interactive: vector space nearest neighbor search</div><canvas id="searchCanvas" role="img" aria-label="Embedding Search: Interactive: vector space nearest neighbor search" style="height:330px"></canvas>
   <div class="ctrl"><button class="btn" onclick="drawSearch()">New query</button> <label>K neighbors: <input type="range" id="searchK" min="1" max="10" step="1" value="3" oninput="drawSearch()"></label></div></div>
   <p class="prose">Embedding search converts text to vectors and finds nearest neighbors. The embedding model maps text to a dense vector (768–1536 dimensions). <strong>Cosine similarity</strong> or <strong>dot product</strong> measures closeness. For millions of vectors, exact search is too slow: we use <strong>Approximate Nearest Neighbors (ANN)</strong>.</p>
@@ -1906,7 +1906,7 @@ function buildFunctionCalling() {
     <div class="topic-meta"><div class="topic-num">28 · Applications</div><h2>Function <em>Calling</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Extending LLMs with real-world capabilities via tool use</p>
+  <p class="sub">// Let the model ask your program to do things: look up, calculate, send</p>
   <div class="va"><div class="vl">Interactive: function call flow</div><canvas id="funcCanvas" role="img" aria-label="Function Calling: Interactive: function call flow" style="height:330px"></canvas>
   <div class="ctrl"><button class="btn" onclick="stepPlay('function-calling')">▶ Play</button> <button class="btn b2" onclick="stepNext('function-calling')">Next step</button></div></div>
   <p class="prose"><strong>Function calling</strong> lets an LLM request the execution of external functions (APIs, databases, calculations) by outputting structured JSON matching a schema you define. The model decides <em>when</em> to call a function, <em>which</em> function, and with what <em>arguments</em>.</p>
@@ -1957,7 +1957,7 @@ function buildAgents() {
     <div class="topic-meta"><div class="topic-num">29 · Applications</div><h2>Agents & <em>Planning</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Autonomous multi-step reasoning with tools and memory</p>
+  <p class="sub">// A model that plans, uses tools, looks at the result and decides what to do next</p>
   <div class="va"><div class="vl">Interactive: ReAct agent loop</div><canvas id="agentCanvas" role="img" aria-label="Agents &amp; Planning: Interactive: ReAct agent loop" style="height:330px"></canvas>
   <div class="ctrl"><button class="btn" onclick="stepPlay('agents')">▶ Play</button> <button class="btn b2" onclick="stepNext('agents')">Next step</button></div></div>
   <p class="prose">An <strong>agent</strong> is an LLM that reasons about what to do, takes actions (tool calls), observes results, and iterates. The <strong>ReAct</strong> pattern (Reason + Act) interleaves thinking and tool use: Thought → Action → Observation → Thought → ...</p>
@@ -2004,7 +2004,7 @@ function buildEvaluation() {
     <div class="topic-meta"><div class="topic-num">30 · Applications</div><h2>Evaluation & <em>Benchmarks</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Measuring what matters, and what doesn't</p>
+  <p class="sub">// Is the model good at your task? How to find out, and when a test score misleads</p>
   <div class="va"><div class="vl">Interactive: benchmark comparison radar chart</div><canvas id="evalCanvas" role="img" aria-label="Evaluation &amp; Benchmarks: Interactive: benchmark comparison radar chart" style="height:352px"></canvas>
   <div class="ctrl"><button class="btn" onclick="drawEval('gpt4')">GPT-4</button> <button class="btn b2" onclick="drawEval('llama3')">LLaMA-3-70B</button> <button class="btn b3" onclick="drawEval('mistral')">Mistral-Large</button> <button class="btn b4" onclick="drawEval('compare')">Compare all</button></div></div>
   <p class="prose">How do you know if an LLM is good? <strong>Perplexity</strong> measures language modeling quality. <strong>Benchmarks</strong> test specific skills. <strong>Human evaluation</strong> and <strong>arena rankings</strong> capture overall helpfulness. Each has blind spots.</p>

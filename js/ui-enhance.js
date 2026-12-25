@@ -228,7 +228,7 @@
      words in their text and the labs' activities (search-words.json), and the
      pages above. Fetched with the matching itself (search.js) the first time
      someone reaches for the search; all built by scripts/build.mjs. */
-  var TOPIC_INDEX = [], LABS = [];
+  var TOPIC_INDEX = [], LABS = [], ENTRIES = [];
   var find = null;                // the search function, once it is loaded
   var searchLoad = null;          // the promise of it; null before and after a failure
   var searchFailed = false;
@@ -241,7 +241,7 @@
     var script = new Promise(function (ok, no) {
       if (window.ppSearch) return ok();
       var el = document.createElement('script');
-      el.src = '/js/search.js?v=2';
+      el.src = '/js/search.js?v=3';
       el.onload = ok; el.onerror = no;
       document.head.appendChild(el);
     });
@@ -251,7 +251,7 @@
       // On a collection or lab page, its own topics come first among equals.
       var here = window.location.pathname.replace(/index\.html$/, '') + '#';
       var entries = TOPIC_INDEX.map(function (t, i) {
-        return { t: t.t, cat: t.cat, path: t.path, kw: t.kw, w: got[1].topics[i], line: (got[1].ideas || [])[i] };
+        return { t: t.t, cat: t.cat, path: t.path, kw: t.kw, w: got[1].topics[i], line: (got[1].ideas || [])[i], group: (got[1].groups || [])[i] };
       }).concat(LABS, PAGES);
       entries.forEach(function (e) {
         e.q = (got[1].asks || {})[e.path];               // what people ask when they do not know its name
@@ -259,6 +259,7 @@
         if (e.path.indexOf(here) === 0) e.boost = 1.25;
       });
       find = window.ppSearch(entries, got[1].common);
+      ENTRIES = entries;
     }).catch(function () { searchLoad = null; searchFailed = true; }).then(function () {
       var input = document.getElementById('cmdkInput');
       var p = document.getElementById('cmdkPalette');
@@ -358,6 +359,17 @@
     });
   }
 
+  /* The topics next to one in its group: where to look when the few results
+     were close, but not it. */
+  function neighbours(topic, hits) {
+    var col = topic.path.split('#')[0];
+    var all = topic.group ? ENTRIES.filter(function (e) { return e.group === topic.group && e.path.split('#')[0] === col; }) : [];
+    var at = all.indexOf(topic);
+    return all.map(function (e, i) { return { e: e, far: i > at ? i - at : at - i + 0.5 }; })
+      .filter(function (n) { return hits.indexOf(n.e) < 0; })
+      .sort(function (a, b) { return a.far - b.far; }).slice(0, 3).map(function (n) { return n.e; });
+  }
+
   function renderResults(query) {
     var list = document.getElementById('cmdkList');
     if (!list) return;
@@ -390,6 +402,8 @@
         html = group(found.fixed ? 'Showing results for “' + escapeHtml(found.fixed) + '”' : '', found.hits, true) +
           group('On this page', here);
         said = n === 1 ? '1 result' : n + ' results';
+        var first = found.hits[0];
+        if (n < 4 && first) html += group('More in ' + escapeHtml(first.group), neighbours(first, found.hits), true);
       } else {
         html = note('Nothing found for “' + q + '”. Try a shorter or more general word, or browse.') + group('Browse', browse);
       }

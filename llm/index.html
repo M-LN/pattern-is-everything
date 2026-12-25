@@ -85,7 +85,7 @@
     <a href="/practice/">Practice</a>
   </nav>
   <div class="header-tools">
-    <button class="header-search" type="button" data-search aria-label="Search all topics" title="Search all topics"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="hs-label">Search topics</span><kbd>/</kbd></button>
+    <button class="header-search" type="button" data-search aria-label="Search topics" title="Search topics, or ask a question"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="hs-label">Search topics</span><kbd aria-hidden="true">/</kbd></button>
     <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   </div>
 </header>
@@ -116,56 +116,56 @@
       <div class="ti-group" data-sec="sec-foundations">
         <h2 class="ti-group-title">Foundations</h2>
         <ul>
-        <li><a href="tokenization/"><span class="ti-name">Tokenization</span><span class="ti-line">Breaking text into the atomic units a model can process</span></a></li>
-        <li><a href="embeddings/"><span class="ti-name">Token Embeddings</span><span class="ti-line">Mapping discrete token IDs to continuous vector space</span></a></li>
-        <li><a href="positional-encoding/"><span class="ti-name">Positional Encoding</span><span class="ti-line">Giving transformers a sense of token order</span></a></li>
-        <li><a href="self-attention/"><span class="ti-name">Self-Attention</span><span class="ti-line">The mechanism that lets every token look at every other token</span></a></li>
-        <li><a href="multi-head-attention/"><span class="ti-name">Multi-Head Attention</span><span class="ti-line">Running multiple attention computations in parallel</span></a></li>
-        <li><a href="feed-forward/"><span class="ti-name">Feed-Forward Networks</span><span class="ti-line">The per-token MLP after every attention layer</span></a></li>
+        <li><a href="tokenization/"><span class="ti-name">Tokenization</span><span class="ti-line">Cut text into the pieces a model reads: larger than letters, often smaller than words</span></a></li>
+        <li><a href="embeddings/"><span class="ti-name">Token Embeddings</span><span class="ti-line">Turn each piece of text into a list of numbers that captures how it is used</span></a></li>
+        <li><a href="positional-encoding/"><span class="ti-name">Positional Encoding</span><span class="ti-line">Attention does not see the order of the words by itself. This is how it is told</span></a></li>
+        <li><a href="self-attention/"><span class="ti-name">Self-Attention</span><span class="ti-line">Every word looks at the words around it and takes what it needs from them</span></a></li>
+        <li><a href="multi-head-attention/"><span class="ti-name">Multi-Head Attention</span><span class="ti-line">Several attentions side by side, each free to look for something different</span></a></li>
+        <li><a href="feed-forward/"><span class="ti-name">Feed-Forward Networks</span><span class="ti-line">The part that works on each word by itself, and where most of the weights sit</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-architecture">
         <h2 class="ti-group-title">Architecture</h2>
         <ul>
-        <li><a href="transformer-block/"><span class="ti-name">Transformer Block</span><span class="ti-line">The fundamental repeating unit of every LLM</span></a></li>
-        <li><a href="decoder-only/"><span class="ti-name">Decoder-Only Models</span><span class="ti-line">The dominant architecture behind GPT, LLaMA, Mistral, and most modern LLMs</span></a></li>
-        <li><a href="kv-cache/"><span class="ti-name">KV-Cache</span><span class="ti-line">Cache once, reuse forever: the key to fast autoregressive generation</span></a></li>
-        <li><a href="context-windows/"><span class="ti-name">Context Windows</span><span class="ti-line">How much text can a model see at once, and how to push the limits</span></a></li>
-        <li><a href="mixture-of-experts/"><span class="ti-name">Mixture of Experts</span><span class="ti-line">More parameters without proportionally more compute</span></a></li>
-        <li><a href="scaling-laws/"><span class="ti-name">Scaling Laws</span><span class="ti-line">Predicting performance before spending millions on compute</span></a></li>
+        <li><a href="transformer-block/"><span class="ti-name">Transformer Block</span><span class="ti-line">The unit a language model is stacked from: attention, then a small network, over and over</span></a></li>
+        <li><a href="decoder-only/"><span class="ti-name">Decoder-Only Models</span><span class="ti-line">Predict the next word from the words before it: the design of GPT, Llama and most others</span></a></li>
+        <li><a href="kv-cache/"><span class="ti-name">KV-Cache</span><span class="ti-line">Keep the work already done on earlier words, so that each new word costs little</span></a></li>
+        <li><a href="context-windows/"><span class="ti-name">Context Windows</span><span class="ti-line">How much text can a model see at once, and what happens to the rest?</span></a></li>
+        <li><a href="mixture-of-experts/"><span class="ti-name">Mixture of Experts</span><span class="ti-line">A very large model that uses only a small part of itself for each word</span></a></li>
+        <li><a href="scaling-laws/"><span class="ti-name">Scaling Laws</span><span class="ti-line">More data, more weights, more computing: how predictably a model gets better</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-training">
         <h2 class="ti-group-title">Training</h2>
         <ul>
-        <li><a href="pre-training/"><span class="ti-name">Pre-Training</span><span class="ti-line">Learning language from trillions of tokens</span></a></li>
-        <li><a href="fine-tuning/"><span class="ti-name">Fine-Tuning</span><span class="ti-line">Turning a base model into a helpful assistant</span></a></li>
-        <li><a href="lora-qlora/"><span class="ti-name">LoRA &amp; QLoRA</span><span class="ti-line">Fine-tune a 70B model on a single GPU</span></a></li>
-        <li><a href="rlhf/"><span class="ti-name">RLHF</span><span class="ti-line">Aligning language models with human preferences</span></a></li>
-        <li><a href="dpo/"><span class="ti-name">DPO</span><span class="ti-line">Skip the reward model: optimize preferences directly</span></a></li>
-        <li><a href="data-curation/"><span class="ti-name">Data Curation</span><span class="ti-line">The most impactful and least glamorous part of LLM training</span></a></li>
+        <li><a href="pre-training/"><span class="ti-name">Pre-Training</span><span class="ti-line">Guess the next word, trillions of times over: how a model learns language</span></a></li>
+        <li><a href="fine-tuning/"><span class="ti-name">Fine-Tuning</span><span class="ti-line">Take a model that already knows language, and teach it your task</span></a></li>
+        <li><a href="lora-qlora/"><span class="ti-name">LoRA &amp; QLoRA</span><span class="ti-line">Adapt a large model on a single graphics card by training a small add-on</span></a></li>
+        <li><a href="rlhf/"><span class="ti-name">RLHF</span><span class="ti-line">Teach a model from people’s choices between answers, by way of a model that learns to judge</span></a></li>
+        <li><a href="dpo/"><span class="ti-name">DPO</span><span class="ti-line">Learn directly from pairs of better and worse answers, without training a judge first</span></a></li>
+        <li><a href="data-curation/"><span class="ti-name">Data Curation</span><span class="ti-line">What a model reads decides what it becomes: filter, remove copies, mix the sources</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-inference">
         <h2 class="ti-group-title">Inference</h2>
         <ul>
-        <li><a href="decoding-strategies/"><span class="ti-name">Decoding Strategies</span><span class="ti-line">Deterministic methods for converting logits to text</span></a></li>
-        <li><a href="sampling/"><span class="ti-name">Sampling</span><span class="ti-line">Controlling creativity by shaping the probability distribution</span></a></li>
-        <li><a href="speculative-decoding/"><span class="ti-name">Speculative Decoding</span><span class="ti-line">Use a fast model to draft, a large model to verify: 2–3× speedup</span></a></li>
-        <li><a href="quantization/"><span class="ti-name">Quantization</span><span class="ti-line">Shrink models 2–4× with minimal quality loss</span></a></li>
-        <li><a href="kv-cache-opt/"><span class="ti-name">KV-Cache Optimization</span><span class="ti-line">Eliminating the memory fragmentation that limits batch size</span></a></li>
-        <li><a href="batching/"><span class="ti-name">Batching &amp; Throughput</span><span class="ti-line">Serving hundreds of concurrent requests efficiently</span></a></li>
+        <li><a href="decoding-strategies/"><span class="ti-name">Decoding Strategies</span><span class="ti-line">Choosing the next word: always the likeliest, or several candidate sentences at once</span></a></li>
+        <li><a href="sampling/"><span class="ti-name">Sampling</span><span class="ti-line">Draw the next word by chance, and set how bold the draw may be</span></a></li>
+        <li><a href="speculative-decoding/"><span class="ti-name">Speculative Decoding</span><span class="ti-line">A small model guesses a few words ahead, the large one checks them: same quality, sooner</span></a></li>
+        <li><a href="quantization/"><span class="ti-name">Quantization</span><span class="ti-line">Store each weight with fewer digits, so that a large model fits on smaller hardware</span></a></li>
+        <li><a href="kv-cache-opt/"><span class="ti-name">KV-Cache Optimization</span><span class="ti-line">Long conversations fill the memory of the graphics card: ways to make them take less room</span></a></li>
+        <li><a href="batching/"><span class="ti-name">Batching &amp; Throughput</span><span class="ti-line">Answer many users at once, and keep an expensive graphics card busy</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-applications">
         <h2 class="ti-group-title">Applications</h2>
         <ul>
-        <li><a href="prompt-engineering/"><span class="ti-name">Prompt Engineering</span><span class="ti-line">The craft of asking questions that get the best answers</span></a></li>
-        <li><a href="rag/"><span class="ti-name">RAG</span><span class="ti-line">Grounding LLM answers in your own documents</span></a></li>
-        <li><a href="embedding-search/"><span class="ti-name">Embedding Search</span><span class="ti-line">Finding semantically similar content at scale</span></a></li>
-        <li><a href="function-calling/"><span class="ti-name">Function Calling</span><span class="ti-line">Extending LLMs with real-world capabilities via tool use</span></a></li>
-        <li><a href="agents/"><span class="ti-name">Agents &amp; Planning</span><span class="ti-line">Autonomous multi-step reasoning with tools and memory</span></a></li>
-        <li><a href="evaluation/"><span class="ti-name">Evaluation &amp; Benchmarks</span><span class="ti-line">Measuring what matters, and what doesn't</span></a></li>
+        <li><a href="prompt-engineering/"><span class="ti-name">Prompt Engineering</span><span class="ti-line">How to ask so that you get what you need: a clear task, examples, room to reason</span></a></li>
+        <li><a href="rag/"><span class="ti-name">RAG</span><span class="ti-line">Look things up in your own documents first, then answer from what was found</span></a></li>
+        <li><a href="embedding-search/"><span class="ti-name">Embedding Search</span><span class="ti-line">Find texts that mean the same, even when they share no words</span></a></li>
+        <li><a href="function-calling/"><span class="ti-name">Function Calling</span><span class="ti-line">Let the model ask your program to do things: look up, calculate, send</span></a></li>
+        <li><a href="agents/"><span class="ti-name">Agents &amp; Planning</span><span class="ti-line">A model that plans, uses tools, looks at the result and decides what to do next</span></a></li>
+        <li><a href="evaluation/"><span class="ti-name">Evaluation &amp; Benchmarks</span><span class="ti-line">Is the model good at your task? How to find out, and when a test score misleads</span></a></li>
         </ul>
       </div>
 </div>
@@ -174,7 +174,7 @@
 <script src="../js/topic-depth.js?v=11"></script>
 <script src="../js/self-check.js?v=3"></script>
 <script src="../js/code-run.js?v=2" defer></script>
-<script src="topics.js?v=21"></script>
+<script src="topics.js?v=22"></script>
 <script src="../js/progress.js?v=1" defer></script>
 <script src="../js/return-trail.js?v=2" defer></script>
 <script src="../js/connections.js?v=4" defer></script>
@@ -185,6 +185,6 @@
 <script src="../js/evidence-taxonomy.js?v=2"></script>
 <script src="../js/learning-path.js?v=6"></script>
 <script src="../js/topic-meta.js?v=1"></script>
-<script src="../js/ui-enhance.js?v=39" defer></script>
+<script src="../js/ui-enhance.js?v=40" defer></script>
 </body>
 </html>

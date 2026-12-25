@@ -702,7 +702,7 @@ function buildModelPackaging() {
     <div class="topic-meta"><div class="topic-num">01 · Deploy and serve</div><h2>Model Packaging &amp; <em>Containers</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Exporting models into portable, versioned artifacts</p>
+  <p class="sub">// Put a model and everything it needs in one box that runs the same anywhere</p>
   <div class="va">
     <div class="vl">Interactive: packaging pipeline flow</div>
     <canvas class="fit" id="packCanvas" role="img" aria-label="Model Packaging &amp; Containers: Interactive: packaging pipeline flow"></canvas>
@@ -747,7 +747,7 @@ function buildServingPatterns() {
     <div class="topic-meta"><div class="topic-num">02 · Deploy and serve</div><h2>Serving <em>Patterns</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Real-time vs batch vs streaming: choosing your inference architecture</p>
+  <p class="sub">// At once, overnight or as the data streams in: three ways to deliver predictions</p>
   <div class="va">
     <div class="vl">Interactive: compare serving patterns</div>
     <canvas class="fit" id="serveCanvas" role="img" aria-label="Serving Patterns: Interactive: compare serving patterns"></canvas>
@@ -791,7 +791,7 @@ function buildABRollout() {
     <div class="topic-meta"><div class="topic-num">03 · Deploy and serve</div><h2>A/B &amp; <em>Canary</em> Rollouts</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Ship models safely with progressive traffic splitting</p>
+  <p class="sub">// Let a few users meet the new model first, and let more in only if it holds up</p>
   <div class="va">
     <div class="vl">Interactive: canary traffic split</div>
     <canvas class="fit" id="canaryCanvas" role="img" aria-label="A/B &amp; Canary Rollouts: Interactive: canary traffic split"></canvas>
@@ -826,7 +826,7 @@ function buildLatencyThroughput() {
     <div class="topic-meta"><div class="topic-num">04 · Deploy and serve</div><h2>Latency &amp; <em>Throughput</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// p50, p99, batching, and the tradeoffs that define your SLA</p>
+  <p class="sub">// How long one user waits, how many can be served, and why the two pull against each other</p>
   <div class="va">
     <div class="vl">Interactive: latency distribution with batch size</div>
     <canvas class="fit" id="latencyCanvas" role="img" aria-label="Latency &amp; Throughput: Interactive: latency distribution with batch size"></canvas>
@@ -851,7 +851,7 @@ function buildGPUInference() {
     <div class="topic-meta"><div class="topic-num">05 · Deploy and serve</div><h2>GPU <em>Inference</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// VRAM management, TensorRT, and knowing when CPU is enough</p>
+  <p class="sub">// When does a graphics card pay off, and when will an ordinary processor do?</p>
   <div class="va">
     <div class="vl">Interactive: GPU vs CPU throughput comparison</div>
     <canvas class="fit" id="gpuCanvas" role="img" aria-label="GPU Inference: Interactive: GPU vs CPU throughput comparison"></canvas>
@@ -883,7 +883,7 @@ function buildDriftDetection() {
     <div class="topic-meta"><div class="topic-num">06 · Monitor and observe</div><h2>Drift Detection <em>in Production</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Detecting when the world changes under your model</p>
+  <p class="sub">// Notice when live data stops looking like the data the model was trained on</p>
   <div class="va">
     <div class="vl">Interactive: reference vs production distributions</div>
     <canvas class="fit" id="driftCanvas" role="img" aria-label="Drift Detection in Production: Interactive: reference vs production distributions"></canvas>
@@ -915,7 +915,7 @@ function buildModelMonitoring() {
     <div class="topic-meta"><div class="topic-num">07 · Monitor and observe</div><h2>Model Monitoring <em>Dashboards</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Prediction health, feature drift, and system metrics in one view</p>
+  <p class="sub">// What to watch once a model is live: its answers, its inputs and the system around it</p>
   <div class="va">
     <div class="vl">Interactive: monitoring dashboard simulation</div>
     <canvas class="fit" id="monitorCanvas" role="img" aria-label="Model Monitoring Dashboards: Interactive: monitoring dashboard simulation"></canvas>
@@ -942,7 +942,7 @@ function buildAlertingSLOs() {
     <div class="topic-meta"><div class="topic-num">08 · Monitor and observe</div><h2>Alerting &amp; <em>SLOs</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Latency budgets, error budgets, and avoiding alert fatigue</p>
+  <p class="sub">// Decide how good is good enough, and wake people only when that is at risk</p>
   <div class="va">
     <div class="vl">Interactive: error budget burn rate</div>
     <canvas class="fit" id="sloCanvas" role="img" aria-label="Alerting &amp; SLOs: Interactive: error budget burn rate"></canvas>
@@ -965,7 +965,7 @@ function buildShadowScoring() {
     <div class="topic-meta"><div class="topic-num">09 · Monitor and observe</div><h2>Shadow Mode &amp; <em>Champion/Challenger</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Validating new models in production without serving their predictions</p>
+  <p class="sub">// Run the new model beside the old one on real traffic, without anyone seeing its answers</p>
   <div class="va">
     <div class="vl">Interactive: champion vs challenger comparison</div>
     <canvas class="fit" id="shadowCanvas" role="img" aria-label="Shadow Mode &amp; Champion/Challenger: Interactive: champion vs challenger comparison"></canvas>
@@ -984,7 +984,7 @@ function buildDataQuality() {
     <div class="topic-meta"><div class="topic-num">10 · Monitor and observe</div><h2>Data Quality <em>Gates</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Automated checks that stop bad data before it reaches your model</p>
+  <p class="sub">// Stop bad data at the door, before it reaches the model</p>
   <div class="va">
     <div class="vl">Interactive: data quality pipeline flow</div>
     <canvas class="fit" id="dqCanvas" role="img" aria-label="Data Quality Gates: Interactive: data quality pipeline flow"></canvas>
@@ -1015,7 +1015,7 @@ function buildMLPipelines() {
     <div class="topic-meta"><div class="topic-num">11 · Pipelines and automation</div><h2>ML <em>Pipelines</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Composing training, validation, and deployment into reproducible DAGs</p>
+  <p class="sub">// Turn the road from raw data to a running model into steps that can be repeated</p>
   <div class="va">
     <div class="vl">Interactive: ML pipeline DAG</div>
     <canvas class="fit" id="pipeCanvas" role="img" aria-label="ML Pipelines: Interactive: ML pipeline DAG"></canvas>
@@ -1043,7 +1043,7 @@ function buildFeatureStores() {
     <div class="topic-meta"><div class="topic-num">12 · Pipelines and automation</div><h2>Feature <em>Stores</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Centralized feature management with online/offline consistency</p>
+  <p class="sub">// Work out each input once, and use the same value in training and in production</p>
   <div class="va">
     <div class="vl">Interactive: feature store architecture</div>
     <canvas class="fit" id="featCanvas" role="img" aria-label="Feature Stores: Interactive: feature store architecture"></canvas>
@@ -1079,7 +1079,7 @@ function buildExperimentTracking() {
     <div class="topic-meta"><div class="topic-num">13 · Pipelines and automation</div><h2>Experiment <em>Tracking</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Logging every run so you never lose a good result</p>
+  <p class="sub">// Write down every run, so that you can find the good one again and explain it</p>
   <div class="va">
     <div class="vl">Interactive: experiment comparison table</div>
     <canvas class="fit" id="expCanvas" role="img" aria-label="Experiment Tracking: Interactive: experiment comparison table"></canvas>
@@ -1108,7 +1108,7 @@ function buildCICDML() {
     <div class="topic-meta"><div class="topic-num">14 · Pipelines and automation</div><h2>CI/CD <em>for ML</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Automated testing of data, models, and deployments</p>
+  <p class="sub">// Test data, model and code automatically, every time something changes</p>
   <div class="va">
     <div class="vl">Interactive: CI/CD pipeline stages</div>
     <canvas class="fit" id="cicdCanvas" role="img" aria-label="CI/CD for ML: Interactive: CI/CD pipeline stages"></canvas>
@@ -1136,7 +1136,7 @@ function buildOrchestration() {
     <div class="topic-meta"><div class="topic-num">15 · Pipelines and automation</div><h2>Orchestration &amp; <em>Scheduling</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// DAGs, retries, backfills, and trigger strategies</p>
+  <p class="sub">// Run jobs in the right order, at the right time, and again when they fail</p>
   <div class="va">
     <div class="vl">Interactive: DAG dependency graph</div>
     <canvas class="fit" id="orchCanvas" role="img" aria-label="Orchestration &amp; Scheduling: Interactive: DAG dependency graph"></canvas>
@@ -1170,7 +1170,7 @@ function buildModelCompression() {
     <div class="topic-meta"><div class="topic-num">16 · Scale and optimize</div><h2>Model <em>Compression</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Pruning, distillation, and the lottery ticket hypothesis</p>
+  <p class="sub">// Make a model smaller: cut weights away, or let a small model learn from the large one</p>
   <div class="va">
     <div class="vl">Interactive: pruning vs accuracy tradeoff</div>
     <canvas class="fit" id="compressCanvas" role="img" aria-label="Model Compression: Interactive: pruning vs accuracy tradeoff"></canvas>
@@ -1194,7 +1194,7 @@ function buildQuantization() {
     <div class="topic-meta"><div class="topic-num">17 · Scale and optimize</div><h2><em>Quantization</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// FP32 → INT8: trading precision for speed</p>
+  <p class="sub">// Swap exact numbers for rougher ones: a smaller, faster model for a little lost accuracy</p>
   <div class="va">
     <div class="vl">Interactive: precision vs accuracy vs speed</div>
     <canvas class="fit" id="quantCanvas" role="img" aria-label="Quantization: Interactive: precision vs accuracy vs speed"></canvas>
@@ -1223,7 +1223,7 @@ function buildCachingLayers() {
     <div class="topic-meta"><div class="topic-num">18 · Scale and optimize</div><h2>Caching &amp; <em>Prediction Stores</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Don't predict what you've already predicted</p>
+  <p class="sub">// Save the answers you have already worked out, and decide how long they stay good</p>
   <div class="va">
     <div class="vl">Interactive: cache hit rate vs latency</div>
     <canvas class="fit" id="cacheCanvas" role="img" aria-label="Caching &amp; Prediction Stores: Interactive: cache hit rate vs latency"></canvas>
@@ -1246,7 +1246,7 @@ function buildAutoScaling() {
     <div class="topic-meta"><div class="topic-num">19 · Scale and optimize</div><h2>Auto-Scaling <em>Endpoints</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Scaling with demand, and scaling back to save money</p>
+  <p class="sub">// Add machines when it gets busy, and take them away when it does not</p>
   <div class="va">
     <div class="vl">Interactive: replica count vs traffic</div>
     <canvas class="fit" id="scaleCanvas" role="img" aria-label="Auto-Scaling Endpoints: Interactive: replica count vs traffic"></canvas>
@@ -1269,7 +1269,7 @@ function buildCostGovernance() {
     <div class="topic-meta"><div class="topic-num">20 · Scale and optimize</div><h2>Cost <em>Governance</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Tracking cost per prediction and eliminating ML waste</p>
+  <p class="sub">// What does one prediction cost, and where is money being wasted?</p>
   <div class="va">
     <div class="vl">Interactive: cost breakdown by category</div>
     <canvas class="fit" id="costCanvas" role="img" aria-label="Cost Governance: Interactive: cost breakdown by category"></canvas>
@@ -1297,7 +1297,7 @@ function buildModelRegistry() {
     <div class="topic-meta"><div class="topic-num">21 · Governance and trust</div><h2>Model Registry &amp; <em>Versioning</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Central catalog with staging, production, and archive states</p>
+  <p class="sub">// One place that knows every version of a model, and which one is live</p>
   <div class="va">
     <div class="vl">Interactive: model lifecycle states</div>
     <canvas class="fit" id="regCanvas" role="img" aria-label="Model Registry &amp; Versioning: Interactive: model lifecycle states"></canvas>
@@ -1332,7 +1332,7 @@ function buildLineageTracking() {
     <div class="topic-meta"><div class="topic-num">22 · Governance and trust</div><h2>Lineage <em>Tracking</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Tracing every prediction back to its training data and code</p>
+  <p class="sub">// Follow a prediction back to the model, the code and the data behind it</p>
   <div class="va">
     <div class="vl">Interactive: lineage graph</div>
     <canvas class="fit" id="lineageCanvas" role="img" aria-label="Lineage Tracking: Interactive: lineage graph"></canvas>
@@ -1351,7 +1351,7 @@ function buildFairnessAudits() {
     <div class="topic-meta"><div class="topic-num">23 · Governance and trust</div><h2>Fairness <em>Audits</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Testing for bias across protected groups</p>
+  <p class="sub">// Does the model work equally well for everyone? Measure it group by group</p>
   <div class="va">
     <div class="vl">Interactive: fairness metrics across groups</div>
     <canvas class="fit" id="fairCanvas" role="img" aria-label="Fairness Audits: Interactive: fairness metrics across groups"></canvas>
@@ -1383,7 +1383,7 @@ function buildReproducibility() {
     <div class="topic-meta"><div class="topic-num">24 · Governance and trust</div><h2><em>Reproducibility</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// Ensuring any result can be replicated exactly</p>
+  <p class="sub">// Run it again and get the same result: hold the data, the code and the randomness fixed</p>
   <div class="va">
     <div class="vl">Interactive: reproducibility checklist</div>
     <canvas class="fit" id="reproCanvas" role="img" aria-label="Reproducibility: Interactive: reproducibility checklist"></canvas>
@@ -1416,7 +1416,7 @@ function buildIncidentResponse() {
     <div class="topic-meta"><div class="topic-num">25 · Governance and trust</div><h2>Incident Response <em>for ML</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
-  <p class="sub">// When models fail in production: rollback, fallback, postmortem</p>
+  <p class="sub">// When a live model fails: stop the harm, go back to what worked, then find out why</p>
   <div class="va">
     <div class="vl">Interactive: incident response decision tree</div>
     <canvas class="fit" id="incidentCanvas" role="img" aria-label="Incident Response for ML: Interactive: incident response decision tree"></canvas>

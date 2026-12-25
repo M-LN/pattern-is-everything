@@ -133,7 +133,7 @@ function toggleTheme() {
 <script src="/js/progress.js?v=1" defer></script>
 <script src="/js/connections.js?v=4" defer></script>
 <script src="/js/trails.js?v=1" defer></script>
-<script src="/js/ui-enhance.js?v=39" defer></script>
+<script src="/js/ui-enhance.js?v=40" defer></script>
 </body>
 </html>
 `;

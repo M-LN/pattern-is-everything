@@ -85,7 +85,7 @@
     <a href="/practice/">Practice</a>
   </nav>
   <div class="header-tools">
-    <button class="header-search" type="button" data-search aria-label="Search all topics" title="Search all topics"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="hs-label">Search topics</span><kbd>/</kbd></button>
+    <button class="header-search" type="button" data-search aria-label="Search topics" title="Search topics, or ask a question"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="hs-label">Search topics</span><kbd aria-hidden="true">/</kbd></button>
     <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   </div>
 </header>
@@ -118,74 +118,74 @@
       <div class="ti-group" data-sec="sec-foundations">
         <h2 class="ti-group-title">Foundations</h2>
         <ul>
-        <li><a href="vectors/"><span class="ti-name">Vectors &amp; Matrices</span><span class="ti-line">The language of ML, every model is matrix multiplication under the hood</span></a></li>
-        <li><a href="linear/"><span class="ti-name">Linear Regression</span><span class="ti-line">Fitting a line through data: the simplest predictive model</span></a></li>
-        <li><a href="logistic/"><span class="ti-name">Logistic Regression</span><span class="ti-line">The bridge from regression to classification: sigmoid turns scores into probabilities</span></a></li>
-        <li><a href="gradient/"><span class="ti-name">Gradient Descent</span><span class="ti-line">Rolling downhill on the loss landscape to find optimal weights</span></a></li>
-        <li><a href="activation/"><span class="ti-name">Activation Functions</span><span class="ti-line">What makes deep networks more than stacked linear transforms</span></a></li>
-        <li><a href="bias-variance/"><span class="ti-name">Bias-Variance Tradeoff</span><span class="ti-line">The fundamental tension between underfitting and overfitting</span></a></li>
+        <li><a href="vectors/"><span class="ti-name">Vectors &amp; Matrices</span><span class="ti-line">Lists and tables of numbers, and the few operations every model is built from</span></a></li>
+        <li><a href="linear/"><span class="ti-name">Linear Regression</span><span class="ti-line">The straight line that comes closest to the points: the simplest way to predict a number</span></a></li>
+        <li><a href="logistic/"><span class="ti-name">Logistic Regression</span><span class="ti-line">Turn a weighted sum into a probability between 0 and 1, and so into a yes or a no</span></a></li>
+        <li><a href="gradient/"><span class="ti-name">Gradient Descent</span><span class="ti-line">How a model learns: find which way is downhill, take a small step, repeat</span></a></li>
+        <li><a href="activation/"><span class="ti-name">Activation Functions</span><span class="ti-line">The bend after each layer, without which a deep network could do no more than a single one</span></a></li>
+        <li><a href="bias-variance/"><span class="ti-name">Bias-Variance Tradeoff</span><span class="ti-line">Too simple misses the pattern, too flexible learns the noise: finding the place between</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-training">
         <h2 class="ti-group-title">Training</h2>
         <ul>
-        <li><a href="loss/"><span class="ti-name">Loss Functions</span><span class="ti-line">Measuring how wrong the model is: the objective being minimised</span></a></li>
-        <li><a href="backprop/"><span class="ti-name">Backpropagation</span><span class="ti-line">Chain rule applied through a network: how every weight gets its gradient</span></a></li>
-        <li><a href="optimizers/"><span class="ti-name">Optimizers</span><span class="ti-line">Beyond vanilla SGD: momentum, adaptive learning rates, Adam</span></a></li>
-        <li><a href="regularization/"><span class="ti-name">Regularization</span><span class="ti-line">Preventing overfitting by constraining model complexity</span></a></li>
-        <li><a href="batchnorm/"><span class="ti-name">Batch Normalization</span><span class="ti-line">Normalizing activations to keep training stable and fast</span></a></li>
-        <li><a href="lr-schedule/"><span class="ti-name">LR Scheduling</span><span class="ti-line">Adjusting the learning rate over training for better convergence</span></a></li>
-        <li><a href="weight-init/"><span class="ti-name">Weight Initialization</span><span class="ti-line">How you start determines if you converge: Xavier, He, and why they matter</span></a></li>
-        <li><a href="grad-clip/"><span class="ti-name">Gradient Clipping</span><span class="ti-line">Preventing exploding gradients by capping their magnitude</span></a></li>
+        <li><a href="loss/"><span class="ti-name">Loss Functions</span><span class="ti-line">One number for how wrong the model is, and the number that training tries to lower</span></a></li>
+        <li><a href="backprop/"><span class="ti-name">Backpropagation</span><span class="ti-line">Send the error backwards through the network to see how much each weight is to blame</span></a></li>
+        <li><a href="optimizers/"><span class="ti-name">Optimizers</span><span class="ti-line">How large a step, and in which direction? From plain descent to momentum and Adam</span></a></li>
+        <li><a href="regularization/"><span class="ti-name">Regularization</span><span class="ti-line">Make the model pay for being complicated, so that it learns the pattern and not the noise</span></a></li>
+        <li><a href="batchnorm/"><span class="ti-name">Batch Normalization</span><span class="ti-line">Rescale the numbers between layers, so that training goes faster and steadier</span></a></li>
+        <li><a href="lr-schedule/"><span class="ti-name">LR Scheduling</span><span class="ti-line">Large steps first, small ones later: changing the learning rate along the way</span></a></li>
+        <li><a href="weight-init/"><span class="ti-name">Weight Initialization</span><span class="ti-line">The random numbers a network starts from can decide whether it learns at all</span></a></li>
+        <li><a href="grad-clip/"><span class="ti-name">Gradient Clipping</span><span class="ti-line">Cap the size of each step, so that one bad batch cannot wreck the training</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-core">
         <h2 class="ti-group-title">Probability and metrics</h2>
         <ul>
-        <li><a href="softmax/"><span class="ti-name">Softmax</span><span class="ti-line">Converting raw scores into a probability distribution</span></a></li>
-        <li><a href="mle/"><span class="ti-name">MLE &amp; Gaussian</span><span class="ti-line">Maximum Likelihood Estimation: why MSE and Cross-Entropy exist</span></a></li>
-        <li><a href="entropy/"><span class="ti-name">Entropy</span><span class="ti-line">Measuring uncertainty: how much &quot;surprise&quot; is in a distribution</span></a></li>
-        <li><a href="kl-div/"><span class="ti-name">KL Divergence</span><span class="ti-line">Measuring how different two probability distributions are</span></a></li>
-        <li><a href="bayes/"><span class="ti-name">Bayes' Theorem</span><span class="ti-line">Updating beliefs with evidence: the foundation of probabilistic ML</span></a></li>
-        <li><a href="crossval/"><span class="ti-name">Cross-Validation</span><span class="ti-line">Reliable model evaluation by rotating which data is used for testing</span></a></li>
-        <li><a href="metrics/"><span class="ti-name">Eval Metrics</span><span class="ti-line">How to actually measure if your model is good</span></a></li>
-        <li><a href="cosine-sim/"><span class="ti-name">Cosine Similarity</span><span class="ti-line">Measuring angular similarity between vectors: the backbone of retrieval</span></a></li>
+        <li><a href="softmax/"><span class="ti-name">Softmax</span><span class="ti-line">Turn a list of scores into probabilities that add up to one</span></a></li>
+        <li><a href="mle/"><span class="ti-name">MLE &amp; Gaussian</span><span class="ti-line">Choose the settings that make the data you saw most likely. The usual loss functions follow</span></a></li>
+        <li><a href="entropy/"><span class="ti-name">Entropy</span><span class="ti-line">How uncertain is the outcome? Surprise, turned into a number</span></a></li>
+        <li><a href="kl-div/"><span class="ti-name">KL Divergence</span><span class="ti-line">How far off are you when you believe in one distribution and another is true?</span></a></li>
+        <li><a href="bayes/"><span class="ti-name">Bayes' Theorem</span><span class="ti-line">How much should new evidence change your mind? Start from what you knew, then update</span></a></li>
+        <li><a href="crossval/"><span class="ti-name">Cross-Validation</span><span class="ti-line">Every part of the data takes a turn as the test, so the score does not hang on one lucky split</span></a></li>
+        <li><a href="metrics/"><span class="ti-name">Eval Metrics</span><span class="ti-line">Which number says that a model is good? It depends on which mistakes hurt</span></a></li>
+        <li><a href="cosine-sim/"><span class="ti-name">Cosine Similarity</span><span class="ti-line">How alike are two things? Check whether their vectors point the same way</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-deep">
         <h2 class="ti-group-title">Deep learning</h2>
         <ul>
-        <li><a href="cnn/"><span class="ti-name">CNN</span><span class="ti-line">Exploiting spatial structure with shared local filters</span></a></li>
-        <li><a href="embeddings/"><span class="ti-name">Embeddings</span><span class="ti-line">Mapping discrete tokens to continuous vector spaces</span></a></li>
-        <li><a href="attention/"><span class="ti-name">Attention</span><span class="ti-line">Selectively focusing on relevant parts of the input</span></a></li>
-        <li><a href="transformer/"><span class="ti-name">Transformer</span><span class="ti-line">The architecture behind BERT, GPT, and all modern LLMs</span></a></li>
-        <li><a href="normalization/"><span class="ti-name">Normalization Variants</span><span class="ti-line">LayerNorm, RMSNorm, GroupNorm, which normalisation for which architecture</span></a></li>
+        <li><a href="cnn/"><span class="ti-name">CNN</span><span class="ti-line">Slide one small filter over the whole image, so that an edge is found wherever it is</span></a></li>
+        <li><a href="embeddings/"><span class="ti-name">Embeddings</span><span class="ti-line">Give every word a place in space, so that words used alike end up close together</span></a></li>
+        <li><a href="attention/"><span class="ti-name">Attention</span><span class="ti-line">Let each word decide which other words to listen to</span></a></li>
+        <li><a href="transformer/"><span class="ti-name">Transformer</span><span class="ti-line">The design behind GPT and almost every language model: attention, layer upon layer</span></a></li>
+        <li><a href="normalization/"><span class="ti-name">Normalization Variants</span><span class="ti-line">Which numbers to rescale together: LayerNorm, RMSNorm and GroupNorm, and where each is used</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-sequence">
         <h2 class="ti-group-title">Sequence models</h2>
         <ul>
-        <li><a href="rnn/"><span class="ti-name">RNN</span><span class="ti-line">Processing sequences by passing hidden state through time</span></a></li>
-        <li><a href="lstm/"><span class="ti-name">LSTM</span><span class="ti-line">Gated memory cells that solve the vanishing gradient problem</span></a></li>
-        <li><a href="gru/"><span class="ti-name">GRU</span><span class="ti-line">LSTM's streamlined sibling: two gates, one state vector</span></a></li>
+        <li><a href="rnn/"><span class="ti-name">RNN</span><span class="ti-line">Read a sequence one step at a time, and carry a short memory along</span></a></li>
+        <li><a href="lstm/"><span class="ti-name">LSTM</span><span class="ti-line">A network with gates that decide what to keep, what to forget and what to pass on</span></a></li>
+        <li><a href="gru/"><span class="ti-name">GRU</span><span class="ti-line">The LSTM idea with fewer parts: two gates and one memory</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-generative">
         <h2 class="ti-group-title">Compress and generate</h2>
         <ul>
-        <li><a href="pca/"><span class="ti-name">PCA</span><span class="ti-line">Finding the directions of maximum variance for dimensionality reduction</span></a></li>
-        <li><a href="svd/"><span class="ti-name">SVD</span><span class="ti-line">Decomposing any matrix into rotation, scaling, and rotation</span></a></li>
-        <li><a href="vae/"><span class="ti-name">VAE</span><span class="ti-line">Learning a structured latent space for generation and interpolation</span></a></li>
-        <li><a href="diffusion/"><span class="ti-name">Diffusion Models</span><span class="ti-line">Generating by learning to reverse a noise process (DDPM, Stable Diffusion)</span></a></li>
-        <li><a href="gan/"><span class="ti-name">GANs</span><span class="ti-line">Two networks competing: generator vs discriminator</span></a></li>
+        <li><a href="pca/"><span class="ti-name">PCA</span><span class="ti-line">Squeeze many columns into a few, and keep as much of the variation as you can</span></a></li>
+        <li><a href="svd/"><span class="ti-name">SVD</span><span class="ti-line">Take any table of numbers apart into simple layers, the most important first</span></a></li>
+        <li><a href="vae/"><span class="ti-name">VAE</span><span class="ti-line">Learn a map of the data, smooth enough that a new point on it gives a new example</span></a></li>
+        <li><a href="diffusion/"><span class="ti-name">Diffusion Models</span><span class="ti-line">Learn to remove noise, then start from pure noise and end with a picture</span></a></li>
+        <li><a href="gan/"><span class="ti-name">GANs</span><span class="ti-line">A forger and a detective train against each other until the fakes are hard to tell apart</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-modern">
         <h2 class="ti-group-title">Language models</h2>
         <ul>
-        <li><a href="tokenization/"><span class="ti-name">Tokenization (BPE)</span><span class="ti-line">How text becomes numbers: the first step in every language model</span></a></li>
-        <li><a href="lora/"><span class="ti-name">LoRA</span><span class="ti-line">Training billion-parameter models by updating only tiny low-rank matrices</span></a></li>
-        <li><a href="rlhf/"><span class="ti-name">RLHF</span><span class="ti-line">Making language models helpful, harmless, and honest with human feedback</span></a></li>
+        <li><a href="tokenization/"><span class="ti-name">Tokenization (BPE)</span><span class="ti-line">How text is cut into pieces: common words stay whole, rare ones are built from parts</span></a></li>
+        <li><a href="lora/"><span class="ti-name">LoRA</span><span class="ti-line">Adapt a huge model by training only a small add-on, and leave the rest alone</span></a></li>
+        <li><a href="rlhf/"><span class="ti-name">RLHF</span><span class="ti-line">People say which answer is better, and the model learns to give more of those</span></a></li>
         </ul>
       </div>
 </div>
@@ -194,7 +194,7 @@
 <script src="../js/topic-depth.js?v=11"></script>
 <script src="../js/self-check.js?v=3"></script>
 <script src="../js/code-run.js?v=2" defer></script>
-<script src="topics.js?v=20"></script>
+<script src="topics.js?v=21"></script>
 <script src="../js/progress.js?v=1" defer></script>
 <script src="../js/return-trail.js?v=2" defer></script>
 <script src="../js/connections.js?v=4" defer></script>
@@ -206,6 +206,6 @@
 <script src="../js/practical-template.js?v=4"></script>
 <script src="../js/learning-path.js?v=6"></script>
 <script src="../js/topic-meta.js?v=1"></script>
-<script src="../js/ui-enhance.js?v=39" defer></script>
+<script src="../js/ui-enhance.js?v=40" defer></script>
 </body>
 </html>

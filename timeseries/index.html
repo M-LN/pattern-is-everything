@@ -85,7 +85,7 @@
     <a href="/practice/">Practice</a>
   </nav>
   <div class="header-tools">
-    <button class="header-search" type="button" data-search aria-label="Search all topics" title="Search all topics"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="hs-label">Search topics</span><kbd>/</kbd></button>
+    <button class="header-search" type="button" data-search aria-label="Search topics" title="Search topics, or ask a question"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="hs-label">Search topics</span><kbd aria-hidden="true">/</kbd></button>
     <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   </div>
 </header>
@@ -116,51 +116,51 @@
       <div class="ti-group" data-sec="sec-foundations">
         <h2 class="ti-group-title">Foundations</h2>
         <ul>
-        <li><a href="stationarity/"><span class="ti-name">Stationarity</span><span class="ti-line">The assumption that makes forecasting possible</span></a></li>
-        <li><a href="autocorrelation/"><span class="ti-name">Autocorrelation (ACF/PACF)</span><span class="ti-line">Measuring how a series remembers its own past</span></a></li>
-        <li><a href="decomposition/"><span class="ti-name">Decomposition</span><span class="ti-line">Separating signal from noise, season from trend</span></a></li>
-        <li><a href="differencing/"><span class="ti-name">Differencing</span><span class="ti-line">The simplest way to make a series stationary</span></a></li>
-        <li><a href="resampling/"><span class="ti-name">Resampling &amp; Frequency</span><span class="ti-line">Converting between time granularities</span></a></li>
+        <li><a href="stationarity/"><span class="ti-name">Stationarity</span><span class="ti-line">Does the series behave the same way over time? The classic models assume that it does</span></a></li>
+        <li><a href="autocorrelation/"><span class="ti-name">Autocorrelation (ACF/PACF)</span><span class="ti-line">How much does today depend on yesterday, last week or last year?</span></a></li>
+        <li><a href="decomposition/"><span class="ti-name">Decomposition</span><span class="ti-line">Split a series into its trend, its repeating season and what is left over</span></a></li>
+        <li><a href="differencing/"><span class="ti-name">Differencing</span><span class="ti-line">Look at the change from one step to the next, and the trend goes away</span></a></li>
+        <li><a href="resampling/"><span class="ti-name">Resampling &amp; Frequency</span><span class="ti-line">Go from hourly to daily or back, and know what is lost or made up on the way</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-classical">
         <h2 class="ti-group-title">Classical models</h2>
         <ul>
-        <li><a href="ar-models/"><span class="ti-name">AR Models</span><span class="ti-line">Regressing a series on its own past</span></a></li>
-        <li><a href="ma-models/"><span class="ti-name">MA Models</span><span class="ti-line">Modeling dependence through past shocks</span></a></li>
-        <li><a href="arima/"><span class="ti-name">ARIMA</span><span class="ti-line">The workhorse of classical forecasting</span></a></li>
-        <li><a href="sarima/"><span class="ti-name">SARIMA</span><span class="ti-line">ARIMA with seasonal intelligence</span></a></li>
-        <li><a href="exponential-smoothing/"><span class="ti-name">Exponential Smoothing</span><span class="ti-line">Weighted averages that fade the past</span></a></li>
+        <li><a href="ar-models/"><span class="ti-name">AR Models</span><span class="ti-line">Predict the next value from the last few values</span></a></li>
+        <li><a href="ma-models/"><span class="ti-name">MA Models</span><span class="ti-line">Predict the next value from the last few surprises</span></a></li>
+        <li><a href="arima/"><span class="ti-name">ARIMA</span><span class="ti-line">The classic forecast: take out the trend, then use past values and past surprises</span></a></li>
+        <li><a href="sarima/"><span class="ti-name">SARIMA</span><span class="ti-line">ARIMA that also remembers the same time last year</span></a></li>
+        <li><a href="exponential-smoothing/"><span class="ti-name">Exponential Smoothing</span><span class="ti-line">Average the past, and let the newest values count the most</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-advanced">
         <h2 class="ti-group-title">Advanced models</h2>
         <ul>
-        <li><a href="prophet/"><span class="ti-name">Prophet</span><span class="ti-line">Decomposable forecasting at scale</span></a></li>
-        <li><a href="state-space/"><span class="ti-name">State-Space Models</span><span class="ti-line">Hidden states evolving under noise</span></a></li>
-        <li><a href="garch/"><span class="ti-name">GARCH</span><span class="ti-line">Modeling volatility that clusters</span></a></li>
-        <li><a href="var-models/"><span class="ti-name">VAR Models</span><span class="ti-line">Multiple series forecasting each other</span></a></li>
-        <li><a href="changepoint-detection/"><span class="ti-name">Changepoint Detection</span><span class="ti-line">Finding where the rules change</span></a></li>
+        <li><a href="prophet/"><span class="ti-name">Prophet</span><span class="ti-line">Add up a trend, the seasons and the holidays: a forecast that is easy to read and adjust</span></a></li>
+        <li><a href="state-space/"><span class="ti-name">State-Space Models</span><span class="ti-line">Something hidden moves and you see only noisy measurements of it: follow it step by step</span></a></li>
+        <li><a href="garch/"><span class="ti-name">GARCH</span><span class="ti-line">Calm days follow calm days, wild follow wild: forecast how large the next swing will be</span></a></li>
+        <li><a href="var-models/"><span class="ti-name">VAR Models</span><span class="ti-line">Forecast several series together, each helped by the past of the others</span></a></li>
+        <li><a href="changepoint-detection/"><span class="ti-name">Changepoint Detection</span><span class="ti-line">Find the moment when the series began to behave differently</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-deep">
         <h2 class="ti-group-title">Deep learning</h2>
         <ul>
-        <li><a href="rnn-for-ts/"><span class="ti-name">RNNs for Time Series</span><span class="ti-line">Sequence processing with recurrent memory</span></a></li>
-        <li><a href="lstm-for-ts/"><span class="ti-name">LSTM &amp; GRU</span><span class="ti-line">Gated architectures for long-range memory</span></a></li>
-        <li><a href="temporal-cnn/"><span class="ti-name">Temporal CNN (TCN)</span><span class="ti-line">Convolutions that see the past, never the future</span></a></li>
-        <li><a href="transformers-for-ts/"><span class="ti-name">Transformers for Time Series</span><span class="ti-line">Attention-based forecasting at scale</span></a></li>
-        <li><a href="nbeats/"><span class="ti-name">N-BEATS &amp; N-HiTS</span><span class="ti-line">Pure MLP architectures for forecasting</span></a></li>
+        <li><a href="rnn-for-ts/"><span class="ti-name">RNNs for Time Series</span><span class="ti-line">A network that reads the series in order and carries a memory along</span></a></li>
+        <li><a href="lstm-for-ts/"><span class="ti-name">LSTM &amp; GRU</span><span class="ti-line">Networks that choose what to remember, for effects that show up long after their cause</span></a></li>
+        <li><a href="temporal-cnn/"><span class="ti-name">Temporal CNN (TCN)</span><span class="ti-line">Slide filters along time, looking only backwards, and reach far into the past</span></a></li>
+        <li><a href="transformers-for-ts/"><span class="ti-name">Transformers for Time Series</span><span class="ti-line">Attention across the whole history, and why to test it against something simpler</span></a></li>
+        <li><a href="nbeats/"><span class="ti-name">N-BEATS &amp; N-HiTS</span><span class="ti-line">Plain stacked layers, with no memory and no attention, that still forecast well</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-practice">
         <h2 class="ti-group-title">Practice and tooling</h2>
         <ul>
-        <li><a href="feature-engineering/"><span class="ti-name">Feature Engineering</span><span class="ti-line">Turning raw timestamps into predictive signals</span></a></li>
-        <li><a href="cross-validation-ts/"><span class="ti-name">Cross-Validation for TS</span><span class="ti-line">Never shuffle time series</span></a></li>
-        <li><a href="backtesting-forecasts/"><span class="ti-name">Backtesting Forecasts</span><span class="ti-line">How good are your predictions, really?</span></a></li>
-        <li><a href="anomaly-detection/"><span class="ti-name">Anomaly Detection</span><span class="ti-line">Finding the signal in the noise</span></a></li>
-        <li><a href="forecast-ensembles/"><span class="ti-name">Forecast Ensembles</span><span class="ti-line">Combining models for better accuracy</span></a></li>
+        <li><a href="feature-engineering/"><span class="ti-name">Feature Engineering</span><span class="ti-line">Turn dates and past values into columns, so that any model can forecast</span></a></li>
+        <li><a href="cross-validation-ts/"><span class="ti-name">Cross-Validation for TS</span><span class="ti-line">Always train on the past, and test on what came after</span></a></li>
+        <li><a href="backtesting-forecasts/"><span class="ti-name">Backtesting Forecasts</span><span class="ti-line">How good would the forecast have been, had you used it all along?</span></a></li>
+        <li><a href="anomaly-detection/"><span class="ti-name">Anomaly Detection</span><span class="ti-line">Find the values that do not fit, such as a warm day in the middle of winter</span></a></li>
+        <li><a href="forecast-ensembles/"><span class="ti-name">Forecast Ensembles</span><span class="ti-line">Average several forecasts, and their errors partly cancel out</span></a></li>
         </ul>
       </div>
 </div>
@@ -169,7 +169,7 @@
 <script src="../js/topic-depth.js?v=11"></script>
 <script src="../js/self-check.js?v=3"></script>
 <script src="../js/code-run.js?v=2" defer></script>
-<script src="topics.js?v=17"></script>
+<script src="topics.js?v=18"></script>
 <script src="../js/progress.js?v=1" defer></script>
 <script src="../js/return-trail.js?v=2" defer></script>
 <script src="../js/connections.js?v=4" defer></script>
@@ -181,6 +181,6 @@
 <script src="../js/practical-template.js?v=4"></script>
 <script src="../js/learning-path.js?v=6"></script>
 <script src="../js/topic-meta.js?v=1"></script>
-<script src="../js/ui-enhance.js?v=39" defer></script>
+<script src="../js/ui-enhance.js?v=40" defer></script>
 </body>
 </html>

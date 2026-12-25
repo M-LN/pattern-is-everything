@@ -64,7 +64,7 @@ function extractTopicData(src, file) {
 }
 
 /* ── 1. search-index.json ── */
-const index = [];
+const index = [], groups = [];
 for (const c of COLLECTIONS) {
   const file = `${c.dir}/topics.js`;
   const data = extractTopicData(readFileSync(file, 'utf-8'), file);
@@ -75,8 +75,18 @@ for (const c of COLLECTIONS) {
       path: `${c.path}#${t.id}`,
       kw: (t.keywords || []).join(' '),
     });
+    groups.push(t.category);
   }
 }
+/* ── 4. connections.json ──
+   Read from the pre-rendered pages, so run scripts/prerender.mjs first when
+   topics.js has changed. Built before the search words, which take each
+   topic's line from it. */
+const connections = buildConnections();
+writeFileSync('connections.json', JSON.stringify(connections), 'utf-8');
+console.log(`connections.json: ${Object.keys(connections.topics).length} topics, ` +
+  `${Object.keys(connections.linkedFrom).length} with incoming links`);
+
 /* ── 1b. search-words.json ── the words in each topic's text, in the order of
    search-index.json, so a search also finds what no title or keyword says
    (Kelly, hallucination, random forest). Words in more than 60 topics tell
@@ -115,8 +125,7 @@ for (const c of COLLECTIONS) {
       lines[path] ??= line.replace(/<[^>]+>/g, '');
   for (const dir of ['start', 'ml', 'stats', 'markets', 'essays', 'practice', 'guides', 'cases', 'sandbox', 'about'])
     lines[`/${dir}/`] ??= readFileSync(`${dir}/index.html`, 'utf-8').match(/name="description" content="([^"]*)"/)[1];
-  const ideas = JSON.parse(readFileSync('connections.json', 'utf-8')).topics;
-  const out = JSON.stringify({ common, topics: words, ideas: index.map(e => ideas[e.path]?.p || ''), labs, lines, asks: askLines });
+  const out = JSON.stringify({ common, topics: words, ideas: index.map(e => connections.topics[e.path]?.p || ''), groups, labs, lines, asks: askLines });
   writeFileSync('search-words.json', out, 'utf-8');
   console.log(`search-words.json: ${(out.length / 1024).toFixed(1)} KB`);
 }
@@ -183,14 +192,6 @@ sitemap = sitemap.replace(/<url>\s*<loc>([^<]+)<\/loc>[\s\S]*?<\/url>/g, block =
 });
 writeFileSync('sitemap.xml', sitemap, 'utf-8');
 console.log('sitemap.xml: lastmod refreshed');
-
-/* ── 4. connections.json ──
-   Read from the pre-rendered pages, so run scripts/prerender.mjs first when
-   topics.js has changed. */
-const connections = buildConnections();
-writeFileSync('connections.json', JSON.stringify(connections), 'utf-8');
-console.log(`connections.json: ${Object.keys(connections.topics).length} topics, ` +
-  `${Object.keys(connections.linkedFrom).length} with incoming links`);
 
 /* ── 5. content/index.html ──
    Where each topic stands against the content standard; not indexed and not

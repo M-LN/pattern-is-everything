@@ -84,7 +84,7 @@
     <a href="/practice/">Practice</a>
   </nav>
   <div class="header-tools">
-    <button class="header-search" type="button" data-search aria-label="Search all topics" title="Search all topics"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="hs-label">Search topics</span><kbd>/</kbd></button>
+    <button class="header-search" type="button" data-search aria-label="Search topics" title="Search topics, or ask a question"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="hs-label">Search topics</span><kbd aria-hidden="true">/</kbd></button>
     <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   </div>
 </header>
@@ -118,80 +118,80 @@
       <div class="ti-group" data-sec="sec-evaluate">
         <h2 class="ti-group-title">Evaluate a model</h2>
         <ul>
-        <li><a href="confusion-matrix/"><span class="ti-name">Confusion Matrix &amp; Classification Metrics</span><span class="ti-line">The foundation of classification evaluation: TP, FP, TN, FN and the metrics built on them</span></a></li>
-        <li><a href="roc-auc/"><span class="ti-name">ROC &amp; AUC Curves</span><span class="ti-line">Visualising model performance across all thresholds</span></a></li>
-        <li><a href="regression-metrics/"><span class="ti-name">Regression Metrics</span><span class="ti-line">MAE, RMSE, R², which metric for which problem and what the numbers actually mean</span></a></li>
-        <li><a href="cross-validation/"><span class="ti-name">Cross-Validation Done Right</span><span class="ti-line">Splitting your data without leaks: k-fold, stratified, time-series split, and the leakage traps</span></a></li>
-        <li><a href="comparing-runs/"><span class="ti-name">Comparing Model Runs</span><span class="ti-line">Is this improvement real? Statistical tests for comparing model performance across runs</span></a></li>
-        <li><a href="learning-curves/"><span class="ti-name">Learning Curves &amp; Overfitting</span><span class="ti-line">Training vs validation curves: reading the gap to diagnose models</span></a></li>
+        <li><a href="confusion-matrix/"><span class="ti-name">Confusion Matrix &amp; Classification Metrics</span><span class="ti-line">Count what the model got right and wrong, and in which way: where every fair score begins</span></a></li>
+        <li><a href="roc-auc/"><span class="ti-name">ROC &amp; AUC Curves</span><span class="ti-line">How well does a model tell two classes apart, whatever cut-off you choose?</span></a></li>
+        <li><a href="regression-metrics/"><span class="ti-name">Regression Metrics</span><span class="ti-line">How far off are the predicted numbers? What each error measure punishes, and what it hides</span></a></li>
+        <li><a href="cross-validation/"><span class="ti-name">Cross-Validation Done Right</span><span class="ti-line">Test a model several times on data it has not seen, without letting the answers leak in</span></a></li>
+        <li><a href="comparing-runs/"><span class="ti-name">Comparing Model Runs</span><span class="ti-line">Is the new model really better, or was it a lucky run?</span></a></li>
+        <li><a href="learning-curves/"><span class="ti-name">Learning Curves &amp; Overfitting</span><span class="ti-line">Is the model memorizing? Compare its errors on data it has seen with data it has not</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-features">
         <h2 class="ti-group-title">Understand your features</h2>
         <ul>
-        <li><a href="shap-values/"><span class="ti-name">SHAP Values</span><span class="ti-line">Game-theoretic feature attribution: understand exactly why your model made each prediction</span></a></li>
-        <li><a href="permutation-importance/"><span class="ti-name">Permutation Importance</span><span class="ti-line">Shuffle a feature, measure the damage: a model-agnostic way to rank feature importance</span></a></li>
-        <li><a href="pdp-ice/"><span class="ti-name">Partial Dependence &amp; ICE</span><span class="ti-line">How does changing one feature affect predictions? PDP shows the average, ICE shows every instance</span></a></li>
-        <li><a href="feature-correlation/"><span class="ti-name">Feature Correlation &amp; Multicollinearity</span><span class="ti-line">Spotting redundant features: correlation heatmaps, VIF, and deciding what to drop</span></a></li>
-        <li><a href="information-gain/"><span class="ti-name">Information Gain &amp; Mutual Information</span><span class="ti-line">Beyond linear correlation: information-theoretic measures that capture any kind of dependency</span></a></li>
+        <li><a href="shap-values/"><span class="ti-name">SHAP Values</span><span class="ti-line">Split a single prediction into what each input added or took away</span></a></li>
+        <li><a href="permutation-importance/"><span class="ti-name">Permutation Importance</span><span class="ti-line">Shuffle one input and see how much worse the model gets: that is how much it leans on it</span></a></li>
+        <li><a href="pdp-ice/"><span class="ti-name">Partial Dependence &amp; ICE</span><span class="ti-line">Change one input, keep the rest, and watch the prediction move: on average and case by case</span></a></li>
+        <li><a href="feature-correlation/"><span class="ti-name">Feature Correlation &amp; Multicollinearity</span><span class="ti-line">Find the inputs that say the same thing, and decide which of them to drop</span></a></li>
+        <li><a href="information-gain/"><span class="ti-name">Information Gain &amp; Mutual Information</span><span class="ti-line">How much does one thing tell you about another, even when the link is not a straight line?</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-data">
         <h2 class="ti-group-title">Check your data</h2>
         <ul>
-        <li><a href="distribution-shape/"><span class="ti-name">Distribution Shape</span><span class="ti-line">Skewness, kurtosis, QQ plots: is your data normal, and does it matter?</span></a></li>
-        <li><a href="outlier-detection/"><span class="ti-name">Outlier Detection</span><span class="ti-line">IQR, Z-score, Isolation Forest: finding extreme values and knowing when they're the signal</span></a></li>
-        <li><a href="missing-data/"><span class="ti-name">Missing Data Strategies</span><span class="ti-line">Imputation, MICE, missingness patterns: handling gaps without corrupting your analysis</span></a></li>
-        <li><a href="data-drift/"><span class="ti-name">Data Drift &amp; Distribution Shift</span><span class="ti-line">Is your model still valid? PSI, KS test, and detecting when the world has changed</span></a></li>
-        <li><a href="class-imbalance/"><span class="ti-name">Sampling &amp; Class Imbalance</span><span class="ti-line">SMOTE, undersampling, class weights: strategies when your classes are nowhere near 50/50</span></a></li>
+        <li><a href="distribution-shape/"><span class="ti-name">Distribution Shape</span><span class="ti-line">Is the data lopsided or full of extremes, and does it matter for what you do next?</span></a></li>
+        <li><a href="outlier-detection/"><span class="ti-name">Outlier Detection</span><span class="ti-line">Find the values that stick out, and decide if they are errors or the whole point</span></a></li>
+        <li><a href="missing-data/"><span class="ti-name">Missing Data Strategies</span><span class="ti-line">Filling the gaps in a table without fooling yourself: it depends on why they are there</span></a></li>
+        <li><a href="data-drift/"><span class="ti-name">Data Drift &amp; Distribution Shift</span><span class="ti-line">Does new data still look like the data the model learned from?</span></a></li>
+        <li><a href="class-imbalance/"><span class="ti-name">Sampling &amp; Class Imbalance</span><span class="ti-line">When what you look for is rare, a model can ignore it and still be right 99% of the time</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-backtest">
         <h2 class="ti-group-title">Backtest and validate</h2>
         <ul>
-        <li><a href="sharpe-ratio/"><span class="ti-name">Sharpe Ratio &amp; Risk-Adjusted Returns</span><span class="ti-line">Interpreting Sharpe, Sortino, Calmar: return per unit of risk</span></a></li>
-        <li><a href="max-drawdown/"><span class="ti-name">Maximum Drawdown &amp; Recovery</span><span class="ti-line">Measuring worst-case loss from peak: depth, duration, and recovery time</span></a></li>
-        <li><a href="walk-forward/"><span class="ti-name">Walk-Forward Validation</span><span class="ti-line">Rolling window backtesting: the right way to validate strategies on time-ordered data</span></a></li>
-        <li><a href="monte-carlo/"><span class="ti-name">Monte Carlo Simulation</span><span class="ti-line">Simulating thousands of paths: confidence bands on strategy performance</span></a></li>
-        <li><a href="survivorship-bias/"><span class="ti-name">Survivorship &amp; Look-Ahead Bias</span><span class="ti-line">The silent traps that make your backtest a fantasy</span></a></li>
+        <li><a href="sharpe-ratio/"><span class="ti-name">Sharpe Ratio &amp; Risk-Adjusted Returns</span><span class="ti-line">Was the return worth the swings? Return measured per unit of risk</span></a></li>
+        <li><a href="max-drawdown/"><span class="ti-name">Maximum Drawdown &amp; Recovery</span><span class="ti-line">The worst fall from a peak: how deep, how long, and what it takes to win it back</span></a></li>
+        <li><a href="walk-forward/"><span class="ti-name">Walk-Forward Validation</span><span class="ti-line">Test a strategy the way it would be used: learn from the past, trade the next stretch, move on</span></a></li>
+        <li><a href="monte-carlo/"><span class="ti-name">Monte Carlo Simulation</span><span class="ti-line">Play out thousands of possible futures and see how far apart they end</span></a></li>
+        <li><a href="survivorship-bias/"><span class="ti-name">Survivorship &amp; Look-Ahead Bias</span><span class="ti-line">Two ways a test flatters you: the failures are missing, or the future has slipped in</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-decisions">
         <h2 class="ti-group-title">Make decisions</h2>
         <ul>
-        <li><a href="confidence-intervals/"><span class="ti-name">Confidence Intervals</span><span class="ti-line">How sure are you? Bootstrap and parametric CIs, and interpreting their width</span></a></li>
-        <li><a href="bootstrap-methods/"><span class="ti-name">Bootstrap Methods</span><span class="ti-line">Estimate anything with resampling: the nonparametric Swiss army knife for uncertainty</span></a></li>
-        <li><a href="bayesian-ab/"><span class="ti-name">Bayesian A/B Testing</span><span class="ti-line">Is version B actually better? Credible intervals and probability of improvement</span></a></li>
-        <li><a href="effect-size/"><span class="ti-name">Effect Size &amp; Practical Significance</span><span class="ti-line">Statistically significant ≠ meaningful: Cohen's d and the difference between p-values and impact</span></a></li>
-        <li><a href="power-analysis/"><span class="ti-name">Power Analysis</span><span class="ti-line">How much data do you need? Sample size planning for experiments that can actually detect effects</span></a></li>
+        <li><a href="confidence-intervals/"><span class="ti-name">Confidence Intervals</span><span class="ti-line">How sure can you be of a number from a sample? A range instead of a single guess</span></a></li>
+        <li><a href="bootstrap-methods/"><span class="ti-name">Bootstrap Methods</span><span class="ti-line">Draw from your own sample again and again to see how much an estimate could vary</span></a></li>
+        <li><a href="bayesian-ab/"><span class="ti-name">Bayesian A/B Testing</span><span class="ti-line">How likely is it that version B beats version A, and by how much?</span></a></li>
+        <li><a href="effect-size/"><span class="ti-name">Effect Size &amp; Practical Significance</span><span class="ti-line">A difference can be real and still too small to matter: how to measure its size</span></a></li>
+        <li><a href="power-analysis/"><span class="ti-name">Power Analysis</span><span class="ti-line">How much data do you need for a fair chance of seeing the effect?</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-foundations">
         <h2 class="ti-group-title">Foundations</h2>
         <ul>
-        <li><a href="hypothesis-testing/"><span class="ti-name">Hypothesis Testing &amp; p-values</span><span class="ti-line">Null vs alternative, what a p-value actually means, and the two ways to be wrong</span></a></li>
-        <li><a href="stat-tests/"><span class="ti-name">Choosing the Right Statistical Test</span><span class="ti-line">t-test, chi-square, ANOVA and their nonparametric cousins: a decision map</span></a></li>
-        <li><a href="clt-sampling/"><span class="ti-name">Central Limit Theorem &amp; Sampling</span><span class="ti-line">Why averages become normal: the theorem underneath every CI and t-test</span></a></li>
-        <li><a href="correlation-causation/"><span class="ti-name">Correlation, Causation &amp; Simpson's Paradox</span><span class="ti-line">Confounders, spurious correlations, and trends that reverse when you split the data</span></a></li>
+        <li><a href="hypothesis-testing/"><span class="ti-name">Hypothesis Testing &amp; p-values</span><span class="ti-line">Could this be chance? What a p-value tells you, and the two ways to be wrong</span></a></li>
+        <li><a href="stat-tests/"><span class="ti-name">Choosing the Right Statistical Test</span><span class="ti-line">From the question you have to the test that answers it</span></a></li>
+        <li><a href="clt-sampling/"><span class="ti-name">Central Limit Theorem &amp; Sampling</span><span class="ti-line">Why averages of almost anything form a bell curve once the sample is large enough</span></a></li>
+        <li><a href="correlation-causation/"><span class="ti-name">Correlation, Causation &amp; Simpson's Paradox</span><span class="ti-line">Two things move together. Does one cause the other, or is a third behind them both?</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-analytics">
         <h2 class="ti-group-title">Explore and summarize</h2>
         <ul>
-        <li><a href="eda-workflow/"><span class="ti-name">Exploratory Data Analysis (EDA)</span><span class="ti-line">The first hour with any dataset: a repeatable profiling workflow</span></a></li>
-        <li><a href="groupby-aggregation/"><span class="ti-name">GroupBy, Pivot &amp; Aggregation</span><span class="ti-line">Split-apply-combine: the single most-used pattern in data analytics</span></a></li>
-        <li><a href="cohort-retention/"><span class="ti-name">Cohort &amp; Retention Analysis</span><span class="ti-line">Group users by when they arrived, track them over time: the retention heatmap</span></a></li>
-        <li><a href="funnel-analysis/"><span class="ti-name">Funnel &amp; Conversion Analysis</span><span class="ti-line">Where do users leak out? Stage conversions, drop-offs, and fixing the right bottleneck</span></a></li>
+        <li><a href="eda-workflow/"><span class="ti-name">Exploratory Data Analysis (EDA)</span><span class="ti-line">The first hour with a new dataset: what to look at, and in which order</span></a></li>
+        <li><a href="groupby-aggregation/"><span class="ti-name">GroupBy, Pivot &amp; Aggregation</span><span class="ti-line">Split a table into groups, work out a number for each, and set them side by side</span></a></li>
+        <li><a href="cohort-retention/"><span class="ti-name">Cohort &amp; Retention Analysis</span><span class="ti-line">Do people come back? Follow each month’s newcomers over time</span></a></li>
+        <li><a href="funnel-analysis/"><span class="ti-name">Funnel &amp; Conversion Analysis</span><span class="ti-line">Where do people drop off on the way from first visit to purchase?</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-python">
         <h2 class="ti-group-title">Python tools</h2>
         <ul>
-        <li><a href="sklearn-eval/"><span class="ti-name">scikit-learn Evaluation Suite</span><span class="ti-line">The Swiss army knife: classification_report, cross_val_score, learning_curve, and the metrics module</span></a></li>
-        <li><a href="shap-library/"><span class="ti-name">SHAP Library</span><span class="ti-line">TreeExplainer, force_plot, summary_plot, waterfall: the complete SHAP toolkit</span></a></li>
-        <li><a href="optuna/"><span class="ti-name">Optuna</span><span class="ti-line">Smart hyperparameter tuning: TPE, pruning, study visualisation, any framework</span></a></li>
-        <li><a href="pandas-ta/"><span class="ti-name">pandas-ta &amp; yfinance</span><span class="ti-line">Technical indicators + market data in one-liners</span></a></li>
-        <li><a href="scipy-statsmodels/"><span class="ti-name">scipy.stats &amp; statsmodels</span><span class="ti-line">Statistical tests, regression diagnostics, time series: the Python stats foundation</span></a></li>
+        <li><a href="sklearn-eval/"><span class="ti-name">scikit-learn Evaluation Suite</span><span class="ti-line">The scikit-learn functions that test and score a model, from one split to a full report</span></a></li>
+        <li><a href="shap-library/"><span class="ti-name">SHAP Library</span><span class="ti-line">Explain a model in Python: which plot answers which question</span></a></li>
+        <li><a href="optuna/"><span class="ti-name">Optuna</span><span class="ti-line">Let the computer search for good settings, and stop the hopeless tries early</span></a></li>
+        <li><a href="pandas-ta/"><span class="ti-name">pandas-ta &amp; yfinance</span><span class="ti-line">Fetch prices and work out the common indicators in a few lines of Python</span></a></li>
+        <li><a href="scipy-statsmodels/"><span class="ti-name">scipy.stats &amp; statsmodels</span><span class="ti-line">Run the classic tests and regressions in Python, and read what they print</span></a></li>
         </ul>
       </div>
 </div>
@@ -208,7 +208,7 @@
 <script src="../js/self-check.js?v=3"></script>
 <script src="../js/topic-depth.js?v=11"></script>
 <script src="../js/code-run.js?v=2" defer></script>
-<script src="topics.js?v=27"></script>
+<script src="topics.js?v=28"></script>
 <script src="../js/progress.js?v=1" defer></script>
 <script src="../js/return-trail.js?v=2" defer></script>
 <script src="../js/connections.js?v=4" defer></script>
@@ -220,6 +220,6 @@
 <script src="../js/practical-template.js?v=4"></script>
 <script src="../js/learning-path.js?v=6"></script>
 <script src="../js/topic-meta.js?v=1"></script>
-<script src="../js/ui-enhance.js?v=39" defer></script>
+<script src="../js/ui-enhance.js?v=40" defer></script>
 </body>
 </html>
