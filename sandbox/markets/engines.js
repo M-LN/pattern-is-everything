@@ -509,7 +509,7 @@ ENGINE.calcRC = function() {
     ![account, risk, entry, stop, target, win].every(v => v > 0) ? 'Every box needs a number above 0.' :
     risk >= 100 || win >= 100 ? 'The two percentages must be below 100.' :
     stop === entry ? 'The stop must differ from the entry price.' :
-    long === (target <= entry) ? `With the stop ${long ? 'below' : 'above'} the entry, the target must be ${long ? 'above' : 'below'} it.` : '';
+    target === entry || long !== (target > entry) ? `With the stop ${long ? 'below' : 'above'} the entry, the target must be ${long ? 'above' : 'below'} it.` : '';
   RC.ok = !problem;
   if (problem) {
     setText('rcNote', problem);
@@ -531,7 +531,7 @@ ENGINE.calcRC = function() {
     `${long ? 'Buy' : 'Sell short'} ${shares.toLocaleString('en-US')} shares for ${money(cost)}` +
     (cost > account ? `, ${(cost / account).toFixed(1)} times the account: this needs borrowed money.` : `, ${(cost / account * 100).toFixed(0)}% of the account.`));
   drawRC();
-  checkHints('risk-calculator', { calculated: true, noEdge: kelly === 0, overKelly: kelly > 0 && risk > 2 * kelly, borrowed: cost > account, evenHigh: even > 50 });
+  checkHints('risk-calculator', { calculated: true, noEdge: kelly === 0, shrinks: kelly > 0 && growth(risk / 100, p, b) < 0, borrowed: cost > account, evenHigh: even > 50 });
   checkChallenges('risk-calculator', { leftOfTen: (1 - risk / 100) ** 10 * 100, even, kelly, risk, win });
 };
 

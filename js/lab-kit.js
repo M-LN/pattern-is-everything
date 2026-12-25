@@ -142,15 +142,16 @@ function setControl(id, value) {
   if (el.type === 'range') showSliderValue(el);
 }
 const control = id => { const el = document.getElementById(id); return el.type === 'range' ? Number(el.value) : el.value; };
-/* A click or tap on a chart, as a place in the chart's own coordinates. */
+/* A click or tap on a chart, as a place in the chart's own coordinates. Each
+   drawing hands over a new act: it knows the size the chart has now. */
 function onTap(id, act) {
   const c = document.getElementById(id);
-  if (!c || c.bound) return;
-  c.bound = true;
-  c.addEventListener('click', e => {
+  if (!c) return;
+  if (!c.act) c.addEventListener('click', e => {
     const box = c.getBoundingClientRect();
-    act(e.clientX - box.left, e.clientY - box.top, e);
+    c.act(e.clientX - box.left, e.clientY - box.top, e);
   });
+  c.act = act;
 }
 /* Draw again whenever one of these controls moves. */
 const live = (draw, ...ids) => ids.forEach(id => onControl(id, draw));
@@ -578,16 +579,16 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('hashchange', () => { const id = fromHash(); if (id) openActivity(id); });
   window.addEventListener('scroll', hideTerm, { passive: true });
 
-  // A new theme means new colours; a new width, a new size. A phone's address
-  // bar sliding away only changes the height, and leaves the charts alone.
+  // A new theme means new colours.
   new MutationObserver(() => { cssValues.clear(); draw(); })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  let width = innerWidth;
-  window.addEventListener('resize', () => {
-    if (innerWidth === width) return;
-    width = innerWidth;
-    draw();
-  });
+  // A new width means a new size. Watch the page's own column, not the window:
+  // its margins may still be on their way when the window reports its new size.
+  let width = 0;
+  new ResizeObserver(([{ contentRect }]) => {
+    if (width && width !== contentRect.width) requestAnimationFrame(draw);
+    width = contentRect.width;
+  }).observe(document.getElementById('mainContent'));
   // Labels are drawn in the page's own fonts, which may arrive after the page.
   if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(draw);
 });

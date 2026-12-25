@@ -26,8 +26,9 @@
         own page; topics due for review are warned
    10f. The search finds the expected page for every query in
         scripts/search-test.mjs
-   10g. Every button in the labs calls a function that exists, and every
-        element their engines look up is on the page
+   10g. Every button in the labs calls a function that exists, every element
+        their engines look up is on the page, and sw.js keeps their scripts
+        for offline use
     11. Content standard — warnings only: short topics, formula pattern lines,
         topics with no links out or in (scripts/content-report.mjs)
    Run scripts/build.mjs and scripts/build-game-data.mjs to fix drift in
@@ -529,6 +530,13 @@ console.log('10g. Lab controls');
     for (const id of lookedUp) if (!ids.has(id)) fail(`sandbox/${lab}: no element with id "${id}"`);
   }
   ok(`${calls} engine functions behind the controls of ${LABS.length} labs`);
+  // A script missing from the service worker's list leaves the lab broken offline
+  const shell = readFileSync('sw.js', 'utf8');
+  for (const lab of LABS)
+    for (const [, src] of readFileSync(`sandbox/${lab}/index.html`, 'utf8').matchAll(/<script src="(?!https?:|\/\/)([^"?]+)/g)) {
+      const file = '/' + normalize(join('sandbox', lab, src));
+      if (!shell.includes(`'${file}'`)) fail(`sw.js does not keep ${file}, which sandbox/${lab}/ needs offline`);
+    }
 }
 /* ── 11. Content standard (warnings) ──
    Not failures: content is fixed by writing it, and a build should not stop

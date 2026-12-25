@@ -178,9 +178,10 @@ function drawDE() {
   let p;
   if (summed) {
     p = panel(ctx, box, [lo, hi], [0, 1.04], { yTicks: v => percent(v) });
-    const sorted = drawn.sort((a, b) => a - b).filter(v => v >= lo && v <= hi), steps = [[p.X(lo), p.Y(0)]];
-    sorted.forEach((v, i) => steps.push([p.X(v), p.Y(i / drawn.length)], [p.X(v), p.Y((i + 1) / drawn.length)]));
-    steps.push([p.X(hi), p.Y(sorted.length / drawn.length)]);
+    let below = drawn.filter(v => v < lo).length; // outside the chart, but they count
+    const Yn = () => p.Y(below / drawn.length), steps = [[p.X(lo), Yn()]];
+    drawn.filter(v => v >= lo && v <= hi).sort((a, b) => a - b).forEach(v => { steps.push([p.X(v), Yn()]); below++; steps.push([p.X(v), Yn()]); });
+    steps.push([p.X(hi), Yn()]);
     strokeLine(ctx, steps, tint(BLUE, 0.55), 5);
   } else {
     const step = dist.whole ? 1 : (hi - lo) / 80, bars = shares(drawn, lo, step, Math.round((hi - lo) / step));
@@ -543,7 +544,7 @@ function drawPC() {
   const { ctx, w, h } = s;
   const ill = control('pcPA'), pA = ill / 1000, finds = control('pcPBA') / 100, alarm = control('pcPBNA') / 100;
   const pB = pA * finds + (1 - pA) * alarm, pAB = pA * finds / pB;
-  const caught = Math.round(ill * finds), wrong = Math.round((1000 - ill) * alarm), positive = caught + wrong;
+  const caught = Math.round(ill * finds), wrong = Math.round((1000 - ill) * alarm); // whole people, for the squares
 
   // A thousand people, one square each, filled in column by column
   const cols = w < 520 ? 36 : 50, rows = Math.ceil(1000 / cols), size = Math.min((w - 2) / cols, (h - 134) / rows), left = (w - cols * size) / 2;
@@ -567,7 +568,8 @@ function drawPC() {
   });
   // Only those who tested positive
   y += 48;
-  write(ctx, `The ${positive} who test positive: ${caught} ${caught === 1 ? 'is' : 'are'} ill`, left, y, TEXT(), 'left', 600);
+  const people = n => +n.toFixed(n < 20 ? 1 : 0);
+  write(ctx, `On average ${people(pB * 1000)} test positive, ${people(ill * finds)} of them ill`, left, y, TEXT(), 'left', 600);
   const width = cols * size, part = width * pAB;
   ctx.fillStyle = PURPLE; ctx.fillRect(left, y + 10, part, 22);
   ctx.fillStyle = ORANGE; ctx.fillRect(left + part, y + 10, width - part, 22);

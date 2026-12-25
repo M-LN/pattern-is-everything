@@ -649,7 +649,7 @@ function buildRegressionDiagnostics() {
 function buildProbabilityCalculator() {
   return `
     <p class="lab-intro">
-      You have tested positive. How likely is it that you are ill? Bayes\' theorem answers it, and it is easiest to see with a thousand people.
+      You have tested positive. How likely is it that you are ill? Bayes\' theorem answers it, and it is easiest to see with a thousand people. Each square is one of them, so the squares are rounded to whole people.
     </p>
 
     <div class="sandbox-canvas-wrap">
