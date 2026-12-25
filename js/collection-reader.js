@@ -366,7 +366,7 @@ function show(id, scrollNav, nav = {}) {
     }
   }
   renderTrail();
-  // "Linked from" list under the topic (js/connections.js); once per topic.
+  // The topics that link here, under "Related topics" (js/connections.js); once per topic.
   if (window.Connections) Connections.render(id);
   // For anything that follows the reader from outside — the pattern-trail
   // banner (js/trails.js). The topic's element exists, even if not yet shown.
@@ -447,6 +447,24 @@ document.addEventListener('click', e => {
   show(id, true);
 });
 
+/* The links to a topic's parts. Handled here rather than left to the browser,
+   so that the entry being left keeps its scroll position (Back returns to it)
+   and the new one keeps the way back to where the reader came from. */
+document.addEventListener('click', e => {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !e.target.closest) return;
+  const a = e.target.closest('.topic-jump a');
+  const part = a && document.getElementById(a.hash.slice(1));
+  if (!part) return;
+  e.preventDefault();
+  saveScroll();
+  const trail = history.state && history.state.trail;
+  history.pushState({ topic: currentTopic, trail: trail && { ...trail, depth: trail.depth + 1 } }, '', a.hash);
+  renderTrail();
+  part.scrollIntoView({ block: 'start' });
+  part.tabIndex = -1;
+  part.focus({ preventScroll: true });
+});
+
 function showSection(secId, topicId) {
   const sec = document.getElementById(secId);
   if (sec && !sec.classList.contains('open')) sec.classList.add('open');
@@ -510,6 +528,8 @@ function initReader() {
   // One code section per topic, and working notes folded (topic-depth.js).
   if (window.foldLibraryCode) foldLibraryCode(document);
   if (window.foldPractice) foldPractice(document);
+  if (window.gatherRelated) gatherRelated(document);
+  if (window.linkParts) linkParts(document);
   // The way back to the overview sits first in the sidebar, under the
   // collection's own name, rather than as an item in its first section.
   const homeNI = document.querySelector('.ni[data-topic="home"]');

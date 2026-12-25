@@ -6,8 +6,8 @@
    every collection — and records each topic's title, collection and pattern
    line, plus which topics link to it.
 
-   js/connections.js uses it for the "Linked from" list under each topic and
-   for the preview card when hovering a bridge. Built by scripts/build.mjs;
+   js/connections.js uses it for the list under each topic's "Related topics"
+   and for the preview card when hovering a bridge. Built by scripts/build.mjs;
    scripts/check.mjs fails when it has drifted from the pages.
 
    Keys are reader URLs, "/ml-math/#activation", which is what the links in
@@ -37,6 +37,19 @@ function readerKey(href, pagePath) {
   return u.pathname.replace(/index\.html$/, '') + u.hash;
 }
 
+/* The topic's own markup on a pre-rendered page: from its opening div to the
+   generated list of topics that link to it. That list is built from this
+   graph, so it must never feed back in; nor do the header, crumbs and
+   prev/next links count. class="topic", or with more classes: the essays are
+   class="topic pattern-essay". '' when the page holds no topic. */
+export function topicMarkup(html) {
+  const start = html.search(/<div class="topic[ "]/);
+  const conn = html.indexOf('<section class="topic-connections"', start);
+  const list = conn === -1 ? -1 : html.indexOf('<ul', conn);
+  const end = list !== -1 ? list : html.indexOf('<div class="topic-nav">', start);
+  return start === -1 || end === -1 ? '' : html.slice(start, end);
+}
+
 export function buildConnections(root = '.') {
   const topics = {};
   const outgoing = {};
@@ -52,17 +65,7 @@ export function buildConnections(root = '.') {
       topics[key] = { t: title, c: collection || '', p: pattern ? decode(pattern[1]) : '' };
       const thumb = join(root, 'assets', 'thumbs', col, `${d.name}.webp`);
       if (existsSync(thumb)) topics[key].i = createHash('sha256').update(readFileSync(thumb)).digest('hex').slice(0, 8);
-      // Only the topic's own markup: between its opening div and the
-      // generated prev/next links, so the header, crumbs and nav don't count.
-      // The generated "Linked from" list sits there too, and is built from
-      // this graph — stop before it, so it never feeds back in.
-      // class="topic", or with more classes — the essays are
-      // class="topic pattern-essay", and an exact match skipped every link
-      // in them.
-      const start = html.search(/<div class="topic[ "]/);
-      const conn = html.indexOf('<section class="topic-connections"', start);
-      const end = conn !== -1 ? conn : html.indexOf('<div class="topic-nav">', start);
-      const body = html.slice(start, end);
+      const body = topicMarkup(html);
       const out = new Set();
       for (const m of body.matchAll(/<a\b[^>]*?\shref="([^"]+)"/g)) {
         const k = readerKey(m[1], `/${col}/${d.name}/`);

@@ -458,6 +458,19 @@ body:has(#mainNav):not(.hub-home) :is(.ti-jump, .topic-index, .overview-more, .m
 }
 
 /* ── Topic page ── */
+/* Links in the running text, wherever they stand. :where() keeps the rule
+   below every rule written for one kind of link. */
+:where(.topic) :where(a:not([class])) { color: var(--accent); text-decoration-line: underline; text-decoration-color: var(--border2); text-underline-offset: 2px; }
+:where(.topic) :where(a:not([class])):hover { text-decoration-color: currentColor; }
+.topic-header .evidence-badge a { color: inherit; }
+/* Links to the topic's parts, under its one-line idea. */
+.topic-jump { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 22px; }
+.topic-jump a { padding: 5px 11px; border: 1px solid var(--border); border-radius: 999px; font: 400 13px/1.4 var(--sans); color: var(--muted); text-decoration: none; }
+/* Four links on one line, down to a 360px phone. */
+@media (max-width: 400px) { .topic-jump { gap: 5px; } .topic-jump a { padding: 5px 7px; } }
+.topic-jump a:hover { border-color: var(--accent); color: var(--accent); }
+.topic :is(.depth-title, .why-matters-title)[id] { scroll-margin-top: calc(var(--hdr-h) + 16px); }
+.topic :is(.depth-title, .why-matters-title):focus { outline: none; }
 /* The scroll margin is the space above a topic: a link to #gradient must show
    the page from its top, not with the title under the header. */
 .topic { display: none; scroll-margin-top: 240px; }
@@ -824,18 +837,6 @@ input[type=range]:focus-visible {
   color: var(--accent3);
 }
 .callout.info strong { color: var(--accent3); }
-.callout.bridge {
-  background: linear-gradient(135deg, rgba(42,68,184,.04), rgba(138,90,0,.04));
-  border-color: rgba(42,68,184,.18);
-  border-left: 3px solid var(--accent);
-  color: var(--text);
-}
-.callout.bridge strong { color: var(--accent); }
-.callout.bridge::before { content: '↔'; font-weight: 700; margin-right: 6px; }
-.callout.bridge a { color: var(--accent); text-decoration: underline; text-decoration-color: rgba(42,68,184,.3); text-underline-offset: 2px; }
-.callout.bridge a:hover { text-decoration-color: var(--accent); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .callout.bridge a { text-decoration-color: rgba(142,162,255,.3); } }
-[data-theme="dark"] .callout.bridge a { text-decoration-color: rgba(142,162,255,.3); }
 
 /* ── Pattern Essays ── */
 .pattern-essay .sub { font-size: 13px; font-style: italic; color: var(--muted); letter-spacing: .02em; }
@@ -2125,13 +2126,16 @@ html:active-view-transition-type(backward)::view-transition-new(root) { animatio
   font-family: var(--sans); font-size: 10px; color: var(--muted);
 }
 
-/* ── Linked from ──
-   Topics elsewhere whose pattern bridges point at this one, above the
-   prev/next buttons (js/connections.js). */
-.topic-connections { margin-top: 40px; }
-.topic-connections .tc-head { font: 600 14px var(--sans); color: var(--text); margin-bottom: 6px; }
+/* ── Related topics ──
+   Where the same idea turns up elsewhere, in a paragraph and as the list of
+   topics that link here, above the prev/next buttons (js/topic-depth.js,
+   js/connections.js). */
+.topic-connections { margin-top: 36px; }
+.topic-connections .bridge { margin-bottom: 14px; line-height: 1.7; }
+.topic-connections .bridge a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--border2); text-underline-offset: 2px; }
+.topic-connections .bridge a:hover { text-decoration-color: var(--accent); }
 .topic-connections ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 32px; }
-.topic-connections a {
+.topic-connections ul a {
   display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: baseline; gap: 12px;
   padding: 9px 0; border-top: 1px solid var(--border); font: 400 15px/1.4 var(--sans); color: var(--text); text-decoration: none;
 }
@@ -2626,6 +2630,7 @@ pre:hover > .code-copy-btn,
   #anchorCopyToast,
   .sw-update-banner,
   .skip-link,
+  .topic-jump,
   .heading-anchor,
   .cmdk-palette,
   .shortcut-overlay,

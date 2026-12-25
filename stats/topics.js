@@ -68,7 +68,7 @@ const TOPIC_DATA = [
   { id:'comparing-runs', evidence:'statistical', reviewed:'2026-10-02', num:'05', title:'Comparing Model Runs', category:'Evaluate a model', keywords:['paired t-test','McNemar','Wilcoxon','statistical significance','model comparison','ablation','improvement','p-value'], content:'Is this improvement real? Statistical tests for comparing model performance across runs.' },
   { id:'learning-curves', evidence:'statistical', reviewed:'2026-10-02', num:'06', title:'Learning Curves & Overfitting', category:'Evaluate a model', keywords:['training curve','validation curve','overfitting','underfitting','early stopping','bias variance','generalization','gap'], content:'Training vs validation curves: reading the gap to diagnose overfitting, underfitting, and when to stop.' },
   { id:'shap-values', evidence:'statistical', reviewed:'2026-10-02', num:'07', title:'SHAP Values', category:'Understand your features', keywords:['shapley','feature importance','explainability','force plot','summary plot','dependence plot','TreeExplainer','KernelExplainer','waterfall'], content:'Game-theoretic feature attribution: understand exactly why your model made each prediction.' },
-  { id:'permutation-importance', evidence:'statistical', reviewed:'2026-10-02', num:'08', title:'Permutation Importance', category:'Understand your features', keywords:['feature importance','shuffle','model-agnostic','correlated features','baseline','drop column','sklearn'], content:'Shuffle a feature, measure the damage: a model-agnostic way to rank feature importance.' },
+  { id:'permutation-importance', evidence:'statistical', reviewed:'2026-10-02', num:'08', title:'Permutation Importance', category:'Understand your features', keywords:['feature importance','random forest','shuffle','model-agnostic','correlated features','baseline','drop column','sklearn'], content:'Shuffle a feature, measure the damage: a model-agnostic way to rank feature importance.' },
   { id:'pdp-ice', evidence:'statistical', reviewed:'2026-10-02', num:'09', title:'Partial Dependence & ICE', category:'Understand your features', keywords:['partial dependence plot','individual conditional expectation','marginal effect','interaction','feature effect','PDP'], content:'How does changing one feature affect predictions? PD shows the average, ICE shows every instance.' },
   { id:'feature-correlation', evidence:'statistical', reviewed:'2026-10-02', num:'10', title:'Feature Correlation & Multicollinearity', category:'Understand your features', keywords:['heatmap','VIF','variance inflation factor','collinearity','correlation matrix','redundant features','drop'], content:'Spotting redundant features: correlation heatmaps, VIF, and deciding what to drop.' },
   { id:'information-gain', evidence:'statistical', reviewed:'2026-10-02', num:'11', title:'Information Gain & Mutual Information', category:'Understand your features', keywords:['entropy','mutual information','feature selection','nonlinear','KL divergence','information theory','bits'], content:'Beyond linear correlation: information-theoretic measures that capture any kind of dependency.' },
@@ -1098,7 +1098,7 @@ p = precision_score(y_true, y_pred)
 r = recall_score(y_true, y_pred)
 f = f1_score(y_true, y_pred)</pre></div>
   <div class="callout info"><strong>Threshold matters:</strong> Most classifiers output probabilities. Changing the threshold trades precision for recall. Don't just use 0.5: tune it for your problem.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Precision vs recall is the same trade-off you see in <a href="#roc-auc">ROC curves</a> and in <a href="../markets/psychology/#fear-and-greed">market fear/greed</a> — cautious vs aggressive, and the cost of being wrong in each direction.</div>
+  <div class="callout bridge">Precision vs recall is the same trade-off you see in <a href="#roc-auc">ROC curves</a> and in <a href="../markets/psychology/#fear-and-greed">market fear/greed</a> — cautious vs aggressive, and the cost of being wrong in each direction.</div>
   <div class="howto">
     <div class="howto-title">How to use this in practice</div>
     <ol>
@@ -1185,7 +1185,7 @@ plt.plot([<span class="st">0</span>,<span class="st">1</span>],[<span class="st"
 plt.xlabel(<span class="st">'FPR'</span>); plt.ylabel(<span class="st">'TPR'</span>)
 plt.legend(); plt.show()</pre></div>
   <div class="callout info"><strong>Multi-class:</strong> Use <code>roc_auc_score(y, y_prob, multi_class='ovr')</code> with one-vs-rest for multi-class problems.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> AUC measures discrimination — can the model separate classes? In <a href="../markets/indicators/#rsi">RSI</a>, you're doing the same thing: separating overbought from oversold regimes across different threshold levels.</div>
+  <div class="callout bridge">AUC measures discrimination — can the model separate classes? In <a href="../markets/indicators/#rsi">RSI</a>, you're doing the same thing: separating overbought from oversold regimes across different threshold levels.</div>
   ${depthHtml('roc-auc')}
   ${selfCheck('roc-auc')}
   <div class="topic-nav" id="nav-roc-auc"></div>
@@ -1225,7 +1225,7 @@ r2   = r2_score(y_true, y_pred)
 
 print(<span class="st">f"MAE: {mae:.3f}  RMSE: {rmse:.3f}  R²: {r2:.3f}"</span>)</pre></div>
   <div class="callout"><strong>Adjusted R&sup2;:</strong> R&sup2;<sub>adj</sub> = 1 &minus; (1&minus;R&sup2;)(n&minus;1)/(n&minus;p&minus;1). Penalises adding features. Always use adjusted R&sup2; when comparing models with different feature counts.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Choosing between MAE and RMSE is choosing how hard to punish the big misses — the same choice a <a href="../ml-math/#loss">loss function</a> makes during training, and the one you face again when <a href="../timeseries/#backtesting-forecasts">backtesting forecasts</a>. Guide: <a href="/guides/which-metric/">Which metric should I evaluate my model with?</a></div>
+  <div class="callout bridge">Choosing between MAE and RMSE is choosing how hard to punish the big misses — the same choice a <a href="../ml-math/#loss">loss function</a> makes during training, and the one you face again when <a href="../timeseries/#backtesting-forecasts">backtesting forecasts</a>. Guide: <a href="/guides/which-metric/">Which metric should I evaluate my model with?</a></div>
   ${depthHtml('regression-metrics')}
   <div class="topic-nav" id="nav-regression-metrics"></div>
 </div>`;
@@ -1272,7 +1272,7 @@ print(<span class="st">f"F1: {scores.mean():.3f} ± {scores.std():.3f}"</span>)
 tscv = TimeSeriesSplit(n_splits=<span class="st">5</span>)
 scores = cross_val_score(model, X, y, cv=tscv)</pre></div>
   <div class="callout info"><strong>Data leakage trap:</strong> If you scale or impute <em>before</em> splitting, information from the test fold leaks into training. Always put preprocessing inside a <code>Pipeline</code>.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Cross-validation in ML and <a href="#walk-forward">walk-forward validation</a> in backtesting are the same principle — testing on data the model has never seen. The time-series variant here connects directly to market backtesting.</div>
+  <div class="callout bridge">Cross-validation in ML and <a href="#walk-forward">walk-forward validation</a> in backtesting are the same principle — testing on data the model has never seen. The time-series variant here connects directly to market backtesting.</div>
   <div class="howto">
     <div class="howto-title">How to use this in practice</div>
     <ol>
@@ -1337,7 +1337,7 @@ t_stat, p_val = ttest_rel(scores_a, scores_b)
 w_stat, p_val = wilcoxon(scores_a, scores_b)
 print(<span class="st">f"p = {p_val:.4f}"</span>)</pre></div>
   <div class="callout"><strong>Rule of thumb:</strong> If p &lt; 0.05, the difference is statistically significant, but also check <a href="#effect-size">effect size</a>. A significant p-value with tiny effect size means the improvement is real but may not matter.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Two runs differ by 0.4 points: signal or seed? <a href="../mlops/#experiment-tracking">Experiment tracking</a> keeps the runs to compare, and traders ask the same of two strategies through <a href="../markets/risk/#risk-adjusted-perf">risk-adjusted performance</a>.</div>
+  <div class="callout bridge">Two runs differ by 0.4 points: signal or seed? <a href="../mlops/#experiment-tracking">Experiment tracking</a> keeps the runs to compare, and traders ask the same of two strategies through <a href="../markets/risk/#risk-adjusted-perf">risk-adjusted performance</a>.</div>
   ${depthHtml('comparing-runs')}
   <div class="topic-nav" id="nav-comparing-runs"></div>
 </div>`;
@@ -1373,7 +1373,7 @@ sizes, train_scores, val_scores = learning_curve(
 plt.plot(sizes, train_scores.mean(axis=<span class="st">1</span>), label=<span class="st">'Train'</span>)
 plt.plot(sizes, val_scores.mean(axis=<span class="st">1</span>), label=<span class="st">'Val'</span>)
 plt.legend(); plt.show()</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The learning curve gap is the visual form of the <a href="../ml-math/#bias-variance">bias-variance tradeoff</a>. The same tension appears in <a href="#walk-forward">walk-forward backtesting</a>: overfitting to past market conditions. Guide: <a href="/guides/not-generalising/">Why is my model not generalising?</a></div>
+  <div class="callout bridge">The learning curve gap is the visual form of the <a href="../ml-math/#bias-variance">bias-variance tradeoff</a>. The same tension appears in <a href="#walk-forward">walk-forward backtesting</a>: overfitting to past market conditions. Guide: <a href="/guides/not-generalising/">Why is my model not generalising?</a></div>
   <div class="howto">
     <div class="howto-title">How to use this in practice</div>
     <ol>
@@ -1438,7 +1438,7 @@ shap.plots.waterfall(shap_values[<span class="st">0</span>])
 <span class="cm"># Global summary</span>
 shap.plots.beeswarm(shap_values)</pre></div>
   <div class="callout info"><strong>Explainer choice:</strong> Use <code>TreeExplainer</code> for tree models (fast, exact). <code>KernelExplainer</code> for any model (slow, approximate). <code>DeepExplainer</code> for deep learning.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> SHAP reveals which features drive a prediction. In markets, <a href="../markets/indicators/#obv">volume analysis</a> asks the same question, which factors are driving price? Decomposing into contributions is a universal pattern. The tooling, explainers and plots, is in the <a href="#shap-library">SHAP library</a> topic.</div>
+  <div class="callout bridge">SHAP reveals which features drive a prediction. In markets, <a href="../markets/indicators/#obv">volume analysis</a> asks the same question, which factors are driving price? Decomposing into contributions is a universal pattern. The tooling, explainers and plots, is in the <a href="#shap-library">SHAP library</a> topic.</div>
   <div class="howto">
     <div class="howto-title">How to use this in practice</div>
     <ol>
@@ -1523,7 +1523,7 @@ result = permutation_importance(
 <span class="kw">for</span> i <span class="kw">in</span> result.importances_mean.argsort()[::-<span class="st">1</span>]:
     print(<span class="st">f"{features[i]}: {result.importances_mean[i]:.3f}"</span>)</pre></div>
   <div class="callout"><strong>Correlated features trap:</strong> If two features are correlated, shuffling one leaves the other intact — importance is split between them. Consider using SHAP or drop-column importance for correlated features.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Shuffle an input and see if anything breaks — a controlled experiment that also tests a trading signal in <a href="../markets/risk/#alpha-generation">alpha research</a>. Importances that shift over time are an early warning in <a href="../mlops/#model-monitoring">model monitoring</a>.</div>
+  <div class="callout bridge">Shuffle an input and see if anything breaks — a controlled experiment that also tests a trading signal in <a href="../markets/risk/#alpha-generation">alpha research</a>. Importances that shift over time are an early warning in <a href="../mlops/#model-monitoring">model monitoring</a>.</div>
   ${depthHtml('permutation-importance')}
   <div class="topic-nav" id="nav-permutation-importance"></div>
 </div>`;
@@ -1558,7 +1558,7 @@ PartialDependenceDisplay.from_estimator(
     ice_lines_kw={<span class="st">'alpha'</span>: <span class="st">0.1</span>}
 )</pre></div>
   <div class="callout info"><strong>Interactions:</strong> If ICE lines cross each other, there's a feature interaction — the effect of this feature depends on other features' values. A flat PDP with scattered ICE means the average is misleading.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> A partial-dependence average can hide individual curves pointing the other way — the same trap as <a href="../essays/#essay-simpson">Simpson’s paradox</a>. A signal that works on average can likewise fail in exactly the regimes that matter, as <a href="../markets/risk/#correlation-risk">correlation risk</a> shows.</div>
+  <div class="callout bridge">A partial-dependence average can hide individual curves pointing the other way — the same trap as <a href="../essays/#essay-simpson">Simpson’s paradox</a>. A signal that works on average can likewise fail in exactly the regimes that matter, as <a href="../markets/risk/#correlation-risk">correlation risk</a> shows.</div>
   ${depthHtml('pdp-ice')}
   <div class="topic-nav" id="nav-pdp-ice"></div>
 </div>`;
@@ -1596,7 +1596,7 @@ vif[<span class="st">'Feature'</span>] = X.columns
 vif[<span class="st">'VIF'</span>] = [variance_inflation_factor(X.values, i)
             <span class="kw">for</span> i <span class="kw">in</span> range(X.shape[<span class="st">1</span>])]</pre></div>
   <div class="callout"><strong>Drop rule:</strong> If two features have |r| &gt; 0.9, drop the one less correlated with the target, or the one with higher VIF.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Correlated features split the credit, so neither looks important alone. Portfolios have the same problem: assets that move together give less <a href="../markets/risk/#diversification">diversification</a> than their count suggests, and <a href="../markets/risk/#correlation-risk">correlations rise in a crisis</a>.</div>
+  <div class="callout bridge">Correlated features split the credit, so neither looks important alone. Portfolios have the same problem: assets that move together give less <a href="../markets/risk/#diversification">diversification</a> than their count suggests, and <a href="../markets/risk/#correlation-risk">correlations rise in a crisis</a>.</div>
   ${depthHtml('feature-correlation')}
   <div class="topic-nav" id="nav-feature-correlation"></div>
 </div>`;
@@ -1628,7 +1628,7 @@ function buildInformationGain() {
 mi = mutual_info_classif(X, y, random_state=<span class="st">42</span>)
 mi_series = pd.Series(mi, index=X.columns).sort_values(ascending=<span class="st">False</span>)
 print(mi_series)</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Information gain is how decision trees choose splits. <a href="../ml-math/#entropy">Entropy</a> from the ML Math collection is the foundation. In markets, high mutual information between an indicator and future returns would mean that indicator has real predictive value.</div>
+  <div class="callout bridge">Information gain is how decision trees choose splits. <a href="../ml-math/#entropy">Entropy</a> from the ML Math collection is the foundation. In markets, high mutual information between an indicator and future returns would mean that indicator has real predictive value.</div>
   ${depthHtml('information-gain')}
   <div class="topic-nav" id="nav-information-gain"></div>
 </div>`;
@@ -1665,7 +1665,7 @@ fig, ax = plt.subplots()
 probplot(data, plot=ax)
 plt.show()</pre></div>
   <div class="callout"><strong>When it matters:</strong> Linear regression’s tests and intervals assume roughly normal residuals (the fit itself does not). Many tests assume normality. Log-transform right-skewed data. Market returns have heavy tails (excess kurtosis): never assume normal.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Fat tails are why risk models that assume a bell curve underestimate the bad days — see <a href="../markets/risk/#tail-risk">tail risk</a> and <a href="../markets/risk/#expected-shortfall">expected shortfall</a>, which looks at how bad the worst cases are rather than just where they start.</div>
+  <div class="callout bridge">Fat tails are why risk models that assume a bell curve underestimate the bad days — see <a href="../markets/risk/#tail-risk">tail risk</a> and <a href="../markets/risk/#expected-shortfall">expected shortfall</a>, which looks at how bad the worst cases are rather than just where they start.</div>
   ${depthHtml('distribution-shape')}
   <div class="topic-nav" id="nav-distribution-shape"></div>
 </div>`;
@@ -1702,7 +1702,7 @@ mask = (data &lt; Q1 - <span class="st">1.5</span>*IQR) | (data &gt; Q3 + <span 
 <span class="cm"># Isolation Forest — multi-dimensional</span>
 iso = IsolationForest(contamination=<span class="st">0.05</span>)
 labels = iso.fit_predict(X)  <span class="cm"># -1 = outlier</span></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> In markets, outliers are <a href="../markets/risk/#tail-risk">black swan events</a> — the crash days that break every model. In fraud detection, the outliers <em>are</em> the target. Context decides whether to remove or study them.</div>
+  <div class="callout bridge">In markets, outliers are <a href="../markets/risk/#tail-risk">black swan events</a> — the crash days that break every model. In fraud detection, the outliers <em>are</em> the target. Context decides whether to remove or study them.</div>
   ${depthHtml('outlier-detection')}
   <div class="topic-nav" id="nav-outlier-detection"></div>
 </div>`;
@@ -1742,7 +1742,7 @@ imp = KNNImputer(n_neighbors=<span class="st">5</span>)
 imp = IterativeImputer(max_iter=<span class="st">10</span>)
 X_filled = imp.fit_transform(X)</pre></div>
   <div class="callout info"><strong>Never impute the target.</strong> And always impute <em>inside</em> cross-validation folds to prevent data leakage.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Gaps are rarely random: a missing price can mean a halted stock, a missing reading a failed sensor. Handling them is part of <a href="../mlops/#data-quality">data quality</a> in production and of <a href="../timeseries/#resampling">resampling</a> irregular time series.</div>
+  <div class="callout bridge">Gaps are rarely random: a missing price can mean a halted stock, a missing reading a failed sensor. Handling them is part of <a href="../mlops/#data-quality">data quality</a> in production and of <a href="../timeseries/#resampling">resampling</a> irregular time series.</div>
   ${depthHtml('missing-data')}
   <div class="topic-nav" id="nav-missing-data"></div>
 </div>`;
@@ -1780,7 +1780,7 @@ function buildDataDrift() {
 <span class="cm"># KS test</span>
 stat, p_val = ks_2samp(ref_data, new_data)
 print(<span class="st">f"KS stat: {stat:.3f}, p: {p_val:.4f}"</span>)</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Data drift in ML mirrors <a href="../timeseries/#changepoint-detection">regime changes</a> in markets. Both signal that the rules have changed: past patterns no longer predict the future.</div>
+  <div class="callout bridge">Data drift in ML mirrors <a href="../timeseries/#changepoint-detection">regime changes</a> in markets. Both signal that the rules have changed: past patterns no longer predict the future.</div>
   <div class="howto">
     <div class="howto-title">Real-world pipeline: monitoring for drift</div>
     <ol>
@@ -1880,7 +1880,7 @@ model = RandomForestClassifier(class_weight=<span class="st">'balanced'</span>)<
     <div class="use-when">✓ <strong>Use when:</strong> Your minority class is < 10% of data. Your model's recall on the minority class is poor. You're working in fraud, disease detection, churn prediction, or any domain with naturally rare events.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> Classes are roughly balanced (30-70% split). You have enough minority samples (>5K). You're using models that handle imbalance natively (like focal loss in neural nets).</div>
   </div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Rare events are the usual case in practice — fraud, failures and crashes are all minority classes. The same imbalance shapes <a href="../timeseries/#anomaly-detection">anomaly detection</a> and is why <a href="../markets/risk/#tail-risk">tail risk</a> is so hard to estimate from history.</div>
+  <div class="callout bridge">Rare events are the usual case in practice — fraud, failures and crashes are all minority classes. The same imbalance shapes <a href="../timeseries/#anomaly-detection">anomaly detection</a> and is why <a href="../markets/risk/#tail-risk">tail risk</a> is so hard to estimate from history.</div>
   ${depthHtml('class-imbalance')}
   ${selfCheck('class-imbalance')}
   <div class="topic-nav" id="nav-class-imbalance"></div>
@@ -1925,7 +1925,7 @@ sortino = (returns.mean() - rf) / down * np.sqrt(<span class="st">252</span>)
 cum = (<span class="st">1</span> + returns).cumprod()
 dd = (cum / cum.cummax() - <span class="st">1</span>).min()
 calmar = returns.mean() * <span class="st">252</span> / abs(dd)</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The Sharpe ratio is signal-to-noise for finance. In ML, the same concept appears as <a href="#comparing-runs">comparing model runs</a>: is the improvement larger than the noise? Both ask: is this real or random?</div>
+  <div class="callout bridge">The Sharpe ratio is signal-to-noise for finance. In ML, the same concept appears as <a href="#comparing-runs">comparing model runs</a>: is the improvement larger than the noise? Both ask: is this real or random?</div>
   ${depthHtml('sharpe-ratio')}
   <div class="topic-nav" id="nav-sharpe-ratio"></div>
 </div>`;
@@ -1965,7 +1965,7 @@ recovery_periods = underwater.astype(int).groupby(
     (~underwater).cumsum()
 ).sum()</pre></div>
   <div class="callout"><strong>Psychology:</strong> A 50% drawdown requires a 100% gain to recover. A 33% drawdown needs 50%. The math is against you: managing drawdown is as important as maximising return.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Drawdown measures the path, not just the endpoint, and recovery is harder than the fall: a 50% loss needs a 100% gain. That arithmetic drives <a href="../markets/risk/#drawdown-analysis">drawdown analysis</a> and <a href="../markets/risk/#stop-losses">stop-loss rules</a>.</div>
+  <div class="callout bridge">Drawdown measures the path, not just the endpoint, and recovery is harder than the fall: a 50% loss needs a 100% gain. That arithmetic drives <a href="../markets/risk/#drawdown-analysis">drawdown analysis</a> and <a href="../markets/risk/#stop-losses">stop-loss rules</a>.</div>
   ${depthHtml('max-drawdown')}
   <div class="topic-nav" id="nav-max-drawdown"></div>
 </div>`;
@@ -2001,7 +2001,7 @@ results = []
     results.append(score)
 
 print(<span class="st">f"Walk-forward: {np.mean(results):.3f}"</span>)</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Walk-forward validation is <a href="#cross-validation">cross-validation</a> adapted for time. The same "never test on training data" principle, but respecting temporal order: critical in both ML deployment and <a href="../markets/charts/#trendlines">market trend analysis</a>. Guide: <a href="/guides/honest-backtest/">Is my backtest honest?</a></div>
+  <div class="callout bridge">Walk-forward validation is <a href="#cross-validation">cross-validation</a> adapted for time. The same "never test on training data" principle, but respecting temporal order: critical in both ML deployment and <a href="../markets/charts/#trendlines">market trend analysis</a>. Guide: <a href="/guides/honest-backtest/">Is my backtest honest?</a></div>
   <div class="howto">
     <div class="howto-title">Real-world pipeline: backtesting a strategy</div>
     <ol>
@@ -2054,7 +2054,7 @@ paths = np.zeros((n_sims, n_days))
 p5  = np.percentile(paths, <span class="st">5</span>, axis=<span class="st">0</span>)
 p95 = np.percentile(paths, <span class="st">95</span>, axis=<span class="st">0</span>)</pre></div>
   <div class="callout"><strong>Limitation:</strong> Monte Carlo assumes returns are i.i.d. Real markets have autocorrelation, volatility clustering, and regime changes. Use block bootstrap to preserve some time structure.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Each simulated path is a <a href="../essays/#essay-walk">random walk</a>; thousands of them turn one backtest into a distribution of outcomes. The same simulation gives <a href="../markets/risk/#value-at-risk">value at risk</a> its Monte Carlo variant.</div>
+  <div class="callout bridge">Each simulated path is a <a href="../essays/#essay-walk">random walk</a>; thousands of them turn one backtest into a distribution of outcomes. The same simulation gives <a href="../markets/risk/#value-at-risk">value at risk</a> its Monte Carlo variant.</div>
   ${depthHtml('monte-carlo')}
   <div class="topic-nav" id="nav-monte-carlo"></div>
 </div>`;
@@ -2092,7 +2092,7 @@ function buildSurvivorshipBias() {
 <span class="cm"># Use 'as_of' date columns, not 'period_end'</span>
 df = df[df[<span class="st">'report_date'</span>] &lt;= df[<span class="st">'trade_date'</span>]]</pre></div>
   <div class="callout info"><strong>Data snooping:</strong> If you tested 100 strategies, 5 will look significant at p &lt; 0.05 by pure chance. Adjust for multiple comparisons (Bonferroni) or use a holdout period you never touch.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Backtests are one case of a general pattern. <a href="../essays/#essay-survivor">We study what survived</a> and forget the rest. Its psychological twin is <a href="../markets/psychology/#hindsight-bias">hindsight bias</a>: after the fact, the winners look obvious.</div>
+  <div class="callout bridge">Backtests are one case of a general pattern. <a href="../essays/#essay-survivor">We study what survived</a> and forget the rest. Its psychological twin is <a href="../markets/psychology/#hindsight-bias">hindsight bias</a>: after the fact, the winners look obvious.</div>
   ${depthHtml('survivorship-bias')}
   ${selfCheck('survivorship-bias')}
   <div class="topic-nav" id="nav-survivorship-bias"></div>
@@ -2131,7 +2131,7 @@ ci = t.interval(<span class="st">0.95</span>, df=n-<span class="st">1</span>, lo
 boots = [np.mean(np.random.choice(data, size=n, replace=<span class="st">True</span>))
          <span class="kw">for</span> _ <span class="kw">in</span> range(<span class="st">10000</span>)]
 ci_boot = np.percentile(boots, [<span class="st">2.5</span>, <span class="st">97.5</span>])</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> CIs quantify uncertainty. In ML, report metric &plusmn; CI from <a href="#cross-validation">cross-validation</a>. In markets, <a href="#monte-carlo">Monte Carlo</a> confidence bands are CIs for portfolio outcomes.</div>
+  <div class="callout bridge">CIs quantify uncertainty. In ML, report metric &plusmn; CI from <a href="#cross-validation">cross-validation</a>. In markets, <a href="#monte-carlo">Monte Carlo</a> confidence bands are CIs for portfolio outcomes.</div>
   ${depthHtml('confidence-intervals')}
   ${selfCheck('confidence-intervals')}
   <div class="topic-nav" id="nav-confidence-intervals"></div>
@@ -2171,7 +2171,7 @@ boots = bootstrap(data, np.median)
 ci = np.percentile(boots, [<span class="st">2.5</span>, <span class="st">97.5</span>])
 se = boots.std()</pre></div>
   <div class="callout"><strong>BCa (bias-corrected and accelerated):</strong> The basic percentile method works but BCa is more accurate for skewed distributions. <code>scipy.stats.bootstrap</code> offers this.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Resampling with replacement is also how bagging builds varied models (see <a href="../timeseries/#forecast-ensembles">forecast ensembles</a>), and resampling past returns is how historical <a href="../markets/risk/#value-at-risk">value at risk</a> estimates a bad day without assuming a bell curve.</div>
+  <div class="callout bridge">Resampling with replacement is also how bagging builds varied models (see <a href="../timeseries/#forecast-ensembles">forecast ensembles</a>), and resampling past returns is how historical <a href="../markets/risk/#value-at-risk">value at risk</a> estimates a bad day without assuming a bell curve.</div>
   ${depthHtml('bootstrap-methods')}
   <div class="topic-nav" id="nav-bootstrap-methods"></div>
 </div>`;
@@ -2213,7 +2213,7 @@ post_b = beta(b_conv + <span class="st">1</span>, b_total - b_conv + <span class
 samples = <span class="st">100000</span>
 p_b_wins = (post_b.rvs(samples) &gt; post_a.rvs(samples)).mean()
 print(<span class="st">f"P(B > A) = {p_b_wins:.3f}"</span>)</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Bayesian updating is the same <a href="../ml-math/#bayes">Bayes' theorem</a> from ML. Prior belief + data = posterior. This connects to <a href="../markets/psychology/#market-sentiment-cycle">market sentiment</a>: prices update beliefs with every new trade.</div>
+  <div class="callout bridge">Bayesian updating is the same <a href="../ml-math/#bayes">Bayes' theorem</a> from ML. Prior belief + data = posterior. This connects to <a href="../markets/psychology/#market-sentiment-cycle">market sentiment</a>: prices update beliefs with every new trade.</div>
   ${depthHtml('bayesian-ab')}
   <div class="topic-nav" id="nav-bayesian-ab"></div>
 </div>`;
@@ -2250,7 +2250,7 @@ function buildEffectSize() {
 d = cohens_d(model_a_scores, model_b_scores)
 print(<span class="st">f"Cohen's d = {d:.3f}"</span>)</pre></div>
   <div class="callout info"><strong>Always report both:</strong> "The improvement was statistically significant (p = 0.02) with a medium effect size (d = 0.55)." p-value alone is meaningless.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> A significant result can still be too small to matter. A model in an <a href="../mlops/#ab-rollout">A/B rollout</a> can win by a margin that does not pay for itself, and a trading edge can be real yet vanish in <a href="../markets/risk/#risk-adjusted-perf">risk-adjusted terms</a>.</div>
+  <div class="callout bridge">A significant result can still be too small to matter. A model in an <a href="../mlops/#ab-rollout">A/B rollout</a> can win by a margin that does not pay for itself, and a trading edge can be real yet vanish in <a href="../markets/risk/#risk-adjusted-perf">risk-adjusted terms</a>.</div>
   ${depthHtml('effect-size')}
   ${selfCheck('effect-size')}
   <div class="topic-nav" id="nav-effect-size"></div>
@@ -2293,7 +2293,7 @@ ns = range(<span class="st">10</span>, <span class="st">200</span>)
 powers = [analysis.power(effect_size=<span class="st">0.5</span>, nobs1=n, alpha=<span class="st">0.05</span>) <span class="kw">for</span> n <span class="kw">in</span> ns]
 plt.plot(ns, powers); plt.axhline(<span class="st">0.8</span>, ls=<span class="st">'--'</span>); plt.show()</pre></div>
   <div class="callout"><strong>Before you experiment:</strong> Do the power analysis first. If you need 500 samples per group and can only get 50, the experiment is doomed before it starts.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Too little data and a real effect stays invisible. The same arithmetic decides how long an <a href="../mlops/#ab-rollout">A/B rollout</a> has to run, and how much history you need before <a href="../timeseries/#backtesting-forecasts">a backtest</a> can tell skill from luck.</div>
+  <div class="callout bridge">Too little data and a real effect stays invisible. The same arithmetic decides how long an <a href="../mlops/#ab-rollout">A/B rollout</a> has to run, and how much history you need before <a href="../timeseries/#backtesting-forecasts">a backtest</a> can tell skill from luck.</div>
   ${depthHtml('power-analysis')}
   ${selfCheck('power-analysis')}
   <div class="topic-nav" id="nav-power-analysis"></div>
@@ -2347,7 +2347,7 @@ alpha = <span class="st">0.05</span>
 <span class="kw">else</span>:
     print(<span class="st">"Fail to reject H0 — not enough evidence"</span>)</pre></div>
   <div class="callout info"><strong>What a p-value is NOT:</strong> it is not the probability the null is true, not the probability the result is a fluke, and not a measure of effect size. p = 0.001 with a tiny, irrelevant effect is common with big data — always pair p-values with <a href="#effect-size">effect size</a>.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> This machinery powers <a href="#comparing-runs">comparing model runs</a> and A/B tests, and <a href="#power-analysis">power analysis</a> tells you how much data the test needs before you run it.</div>
+  <div class="callout bridge">This machinery powers <a href="#comparing-runs">comparing model runs</a> and A/B tests, and <a href="#power-analysis">power analysis</a> tells you how much data the test needs before you run it.</div>
   <div class="howto">
     <div class="howto-title">How to use this in practice</div>
     <ol>
@@ -2476,7 +2476,7 @@ chi2, p, dof, _ = stats.chi2_contingency(
     pd.crosstab(df['species'], df['island']))
 print(f"chi2 = {chi2:.1f}, p = {p:.4g}")</code></pre>
   </div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Choosing a test is choosing your assumptions. <a href="../mlops/#drift-detection">Drift detection</a> uses the same tests (KS, chi-square) to ask whether production data still looks like training data, and <a href="../timeseries/#stationarity">stationarity tests</a> ask whether a series keeps its statistics over time. Guide: <a href="/guides/which-test/">Which statistical test should I use?</a></div>
+  <div class="callout bridge">Choosing a test is choosing your assumptions. <a href="../mlops/#drift-detection">Drift detection</a> uses the same tests (KS, chi-square) to ask whether production data still looks like training data, and <a href="../timeseries/#stationarity">stationarity tests</a> ask whether a series keeps its statistics over time. Guide: <a href="/guides/which-test/">Which statistical test should I use?</a></div>
   ${depthHtml('stat-tests')}
   <div class="topic-nav" id="nav-stat-tests"></div>
 </div>`;
@@ -2528,7 +2528,7 @@ print(population.std() / np.sqrt(<span class="st">30</span>))</pre></div>
     </tbody>
   </table>
   <div class="callout info"><strong>Rule of thumb:</strong> n &ge; 30 usually suffices for the normal approximation, but the more skewed the population, the more n you need. Very heavy-tailed data (rare in nature, common in finance) converges slowly or, with infinite variance, not at all.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The CLT also assumes <em>independent</em> draws. Market returns are autocorrelated and fat-tailed: see <a href="#distribution-shape">distribution shape</a> and <a href="#monte-carlo">Monte Carlo simulation</a> for why financial error bars deserve extra suspicion.</div>
+  <div class="callout bridge">The CLT also assumes <em>independent</em> draws. Market returns are autocorrelated and fat-tailed: see <a href="#distribution-shape">distribution shape</a> and <a href="#monte-carlo">Monte Carlo simulation</a> for why financial error bars deserve extra suspicion.</div>
   <div class="why-matters">
     <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Reasoning about any average, proportion, or error bar — experiment metrics, survey estimates, batch statistics in monitoring.</div>
@@ -2597,7 +2597,7 @@ print(df.groupby(<span class="st">'severity'</span>)
 <span class="cm"># Always check candidate confounders before trusting a trend</span>
 pd.crosstab(df[<span class="st">'severity'</span>], df[<span class="st">'treatment'</span>], normalize=<span class="st">'index'</span>)</pre></div>
   <div class="callout info"><strong>Which number is right?</strong> Neither, automatically. If severity drives both dose and recovery, the within-group trend is the right one. The answer depends on the causal structure, what drives what, not on the arithmetic.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> <a href="#feature-correlation">Feature correlation</a> shows the same trap inside models, and <a href="#survivorship-bias">survivorship bias</a> is selection-driven correlation in backtests. The only clean escape is randomization: the logic behind <a href="#bayesian-ab">A/B testing</a>.</div>
+  <div class="callout bridge"><a href="#feature-correlation">Feature correlation</a> shows the same trap inside models, and <a href="#survivorship-bias">survivorship bias</a> is selection-driven correlation in backtests. The only clean escape is randomization: the logic behind <a href="#bayesian-ab">A/B testing</a>.</div>
   <div class="howto">
     <div class="howto-title">How to use this in practice</div>
     <ol>
@@ -2715,7 +2715,7 @@ df.hist(bins=40, figsize=(12, 6))
 sns.heatmap(df.isna(), cbar=False)   # missingness at a glance
 plt.show()</code></pre>
   </div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The first hour with a dataset is where you catch what <a href="../mlops/#data-quality">data-quality checks</a> later automate, and where a time series first shows its trend and seasons — the starting point for <a href="../timeseries/#decomposition">decomposition</a>.</div>
+  <div class="callout bridge">The first hour with a dataset is where you catch what <a href="../mlops/#data-quality">data-quality checks</a> later automate, and where a time series first shows its trend and seasons — the starting point for <a href="../timeseries/#decomposition">decomposition</a>.</div>
   ${depthHtml('eda-workflow')}
   <div class="topic-nav" id="nav-eda-workflow"></div>
 </div>`;
@@ -2769,7 +2769,7 @@ pivot = df.pivot_table(values=<span class="st">'amount'</span>, index=<span clas
 <span class="cm"># Group stat next to each row (for "% of segment" columns)</span>
 df[<span class="st">'pct_of_region'</span>] = df[<span class="st">'amount'</span>] / df.groupby(<span class="st">'region'</span>)[<span class="st">'amount'</span>].transform(<span class="st">'sum'</span>)</pre></div>
   <div class="callout info"><strong>Mean of means &ne; overall mean.</strong> Averaging per-group averages weights every group equally regardless of size. Aggregate from raw rows (or weight by group size): this is <a href="#correlation-causation">Simpson's paradox</a> waiting to happen in a dashboard.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Aggregation is also feature engineering — per-entity groupby stats ("customer's average order", "merchant's txn count") are among the strongest features in tabular ML and fraud models.</div>
+  <div class="callout bridge">Aggregation is also feature engineering — per-entity groupby stats ("customer's average order", "merchant's txn count") are among the strongest features in tabular ML and fraud models.</div>
   <div class="why-matters">
     <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Building any report, dashboard metric, or segment comparison, and when engineering aggregate features for models.</div>
@@ -2848,7 +2848,7 @@ print((retention * <span class="st">100</span>).round(<span class="st">1</span>)
     </tbody>
   </table>
   <div class="callout info"><strong>Define "active" first.</strong> Logged in? Performed the core action? Paid? Retention numbers are meaningless without a stated activity definition and period, and comparisons across products even more so.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Averaging metrics over <em>current</em> users only is <a href="#survivorship-bias">survivorship bias</a> — cohort analysis is the antidote, because the churned users stay in their cohort's denominator.</div>
+  <div class="callout bridge">Averaging metrics over <em>current</em> users only is <a href="#survivorship-bias">survivorship bias</a> — cohort analysis is the antidote, because the churned users stay in their cohort's denominator.</div>
   <div class="why-matters">
     <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Any subscription or repeat-use product — separating growth from stickiness, judging whether product changes moved long-term behaviour, computing a realistic LTV.</div>
@@ -2930,7 +2930,7 @@ print(<span class="st">"Fix first:"</span>, funnel[<span class="st">'stage_conv'
     </tbody>
   </table>
   <div class="callout info"><strong>Fix by impact, not by rate:</strong> the lowest-converting stage isn't automatically the best fix — weight each leak by the users flowing into it and by how movable it plausibly is. A 2-point lift on a high-traffic early stage often beats 10 points at the bottom.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Found the bottleneck? Verify the fix with <a href="#bayesian-ab">Bayesian A/B testing</a>, and size the experiment with <a href="#power-analysis">power analysis</a>: conversion deltas of a few percent need surprisingly many users.</div>
+  <div class="callout bridge">Found the bottleneck? Verify the fix with <a href="#bayesian-ab">Bayesian A/B testing</a>, and size the experiment with <a href="#power-analysis">power analysis</a>: conversion deltas of a few percent need surprisingly many users.</div>
   <div class="why-matters">
     <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
     <div class="use-when">✓ <strong>Use when:</strong> Any multi-step flow — signup, onboarding, checkout, sales pipelines, even ML pipeline stage attrition (candidates &rarr; labeled &rarr; trained &rarr; deployed).</div>
@@ -3018,7 +3018,7 @@ grid.fit(X_train, y_train)</pre></div>
     </tbody>
   </table>
   <div class="callout"><strong>Tip:</strong> Always use <code>Pipeline</code> to chain preprocessing + model. This prevents data leakage in CV and makes deployment trivial.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The same metrics follow a model into production, where <a href="../mlops/#model-monitoring">model monitoring</a> tracks them over time. For ordered data, <a href="../timeseries/#cross-validation-ts">time-series cross-validation</a> replaces the shuffled folds.</div>
+  <div class="callout bridge">The same metrics follow a model into production, where <a href="../mlops/#model-monitoring">model monitoring</a> tracks them over time. For ordered data, <a href="../timeseries/#cross-validation-ts">time-series cross-validation</a> replaces the shuffled folds.</div>
   ${depthHtml('sklearn-eval')}
   <div class="topic-nav" id="nav-sklearn-eval"></div>
 </div>`;
@@ -3066,7 +3066,7 @@ inter = explainer.shap_interaction_values(X_test)</pre></div>
     </tbody>
   </table>
   <div class="callout"><strong>Performance tip:</strong> For KernelExplainer, use a small background dataset (e.g., <code>shap.kmeans(X_train, 50)</code>) to speed things up dramatically.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> SHAP splits a prediction into each feature’s share, as <a href="../markets/risk/#return-attribution">return attribution</a> splits a portfolio’s result into its sources. In production, <a href="../mlops/#fairness-audits">fairness audits</a> use the same attributions to check what a model relies on.</div>
+  <div class="callout bridge">SHAP splits a prediction into each feature’s share, as <a href="../markets/risk/#return-attribution">return attribution</a> splits a portfolio’s result into its sources. In production, <a href="../mlops/#fairness-audits">fairness audits</a> use the same attributions to check what a model relies on.</div>
   ${depthHtml('shap-library')}
   <div class="topic-nav" id="nav-shap-library"></div>
 </div>`;
@@ -3117,7 +3117,7 @@ optuna.visualization.plot_optimization_history(study)</pre></div>
     </tbody>
   </table>
   <div class="callout"><strong>vs GridSearch:</strong> GridSearch tests every combination (exponential). Optuna uses Bayesian optimization: it learns which regions are promising and explores them more.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Hyperparameter search is the outer loop around <a href="../ml-math/#gradient">gradient descent</a>: optimising the settings rather than the weights. Tune too hard on one validation set and you fit its noise: the trap described in <a href="../essays/#essay-signal">signal in the noise</a>.</div>
+  <div class="callout bridge">Hyperparameter search is the outer loop around <a href="../ml-math/#gradient">gradient descent</a>: optimising the settings rather than the weights. Tune too hard on one validation set and you fit its noise: the trap described in <a href="../essays/#essay-signal">signal in the noise</a>.</div>
   ${depthHtml('optuna')}
   <div class="topic-nav" id="nav-optuna"></div>
 </div>`;
@@ -3164,7 +3164,7 @@ print(df[[<span class="st">'Close'</span>, <span class="st">'SMA_20'</span>, <sp
       <tr><td>Volume</td><td>OBV, VWAP, MFI</td><td>ta.obv(), ta.vwap(), ta.mfi()</td></tr>
     </tbody>
   </table>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> These are the same indicators explored in the <a href="../markets/indicators/">Markets &rarr; Indicators</a> collection (<a href="../markets/indicators/#rsi">RSI</a>, <a href="../markets/indicators/#macd">MACD</a>, <a href="../markets/indicators/#bollinger-bands">Bollinger Bands</a> and the rest), but here you can compute them yourself in Python and feed them into ML models as features.</div>
+  <div class="callout bridge">These are the same indicators explored in the <a href="../markets/indicators/">Markets &rarr; Indicators</a> collection (<a href="../markets/indicators/#rsi">RSI</a>, <a href="../markets/indicators/#macd">MACD</a>, <a href="../markets/indicators/#bollinger-bands">Bollinger Bands</a> and the rest), but here you can compute them yourself in Python and feed them into ML models as features.</div>
   ${depthHtml('pandas-ta')}
   <div class="topic-nav" id="nav-pandas-ta"></div>
 </div>`;
@@ -3217,7 +3217,7 @@ print(<span class="st">f"ADF Stat: {result[0]:.3f}, p: {result[1]:.4f}"</span>)<
     </tbody>
   </table>
   <div class="callout"><strong>sklearn vs statsmodels:</strong> sklearn is for prediction (fit/predict). statsmodels is for inference (coefficients, p-values, diagnostics). Use both: they complement each other.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> statsmodels fits the <a href="../timeseries/#arima">ARIMA</a> and <a href="../timeseries/#garch">GARCH</a> models used across the Timeseries collection, so the diagnostics here are the ones you run on every forecast model there.</div>
+  <div class="callout bridge">Statsmodels fits the <a href="../timeseries/#arima">ARIMA</a> and <a href="../timeseries/#garch">GARCH</a> models used across the Timeseries collection, so the diagnostics here are the ones you run on every forecast model there.</div>
   ${depthHtml('scipy-statsmodels')}
   <div class="topic-nav" id="nav-scipy-statsmodels"></div>
 </div>`;

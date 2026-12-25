@@ -734,7 +734,7 @@ torch.onnx.export(model, dummy, <span class="st">"model.onnx"</span>,
 <span class="cm"># RUN pip install -r requirements.txt</span>
 <span class="cm"># CMD ["python", "serve.py"]</span></pre></div>
   <div class="callout info"><strong>Avoid pickle in production:</strong> Pickle files are Python-version-specific, not human-readable, and pose security risks (arbitrary code execution). Use ONNX or framework-native formats for anything beyond prototypes.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Model packaging is the deployment equivalent of <a href="../stats/#cross-validation">cross-validation</a>, both enforce separation between what you build and where you test it. In markets, <a href="../stats/#walk-forward">backtesting discipline</a> enforces the same boundary.</div>
+  <div class="callout bridge">Model packaging is the deployment equivalent of <a href="../stats/#cross-validation">cross-validation</a>, both enforce separation between what you build and where you test it. In markets, <a href="../stats/#walk-forward">backtesting discipline</a> enforces the same boundary.</div>
   ${depthHtml('model-packaging')}
   <div class="topic-nav" id="nav-model-packaging"></div>
 </div>`;
@@ -778,7 +778,7 @@ session = ort.InferenceSession(<span class="st">"model.onnx"</span>)
     inp = np.array([features], dtype=np.float32)
     result = session.run(<span class="st">None</span>, {<span class="st">"features"</span>: inp})
     <span class="kw">return</span> {<span class="st">"prediction"</span>: result[<span class="st">0</span>].tolist()}</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Online vs batch serving mirrors the <a href="../timeseries/#resampling">timeframe choice</a> in trading — intraday (real-time) vs daily/weekly (batch). Both force you to match your system's response time to the decision frequency.</div>
+  <div class="callout bridge">Online vs batch serving mirrors the <a href="../timeseries/#resampling">timeframe choice</a> in trading — intraday (real-time) vs daily/weekly (batch). Both force you to match your system's response time to the decision frequency.</div>
   ${depthHtml('serving-patterns')}
   <div class="topic-nav" id="nav-serving-patterns"></div>
 </div>`;
@@ -813,7 +813,7 @@ function buildABRollout() {
 <span class="cm">#         subset: canary</span>
 <span class="cm">#       weight: 5</span></pre></div>
   <div class="callout info"><strong>Rollback triggers:</strong> Define automatic rollback criteria before deploying, e.g., if p99 latency exceeds 200ms or error rate exceeds 1%, revert immediately.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Canary rollouts apply the same risk management as <a href="../markets/risk/#fixed-fractional">position sizing</a> — start small, scale up only when evidence confirms safety. The <a href="../stats/#bayesian-ab">Bayesian A/B framework</a> from Statistics directly applies to evaluating canary metrics.</div>
+  <div class="callout bridge">Canary rollouts apply the same risk management as <a href="../markets/risk/#fixed-fractional">position sizing</a> — start small, scale up only when evidence confirms safety. The <a href="../stats/#bayesian-ab">Bayesian A/B framework</a> from Statistics directly applies to evaluating canary metrics.</div>
   ${depthHtml('ab-rollout')}
   <div class="topic-nav" id="nav-ab-rollout"></div>
 </div>`;
@@ -838,7 +838,7 @@ function buildLatencyThroughput() {
   </div>
   <p class="prose"><strong>Latency</strong> is the time for a single prediction. <strong>Throughput</strong> is predictions per second. You can often trade one for the other: dynamic batching increases throughput but adds latency. p50 tells you the typical experience; <strong>p99 tells you the worst</strong>.</p>
   <div class="fb"><div class="fm">Throughput = Batch Size / Latency</div><div class="fd"><span>Batching</span> amortises fixed overhead (model loading, context switching) across multiple inputs, improving throughput at the cost of per-request latency.</div></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Latency percentiles work exactly like <a href="../stats/#distribution-shape">distribution shape analysis</a> — the tail matters more than the mean. In markets, the equivalent is <a href="../markets/risk/#tail-risk">tail risk in volatility</a>.</div>
+  <div class="callout bridge">Latency percentiles work exactly like <a href="../stats/#distribution-shape">distribution shape analysis</a> — the tail matters more than the mean. In markets, the equivalent is <a href="../markets/risk/#tail-risk">tail risk in volatility</a>.</div>
   ${depthHtml('latency-throughput')}
   <div class="topic-nav" id="nav-latency-throughput"></div>
 </div>`;
@@ -870,7 +870,7 @@ function buildGPUInference() {
     </tbody>
   </table>
   <div class="callout info"><strong>Cost rule of thumb:</strong> If your model is under 10M parameters and doesn't process images/audio, benchmark CPU first. GPU inference makes sense when you're throughput-bound, not latency-bound.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> GPU vs CPU is a <a href="#cost-governance">cost governance</a> decision — the same risk/reward calculus as <a href="../markets/risk/#mean-variance">risk appetite</a> in portfolio construction. Spend more only when the marginal return justifies it.</div>
+  <div class="callout bridge">GPU vs CPU is a <a href="#cost-governance">cost governance</a> decision — the same risk/reward calculus as <a href="../markets/risk/#mean-variance">risk appetite</a> in portfolio construction. Spend more only when the marginal return justifies it.</div>
   ${depthHtml('gpu-inference')}
   <div class="topic-nav" id="nav-gpu-inference"></div>
 </div>`;
@@ -902,7 +902,7 @@ report = Report(metrics=[DataDriftPreset()])
 report.run(reference_data=df_train,
            current_data=df_prod)
 report.save_html(<span class="st">"drift_report.html"</span>)</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Drift detection in ML is the same problem as <a href="../stats/#data-drift">data drift analysis</a> in Statistics and <a href="../timeseries/#changepoint-detection">regime detection</a> in markets — the distribution has changed, and your old assumptions no longer hold.</div>
+  <div class="callout bridge">Drift detection in ML is the same problem as <a href="../stats/#data-drift">data drift analysis</a> in Statistics and <a href="../timeseries/#changepoint-detection">regime detection</a> in markets — the distribution has changed, and your old assumptions no longer hold.</div>
   ${depthHtml('drift-detection')}
   <div class="topic-nav" id="nav-drift-detection"></div>
 </div>`;
@@ -929,7 +929,7 @@ function buildModelMonitoring() {
       <tr><td>Model</td><td>Prediction distribution, confidence</td><td>Distribution shift or low confidence</td></tr>
     </tbody>
   </table>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> ML monitoring dashboards are structured like trading dashboards — layered views from system health down to individual signal quality. The <a href="../stats/#learning-curves">learning curve</a> concept extends to tracking model performance over time in production.</div>
+  <div class="callout bridge">ML monitoring dashboards are structured like trading dashboards — layered views from system health down to individual signal quality. The <a href="../stats/#learning-curves">learning curve</a> concept extends to tracking model performance over time in production.</div>
   ${depthHtml('model-monitoring')}
   <div class="topic-nav" id="nav-model-monitoring"></div>
 </div>`;
@@ -952,7 +952,7 @@ function buildAlertingSLOs() {
   </div>
   <p class="prose">A <strong>Service Level Objective (SLO)</strong> defines what "good enough" means: "99.5% of predictions return within 200ms." The <strong>error budget</strong> is what's left. You can spend it on risky deployments. Too many alerts and people ignore them; too few and incidents go unnoticed.</p>
   <div class="fb"><div class="fm">Error Budget = 1 &minus; SLO target</div><div class="fd">If your SLO is 99.5% availability, your error budget is 0.5%, roughly 3.6 hours of downtime per month.</div></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Error budgets work like <a href="../markets/risk/#drawdown-analysis">drawdown limits</a> in trading — a predefined loss tolerance that triggers defensive action when consumed. The statistical foundation is the same <a href="../stats/#confidence-intervals">confidence interval</a> logic.</div>
+  <div class="callout bridge">Error budgets work like <a href="../markets/risk/#drawdown-analysis">drawdown limits</a> in trading — a predefined loss tolerance that triggers defensive action when consumed. The statistical foundation is the same <a href="../stats/#confidence-intervals">confidence interval</a> logic.</div>
   ${depthHtml('alerting-slos')}
   <div class="topic-nav" id="nav-alerting-slos"></div>
 </div>`;
@@ -971,7 +971,7 @@ function buildShadowScoring() {
     <canvas class="fit" id="shadowCanvas" role="img" aria-label="Shadow Mode &amp; Champion/Challenger: Interactive: champion vs challenger comparison"></canvas>
   </div>
   <p class="prose">In <strong>shadow mode</strong>, the new model scores every request alongside the current champion, but only the champion's prediction is served. You collect real production data to compare: without risking user experience. When the challenger wins on key metrics, you promote it.</p>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Shadow scoring is <a href="../stats/#walk-forward">walk-forward validation</a> running live. In markets, <a href="../sandbox/markets/index.html#paper-trading">paper trading</a> serves the same purpose: test with real data without real consequences.</div>
+  <div class="callout bridge">Shadow scoring is <a href="../stats/#walk-forward">walk-forward validation</a> running live. In markets, <a href="../sandbox/markets/index.html#paper-trading">paper trading</a> serves the same purpose: test with real data without real consequences.</div>
   ${depthHtml('shadow-scoring')}
   <div class="topic-nav" id="nav-shadow-scoring"></div>
 </div>`;
@@ -1002,7 +1002,7 @@ expectations = [
     gx.expectations.ExpectColumnValuesToBeBetween(
         column=<span class="st">"price"</span>, min_value=<span class="st">0</span>, max_value=<span class="st">100000</span>),
 ]</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Data quality gates are the production equivalent of <a href="../stats/#missing-data">missing data strategies</a> — catching the problem before it corrupts your analysis. In markets, <a href="../stats/#survivorship-bias">data hygiene</a> (adjusting for splits, dividends, survivorship) serves the same protective role.</div>
+  <div class="callout bridge">Data quality gates are the production equivalent of <a href="../stats/#missing-data">missing data strategies</a> — catching the problem before it corrupts your analysis. In markets, <a href="../stats/#survivorship-bias">data hygiene</a> (adjusting for splits, dividends, survivorship) serves the same protective role.</div>
   ${depthHtml('data-quality')}
   <div class="topic-nav" id="nav-data-quality"></div>
 </div>`;
@@ -1030,7 +1030,7 @@ function buildMLPipelines() {
       <tr><td>SageMaker Pipelines</td><td>Managed, AWS-integrated</td><td>AWS shops</td></tr>
     </tbody>
   </table>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> ML pipelines enforce the same disciplined workflow as <a href="../stats/#cross-validation">cross-validation</a>, each step has defined inputs and outputs, preventing data leakage between stages.</div>
+  <div class="callout bridge">ML pipelines enforce the same disciplined workflow as <a href="../stats/#cross-validation">cross-validation</a>, each step has defined inputs and outputs, preventing data leakage between stages.</div>
   ${depthHtml('ml-pipelines')}
   <div class="topic-nav" id="nav-ml-pipelines"></div>
 </div>`;
@@ -1066,7 +1066,7 @@ training_df = store.get_historical_features(
     entity_df=entity_df,
     features=[<span class="st">"user_stats:avg_purchase"</span>]
 ).to_df()</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Feature stores solve training-serving skew just as <a href="../stats/#survivorship-bias">survivorship bias prevention</a> solves backtesting skew, both ensure the data you test on matches reality.</div>
+  <div class="callout bridge">Feature stores solve training-serving skew just as <a href="../stats/#survivorship-bias">survivorship bias prevention</a> solves backtesting skew, both ensure the data you test on matches reality.</div>
   ${depthHtml('feature-stores')}
   <div class="topic-nav" id="nav-feature-stores"></div>
 </div>`;
@@ -1095,7 +1095,7 @@ mlflow.set_experiment(<span class="st">"fraud-detection"</span>)
     mlflow.log_metric(<span class="st">"auc"</span>, <span class="st">0.942</span>)
     mlflow.log_metric(<span class="st">"f1"</span>, <span class="st">0.873</span>)
     mlflow.sklearn.log_model(model, <span class="st">"model"</span>)</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Experiment tracking is the ML version of a <a href="../markets/psychology/#hindsight-bias">trading journal</a> — systematic logging that turns isolated attempts into cumulative learning. The <a href="../stats/#comparing-runs">comparing runs</a> framework from Statistics gives you the statistical tests to compare tracked experiments.</div>
+  <div class="callout bridge">Experiment tracking is the ML version of a <a href="../markets/psychology/#hindsight-bias">trading journal</a> — systematic logging that turns isolated attempts into cumulative learning. The <a href="../stats/#comparing-runs">comparing runs</a> framework from Statistics gives you the statistical tests to compare tracked experiments.</div>
   ${depthHtml('experiment-tracking')}
   <div class="topic-nav" id="nav-experiment-tracking"></div>
 </div>`;
@@ -1123,7 +1123,7 @@ function buildCICDML() {
       <tr><td>Deployment</td><td>Smoke test, shadow run</td><td>No errors in canary</td></tr>
     </tbody>
   </table>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> CI/CD gates are automated <a href="../stats/#effect-size">significance tests</a> — the model must prove it's better before shipping. The same "don't trust your intuition, trust the numbers" principle that <a href="../markets/psychology/#overconfidence">cognitive bias awareness</a> teaches. Guide: <a href="/guides/production-ready/">Is my model ready for production?</a></div>
+  <div class="callout bridge">CI/CD gates are automated <a href="../stats/#effect-size">significance tests</a> — the model must prove it's better before shipping. The same "don't trust your intuition, trust the numbers" principle that <a href="../markets/psychology/#overconfidence">cognitive bias awareness</a> teaches. Guide: <a href="/guides/production-ready/">Is my model ready for production?</a></div>
   ${depthHtml('ci-cd-ml')}
   <div class="topic-nav" id="nav-ci-cd-ml"></div>
 </div>`;
@@ -1157,7 +1157,7 @@ eval_  = PythonOperator(task_id=<span class="st">"eval"</span>,   python_callabl
 deploy = PythonOperator(task_id=<span class="st">"deploy"</span>, python_callable=deploy_model, dag=dag)
 
 ingest >> train >> eval_ >> deploy</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Orchestration DAGs structure ML workflows the same way <a href="../ml-math/#backprop">computation graphs</a> structure neural networks — directed, acyclic, and dependency-ordered. In markets, systematic trading rules follow the same sequential logic.</div>
+  <div class="callout bridge">Orchestration DAGs structure ML workflows the same way <a href="../ml-math/#backprop">computation graphs</a> structure neural networks — directed, acyclic, and dependency-ordered. In markets, systematic trading rules follow the same sequential logic.</div>
   ${depthHtml('orchestration')}
   <div class="topic-nav" id="nav-orchestration"></div>
 </div>`;
@@ -1181,7 +1181,7 @@ function buildModelCompression() {
   </div>
   <p class="prose"><strong>Pruning</strong> removes unimportant weights (structured or unstructured). <strong>Knowledge distillation</strong> trains a small "student" model to mimic a large "teacher." The <strong>lottery ticket hypothesis</strong> suggests sparse subnetworks within large models can match full performance, if you find the right ticket.</p>
   <div class="fb"><div class="fm">Compression Ratio = Original Size / Compressed Size</div><div class="fd">A 4× compression ratio means your model is 75% smaller: faster only if the hardware and runtime exploit the compression.</div></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Model compression is <a href="../stats/#feature-correlation">feature selection</a> applied to weights — remove what's redundant to keep what matters. In markets, <a href="../essays/#essay-signal">signal-to-noise filtering</a> does the same: strip the noise, keep the signal.</div>
+  <div class="callout bridge">Model compression is <a href="../stats/#feature-correlation">feature selection</a> applied to weights — remove what's redundant to keep what matters. In markets, <a href="../essays/#essay-signal">signal-to-noise filtering</a> does the same: strip the noise, keep the signal.</div>
   ${depthHtml('model-compression')}
   <div class="topic-nav" id="nav-model-compression"></div>
 </div>`;
@@ -1210,7 +1210,7 @@ function buildQuantization() {
       <tr><td>INT4 (experimental)</td><td>Variable</td><td>~5×</td></tr>
     </tbody>
   </table>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Quantization trades precision for speed — the same tradeoff as <a href="../llm/#sampling">sampling temperature</a> in LLMs (precision vs diversity) or <a href="../timeseries/#resampling">timeframe compression</a> in charts (detail vs overview).</div>
+  <div class="callout bridge">Quantization trades precision for speed — the same tradeoff as <a href="../llm/#sampling">sampling temperature</a> in LLMs (precision vs diversity) or <a href="../timeseries/#resampling">timeframe compression</a> in charts (detail vs overview).</div>
   ${depthHtml('quantization')}
   <div class="topic-nav" id="nav-quantization"></div>
 </div>`;
@@ -1233,7 +1233,7 @@ function buildCachingLayers() {
     </div>
   </div>
   <p class="prose">If 80% of your requests are repeated inputs (product recommendations, credit scores), a <strong>prediction cache</strong> (Redis, Memcached) can serve them in microseconds. <strong>Prediction stores</strong> precompute scores for all known entities on a schedule. TTL and invalidation strategies keep results fresh.</p>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Prediction caching is memoization at system scale. In markets, <a href="../markets/charts/#support-resistance">precomputed support/resistance levels</a> serve the same purpose: calculate once, reference many times.</div>
+  <div class="callout bridge">Prediction caching is memoization at system scale. In markets, <a href="../markets/charts/#support-resistance">precomputed support/resistance levels</a> serve the same purpose: calculate once, reference many times.</div>
   ${depthHtml('caching-layers')}
   <div class="topic-nav" id="nav-caching-layers"></div>
 </div>`;
@@ -1256,7 +1256,7 @@ function buildAutoScaling() {
     </div>
   </div>
   <p class="prose"><strong>Horizontal Pod Autoscaler (HPA)</strong> adds replicas when CPU/memory/custom metrics exceed thresholds. <strong>Scale-to-zero</strong> (Knative, serverless) eliminates idle costs but adds cold start latency. The right strategy depends on traffic patterns: bursty vs steady, latency-tolerant vs strict SLO.</p>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Auto-scaling is dynamic <a href="../markets/risk/#volatility-sizing">position sizing</a> for infrastructure — scale up exposure when opportunity (traffic) increases, scale down when it drops. The <a href="../stats/#monte-carlo">Monte Carlo</a> approach helps simulate traffic scenarios for capacity planning.</div>
+  <div class="callout bridge">Auto-scaling is dynamic <a href="../markets/risk/#volatility-sizing">position sizing</a> for infrastructure — scale up exposure when opportunity (traffic) increases, scale down when it drops. The <a href="../stats/#monte-carlo">Monte Carlo</a> approach helps simulate traffic scenarios for capacity planning.</div>
   ${depthHtml('auto-scaling')}
   <div class="topic-nav" id="nav-auto-scaling"></div>
 </div>`;
@@ -1284,7 +1284,7 @@ function buildCostGovernance() {
       <tr><td>Prediction caching</td><td>50–80%</td><td>Stale results</td></tr>
     </tbody>
   </table>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Cost governance applies the same <a href="../stats/#sharpe-ratio">risk-adjusted return</a> thinking to infrastructure — maximise model value per dollar spent, just as transaction cost analysis measures trading efficiency.</div>
+  <div class="callout bridge">Cost governance applies the same <a href="../stats/#sharpe-ratio">risk-adjusted return</a> thinking to infrastructure — maximise model value per dollar spent, just as transaction cost analysis measures trading efficiency.</div>
   ${depthHtml('cost-governance')}
   <div class="topic-nav" id="nav-cost-governance"></div>
 </div>`;
@@ -1319,7 +1319,7 @@ client.transition_model_version_stage(
     version=result.version,
     stage=<span class="st">"Production"</span>
 )</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Model registries version models the way <a href="#lineage-tracking">lineage tracking</a> versions data, both create audit trails. In markets, <a href="../markets/psychology/#hindsight-bias">strategy journaling</a> serves the same purpose: versioned records of what you deployed and why.</div>
+  <div class="callout bridge">Model registries version models the way <a href="#lineage-tracking">lineage tracking</a> versions data, both create audit trails. In markets, <a href="../markets/psychology/#hindsight-bias">strategy journaling</a> serves the same purpose: versioned records of what you deployed and why.</div>
   ${depthHtml('model-registry')}
   <div class="topic-nav" id="nav-model-registry"></div>
 </div>`;
@@ -1338,7 +1338,7 @@ function buildLineageTracking() {
     <canvas class="fit" id="lineageCanvas" role="img" aria-label="Lineage Tracking: Interactive: lineage graph"></canvas>
   </div>
   <p class="prose"><strong>Lineage tracking</strong> records the full provenance chain: which data → which features → which code → which model → which prediction. When a model misbehaves, you can trace backwards to find the root cause. Regulatory compliance (GDPR, finance) often requires this.</p>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Lineage tracking is the ML equivalent of <a href="../ml-math/#backprop">backpropagation</a> for accountability — tracing effects back to causes. In markets, <a href="../markets/risk/#return-attribution">performance attribution</a> traces returns back to specific decisions.</div>
+  <div class="callout bridge">Lineage tracking is the ML equivalent of <a href="../ml-math/#backprop">backpropagation</a> for accountability — tracing effects back to causes. In markets, <a href="../markets/risk/#return-attribution">performance attribution</a> traces returns back to specific decisions.</div>
   ${depthHtml('lineage-tracking')}
   <div class="topic-nav" id="nav-lineage-tracking"></div>
 </div>`;
@@ -1370,7 +1370,7 @@ mf = MetricFrame(
 )
 print(mf.by_group)
 print(<span class="st">"Ratio:"</span>, mf.ratio())</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Fairness audits apply <a href="../stats/#confidence-intervals">confidence intervals</a> per subgroup — the same statistical rigour, applied to equity. In markets, <a href="../markets/psychology/#status-quo-bias">behavioral bias</a> recognition teaches the same lesson: your defaults aren't neutral.</div>
+  <div class="callout bridge">Fairness audits apply <a href="../stats/#confidence-intervals">confidence intervals</a> per subgroup — the same statistical rigour, applied to equity. In markets, <a href="../markets/psychology/#status-quo-bias">behavioral bias</a> recognition teaches the same lesson: your defaults aren't neutral.</div>
   ${depthHtml('fairness-audits')}
   <div class="topic-nav" id="nav-fairness-audits"></div>
 </div>`;
@@ -1403,7 +1403,7 @@ torch.backends.cudnn.deterministic = <span class="st">True</span>
 <span class="cm"># Pin deps: pip freeze > requirements.txt</span>
 <span class="cm"># Version data: dvc add data/train.csv</span>
 <span class="cm"># Container: docker build -t experiment:v1 .</span></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Reproducibility in ML is the same discipline as <a href="../stats/#walk-forward">walk-forward validation</a>, if you can't reproduce it, you can't trust it. In markets, <a href="../stats/#survivorship-bias">backtest reproducibility</a> faces the same challenge with data versioning.</div>
+  <div class="callout bridge">Reproducibility in ML is the same discipline as <a href="../stats/#walk-forward">walk-forward validation</a>, if you can't reproduce it, you can't trust it. In markets, <a href="../stats/#survivorship-bias">backtest reproducibility</a> faces the same challenge with data versioning.</div>
   ${depthHtml('reproducibility')}
   <div class="topic-nav" id="nav-reproducibility"></div>
 </div>`;
@@ -1432,7 +1432,7 @@ function buildIncidentResponse() {
     </tbody>
   </table>
   <div class="callout info"><strong>Blameless postmortems:</strong> After every incident, document what happened, why detection was delayed, and what systemic fix prevents recurrence. Blame the system, not the person.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> ML incident response mirrors <a href="../markets/risk/#stop-losses">stop-loss discipline</a> in trading — predefined rules that limit damage when things go wrong. The <a href="../stats/#power-analysis">power analysis</a> framework helps design monitoring that catches problems early enough to act.</div>
+  <div class="callout bridge">ML incident response mirrors <a href="../markets/risk/#stop-losses">stop-loss discipline</a> in trading — predefined rules that limit damage when things go wrong. The <a href="../stats/#power-analysis">power analysis</a> framework helps design monitoring that catches problems early enough to act.</div>
   ${depthHtml('incident-response')}
   <div class="topic-nav" id="nav-incident-response"></div>
 </div>`;

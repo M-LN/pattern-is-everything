@@ -5,7 +5,7 @@
    1. A preview card when hovering or focusing a link to a topic — its
       collection, title and pattern line — so a pattern bridge says where it
       goes before you take it.
-   2. A "Linked from" list under each topic: the topics elsewhere on the site
+   2. A list under each topic's "Related topics": the topics elsewhere on the site
       whose bridges point here. Bridges only ever pointed outwards; this is
       the way back in.
 
@@ -29,7 +29,7 @@
 
   /* "/ml-math/#activation" for a link to a topic, whether it points at the
      reader (/ml-math/#activation) or at the pre-rendered page
-     (/ml-math/activation/, as the generated "Linked from" lists do). Null
+     (/ml-math/activation/, as the generated lists do). Null
      for anything else; a key that names no topic just finds no card. */
   function keyOf(a) {
     if (!a || a.origin !== location.origin) return null;
@@ -146,12 +146,13 @@
   window.addEventListener('scroll', close, { passive: true });
   document.addEventListener('click', close, true);
 
-  /* ── 2. Linked from ── */
+  /* ── 2. The topics that link here ── */
   function render(id) {
     if (!id || id === 'home') return;
     load().then(function (d) {
       var topic = document.getElementById(id);
-      if (!d || !topic || topic.querySelector('.topic-connections')) return;
+      var box = topic && topic.querySelector('.topic-connections');
+      if (!d || !box || box.querySelector('ul')) return;
       var from = d.linkedFrom[keyFor(id)];
       if (!from || !from.length) return;
       var items = from.map(function (k) {
@@ -161,13 +162,7 @@
           '<span class="tc-title">' + esc(t.t) + '</span>' +
           '</a></li>';
       }).join('');
-      var box = document.createElement('section');
-      box.className = 'topic-connections';
-      box.setAttribute('aria-label', 'Topics that link here');
-      box.innerHTML = '<div class="tc-head">Linked from</div><ul>' + items + '</ul>';
-      // Above the reader's prev/next buttons, which sit inside the topic.
-      var nav = topic.querySelector('.topic-nav');
-      if (nav) nav.parentNode.insertBefore(box, nav); else topic.appendChild(box);
+      box.insertAdjacentHTML('beforeend', '<ul aria-label="Topics that link here">' + items + '</ul>');
     });
   }
 
@@ -176,5 +171,5 @@
   // A pre-rendered page holds exactly one topic.
   // It usually carries its list already, written by scripts/prerender.mjs.
   var only = document.querySelector('.topic-page .topic');
-  if (only && !document.querySelector('.topic-connections')) render(only.id);
+  if (only && !document.querySelector('.topic-connections ul')) render(only.id);
 })();

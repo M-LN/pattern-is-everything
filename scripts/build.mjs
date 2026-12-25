@@ -15,7 +15,7 @@
 import { askLines } from './asks.mjs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { buildConnections } from './connections.mjs';
+import { buildConnections, topicMarkup } from './connections.mjs';
 import { contentInventory, reportHtml } from './content-report.mjs';
 import { mkdirSync } from 'node:fs';
 import { stampSectionCards } from './section-card.mjs';
@@ -98,12 +98,7 @@ console.log(`connections.json: ${Object.keys(connections.topics).length} topics,
     const [col, id] = e.path.split('#');
     const f = `.${col}${id}/index.html`;
     if (!existsSync(f)) return '';
-    const h = readFileSync(f, 'utf-8');
-    const a = h.indexOf('<div class="topic');
-    let b = h.indexOf('<section class="topic-connections', a);
-    if (b === -1) b = h.indexOf('class="topic-nav"', a);
-    if (a === -1 || b === -1) return '';
-    return h.slice(a, b).replace(/<pre[\s\S]*?<\/pre>/g, ' ').replace(/<p[^>]*>Last reviewed[\s\S]*?<\/p>/g, ' ')
+    return topicMarkup(readFileSync(f, 'utf-8')).replace(/<pre[\s\S]*?<\/pre>/g, ' ').replace(/<p[^>]*>Last reviewed[\s\S]*?<\/p>/g, ' ')
       .replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ').toLowerCase();
   });
   const sets = texts.map(t => new Set(t.replace(/[’']/g, '').match(/[a-z][a-z0-9]{2,}/g) || []));

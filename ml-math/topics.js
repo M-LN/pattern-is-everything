@@ -996,7 +996,7 @@ C = torch.matmul(A, B)                <span class="cm"># same thing</span>
 D = A * B                             <span class="cm"># element-wise (Hadamard)</span>
 E = torch.outer(a, b)                 <span class="cm"># outer product</span></pre></div>
   <div class="callout info"><strong>Shape debugging:</strong> Most PyTorch errors are shape mismatches. Use <code>tensor.shape</code> liberally. The rule: (…, m, k) @ (…, k, n) → (…, m, n).</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Dot products measure alignment here and in <a href="../ml-math/#cosine-sim">cosine similarity</a> for statistics. The same operation that scores <a href="../llm/#self-attention">attention weights</a> in a transformer also measures how two price series co-move in <a href="../markets/risk/#correlation-risk">market correlation</a>.</div>
+  <div class="callout bridge">Dot products measure alignment here and in <a href="../ml-math/#cosine-sim">cosine similarity</a> for statistics. The same operation that scores <a href="../llm/#self-attention">attention weights</a> in a transformer also measures how two price series co-move in <a href="../markets/risk/#correlation-risk">market correlation</a>.</div>
   ${depthHtml('vectors')}
   <div class="topic-nav" id="nav-vectors"></div>
 </div>`;
@@ -1024,7 +1024,7 @@ function buildLinear() {
   <div class="fb"><div class="fm">ŷ = w · x + b</div><div class="fd"><span>ŷ</span> = prediction &nbsp;|&nbsp; <span>w</span> = weight &nbsp;|&nbsp; <span>x</span> = input &nbsp;|&nbsp; <span>b</span> = bias</div></div>
   <div class="fb c2"><div class="fm">MSE = (1/n) · Σ (yᵢ − ŷᵢ)²</div><div class="fd"><span>MSE</span> = Mean Squared Error loss &nbsp;|&nbsp; minimised by gradient descent</div></div>
   <div class="callout"><strong>OLS Solution:</strong> For simple linear regression, the optimal weights have a closed-form: w = Σ(xᵢ−x̄)(yᵢ−ȳ) / Σ(xᵢ−x̄)². Gradient descent finds the same answer iteratively.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Fitting a line is the same act everywhere — <a href="../stats/#regression-metrics">linear regression</a> in statistics, <a href="../markets/indicators/#sma">simple moving averages</a> in markets. Wrap the same linear score in a sigmoid and it becomes a classifier: <a href="#logistic">logistic regression</a>.</div>
+  <div class="callout bridge">Fitting a line is the same act everywhere — <a href="../stats/#regression-metrics">linear regression</a> in statistics, <a href="../markets/indicators/#sma">simple moving averages</a> in markets. Wrap the same linear score in a sigmoid and it becomes a classifier: <a href="#logistic">logistic regression</a>.</div>
   ${depthHtml('linear')}
   <div class="topic-nav" id="nav-linear"></div>
 </div>`;
@@ -1057,7 +1057,7 @@ model = nn.Sequential(
 loss_fn = nn.BCELoss()          <span class="cm"># or BCEWithLogitsLoss (more stable)</span>
 loss = loss_fn(model(x), y)</pre></div>
   <div class="callout warn"><strong>Numerical stability:</strong> Never use nn.Sigmoid() + nn.BCELoss(). Use nn.BCEWithLogitsLoss() which combines them with the log-sum-exp trick to avoid overflow/underflow.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The sigmoid that squeezes values into [0,1] reappears as <a href="../essays/#essay-threshold">probability curves</a> in statistics and mirrors the S-curve of <a href="../markets/psychology/#market-sentiment-cycle">market sentiment cycles</a> — gradual build, rapid shift, saturation.</div>
+  <div class="callout bridge">The sigmoid that squeezes values into [0,1] reappears as <a href="../essays/#essay-threshold">probability curves</a> in statistics and mirrors the S-curve of <a href="../markets/psychology/#market-sentiment-cycle">market sentiment cycles</a> — gradual build, rapid shift, saturation.</div>
   ${depthHtml('logistic')}
   <div class="topic-nav" id="nav-logistic"></div>
 </div>`;
@@ -1092,7 +1092,7 @@ function buildGradient() {
     </tbody>
   </table>
   <div class="callout warn"><strong>Learning rate:</strong> Too large → overshoot and diverge. Too small → extremely slow convergence. Learning rate warmup + decay schedulers (topic 12) solve this in practice.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Rolling downhill on a loss surface is the same intuition behind <a href="../markets/indicators/#roc">Rate of Change</a> in markets, both measure slope to decide direction.</div>
+  <div class="callout bridge">Rolling downhill on a loss surface is the same intuition behind <a href="../markets/indicators/#roc">Rate of Change</a> in markets, both measure slope to decide direction.</div>
   <div class="howto">
     <div class="howto-title">How to use this in practice</div>
     <ol>
@@ -1174,7 +1174,7 @@ function buildActivation() {
       <tr><td><span class="tag t2">SiLU</span></td><td>x·σ(x)</td><td>(−∞,∞)</td><td>σ(x)(1+x(1−σ(x)))</td><td>EfficientNet, LLaMA</td></tr>
     </tbody>
   </table>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> ReLU clips everything below zero — a threshold, like <a href="../markets/charts/#support-resistance">support and resistance</a> levels that prices bounce off.</div>
+  <div class="callout bridge">ReLU clips everything below zero — a threshold, like <a href="../markets/charts/#support-resistance">support and resistance</a> levels that prices bounce off.</div>
   ${depthHtml('activation')}
   <div class="topic-nav" id="nav-activation"></div>
 </div>`;
@@ -1215,7 +1215,7 @@ function buildBiasVariance() {
     </ol>
     <div class="howto-pitfall"><strong>Common pitfall — tuning to the test set:</strong> If you keep checking the final test set while reducing variance, you are training on it indirectly. Keep one final holdout untouched.</div>
   </div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The U-curve of bias vs. variance is the same tradeoff between <a href="../stats/#confidence-intervals">confidence interval width</a> and precision in statistics. In markets, <a href="../markets/psychology/#overconfidence">overconfidence</a> is low bias, high variance: the model fits noise.</div>
+  <div class="callout bridge">The U-curve of bias vs. variance is the same tradeoff between <a href="../stats/#confidence-intervals">confidence interval width</a> and precision in statistics. In markets, <a href="../markets/psychology/#overconfidence">overconfidence</a> is low bias, high variance: the model fits noise.</div>
   <div class="perf-insight">
     <div class="perf-insight-title">Performance in practice</div>
     <ul>
@@ -1257,7 +1257,7 @@ function buildLoss() {
   <div class="fb c2"><div class="fm">MAE = (1/n)·Σ|y−ŷ|</div><div class="fd"><span>Robust regression</span>: linear penalty, outlier-resistant</div></div>
   <div class="fb c3"><div class="fm">CE = −Σ yᵢ·log(ŷᵢ)</div><div class="fd"><span>Classification</span>: penalises confident wrong predictions exponentially</div></div>
   <div class="fb c4"><div class="fm">Huber = { ½(y−ŷ)² if |y−ŷ|≤δ, δ|y−ŷ|−½δ² otherwise }</div><div class="fd"><span>Huber</span>: smooth MSE near zero, MAE for large errors. Best of both.</div></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Loss functions measure distance from truth, like <a href="../markets/indicators/#standard-deviation">variance</a> measures distance from the mean.</div>
+  <div class="callout bridge">Loss functions measure distance from truth, like <a href="../markets/indicators/#standard-deviation">variance</a> measures distance from the mean.</div>
   ${depthHtml('loss')}
   <div class="topic-nav" id="nav-loss"></div>
 </div>`;
@@ -1283,7 +1283,7 @@ function buildBackprop() {
   <p class="prose">Backprop answers: <strong>"how much did each weight contribute to the error?"</strong> It uses the chain rule to propagate gradients backward from the loss to every parameter.</p>
   <div class="fb"><div class="fm">∂L/∂w₁ = ∂L/∂ŷ · ∂ŷ/∂h · ∂h/∂w₁</div><div class="fd"><span>Chain Rule:</span> multiply local gradients along the path from loss back to each weight</div></div>
   <div class="callout warn"><strong>Vanishing gradients:</strong> In deep networks, multiplying many small numbers (sigmoid derivatives ≤ 0.25) makes early-layer gradients near zero. Solutions: ReLU activations, batch norm, residual connections, gradient clipping (topic 14).</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The chain rule propagates credit backward through layers — the same logic as <a href="../markets/psychology/#information-cascades">information cascades</a> in markets where effects ripple back.</div>
+  <div class="callout bridge">The chain rule propagates credit backward through layers — the same logic as <a href="../markets/psychology/#information-cascades">information cascades</a> in markets where effects ripple back.</div>
   ${depthHtml('backprop')}
   <div class="topic-nav" id="nav-backprop"></div>
 </div>`;
@@ -1316,7 +1316,7 @@ optim = torch.optim.SGD(model.parameters(), lr=<span class="st">0.01</span>, mom
 optim = torch.optim.Adam(model.parameters(), lr=<span class="st">1e-3</span>, betas=(<span class="st">0.9</span>, <span class="st">0.999</span>))
 optim = torch.optim.AdamW(model.parameters(), lr=<span class="st">1e-3</span>, weight_decay=<span class="st">0.01</span>)  <span class="cm"># default choice</span></pre></div>
   <div class="callout"><strong>AdamW</strong> is the default choice for most modern models. It decouples weight decay from the gradient update, fixing a subtle bug in Adam's L2 regularization.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Momentum in Adam is literally <a href="../markets/indicators/#roc">momentum</a> in trading — using past velocity to guide the next step. <a href="../markets/indicators/#ema">Exponential moving averages</a> smooth both gradient updates and price series identically.</div>
+  <div class="callout bridge">Momentum in Adam is literally <a href="../markets/indicators/#roc">momentum</a> in trading — using past velocity to guide the next step. <a href="../markets/indicators/#ema">Exponential moving averages</a> smooth both gradient updates and price series identically.</div>
   ${depthHtml('optimizers')}
   <div class="topic-nav" id="nav-optimizers"></div>
 </div>`;
@@ -1351,7 +1351,7 @@ optim = torch.optim.AdamW(model.parameters(), weight_decay=<span class="st">1e-4
 
 model.eval()   <span class="cm"># disables dropout at test time</span>
 model.train()  <span class="cm"># re-enables dropout</span></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> L1/L2 penalties constrain complexity. In markets, <a href="../markets/psychology/#loss-aversion">loss aversion</a> acts as a natural regularizer, penalizing risky bets.</div>
+  <div class="callout bridge">L1/L2 penalties constrain complexity. In markets, <a href="../markets/psychology/#loss-aversion">loss aversion</a> acts as a natural regularizer, penalizing risky bets.</div>
   <div class="howto">
     <div class="howto-title">How to apply regularization safely</div>
     <ol>
@@ -1414,7 +1414,7 @@ function buildBatchnorm() {
   <div class="fb c2"><div class="fm">x̂ᵢ = (xᵢ − μ_B) / √(σ²_B + ε)</div><div class="fd">Normalise: <span>ε</span> = small constant for numerical stability (1e-5)</div></div>
   <div class="fb c3"><div class="fm">yᵢ = γ · x̂ᵢ + β</div><div class="fd"><span>γ</span> = learned scale &nbsp;|&nbsp; <span>β</span> = learned shift: restores representational power</div></div>
   <div class="callout"><strong>Layer Norm vs Batch Norm:</strong> BatchNorm normalises over the batch dimension — problematic for small batches and transformers. LayerNorm normalises over the feature dimension and is the standard in transformers. See topic 27 for all variants.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Normalizing activations to zero mean and unit variance is exactly <a href="../stats/#outlier-detection">z-score standardization</a> from statistics. Markets use the same logic: <a href="../markets/indicators/#bollinger-bands">Bollinger Bands</a> normalize price relative to its rolling mean and standard deviation. For transformers and small batches, see the other <a href="#normalization">normalization variants</a>.</div>
+  <div class="callout bridge">Normalizing activations to zero mean and unit variance is exactly <a href="../stats/#outlier-detection">z-score standardization</a> from statistics. Markets use the same logic: <a href="../markets/indicators/#bollinger-bands">Bollinger Bands</a> normalize price relative to its rolling mean and standard deviation. For transformers and small batches, see the other <a href="#normalization">normalization variants</a>.</div>
   ${depthHtml('batchnorm')}
   <div class="topic-nav" id="nav-batchnorm"></div>
 </div>`;
@@ -1446,7 +1446,7 @@ scheduler = torch.optim.lr_scheduler.OneCycleLR(optim, max_lr=<span class="st">0
 
 <span class="cm"># call after each epoch/step:</span>
 scheduler.step()</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Cosine decay mimics natural cooling — fast changes early, fine adjustments later. Markets show it in <a href="../markets/psychology/#market-sentiment-cycle">sentiment cycles</a> that heat up and cool down.</div>
+  <div class="callout bridge">Cosine decay mimics natural cooling — fast changes early, fine adjustments later. Markets show it in <a href="../markets/psychology/#market-sentiment-cycle">sentiment cycles</a> that heat up and cool down.</div>
   ${depthHtml('lr-schedule')}
   <div class="topic-nav" id="nav-lr-schedule"></div>
 </div>`;
@@ -1477,7 +1477,7 @@ nn.init.xavier_uniform_(layer.weight)     <span class="cm"># for tanh/sigmoid</s
 nn.init.kaiming_normal_(layer.weight)     <span class="cm"># for ReLU (default)</span>
 nn.init.zeros_(layer.bias)                <span class="cm"># biases → 0</span></pre></div>
   <div class="callout info"><strong>Modern practice:</strong> PyTorch's nn.Linear uses Kaiming uniform by default. Transformers typically use small normal init (std ≈ 0.02) + special scaling for residual paths.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Xavier initialization sets variance to 1/fan_in — the same principle behind <a href="../markets/risk/#volatility-sizing">variance scaling</a>.</div>
+  <div class="callout bridge">Xavier initialization sets variance to 1/fan_in — the same principle behind <a href="../markets/risk/#volatility-sizing">variance scaling</a>.</div>
   ${depthHtml('weight-init')}
   <div class="topic-nav" id="nav-weight-init"></div>
 </div>`;
@@ -1507,7 +1507,7 @@ loss.backward()
 torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=<span class="st">1.0</span>)  <span class="cm"># clip by norm</span>
 optimizer.step()</pre></div>
   <div class="callout"><strong>When to use:</strong> Almost always for RNNs/LSTMs. Common in transformer training too (GPT uses max_norm=1.0). The max_norm value of 1.0 is a good default.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Capping gradient magnitude is a guardrail, like <a href="../markets/indicators/#atr">ATR-based stops</a> that cap how much a position can move against you.</div>
+  <div class="callout bridge">Capping gradient magnitude is a guardrail, like <a href="../markets/indicators/#atr">ATR-based stops</a> that cap how much a position can move against you.</div>
   ${depthHtml('grad-clip')}
   <div class="topic-nav" id="nav-grad-clip"></div>
 </div>`;
@@ -1529,7 +1529,7 @@ function buildSoftmax() {
   <p class="prose">Softmax maps a vector of real-valued logits to probabilities that <strong>sum to 1</strong>. It amplifies the largest logit, making the winner more decisive.</p>
   <div class="fb"><div class="fm">σ(zᵢ) = e^zᵢ / Σⱼ e^zⱼ</div><div class="fd"><span>zᵢ</span> = logit for class i &nbsp;|&nbsp; numerator = exponentiated score &nbsp;|&nbsp; denominator = normalisation</div></div>
   <div class="callout"><strong>Temperature scaling:</strong> σ(z/T). T&lt;1 → sharper (more confident). T&gt;1 → softer (more uniform). Used in knowledge distillation and language model sampling.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Converting logits to probabilities that sum to 1 is a <a href="../llm/#sampling">probability distribution</a> in action. Temperature scaling changes the "confidence": hot = uniform = <a href="../markets/psychology/#fear-and-greed">uncertain market</a>, cold = peaked = consensus. Sampling from these probabilities, with temperature, top-k or top-p, is the subject of <a href="../llm/#decoding-strategies">decoding strategies</a>.</div>
+  <div class="callout bridge">Converting logits to probabilities that sum to 1 is a <a href="../llm/#sampling">probability distribution</a> in action. Temperature scaling changes the "confidence": hot = uniform = <a href="../markets/psychology/#fear-and-greed">uncertain market</a>, cold = peaked = consensus. Sampling from these probabilities, with temperature, top-k or top-p, is the subject of <a href="../llm/#decoding-strategies">decoding strategies</a>.</div>
   ${depthHtml('softmax')}
   <div class="topic-nav" id="nav-softmax"></div>
 </div>`;
@@ -1555,7 +1555,7 @@ function buildMLE() {
   <div class="fb"><div class="fm">θ* = argmax_θ Σ log p(xᵢ | θ)</div><div class="fd">Maximise log-likelihood (summing logs avoids numerical underflow with tiny probabilities)</div></div>
   <div class="fb c2"><div class="fm">Gaussian: p(x|μ,σ) = (1/√2πσ²) · exp(−(x−μ)²/2σ²)</div><div class="fd">MLE on Gaussian noise assumption → MSE loss. MLE on Bernoulli → Cross-Entropy loss.</div></div>
   <div class="callout info"><strong>Key insight:</strong> Training with MSE loss = assuming your errors are Gaussian distributed. Training with Cross-Entropy = assuming Bernoulli/Categorical outputs. The loss function encodes your distributional assumption.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Maximum likelihood estimation is the mathematical foundation of <a href="../stats/#distribution-shape">fitting a normal distribution</a> to data. The same principle drives <a href="../markets/indicators/#standard-deviation">volatility estimation</a> in markets: finding the parameters that best explain observed returns.</div>
+  <div class="callout bridge">Maximum likelihood estimation is the mathematical foundation of <a href="../stats/#distribution-shape">fitting a normal distribution</a> to data. The same principle drives <a href="../markets/indicators/#standard-deviation">volatility estimation</a> in markets: finding the parameters that best explain observed returns.</div>
   ${depthHtml('mle')}
   <div class="topic-nav" id="nav-mle"></div>
 </div>`;
@@ -1582,7 +1582,7 @@ function buildEntropy() {
   <div class="fb c2"><div class="fm">H(P,Q) = −Σ P(x) · log Q(x)</div><div class="fd"><span>Cross-Entropy</span>: expected surprise when using Q to encode events from P. Always ≥ H(P).</div></div>
   <div class="fb c3"><div class="fm">H(P,Q) = H(P) + KL(P||Q)</div><div class="fd">Cross-entropy = entropy of P + extra bits from approximation error. Minimising CE ≡ minimising KL.</div></div>
   <div class="callout"><strong>Why CE loss works:</strong> When labels are one-hot, cross-entropy reduces to −log(ŷ_correct). The model only needs to maximise the probability of the correct class.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Shannon entropy measures uncertainty — identical to the <a href="../stats/#information-gain">spread of a distribution</a>. High entropy in <a href="../llm/#sampling">LLM sampling</a> means many plausible next tokens.</div>
+  <div class="callout bridge">Shannon entropy measures uncertainty — identical to the <a href="../stats/#information-gain">spread of a distribution</a>. High entropy in <a href="../llm/#sampling">LLM sampling</a> means many plausible next tokens.</div>
   ${depthHtml('entropy')}
   <div class="topic-nav" id="nav-entropy"></div>
 </div>`;
@@ -1607,7 +1607,7 @@ function buildKLDiv() {
   <p class="prose">KL Divergence measures how much information is <strong>lost when using distribution Q to approximate P</strong>. It is not symmetric: KL(P||Q) ≠ KL(Q||P).</p>
   <div class="fb"><div class="fm">KL(P||Q) = Σ P(x) · log(P(x)/Q(x))</div><div class="fd">Always ≥ 0 &nbsp;|&nbsp; = 0 only when P = Q exactly</div></div>
   <div class="fb c2"><div class="fm">KL(P||Q) = ∫ p(x) · log(p(x)/q(x)) dx</div><div class="fd">Continuous case &nbsp;|&nbsp; used in VAE loss, RLHF, variational inference</div></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> KL divergence measures how one distribution diverges from another — the same logic as comparing <a href="../stats/#hypothesis-testing">observed vs. expected</a> in hypothesis testing. In markets, the gap between <a href="../markets/psychology/#smart-money-dumb-money">smart money and dumb money</a> positioning is a kind of divergence signal. The KL term that keeps a <a href="#vae">VAE</a>’s latent space smooth is this divergence to a standard normal.</div>
+  <div class="callout bridge">KL divergence measures how one distribution diverges from another — the same logic as comparing <a href="../stats/#hypothesis-testing">observed vs. expected</a> in hypothesis testing. In markets, the gap between <a href="../markets/psychology/#smart-money-dumb-money">smart money and dumb money</a> positioning is a kind of divergence signal. The KL term that keeps a <a href="#vae">VAE</a>’s latent space smooth is this divergence to a standard normal.</div>
   ${depthHtml('kl-div')}
   <div class="topic-nav" id="nav-kl-div"></div>
 </div>`;
@@ -1633,7 +1633,7 @@ function buildBayes() {
   <p class="prose">Bayes' Theorem tells us how to <strong>update a prior belief</strong> when we observe new evidence.</p>
   <div class="fb"><div class="fm">P(A|B) = P(B|A) · P(A) / P(B)</div><div class="fd"><span>P(A|B)</span> = posterior &nbsp;|&nbsp; <span>P(B|A)</span> = likelihood &nbsp;|&nbsp; <span>P(A)</span> = prior &nbsp;|&nbsp; <span>P(B)</span> = evidence</div></div>
   <div class="callout warn"><strong>Base rate fallacy:</strong> 1% disease prevalence + 95% accurate test = only ~16% chance you're actually sick after a positive. Low priors dominate!</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Updating beliefs with evidence is the core of <a href="../stats/#bayesian-ab">Bayesian statistics</a>. Traders do it intuitively: new data shifts the <a href="../markets/psychology/#confirmation-bias">prior belief</a>, or doesn’t, when confirmation bias blocks the update.</div>
+  <div class="callout bridge">Updating beliefs with evidence is the core of <a href="../stats/#bayesian-ab">Bayesian statistics</a>. Traders do it intuitively: new data shifts the <a href="../markets/psychology/#confirmation-bias">prior belief</a>, or doesn’t, when confirmation bias blocks the update.</div>
   ${depthHtml('bayes')}
   <div class="topic-nav" id="nav-bayes"></div>
 </div>`;
@@ -1663,7 +1663,7 @@ function buildCrossval() {
     <div class="step"><div class="sn">3</div><div><h4>Evaluate on held-out fold</h4><p>Record metric (accuracy, F1, etc.)</p></div></div>
     <div class="step"><div class="sn">4</div><div><h4>Average k scores</h4><p>→ final CV estimate with confidence interval</p></div></div>
   </div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Rotating train/test splits prevents overfitting to one sample — the statistical version of <a href="../stats/#clt-sampling">sampling distributions</a>. In markets, <a href="../markets/psychology/#recency-bias">recency bias</a> is what happens when you only test on the latest fold.</div>
+  <div class="callout bridge">Rotating train/test splits prevents overfitting to one sample — the statistical version of <a href="../stats/#clt-sampling">sampling distributions</a>. In markets, <a href="../markets/psychology/#recency-bias">recency bias</a> is what happens when you only test on the latest fold.</div>
   ${depthHtml('crossval')}
   <div class="topic-nav" id="nav-crossval"></div>
 </div>`;
@@ -1689,7 +1689,7 @@ function buildMetrics() {
   <p class="prose">Accuracy alone is misleading for imbalanced classes. <strong>Precision, Recall, F1 and ROC-AUC</strong> give a complete picture.</p>
   <div class="fb"><div class="fm">Precision = TP/(TP+FP) &nbsp;&nbsp; Recall = TP/(TP+FN)</div><div class="fd"><span>Precision</span> = of predicted positives, how many real? &nbsp;|&nbsp; <span>Recall</span> = of real positives, how many found?</div></div>
   <div class="fb c2"><div class="fm">F1 = 2·(Precision·Recall)/(Precision+Recall)</div><div class="fd">Harmonic mean: punishes models that sacrifice one for the other</div></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Precision and recall trade off like <a href="../stats/#hypothesis-testing">Type I and Type II errors</a> in hypothesis testing. In markets, a <a href="../markets/indicators/#macd">MACD signal</a> has the same tradeoff: too sensitive (false positives) vs. too slow (missed moves).</div>
+  <div class="callout bridge">Precision and recall trade off like <a href="../stats/#hypothesis-testing">Type I and Type II errors</a> in hypothesis testing. In markets, a <a href="../markets/indicators/#macd">MACD signal</a> has the same tradeoff: too sensitive (false positives) vs. too slow (missed moves).</div>
   ${depthHtml('metrics')}
   <div class="topic-nav" id="nav-metrics"></div>
 </div>`;
@@ -1722,7 +1722,7 @@ sim = torch.dot(a, b) / (a.norm() * b.norm())    <span class="cm"># single pair<
 sims = query @ embeddings.T                       <span class="cm"># all similarities at once</span>
 top_k = sims.topk(<span class="st">10</span>)                             <span class="cm"># top-10 most similar</span></pre></div>
   <div class="callout info"><strong>In practice:</strong> Embeddings are often L2-normalized, making cosine similarity equivalent to a simple dot product. This is why dot-product search (FAISS, HNSW) is so fast.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The angle between embeddings measures semantic similarity — the same geometry as <a href="../stats/#feature-correlation">Pearson correlation</a> on centered data. <a href="../llm/#embedding-search">Vector search in RAG</a> relies on this. The dot products and norms it is built from are in <a href="#vectors">Vectors &amp; Matrices</a>.</div>
+  <div class="callout bridge">The angle between embeddings measures semantic similarity — the same geometry as <a href="../stats/#feature-correlation">Pearson correlation</a> on centered data. <a href="../llm/#embedding-search">Vector search in RAG</a> relies on this. The dot products and norms it is built from are in <a href="#vectors">Vectors &amp; Matrices</a>.</div>
   ${depthHtml('cosine-sim')}
   <div class="topic-nav" id="nav-cosine-sim"></div>
 </div>`;
@@ -1751,7 +1751,7 @@ function buildCNN() {
   <div class="code-block"><pre>self.conv1 = nn.Conv2d(in_channels=<span class="st">3</span>, out_channels=<span class="st">64</span>, kernel_size=<span class="st">3</span>, padding=<span class="st">1</span>)
 self.pool  = nn.MaxPool2d(kernel_size=<span class="st">2</span>, stride=<span class="st">2</span>)
 self.conv2 = nn.Conv2d(<span class="st">64</span>, <span class="st">128</span>, kernel_size=<span class="st">3</span>, padding=<span class="st">1</span>)</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Sliding a kernel across an image is the same operation as a <a href="../markets/indicators/#sma">moving average</a> sliding across a price series. Both detect local patterns through shared weights.</div>
+  <div class="callout bridge">Sliding a kernel across an image is the same operation as a <a href="../markets/indicators/#sma">moving average</a> sliding across a price series. Both detect local patterns through shared weights.</div>
   ${depthHtml('cnn')}
   <div class="topic-nav" id="nav-cnn"></div>
 </div>`;
@@ -1775,7 +1775,7 @@ function buildEmbeddings() {
   <div class="code-block"><pre>self.embed = nn.Embedding(vocab_size=<span class="st">50000</span>, embedding_dim=<span class="st">256</span>)
 x = self.embed(token_ids)  <span class="cm"># (batch, seq) → (batch, seq, 256)</span></pre></div>
   <div class="callout"><strong>Modern embeddings:</strong> Word2Vec is the ancestor. Today BERT/GPT produce <em>contextual</em> embeddings: the same word gets different vectors depending on context.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Mapping tokens to vectors where distance = meaning is the same idea behind <a href="../llm/#embeddings">LLM token embeddings</a>.</div>
+  <div class="callout bridge">Mapping tokens to vectors where distance = meaning is the same idea behind <a href="../llm/#embeddings">LLM token embeddings</a>.</div>
   ${depthHtml('embeddings')}
   <div class="topic-nav" id="nav-embeddings"></div>
 </div>`;
@@ -1800,7 +1800,7 @@ function buildAttention() {
   <p class="prose">Each token asks: <strong>"which other tokens are most relevant to me?"</strong> via dot-product similarity between queries and keys.</p>
   <div class="fb"><div class="fm">Attention(Q,K,V) = softmax(QKᵀ / √d) · V</div><div class="fd"><span>Q</span> = Query &nbsp;|&nbsp; <span>K</span> = Key &nbsp;|&nbsp; <span>V</span> = Value &nbsp;|&nbsp; <span>√d</span> = scaling to prevent saturation</div></div>
   <div class="callout info"><strong>Multi-Head Attention:</strong> Run h attention functions in parallel, each with different learned projections. Allows attending to syntax, semantics, and coreference simultaneously.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Selectively weighting inputs by relevance appears in <a href="../markets/indicators/#vwap">VWAP</a> (volume-weighted attention to price) and <a href="../llm/#self-attention">transformer self-attention</a>.</div>
+  <div class="callout bridge">Selectively weighting inputs by relevance appears in <a href="../markets/indicators/#vwap">VWAP</a> (volume-weighted attention to price) and <a href="../llm/#self-attention">transformer self-attention</a>.</div>
   ${depthHtml('attention')}
   <div class="topic-nav" id="nav-attention"></div>
 </div>`;
@@ -1827,7 +1827,7 @@ function buildTransformer() {
     dropout=<span class="st">0.1</span>, norm_first=<span class="st">True</span>  <span class="cm"># Pre-LN (modern default)</span>
 )
 transformer = nn.TransformerEncoder(encoder_layer, num_layers=<span class="st">6</span>)</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The transformer block, attention + feed-forward + residual, is now the backbone of <a href="../llm/#transformer-block">every modern LLM</a>. GPT-2, counted in the worked example, is a <a href="../llm/#decoder-only">decoder-only</a> model: the original transformer without its encoder.</div>
+  <div class="callout bridge">The transformer block, attention + feed-forward + residual, is now the backbone of <a href="../llm/#transformer-block">every modern LLM</a>. GPT-2, counted in the worked example, is a <a href="../llm/#decoder-only">decoder-only</a> model: the original transformer without its encoder.</div>
   ${depthHtml('transformer')}
   <div class="topic-nav" id="nav-transformer"></div>
 </div>`;
@@ -1865,7 +1865,7 @@ function buildNormalization() {
         self.eps = eps
     <span class="kw">def</span> <span class="fn">forward</span>(self, x):
         <span class="kw">return</span> x * torch.rsqrt(x.pow(<span class="st">2</span>).mean(-<span class="st">1</span>, keepdim=<span class="st">True</span>) + self.eps) * self.w</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> LayerNorm in transformers standardizes activations per sample — the same operation as <a href="../stats/#outlier-detection">z-scoring</a>. It’s why <a href="../markets/indicators/#bollinger-bands">Bollinger Bands</a> work: normalizing price by its own volatility reveals the signal beneath.</div>
+  <div class="callout bridge">LayerNorm in transformers standardizes activations per sample — the same operation as <a href="../stats/#outlier-detection">z-scoring</a>. It’s why <a href="../markets/indicators/#bollinger-bands">Bollinger Bands</a> work: normalizing price by its own volatility reveals the signal beneath.</div>
   ${depthHtml('normalization')}
   <div class="topic-nav" id="nav-normalization"></div>
 </div>`;
@@ -1892,7 +1892,7 @@ function buildRNN() {
   <p class="prose">RNNs process sequences step-by-step, maintaining a <strong>hidden state h</strong> that carries memory of previous inputs.</p>
   <div class="fb"><div class="fm">hₜ = tanh(Wₕ·hₜ₋₁ + Wₓ·xₜ + b)</div><div class="fd"><span>hₜ</span> = new hidden state &nbsp;|&nbsp; same weights reused at every timestep</div></div>
   <div class="callout warn"><strong>Vanishing gradient:</strong> Gradients shrink exponentially over many timesteps. LSTM and GRU solve this with gated memory.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Hidden state flowing through time steps is sequential memory, like <a href="../markets/indicators/#ema">exponential moving averages</a> where each value inherits from the past.</div>
+  <div class="callout bridge">Hidden state flowing through time steps is sequential memory, like <a href="../markets/indicators/#ema">exponential moving averages</a> where each value inherits from the past.</div>
   ${depthHtml('rnn')}
   <div class="topic-nav" id="nav-rnn"></div>
 </div>`;
@@ -1923,7 +1923,7 @@ function buildLSTM() {
   <div class="code-block"><pre>self.lstm = nn.LSTM(input_size=<span class="st">10</span>, hidden_size=<span class="st">64</span>, num_layers=<span class="st">2</span>,
                     batch_first=<span class="st">True</span>, dropout=<span class="st">0.2</span>)
 out, (hn, cn) = self.lstm(x)</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The forget gate decides what to keep and what to discard — the same selective memory behind <a href="../markets/psychology/#recency-bias">recency bias</a>.</div>
+  <div class="callout bridge">The forget gate decides what to keep and what to discard — the same selective memory behind <a href="../markets/psychology/#recency-bias">recency bias</a>.</div>
   ${depthHtml('lstm')}
   <div class="topic-nav" id="nav-lstm"></div>
 </div>`;
@@ -1946,7 +1946,7 @@ function buildGRU() {
   <div class="fb c2"><div class="fm">h̃ₜ = tanh(W·[rₜ⊙hₜ₋₁, xₜ])</div><div class="fd">Candidate hidden state: gated by reset</div></div>
   <div class="fb c3"><div class="fm">hₜ = (1−zₜ)⊙hₜ₋₁ + zₜ⊙h̃ₜ</div><div class="fd">Interpolate between old and new state via update gate</div></div>
   <div class="callout"><strong>When to use which:</strong> <strong style="color:var(--accent)">RNN</strong> — quick baseline. <strong style="color:var(--accent2)">GRU</strong>: best default for seq tasks. <strong style="color:var(--accent3)">LSTM</strong> — complex long-range deps. <strong style="color:var(--accent4)">Transformer</strong>: lots of data + GPU.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> GRU merges forget and input into a single update gate — elegant reduction. In markets, <a href="../markets/indicators/#rsi">RSI</a> compresses momentum into one number.</div>
+  <div class="callout bridge">GRU merges forget and input into a single update gate — elegant reduction. In markets, <a href="../markets/indicators/#rsi">RSI</a> compresses momentum into one number.</div>
   ${depthHtml('gru')}
   <div class="topic-nav" id="nav-gru"></div>
 </div>`;
@@ -1971,7 +1971,7 @@ function buildPCA() {
   </div>
   <p class="prose">PCA finds the axes along which data <strong>varies the most</strong>. These are the eigenvectors of the covariance matrix.</p>
   <div class="fb"><div class="fm">C = (1/n)·XᵀX &nbsp;&nbsp;&nbsp; Cv = λv</div><div class="fd"><span>C</span> = covariance matrix &nbsp;|&nbsp; <span>v</span> = eigenvector &nbsp;|&nbsp; <span>λ</span> = eigenvalue (variance explained)</div></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Finding the axis of maximum variance is the geometric core of <a href="../markets/indicators/#standard-deviation">variance</a> itself. In markets, <a href="../markets/indicators/#adx">ADX</a> extracts the principal direction of trend from noisy price data.</div>
+  <div class="callout bridge">Finding the axis of maximum variance is the geometric core of <a href="../markets/indicators/#standard-deviation">variance</a> itself. In markets, <a href="../markets/indicators/#adx">ADX</a> extracts the principal direction of trend from noisy price data.</div>
   ${depthHtml('pca')}
   <div class="topic-nav" id="nav-pca"></div>
 </div>`;
@@ -2002,7 +2002,7 @@ A_approx = U[:, :r] @ torch.diag(S[:r]) @ Vt[:r, :]  <span class="cm"># rank-r</
 <span class="cm"># NumPy equivalent</span>
 U, s, Vt = np.linalg.svd(A, full_matrices=<span class="st">False</span>)</pre></div>
   <div class="callout info"><strong>SVD → LoRA:</strong> LoRA exploits the fact that weight updates during fine-tuning are often low-rank. Instead of updating a full (d×d) matrix, it learns two small matrices (d×r) and (r×d) where r ≪ d. This is fundamentally SVD thinking.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Decomposing a matrix into rank-1 layers is the math behind <a href="../markets/risk/#factor-models">factor analysis</a> in statistics and <a href="../llm/#lora-qlora">LoRA’s low-rank updates</a>.</div>
+  <div class="callout bridge">Decomposing a matrix into rank-1 layers is the math behind <a href="../markets/risk/#factor-models">factor analysis</a> in statistics and <a href="../llm/#lora-qlora">LoRA’s low-rank updates</a>.</div>
   ${depthHtml('svd')}
   <div class="topic-nav" id="nav-svd"></div>
 </div>`;
@@ -2033,7 +2033,7 @@ function buildVAE() {
     recon = F.mse_loss(recon_x, x)
     kl    = <span class="st">-0.5</span> * torch.mean(<span class="st">1</span> + log_var - mu**<span class="st">2</span> - log_var.exp())
     <span class="kw">return</span> recon + kl</pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Encoding data into a structured latent space, then decoding it. The KL term is a <a href="../essays/#essay-bell">normal distribution</a> regularizer: pulling the latent space toward Gaussian structure.</div>
+  <div class="callout bridge">Encoding data into a structured latent space, then decoding it. The KL term is a <a href="../essays/#essay-bell">normal distribution</a> regularizer: pulling the latent space toward Gaussian structure.</div>
   ${depthHtml('vae')}
   <div class="topic-nav" id="nav-vae"></div>
 </div>`;
@@ -2060,7 +2060,7 @@ function buildDiffusion() {
   <div class="fb c2"><div class="fm">xₜ = √ᾱₜ·x₀ + √(1−ᾱₜ)·ε &nbsp;&nbsp; ε~N(0,I)</div><div class="fd">Closed form for any timestep t.</div></div>
   <div class="fb c3"><div class="fm">L = E[||ε − εθ(xₜ,t)||²]</div><div class="fd">Training: predict the noise ε that was added.</div></div>
   <div class="callout info"><strong>DDPM → DDIM → Latent Diffusion:</strong> DDPM (2020). DDIM made sampling 10–50× faster. Latent Diffusion (Stable Diffusion) runs in compressed latent space: enabling image generation on consumer GPUs.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Adding noise then learning to reverse it mirrors <a href="../stats/#clt-sampling">the central limit theorem</a> in reverse — from Gaussian noise back to structured signal. In markets, <a href="../markets/psychology/#euphoria-panic">euphoria and panic</a> inject noise that mean-reverts to equilibrium.</div>
+  <div class="callout bridge">Adding noise then learning to reverse it mirrors <a href="../stats/#clt-sampling">the central limit theorem</a> in reverse — from Gaussian noise back to structured signal. In markets, <a href="../markets/psychology/#euphoria-panic">euphoria and panic</a> inject noise that mean-reverts to equilibrium.</div>
   ${depthHtml('diffusion')}
   <div class="topic-nav" id="nav-diffusion"></div>
 </div>`;
@@ -2086,7 +2086,7 @@ function buildGAN() {
   <p class="prose">GANs pit a <strong>Generator G</strong> against a <strong>Discriminator D</strong> in a minimax game.</p>
   <div class="fb"><div class="fm">min_G max_D V(D,G) = E[log D(x)] + E[log(1−D(G(z)))]</div><div class="fd">Minimax objective: at equilibrium D(x) = 0.5 everywhere.</div></div>
   <div class="callout warn"><strong>Mode collapse:</strong> The biggest GAN failure — G learns only a few convincing samples. WGAN and gradient penalty (WGAN-GP) are the standard fixes.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The generator-discriminator game is two opposing forces that produce something neither could alone. In markets, <a href="../markets/psychology/#contrarian-thinking">contrarian vs. herd</a> is the same adversarial dynamic.</div>
+  <div class="callout bridge">The generator-discriminator game is two opposing forces that produce something neither could alone. In markets, <a href="../markets/psychology/#contrarian-thinking">contrarian vs. herd</a> is the same adversarial dynamic.</div>
   ${depthHtml('gan')}
   <div class="topic-nav" id="nav-gan"></div>
 </div>`;
@@ -2128,7 +2128,7 @@ text = enc.decode(tokens)                       <span class="cm"># "Hello, world
 <span class="kw">from</span> transformers <span class="kw">import</span> AutoTokenizer
 tok = AutoTokenizer.from_pretrained(<span class="st">"meta-llama/Llama-2-7b"</span>)</pre></div>
   <div class="callout"><strong>Why it matters:</strong> Tokenization determines the model's "eyesight". Poor tokenization (e.g., splitting numbers digit-by-digit) directly hurts performance. Modern models train their own tokenizer on their specific data.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Byte Pair Encoding merges frequent pairs into tokens — the same compression principle behind <a href="../llm/#tokenization">LLM vocabularies</a>. In statistics, binning into percentiles is discretization of continuous data.</div>
+  <div class="callout bridge">Byte Pair Encoding merges frequent pairs into tokens — the same compression principle behind <a href="../llm/#tokenization">LLM vocabularies</a>. In statistics, binning into percentiles is discretization of continuous data.</div>
   ${depthHtml('tokenization')}
   <div class="topic-nav" id="nav-tokenization"></div>
 </div>`;
@@ -2166,7 +2166,7 @@ config = LoraConfig(
 model = get_peft_model(base_model, config)
 model.print_trainable_parameters()  <span class="cm"># "trainable: 0.1% of total"</span></pre></div>
   <div class="callout"><strong>QLoRA</strong> takes this further: quantise the frozen weights to 4-bit, then apply LoRA. This enables fine-tuning a 65B model on a single 48GB GPU.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Low-rank adaptation fine-tunes with tiny matrices — the same rank reduction as <a href="../ml-math/#pca">principal components</a>. <a href="../llm/#lora-qlora">LoRA in LLM engineering</a> is the applied version.</div>
+  <div class="callout bridge">Low-rank adaptation fine-tunes with tiny matrices — the same rank reduction as <a href="../ml-math/#pca">principal components</a>. <a href="../llm/#lora-qlora">LoRA in LLM engineering</a> is the applied version.</div>
   ${depthHtml('lora')}
   <div class="topic-nav" id="nav-lora"></div>
 </div>`;
@@ -2195,7 +2195,7 @@ function buildRLHF() {
   <div class="fb c3"><div class="fm">Stage 3: PPO — max E[R(x,y)] − β·KL(π||π_ref)</div><div class="fd">Optimise policy to maximise reward while staying close to SFT model (prevents reward hacking)</div></div>
   <div class="fb c4"><div class="fm">DPO: L = −log σ(β(log π(y_w|x)/π_ref(y_w|x) − log π(y_l|x)/π_ref(y_l|x)))</div><div class="fd"><span>DPO</span> = Direct Preference Optimization: no reward model needed. Simpler, more stable.</div></div>
   <div class="callout info"><strong>DPO vs RLHF:</strong> DPO reformulates RLHF as a simple classification loss on preference pairs — no reward model, no PPO, no RL instability. LLaMA 2, Zephyr, and many modern models use DPO.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Training a reward model from human preferences connects to <a href="../llm/#rlhf">RLHF in LLM alignment</a> and <a href="../stats/#hypothesis-testing">preference testing</a> in statistics. In markets, <a href="../markets/psychology/#herd-behavior">herd behavior</a> is collective preference shaping price: the market’s reward signal. The one-step alternative has its own topic: <a href="../llm/#dpo">DPO</a>.</div>
+  <div class="callout bridge">Training a reward model from human preferences connects to <a href="../llm/#rlhf">RLHF in LLM alignment</a> and <a href="../stats/#hypothesis-testing">preference testing</a> in statistics. In markets, <a href="../markets/psychology/#herd-behavior">herd behavior</a> is collective preference shaping price: the market’s reward signal. The one-step alternative has its own topic: <a href="../llm/#dpo">DPO</a>.</div>
   ${depthHtml('rlhf')}
   <div class="topic-nav" id="nav-rlhf"></div>
 </div>`;

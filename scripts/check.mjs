@@ -13,7 +13,8 @@
         and a canvas on its pre-rendered page
      7. Every relative or root-absolute <a href> points at a file that exists
      8. connections.json matches the pre-rendered pages it is built from
-     9. Pre-rendered pages carry the current "Linked from" list and share card
+    8b. No heading on a topic page stands over nothing
+     9. Pre-rendered pages carry the current list of topics that link here and share card
     10. Pattern trails name real topics, and /trails/, the homepage block and
         the sitemap entries match trails/trails.json
    10b. The guide pages are current (scripts/build-guides.mjs --check)
@@ -335,11 +336,26 @@ console.log('8. connections.json');
   }
 }
 
+/* ── 8b. Headings with nothing under them ──
+   js/topic-depth.js moves parts of a topic about; a heading must go with what
+   it heads. */
+console.log('8b. Headings on topic pages');
+{
+  let empty = 0;
+  for (const key of Object.keys(JSON.parse(readFileSync('connections.json', 'utf8')).topics)) {
+    const file = join('.', ...key.split('#'), 'index.html');
+    if (!existsSync(file)) continue;
+    const m = readFileSync(file, 'utf8').match(/<h([34])[^>]*>([^<]*)<\/h\1>\s*(?=<h[1-4]|<section|<\/div>\s*<div class="topic-nav")/);
+    if (m && ++empty <= 5) fail(`${file}: nothing under the heading “${m[2]}”`);
+  }
+  if (!empty) ok('every heading has something under it');
+}
+
 /* ── 9. What the pre-rendered pages carry from the builds ──
-   Each page's written-in "Linked from" list must match connections.json,
+   Each page's written-in list of topics that link to it must match connections.json,
    and its og:image must name the current version of its share card. Both
    drift when the graph or the images are rebuilt without re-rendering. */
-console.log('9. Pre-rendered "Linked from" lists and share cards');
+console.log('9. Pre-rendered lists of related topics and share cards');
 {
   const c = JSON.parse(readFileSync('connections.json', 'utf8'));
   let pages = 0, badLinks = 0, badCards = 0;
@@ -349,13 +365,13 @@ console.log('9. Pre-rendered "Linked from" lists and share cards');
     if (!existsSync(file)) continue;
     pages++;
     const html = readFileSync(file, 'utf8');
-    const sec = html.match(/<section class="topic-connections"[\s\S]*?<\/section>/);
+    const sec = html.match(/<ul aria-label="Topics that link here">[\s\S]*?<\/ul>/);
     const listed = sec ? [...sec[0].matchAll(/href="((?:\.\.\/)+)([^"]+)\/"/g)]
       .map(m => '/' + m[2].replace(/\/([^/]+)$/, '/#$1')).sort() : [];
     const expected = (c.linkedFrom[key] || []).slice().sort();
     if (listed.join() !== expected.join()) {
       badLinks++;
-      if (badLinks <= 5) fail(`${file}: "Linked from" lists ${listed.length}, connections.json has ${expected.length}`);
+      if (badLinks <= 5) fail(`${file}: "Related topics" lists ${listed.length}, connections.json has ${expected.length}`);
     }
     const card = join('assets', 'og', 'topics', colPath.slice(1), `${id}.jpg`);
     if (existsSync(card)) {
