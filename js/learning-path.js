@@ -190,7 +190,9 @@
   }
 
   function scrollToHashAfterRender() {
-    if (!window.location.hash) return;
+    // The collection readers place the page themselves, at the spot the reader
+    // left on a reload; scrolling to the hash here would undo that.
+    if (!window.location.hash || window.readerOwnsHash) return;
     const id = window.location.hash.slice(1);
     setTimeout(() => {
       const target = document.getElementById(id);

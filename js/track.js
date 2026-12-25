@@ -32,10 +32,18 @@
   };
 
   /* "ml-math/activation" for the topic a URL (or this page) points at:
-     a reader is /<col>/#<id>, a pre-rendered page /<col>/<id>/. */
+     a reader is /<col>/#<id>, a pre-rendered page /<col>/<id>/. A hash that
+     names a part of a topic on this page (#activation-code) counts as the topic. */
   window.ppTopicSlug = function (url) {
     var u = url || location;
-    return (u.pathname.replace(/index\.html$/, '') + (u.hash || '').replace('#', ''))
-      .replace(/^\/|\/$/g, '');
+    var path = u.pathname.replace(/index\.html$/, '');
+    var id = (u.hash || '').replace('#', '');
+    var el = id && u.pathname === location.pathname && document.getElementById(id);
+    if (el) {
+      var topic = el.closest('.topic');
+      id = topic ? topic.id : '';
+      if (path.split('/').slice(-2, -1)[0] === id) id = '';   // the topic's own page
+    }
+    return (path + id).replace(/^\/|\/$/g, '');
   };
 })();

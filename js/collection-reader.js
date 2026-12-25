@@ -233,8 +233,10 @@ function syncFromLocation(state) {
   if (!target) return;
   const y = state && typeof state.y === 'number' ? state.y : undefined;
   if (target.topic !== currentTopic) show(target.topic, true, { history: 'none', y, anchor: target.anchor });
-  else if (target.anchor) target.anchor.scrollIntoView({ block: 'start' });
+  // An entry that was read before goes back to where the reader left off, also
+  // when its hash names a part of the topic; the part is for a first arrival.
   else if (y !== undefined) window.scrollTo({ top: y, behavior: 'instant' });
+  else if (target.anchor) target.anchor.scrollIntoView({ block: 'start' });
 }
 // Back/Forward between topics. A plain hash change (an in-page link, or an
 // edited URL) fires both events; the second finds the topic already shown.
@@ -328,14 +330,14 @@ function applyTopic(id, scrollNav, nav) {
   document.body.classList.toggle('hub-home', id === 'home');
   const ni = document.querySelector(`.ni[data-topic="${id}"]`);
   if (ni) { ni.classList.add('active'); if (scrollNav) ni.scrollIntoView({ block: 'nearest' }); }
-  if (nav.anchor) nav.anchor.scrollIntoView({ block: 'start', behavior: 'instant' });
+  if (nav.anchor && nav.y === undefined) nav.anchor.scrollIntoView({ block: 'start', behavior: 'instant' });
   else window.scrollTo({ top: nav.y || 0, behavior: 'instant' });
 }
 
 /* nav.history: 'push' (default) adds an entry, 'replace' rewrites the current
    one (first render), 'none' leaves history alone (Back/Forward already moved
-   it). nav.y restores a remembered scroll position; nav.anchor scrolls to an
-   element inside the topic.
+   it). nav.y restores a remembered scroll position; nav.anchor, used when
+   there is none, scrolls to an element inside the topic.
 
    State, history and the nav buttons update at once; the visible switch may
    land a frame later, inside a view transition. */
@@ -397,16 +399,19 @@ function show(id, scrollNav, nav = {}) {
   /* The remembered position doesn't always stick: before the visualization
      has drawn the page may not be tall enough to reach it, and on a reload the
      browser's own jump to the #fragment lands after this. Apply it once more
-     after the draw — unless the reader has scrolled by hand in the meantime. */
-  if (nav.y) {
+     after the draw — unless the reader has scrolled by hand in the meantime.
+     The same goes for a part of the topic, which the drawing can push down. */
+  const toPart = nav.anchor && nav.y === undefined;
+  if (nav.y || toPart) {
     let touched = false;
     const mark = () => { touched = true; };
     const INPUT = ['wheel', 'touchstart', 'keydown', 'mousedown'];
     INPUT.forEach(t => window.addEventListener(t, mark, { passive: true }));
     Promise.all([loadVisualizations(), swapped]).then(() => setTimeout(() => {
       INPUT.forEach(t => window.removeEventListener(t, mark, { passive: true }));
-      if (!touched && id === currentTopic && Math.abs(window.scrollY - nav.y) > 2)
-        window.scrollTo({ top: nav.y, behavior: 'instant' });
+      if (touched || id !== currentTopic) return;
+      if (toPart) nav.anchor.scrollIntoView({ block: 'start', behavior: 'instant' });
+      else if (Math.abs(window.scrollY - nav.y) > 2) window.scrollTo({ top: nav.y, behavior: 'instant' });
     }, 120));
   }
 }
