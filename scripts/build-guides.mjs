@@ -158,7 +158,7 @@ ${crumb}
 ${body}
 <p class="reviewed">Last reviewed: ${REVIEWED} · <a href="/about/#checked">How this site checks its content</a> · ${reportLink(title, path)}</p>
 </main>
-<script src="/js/track.js?v=1" defer></script>
+<script src="/js/track.js?v=2" defer></script>
 ${script ? '<script src="/js/guides.js?v=2" defer></script>' : ''}
 <script src="/js/ui-enhance.js?v=41" defer></script>
 </body>

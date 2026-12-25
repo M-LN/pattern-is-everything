@@ -177,9 +177,9 @@ def page(title, desc, path, body, og):
 %(body)s
 <p class="reviewed">Last reviewed: %(reviewed)s · <a href="/about/#checked">How this site checks its content</a> · %(report)s</p>
 </main>
-<script src="/js/track.js?v=1" defer></script>
+<script src="/js/track.js?v=2" defer></script>
 <script src="/js/code-run.js?v=2" defer></script>
-<script src="/js/learning-path.js?v=6" defer></script>
+<script src="/js/learning-path.js?v=7" defer></script>
 <script src="/js/ui-enhance.js?v=41" defer></script>
 </body>
 </html>

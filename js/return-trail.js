@@ -54,12 +54,14 @@
 
   /* Count which connections get followed (js/track.js): pattern bridges,
      other links between topics, and the list of topics that link here. Any click,
-     including Ctrl/middle-clicks into a new tab. */
+     including Ctrl/middle-clicks into a new tab. Links to a topic's own parts and
+     to the page about the site's labels are not connections. */
   function trackFollow(e) {
     if (!window.ppTrack) return;
     var a = e.target.closest && e.target.closest('.topic a[href], .topic-connections a[href]');
     if (!a || a.origin !== location.origin || a.hasAttribute('data-trail-nav') ||
-        a.classList.contains('heading-anchor')) return;
+        a.classList.contains('heading-anchor') || a.closest('.topic-jump') ||
+        a.pathname.indexOf('/about/') === 0) return;
     var from = ppTopicSlug(), to = ppTopicSlug(a);
     if (!to || to === from) return;
     var kind = a.closest('.topic-connections ul') ? 'linked-from'
