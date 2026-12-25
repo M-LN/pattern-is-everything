@@ -530,6 +530,12 @@ h2 em { font-style: italic; color: var(--accent); }
   font-weight: 400;
 }
 .prose strong { color: var(--text); font-weight: 700; }
+/* In a topic the explanation is the main text, so it reads like the worked
+   example below it: full contrast, and lines short enough to follow. Pictures,
+   formulas and tables keep the full width. */
+.topic .prose { color: var(--text); line-height: 1.7; }
+.topic :is(.prose, .callout, .bridge, .topic-body > p),
+.depth-block > :is(p, ul), .topic .why-matters > div { max-width: 640px; }
 
 /* ── Formula boxes ── */
 .fb {

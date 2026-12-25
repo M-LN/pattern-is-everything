@@ -217,7 +217,7 @@ function page({ topic, html, prev, next, group, col, key, fingerprint, vizSrc, c
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <link rel="preload" as="font" type="font/woff2" href="${up}assets/fonts/ibm-plex-sans-var.woff2" crossorigin>
   <link rel="stylesheet" href="${up}css/fonts.css?v=3">
-  <link rel="stylesheet" href="${up}css/main.css?v=53">
+  <link rel="stylesheet" href="${up}css/main.css?v=54">
   <style>
     .crumbs { font-family: var(--sans); font-size: 13px; color: var(--muted); margin-bottom: 20px; }
     .crumbs a { color: var(--muted); text-underline-offset: 2px; text-decoration-color: var(--border2); }

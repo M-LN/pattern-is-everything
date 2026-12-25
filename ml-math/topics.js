@@ -973,7 +973,7 @@ function buildVectors() {
       <div class="cg"><span class="cl">Dot Product</span><span class="vd" id="vecDot" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">Machine learning is built on <strong>linear algebra</strong>. Inputs are vectors, weights are matrices, and the forward pass is matrix multiplication. Understanding dot products, shapes, and transposes is non-negotiable.</p>
+  <p class="prose">A <strong>vector</strong> is a list of numbers, such as the size, age and price of a house. A <strong>matrix</strong> is a table of them, one row per house. Almost everything a model computes comes down to one operation: multiply two lists number by number and add up the products. The result, the <strong>dot product</strong>, is large when both lists are large in the same places. Multiplying two matrices is many dot products at once.</p>
   <div class="fb"><div class="fm">a · b = Σᵢ aᵢbᵢ = |a||b|cos(θ)</div><div class="fd"><span>Dot product</span> = sum of element-wise products = measures alignment between vectors</div></div>
   <div class="fb c2"><div class="fm">C = A × B &nbsp;&nbsp; Cᵢⱼ = Σₖ Aᵢₖ · Bₖⱼ</div><div class="fd"><span>Matrix multiply:</span> A is (m×k), B is (k×n) → C is (m×n). Inner dimensions must match.</div></div>
   <div class="fb c3"><div class="fm">(AB)ᵀ = BᵀAᵀ &nbsp;&nbsp; (A⁻¹)⁻¹ = A</div><div class="fd"><span>Transpose</span> reverses multiplication order. Only square, full-rank matrices are invertible.</div></div>
@@ -1020,7 +1020,7 @@ function buildLinear() {
       <button class="btn" onclick="bestFit()">Best fit</button>
     </div>
   </div>
-  <p class="prose">Linear regression finds the best-fit line through data. Given input <strong>x</strong>, we predict <strong>ŷ</strong> by learning weight <strong>w</strong> (slope) and bias <strong>b</strong> (intercept) that minimise prediction error.</p>
+  <p class="prose">Say you know the size and price of some houses and want to guess the price of one more. Draw a straight line through the points and read the price off it. The line has two numbers to choose: its slope, called the <strong>weight</strong>, and where it starts, the <strong>bias</strong>. The best line is the one whose misses, squared and added up, are smallest. Squaring makes one large miss count for more than several small ones.</p>
   <div class="fb"><div class="fm">ŷ = w · x + b</div><div class="fd"><span>ŷ</span> = prediction &nbsp;|&nbsp; <span>w</span> = weight &nbsp;|&nbsp; <span>x</span> = input &nbsp;|&nbsp; <span>b</span> = bias</div></div>
   <div class="fb c2"><div class="fm">MSE = (1/n) · Σ (yᵢ − ŷᵢ)²</div><div class="fd"><span>MSE</span> = Mean Squared Error loss &nbsp;|&nbsp; minimised by gradient descent</div></div>
   <div class="callout"><strong>OLS Solution:</strong> For simple linear regression, the optimal weights have a closed-form: w = Σ(xᵢ−x̄)(yᵢ−ȳ) / Σ(xᵢ−x̄)². Gradient descent finds the same answer iteratively.</div>
@@ -1046,9 +1046,9 @@ function buildLogistic() {
       <div class="cg"><span class="cl">Bias b</span><input type="range" aria-label="Bias b" id="logBias" min="-5" max="5" step="0.1" value="0"><span class="vd" id="logBiasV">0.0</span></div>
     </div>
   </div>
-  <p class="prose">Logistic regression wraps a linear model in a <strong>sigmoid function</strong>, producing a probability between 0 and 1. Despite the name, it's a <strong>classifier</strong>, not a regressor. It's the simplest neural network: a single neuron.</p>
+  <p class="prose">Some questions have two answers: spam or not, ill or healthy. A straight line is no use here, because it runs past 0 and 1. So logistic regression computes a weighted sum, as linear regression does, and bends it through an S-shaped curve, the <strong>sigmoid</strong>, that always lands between 0 and 1. Read that as a probability, cut it at 0.5, and you have a yes or a no: despite its name, it is a <strong>classifier</strong>. One such unit is also the smallest possible neural network.</p>
   <div class="fb"><div class="fm">P(y=1|x) = σ(w·x + b) = 1/(1 + e^(−(w·x+b)))</div><div class="fd"><span>σ</span> = sigmoid &nbsp;|&nbsp; outputs probability of class 1 &nbsp;|&nbsp; decision boundary at 0.5</div></div>
-  <div class="fb c2"><div class="fm">BCE = −[y·log(ŷ) + (1−y)·log(1−ŷ)]</div><div class="fd"><span>Binary Cross-Entropy</span>: penalises confident wrong predictions exponentially</div></div>
+  <div class="fb c2"><div class="fm">BCE = −[y·log(ŷ) + (1−y)·log(1−ŷ)]</div><div class="fd"><span>Binary Cross-Entropy</span>: the surer the model is of a wrong answer, the more it pays, without limit</div></div>
   <div class="code-block"><pre><span class="cm"># PyTorch logistic regression</span>
 model = nn.Sequential(
     nn.Linear(<span class="st">784</span>, <span class="st">1</span>),
@@ -1081,7 +1081,7 @@ function buildGradient() {
       <button class="btn" onclick="resetGD()">↺ Reset</button>
     </div>
   </div>
-  <p class="prose">Gradient Descent is how models learn. We start at random weights and take small steps in the direction of <strong>steepest descent</strong>, opposite the gradient, to reach minimum loss.</p>
+  <p class="prose">Picture the model’s error as a landscape. Every place in it is one choice of weights, and the height is how wrong the model is there. Training starts at a random place and cannot see the whole landscape, only how steep the ground is right where it stands. That slope is the <strong>gradient</strong>. So it takes a small step downhill, measures again and repeats. How long the steps are is set by the <strong>learning rate</strong>, which you choose yourself.</p>
   <div class="fb"><div class="fm">w := w − α · ∂L/∂w</div><div class="fd"><span>α</span> = learning rate &nbsp;|&nbsp; <span>∂L/∂w</span> = gradient (slope of loss w.r.t. weight)</div></div>
   <table class="mt">
     <thead><tr><th>Variant</th><th>Samples/step</th><th>Pros</th><th>Cons</th></tr></thead>
@@ -1091,7 +1091,7 @@ function buildGradient() {
       <tr><td><span class="tag t3">Mini-batch GD</span></td><td>32–256</td><td>Best of both worlds</td><td>Batch size is a hyperparameter</td></tr>
     </tbody>
   </table>
-  <div class="callout warn"><strong>Learning rate:</strong> Too large → overshoot and diverge. Too small → extremely slow convergence. Learning rate warmup + decay schedulers (topic 12) solve this in practice.</div>
+  <div class="callout warn"><strong>Learning rate:</strong> Too large → overshoot and diverge. Too small → extremely slow convergence. In practice a <a href="../ml-math/#lr-schedule">schedule</a> changes it along the way.</div>
   <div class="callout bridge">Rolling downhill on a loss surface is the same intuition behind <a href="../markets/indicators/#roc">Rate of Change</a> in markets, both measure slope to decide direction.</div>
   <div class="howto">
     <div class="howto-title">How to use this in practice</div>
@@ -1163,15 +1163,15 @@ function buildActivation() {
     <canvas id="actCanvas" role="img" aria-label="Activation Functions: Select function — solid = f(x), dashed = derivative f′(x)" height="220"></canvas>
     <div id="actInfo" style="margin-top:12px"></div>
   </div>
-  <p class="prose">Without activations, any stack of linear layers collapses to a single linear transform. Activation functions introduce <strong>non-linearity</strong>, giving networks the power to approximate any function.</p>
+  <p class="prose">A layer multiplies its inputs by weights and adds them up. Do that twice, and you could have done it once with other weights, so more layers would add nothing. An <strong>activation function</strong> after each layer changes that by bending the result. The simplest, <strong>ReLU</strong>, turns negative numbers into 0 and leaves the rest alone. With a bend in between, each layer can build on the one before, and the network can follow curves and not only straight lines.</p>
   <table class="mt">
     <thead><tr><th>Function</th><th>Formula</th><th>Range</th><th>Derivative</th><th>Used In</th></tr></thead>
     <tbody>
       <tr><td><span class="tag t1">Sigmoid</span></td><td>1/(1+e⁻ˣ)</td><td>(0,1)</td><td>σ(x)(1−σ(x))</td><td>Binary output, old nets</td></tr>
       <tr><td><span class="tag t2">ReLU</span></td><td>max(0,x)</td><td>[0,∞)</td><td>0 or 1</td><td>ResNets, most CNNs</td></tr>
       <tr><td><span class="tag t3">Tanh</span></td><td>(eˣ−e⁻ˣ)/(eˣ+e⁻ˣ)</td><td>(−1,1)</td><td>1−tanh²(x)</td><td>RNNs, LSTMs</td></tr>
-      <tr><td><span class="tag t4">GELU</span></td><td>x·Φ(x)</td><td>(−∞,∞)</td><td>Complex</td><td>BERT, GPT</td></tr>
-      <tr><td><span class="tag t2">SiLU</span></td><td>x·σ(x)</td><td>(−∞,∞)</td><td>σ(x)(1+x(1−σ(x)))</td><td>EfficientNet, LLaMA</td></tr>
+      <tr><td><span class="tag t4">GELU</span></td><td>x·Φ(x)</td><td>[−0.17,∞)</td><td>Complex</td><td>BERT, GPT</td></tr>
+      <tr><td><span class="tag t2">SiLU</span></td><td>x·σ(x)</td><td>[−0.28,∞)</td><td>σ(x)(1+x(1−σ(x)))</td><td>EfficientNet, LLaMA</td></tr>
     </tbody>
   </table>
   <div class="callout bridge">ReLU clips everything below zero — a threshold, like <a href="../markets/charts/#support-resistance">support and resistance</a> levels that prices bounce off.</div>
@@ -1197,7 +1197,7 @@ function buildBiasVariance() {
       <div class="cg"><span class="cl">Variance</span><span class="vd" id="bvVar" style="color:var(--accent3)">—</span></div>
     </div>
   </div>
-  <p class="prose">Every model makes two types of errors: <strong>Bias</strong> — systematic error from wrong assumptions (underfitting). <strong>Variance</strong>: sensitivity to noise in training data (overfitting). You can't minimize both simultaneously.</p>
+  <p class="prose">Imagine training the same kind of model on many different samples of the data. A model that is too simple makes the same mistake every time: that is <strong>bias</strong>. A model that is too flexible gives a new answer for every sample, because it learns the accidents in each: that is <strong>variance</strong>. More flexibility lowers the first and usually raises the second, so the model that does best on new data tends to lie in between.</p>
   <div class="fb"><div class="fm">E[(y−ŷ)²] = Bias² + Variance + Irreducible Noise</div><div class="fd">Total expected error decomposes into these three independent terms</div></div>
   <div class="steps">
     <div class="step"><div class="sn">⬇</div><div><h4>High Bias (Underfitting)</h4><p>Model too simple: misses real patterns. Both train and test error are high.</p></div></div>
@@ -1252,10 +1252,10 @@ function buildLoss() {
       <div class="cg"><span class="cl">MAE</span><span class="vd" id="maeP" style="color:var(--accent2)">1.000</span></div>
     </div>
   </div>
-  <p class="prose">The loss function defines what the model is optimising. Different tasks need different loss functions. Getting this wrong is one of the most common ML mistakes.</p>
+  <p class="prose">A model improves by making one number smaller, so that number has to say what you mean by wrong. It is called the <strong>loss</strong>. Square the errors, and one miss of 10 counts as much as a hundred misses of 1, so the model bends to avoid large misses. Take them as they are, and one miss of 10 counts as much as ten misses of 1. When the answer is a class, the loss grows the surer the model was of the wrong one.</p>
   <div class="fb"><div class="fm">MSE = (1/n)·Σ(y−ŷ)²</div><div class="fd"><span>Regression</span>: squared penalty, sensitive to outliers</div></div>
   <div class="fb c2"><div class="fm">MAE = (1/n)·Σ|y−ŷ|</div><div class="fd"><span>Robust regression</span>: linear penalty, outlier-resistant</div></div>
-  <div class="fb c3"><div class="fm">CE = −Σ yᵢ·log(ŷᵢ)</div><div class="fd"><span>Classification</span>: penalises confident wrong predictions exponentially</div></div>
+  <div class="fb c3"><div class="fm">CE = −Σ yᵢ·log(ŷᵢ)</div><div class="fd"><span>Classification</span>: the surer the model is of a wrong answer, the more it pays, without limit</div></div>
   <div class="fb c4"><div class="fm">Huber = { ½(y−ŷ)² if |y−ŷ|≤δ, δ|y−ŷ|−½δ² otherwise }</div><div class="fd"><span>Huber</span>: smooth MSE near zero, MAE for large errors. Best of both.</div></div>
   <div class="callout bridge">Loss functions measure distance from truth, like <a href="../markets/indicators/#standard-deviation">variance</a> measures distance from the mean.</div>
   ${depthHtml('loss')}
@@ -1280,9 +1280,9 @@ function buildBackprop() {
       <span id="bpMsg" style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:8px">Click Animate</span>
     </div>
   </div>
-  <p class="prose">Backprop answers: <strong>"how much did each weight contribute to the error?"</strong> It uses the chain rule to propagate gradients backward from the loss to every parameter.</p>
+  <p class="prose">When a network gives a wrong answer, which of its many weights should change, and by how much? Trying them one at a time would take far too long. Backpropagation starts from the error and works backwards, layer by layer. At each step it asks how much the error would change if this number changed a little, using the answer it already has for the layer after. One pass back gives the <strong>gradient</strong>, the answer for every weight at once.</p>
   <div class="fb"><div class="fm">∂L/∂w₁ = ∂L/∂ŷ · ∂ŷ/∂h · ∂h/∂w₁</div><div class="fd"><span>Chain Rule:</span> multiply local gradients along the path from loss back to each weight</div></div>
-  <div class="callout warn"><strong>Vanishing gradients:</strong> In deep networks, multiplying many small numbers (sigmoid derivatives ≤ 0.25) makes early-layer gradients near zero. Solutions: ReLU activations, batch norm, residual connections, gradient clipping (topic 14).</div>
+  <div class="callout warn"><strong>Vanishing gradients:</strong> In deep networks, multiplying many small numbers (sigmoid derivatives ≤ 0.25) makes early-layer gradients near zero. ReLU activations, batch norm and residual connections all help.</div>
   <div class="callout bridge">The chain rule propagates credit backward through layers — the same logic as <a href="../markets/psychology/#information-cascades">information cascades</a> in markets where effects ripple back.</div>
   ${depthHtml('backprop')}
   <div class="topic-nav" id="nav-backprop"></div>
@@ -1307,10 +1307,10 @@ function buildOptimizers() {
       <button class="btn" onclick="resetOpt()">All three</button>
     </div>
   </div>
-  <p class="prose">Modern optimizers improve on vanilla gradient descent by adding <strong>momentum</strong> (using past gradients) and <strong>adaptive rates</strong> (different step size per parameter).</p>
+  <p class="prose">Plain gradient descent takes a step straight downhill, with the same step size for every weight. In a long, narrow valley it zigzags between the walls and barely moves forward. <strong>Momentum</strong> remembers the earlier steps: the zigzags cancel out, and the direction they share builds up speed. <strong>Adaptive</strong> methods give each weight its own step size, smaller where the slopes have been steep. <strong>Adam</strong> does both.</p>
   <div class="fb"><div class="fm">SGD+Momentum: v := βv − α·∇L &nbsp;&nbsp; w := w + v</div><div class="fd"><span>β</span> = momentum (typically 0.9): accumulates velocity across steps</div></div>
   <div class="fb c2"><div class="fm">RMSProp: s := ρs + (1−ρ)·(∇L)² &nbsp;&nbsp; w := w − α·∇L/√(s+ε)</div><div class="fd">Divides by RMS of recent gradients: large gradients get smaller steps</div></div>
-  <div class="fb c3"><div class="fm">Adam: m̂ = m/(1−β₁ᵗ) &nbsp;&nbsp; v̂ = v/(1−β₂ᵗ) &nbsp;&nbsp; w := w − α·m̂/√(v̂+ε)</div><div class="fd"><span>Adam</span> = momentum + RMSProp + bias correction. Default: β₁=0.9, β₂=0.999, ε=1e-8</div></div>
+  <div class="fb c3"><div class="fm">Adam: m̂ = m/(1−β₁ᵗ) &nbsp;&nbsp; v̂ = v/(1−β₂ᵗ) &nbsp;&nbsp; w := w − α·m̂/(√v̂+ε)</div><div class="fd"><span>Adam</span> = momentum + RMSProp + bias correction. Default: β₁=0.9, β₂=0.999, ε=1e-8</div></div>
   <div class="code-block"><pre><span class="cm"># PyTorch optimizers</span>
 optim = torch.optim.SGD(model.parameters(), lr=<span class="st">0.01</span>, momentum=<span class="st">0.9</span>)
 optim = torch.optim.Adam(model.parameters(), lr=<span class="st">1e-3</span>, betas=(<span class="st">0.9</span>, <span class="st">0.999</span>))
@@ -1339,7 +1339,7 @@ function buildRegularization() {
       <div class="cg"><span class="cl">λ strength</span><input type="range" aria-label="λ strength" id="regLambda" min="0.1" max="3" step="0.1" value="1" oninput="drawReg(currentReg)"><span class="vd" id="regLVal">1.0</span></div>
     </div>
   </div>
-  <p class="prose">Regularization adds a <strong>penalty for complexity</strong> to the loss, discouraging the model from memorising noise and improving generalisation to unseen data.</p>
+  <p class="prose">A model with enough freedom can fit its training data perfectly by learning the noise along with the pattern. Regularization makes that cost something. The usual way is to add a <strong>penalty</strong> for large weights to the loss, so that a weight only grows if it improves the fit by more than it costs. <strong>Dropout</strong> gets there another way: it switches off random parts of the network during training, so that the rest must learn to manage without them.</p>
   <div class="fb"><div class="fm">L_total = L_data + λ·||w||²₂ &nbsp;&nbsp; (L2 / Ridge)</div><div class="fd"><span>λ</span> = regularization strength &nbsp;|&nbsp; drives weights toward zero but not exactly zero</div></div>
   <div class="fb c2"><div class="fm">L_total = L_data + λ·||w||₁ &nbsp;&nbsp; (L1 / Lasso)</div><div class="fd">L1 produces <span>sparse</span> weights: many exactly zero (implicit feature selection)</div></div>
   <div class="fb c3"><div class="fm">Dropout: h̃ = h ⊙ mask/p &nbsp;&nbsp; mask ~ Bernoulli(p)</div><div class="fd">Each neuron zeroed with prob (1−p) during training; scaled by 1/p to preserve expected value</div></div>
@@ -1409,11 +1409,11 @@ function buildBatchnorm() {
       <button class="btn b2" onclick="drawBN(true)">With BN</button>
     </div>
   </div>
-  <p class="prose">Batch Normalization normalises each layer's activations to have <strong>zero mean and unit variance</strong> across the mini-batch, then scales/shifts with learned parameters γ and β.</p>
+  <p class="prose">The numbers passed between layers can drift to any size, which makes training touchy. Batch normalization puts them back on a common scale. For each unit it takes the values across the small group of examples being trained on, the <strong>batch</strong>, subtracts their mean and divides by their spread. Two learned numbers, γ and β, let the network choose another scale where that works better. In practice this allows larger steps and faster training.</p>
   <div class="fb"><div class="fm">μ_B = (1/m)·Σxᵢ &nbsp;&nbsp; σ²_B = (1/m)·Σ(xᵢ−μ_B)²</div><div class="fd">Compute batch mean and variance</div></div>
   <div class="fb c2"><div class="fm">x̂ᵢ = (xᵢ − μ_B) / √(σ²_B + ε)</div><div class="fd">Normalise: <span>ε</span> = small constant for numerical stability (1e-5)</div></div>
   <div class="fb c3"><div class="fm">yᵢ = γ · x̂ᵢ + β</div><div class="fd"><span>γ</span> = learned scale &nbsp;|&nbsp; <span>β</span> = learned shift: restores representational power</div></div>
-  <div class="callout"><strong>Layer Norm vs Batch Norm:</strong> BatchNorm normalises over the batch dimension — problematic for small batches and transformers. LayerNorm normalises over the feature dimension and is the standard in transformers. See topic 27 for all variants.</div>
+  <div class="callout"><strong>Layer Norm vs Batch Norm:</strong> BatchNorm normalises over the batch dimension — problematic for small batches and transformers. LayerNorm normalises over the feature dimension and is the standard in transformers. See <a href="../ml-math/#normalization">Normalization Variants</a> for the others.</div>
   <div class="callout bridge">Normalizing activations to zero mean and unit variance is exactly <a href="../stats/#outlier-detection">z-score standardization</a> from statistics. Markets use the same logic: <a href="../markets/indicators/#bollinger-bands">Bollinger Bands</a> normalize price relative to its rolling mean and standard deviation. For transformers and small batches, see the other <a href="#normalization">normalization variants</a>.</div>
   ${depthHtml('batchnorm')}
   <div class="topic-nav" id="nav-batchnorm"></div>
@@ -1438,7 +1438,7 @@ function buildLRSchedule() {
       <button class="btn b4" onclick="drawLR('cyclic')">Cyclic</button>
     </div>
   </div>
-  <p class="prose">A fixed learning rate is rarely optimal. Starting too high causes instability; finishing too high prevents convergence. Schedulers <strong>adjust α during training</strong>.</p>
+  <p class="prose">Early in training the model is far from a good answer, and long steps get it there faster. Near the end, the same long steps make it jump back and forth across the low point it is trying to settle in. A <strong>schedule</strong> shortens the steps along the way. Many also begin with a <strong>warmup</strong>, a stretch where the steps grow from almost nothing, because the first slopes are measured from random weights and are a poor guide.</p>
   <div class="fb"><div class="fm">Cosine Decay: αₜ = αₘᵢₙ + ½(αₘₐₓ−αₘᵢₙ)(1 + cos(πt/T))</div><div class="fd"><span>T</span> = total steps &nbsp;|&nbsp; smoothly decays from αₘₐₓ to αₘᵢₙ</div></div>
   <div class="fb c2"><div class="fm">Warmup: α = αₘₐₓ · (t/t_warmup) &nbsp; for t &lt; t_warmup</div><div class="fd">Linear ramp-up prevents large gradient updates from poorly-initialised weights</div></div>
   <div class="code-block"><pre>scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optim, T_max=<span class="st">100</span>)
@@ -1469,7 +1469,7 @@ function buildWeightInit() {
       <button class="btn b3" onclick="drawInit('he')">He/Kaiming</button>
     </div>
   </div>
-  <p class="prose">Bad initialization → activations explode or vanish → gradients die → training fails. The goal: keep <strong>variance of activations stable</strong> across layers.</p>
+  <p class="prose">Every layer multiplies the signal by its weights. If the random weights are a little too large, the signal grows at each layer and is enormous after twenty. If they are a little too small, it fades to nothing. The gradients go the same way, and the network hardly learns. <strong>Initialization</strong> rules set the spread of the random weights from the number of inputs to each unit, so that the signal keeps about the same size all the way through.</p>
   <div class="fb"><div class="fm">Xavier/Glorot: W ~ N(0, 2/(fan_in + fan_out))</div><div class="fd">Designed for <span>tanh/sigmoid</span>: keeps variance ≈1 going forward and backward</div></div>
   <div class="fb c2"><div class="fm">He/Kaiming: W ~ N(0, 2/fan_in)</div><div class="fd">Designed for <span>ReLU</span>: compensates for ReLU killing half the activations</div></div>
   <div class="code-block"><pre><span class="cm"># PyTorch initialization</span>
@@ -1499,7 +1499,7 @@ function buildGradClip() {
       <button class="btn" onclick="newClip()">New run</button>
     </div>
   </div>
-  <p class="prose">In RNNs and deep networks, gradients can <strong>explode exponentially</strong> during backprop. Gradient clipping caps the gradient norm before the optimizer step, keeping training stable.</p>
+  <p class="prose">Now and then one batch of data gives a gradient many times larger than usual. Following it throws the weights far away, and much of what the model has learned can be lost in a single step. Clipping sets a limit: a gradient longer than the limit is shortened to it but still points the same way, and smaller ones pass untouched. It matters most in networks that multiply many factors in a row, such as RNNs.</p>
   <div class="fb"><div class="fm">Clip by norm: if ||g|| > max_norm → g := g · max_norm / ||g||</div><div class="fd">Rescales the entire gradient vector to have norm ≤ max_norm. Preserves direction.</div></div>
   <div class="fb c2"><div class="fm">Clip by value: gᵢ := clamp(gᵢ, −clip_val, +clip_val)</div><div class="fd">Clips each element independently. Faster but can change gradient direction.</div></div>
   <div class="code-block"><pre><span class="cm"># Standard training loop with gradient clipping</span>
@@ -1526,7 +1526,7 @@ function buildSoftmax() {
     <canvas id="smCanvas" role="img" aria-label="Softmax: Adjust logits — watch probabilities redistribute" height="200"></canvas>
     <div class="ctrl" id="smCtrl"></div>
   </div>
-  <p class="prose">Softmax maps a vector of real-valued logits to probabilities that <strong>sum to 1</strong>. It amplifies the largest logit, making the winner more decisive.</p>
+  <p class="prose">The last layer of a classifier gives one score per class, called a <strong>logit</strong>, and the scores can be any numbers: 2, 1 and 0.1, say. To be read as probabilities they must be positive and add up to 1. Softmax raises e to each score, which makes it positive, and divides by the total. Here that gives 66%, 24% and 10%. A lead of one point always means e, about 2.7, times the probability.</p>
   <div class="fb"><div class="fm">σ(zᵢ) = e^zᵢ / Σⱼ e^zⱼ</div><div class="fd"><span>zᵢ</span> = logit for class i &nbsp;|&nbsp; numerator = exponentiated score &nbsp;|&nbsp; denominator = normalisation</div></div>
   <div class="callout"><strong>Temperature scaling:</strong> σ(z/T). T&lt;1 → sharper (more confident). T&gt;1 → softer (more uniform). Used in knowledge distillation and language model sampling.</div>
   <div class="callout bridge">Converting logits to probabilities that sum to 1 is a <a href="../llm/#sampling">probability distribution</a> in action. Temperature scaling changes the "confidence": hot = uniform = <a href="../markets/psychology/#fear-and-greed">uncertain market</a>, cold = peaked = consensus. Sampling from these probabilities, with temperature, top-k or top-p, is the subject of <a href="../llm/#decoding-strategies">decoding strategies</a>.</div>
@@ -1551,7 +1551,7 @@ function buildMLE() {
       <div class="cg"><span class="cl">Std σ</span><input type="range" aria-label="Std σ" id="gaussSig" min="0.2" max="2.5" step="0.1" value="1" oninput="drawGauss()"><span class="vd" id="gaussSigV">1.0</span></div>
     </div>
   </div>
-  <p class="prose">MLE asks: <strong>what parameters make the observed data most probable?</strong> Most ML training objectives are secretly MLE under a particular assumed distribution.</p>
+  <p class="prose">You toss a coin ten times and get seven heads. A coin that lands heads 70% of the time makes that result more likely than any other coin would, so 0.7 is the <strong>maximum likelihood</strong> estimate. The same idea works for any model: of all possible settings, pick the ones that make the data you saw most likely. The usual losses follow from it. Assume bell-shaped errors and you get squared error; assume a choice between classes and you get cross-entropy.</p>
   <div class="fb"><div class="fm">θ* = argmax_θ Σ log p(xᵢ | θ)</div><div class="fd">Maximise log-likelihood (summing logs avoids numerical underflow with tiny probabilities)</div></div>
   <div class="fb c2"><div class="fm">Gaussian: p(x|μ,σ) = (1/√2πσ²) · exp(−(x−μ)²/2σ²)</div><div class="fd">MLE on Gaussian noise assumption → MSE loss. MLE on Bernoulli → Cross-Entropy loss.</div></div>
   <div class="callout info"><strong>Key insight:</strong> Training with MSE loss = assuming your errors are Gaussian distributed. Training with Cross-Entropy = assuming Bernoulli/Categorical outputs. The loss function encodes your distributional assumption.</div>
@@ -1577,7 +1577,7 @@ function buildEntropy() {
       <div class="cg"><span class="cl">Entropy</span><span class="vd" id="entHV" style="color:var(--accent)">1.000 bits</span></div>
     </div>
   </div>
-  <p class="prose"><strong>Entropy</strong> measures the average amount of information (surprise) in a distribution. A fair coin has maximum entropy (1 bit). A loaded coin has lower entropy. Cross-entropy extends this to compare two distributions.</p>
+  <p class="prose">Something you were sure of tells you nothing when it happens; something unlikely tells you a lot. <strong>Entropy</strong> is the average surprise. A fair coin has 1 bit, the most that two outcomes can have. A coin that nearly always lands heads has close to 0, since you could have guessed. <strong>Cross-entropy</strong> is the average surprise when you expect the wrong odds. It is never lower than the entropy, and it is what most classifiers are trained to bring down.</p>
   <div class="fb"><div class="fm">H(P) = −Σ P(x) · log₂P(x)</div><div class="fd"><span>Shannon Entropy</span>: measured in bits (log₂) or nats (ln). Maximum when uniform, zero when deterministic.</div></div>
   <div class="fb c2"><div class="fm">H(P,Q) = −Σ P(x) · log Q(x)</div><div class="fd"><span>Cross-Entropy</span>: expected surprise when using Q to encode events from P. Always ≥ H(P).</div></div>
   <div class="fb c3"><div class="fm">H(P,Q) = H(P) + KL(P||Q)</div><div class="fd">Cross-entropy = entropy of P + extra bits from approximation error. Minimising CE ≡ minimising KL.</div></div>
@@ -1604,7 +1604,7 @@ function buildKLDiv() {
       <div class="cg"><span class="cl">KL(P||Q)</span><span class="vd" id="klVal" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">KL Divergence measures how much information is <strong>lost when using distribution Q to approximate P</strong>. It is not symmetric: KL(P||Q) ≠ KL(Q||P).</p>
+  <p class="prose">You believe a coin is fair, but it lands heads nine times in ten. Your guesses will be off, and KL divergence says by how much: the extra surprise, on average, from expecting <strong>Q</strong> when <strong>P</strong> is what happens. It is 0 only when the two are the same. The order matters. Something you thought impossible costs you dearly when it happens, while allowing for something that never comes costs little, so KL(P||Q) and KL(Q||P) are different numbers.</p>
   <div class="fb"><div class="fm">KL(P||Q) = Σ P(x) · log(P(x)/Q(x))</div><div class="fd">Always ≥ 0 &nbsp;|&nbsp; = 0 only when P = Q exactly</div></div>
   <div class="fb c2"><div class="fm">KL(P||Q) = ∫ p(x) · log(p(x)/q(x)) dx</div><div class="fd">Continuous case &nbsp;|&nbsp; used in VAE loss, RLHF, variational inference</div></div>
   <div class="callout bridge">KL divergence measures how one distribution diverges from another — the same logic as comparing <a href="../stats/#hypothesis-testing">observed vs. expected</a> in hypothesis testing. In markets, the gap between <a href="../markets/psychology/#smart-money-dumb-money">smart money and dumb money</a> positioning is a kind of divergence signal. The KL term that keeps a <a href="#vae">VAE</a>’s latent space smooth is this divergence to a standard normal.</div>
@@ -1630,7 +1630,7 @@ function buildBayes() {
       <div class="cg"><span class="cl">Posterior</span><span class="vd" id="postV" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">Bayes' Theorem tells us how to <strong>update a prior belief</strong> when we observe new evidence.</p>
+  <p class="prose">A test for a rare disease comes back positive. How worried should you be? That depends on how good the test is, and on how rare the disease was to begin with. If 1 person in 100 is ill, and the test also flags 5 in every 100 healthy people, most positives come from the healthy, because there are so many more of them. Bayes’ theorem does this count. It turns what you knew before, the <strong>prior</strong>, into what you should believe now, the <strong>posterior</strong>.</p>
   <div class="fb"><div class="fm">P(A|B) = P(B|A) · P(A) / P(B)</div><div class="fd"><span>P(A|B)</span> = posterior &nbsp;|&nbsp; <span>P(B|A)</span> = likelihood &nbsp;|&nbsp; <span>P(A)</span> = prior &nbsp;|&nbsp; <span>P(B)</span> = evidence</div></div>
   <div class="callout warn"><strong>Base rate fallacy:</strong> 1% disease prevalence + 95% accurate test = only ~16% chance you're actually sick after a positive. Low priors dominate!</div>
   <div class="callout bridge">Updating beliefs with evidence is the core of <a href="../stats/#bayesian-ab">Bayesian statistics</a>. Traders do it intuitively: new data shifts the <a href="../markets/psychology/#confirmation-bias">prior belief</a>, or doesn’t, when confirmation bias blocks the update.</div>
@@ -1655,7 +1655,7 @@ function buildCrossval() {
       <button class="btn" onclick="animCV()">▶ Cycle folds</button>
     </div>
   </div>
-  <p class="prose"><strong>k-fold cross-validation</strong> averages performance over k splits for a more reliable estimate than a single train/test split.</p>
+  <p class="prose">Hold back a fifth of the data, train on the rest, and test on the part you held back. The score depends on which fifth you happened to pick: an easy one flatters the model, a hard one punishes it. <strong>Cross-validation</strong> does this five times, so that every fifth is the test once, and averages the five scores. Each part is called a <strong>fold</strong>, and five or ten are usual. The price is that the model has to be trained that many times.</p>
   <div class="fb"><div class="fm">CV Score = (1/k) · Σᵢ score(model_i, fold_i)</div><div class="fd">Train k models, each evaluated on a different held-out fold</div></div>
   <div class="steps">
     <div class="step"><div class="sn">1</div><div><h4>Split data into k folds</h4><p>Typically k=5 or k=10</p></div></div>
@@ -1686,7 +1686,7 @@ function buildMetrics() {
       <div class="cg"><span class="cl">False Negatives</span><input type="range" aria-label="False Negatives" id="mFN" min="0" max="50" step="1" value="20" oninput="drawMetrics()"><span class="vd" id="mFNv">20</span></div>
     </div>
   </div>
-  <p class="prose">Accuracy alone is misleading for imbalanced classes. <strong>Precision, Recall, F1 and ROC-AUC</strong> give a complete picture.</p>
+  <p class="prose">If 1 email in 100 is spam, a filter that lets everything through is right 99% of the time, and useless. So ask two questions instead. Of the emails it flagged, how many were spam? That is <strong>precision</strong>. Of all the spam, how much did it catch? That is <strong>recall</strong>. Flag more, and recall goes up while precision usually falls. Which matters more depends on which mistake costs more. <strong>F1</strong> puts the two into one number.</p>
   <div class="fb"><div class="fm">Precision = TP/(TP+FP) &nbsp;&nbsp; Recall = TP/(TP+FN)</div><div class="fd"><span>Precision</span> = of predicted positives, how many real? &nbsp;|&nbsp; <span>Recall</span> = of real positives, how many found?</div></div>
   <div class="fb c2"><div class="fm">F1 = 2·(Precision·Recall)/(Precision+Recall)</div><div class="fd">Harmonic mean: punishes models that sacrifice one for the other</div></div>
   <div class="callout bridge">Precision and recall trade off like <a href="../stats/#hypothesis-testing">Type I and Type II errors</a> in hypothesis testing. In markets, a <a href="../markets/indicators/#macd">MACD signal</a> has the same tradeoff: too sensitive (false positives) vs. too slow (missed moves).</div>
@@ -1711,7 +1711,7 @@ function buildCosineSim() {
       <div class="cg"><span class="cl">Cosine Sim</span><span class="vd" id="cosSimV" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">Cosine similarity measures the <strong>angle between two vectors</strong>, ignoring magnitude. Two vectors pointing the same direction have similarity 1, opposite = −1, perpendicular = 0. It's the standard metric for embeddings and RAG retrieval.</p>
+  <p class="prose">A short text and a long one about the same thing can give vectors of different lengths that point in nearly the same direction. <strong>Cosine similarity</strong> looks only at the direction. It is 1 when two vectors point the same way, 0 when they are at right angles, and −1 when they point opposite ways. That makes it a common way to search by meaning: turn the question and the documents into vectors, and pick the documents that point the way the question does.</p>
   <div class="fb"><div class="fm">cos(θ) = (a · b) / (||a|| · ||b||)</div><div class="fd"><span>a · b</span> = dot product &nbsp;|&nbsp; <span>||a||</span> = L2 norm &nbsp;|&nbsp; Range: [−1, 1]</div></div>
   <div class="fb c2"><div class="fm">Cosine Distance = 1 − cos(θ)</div><div class="fd">Converts similarity to distance &nbsp;|&nbsp; Range: [0, 2] &nbsp;|&nbsp; 0 = identical direction</div></div>
   <div class="code-block"><pre><span class="cm"># PyTorch cosine similarity</span>
@@ -1745,7 +1745,7 @@ function buildCNN() {
       <button class="btn" onclick="animCNN()">▶ Animate</button>
     </div>
   </div>
-  <p class="prose">Convolutional layers apply a <strong>small learnable filter</strong> across the entire input: translational equivariance.</p>
+  <p class="prose">A photo has millions of numbers, and a cat can sit anywhere in it. A <strong>convolution</strong> looks through a small window, often 3 by 3 pixels, and uses the same few weights, a <strong>filter</strong>, wherever the window stands. One filter may react to vertical edges, another to a patch of colour. Because the weights are shared, an edge is found in every corner once it is learned, and far fewer weights are needed. Later layers combine edges into shapes.</p>
   <div class="fb"><div class="fm">(f * g)[i,j] = Σₘ Σₙ f[m,n] · g[i−m, j−n]</div><div class="fd"><span>f</span> = filter/kernel &nbsp;|&nbsp; <span>g</span> = input &nbsp;|&nbsp; slide filter, compute dot product at each position</div></div>
   <div class="fb c2"><div class="fm">Output size = ⌊(W − K + 2P)/S⌋ + 1</div><div class="fd"><span>W</span> = input width &nbsp;|&nbsp; <span>K</span> = kernel size &nbsp;|&nbsp; <span>P</span> = padding &nbsp;|&nbsp; <span>S</span> = stride</div></div>
   <div class="code-block"><pre>self.conv1 = nn.Conv2d(in_channels=<span class="st">3</span>, out_channels=<span class="st">64</span>, kernel_size=<span class="st">3</span>, padding=<span class="st">1</span>)
@@ -1769,7 +1769,7 @@ function buildEmbeddings() {
     <div class="vl">2D embedding space: semantic clusters</div>
     <canvas id="embCanvas" role="img" aria-label="Embeddings: 2D embedding space — semantic clusters" height="240"></canvas>
   </div>
-  <p class="prose">An embedding maps each discrete token to a dense vector where <strong>semantic similarity = geometric proximity</strong>.</p>
+  <p class="prose">You can give each word a number, but word 812 is no more like word 813 than any other. An <strong>embedding</strong> gives each word a list of numbers instead, often hundreds of them, which together say where in a space the word belongs. The places are learned from text: words that turn up in the same company, such as coffee and tea, end up close together. Near then means similar, and what a model learns about one word also helps it with the neighbours.</p>
   <div class="fb"><div class="fm">Skip-gram: max Σ Σ log P(wₒ | wᵢ)</div><div class="fd">Predict surrounding words from centre word: forces similar words to nearby vectors</div></div>
   <div class="fb c2"><div class="fm">king − man + woman ≈ queen</div><div class="fd">Learned embeddings encode <span>analogical relationships</span> as linear vector arithmetic</div></div>
   <div class="code-block"><pre>self.embed = nn.Embedding(vocab_size=<span class="st">50000</span>, embedding_dim=<span class="st">256</span>)
@@ -1797,7 +1797,7 @@ function buildAttention() {
       <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">Click cells to strengthen</span>
     </div>
   </div>
-  <p class="prose">Each token asks: <strong>"which other tokens are most relevant to me?"</strong> via dot-product similarity between queries and keys.</p>
+  <p class="prose">In “she put the cake in the oven because it was raw”, what is “it”? To find out, each word sends out a question, its <strong>query</strong>, and every word carries a label, its <strong>key</strong>. The better a query and a key match, measured by a dot product, the more the one word listens to the other. What it takes in is a blend of what all the words have to say, their <strong>values</strong>, with the best matches counting most. The model learns how to make all three.</p>
   <div class="fb"><div class="fm">Attention(Q,K,V) = softmax(QKᵀ / √d) · V</div><div class="fd"><span>Q</span> = Query &nbsp;|&nbsp; <span>K</span> = Key &nbsp;|&nbsp; <span>V</span> = Value &nbsp;|&nbsp; <span>√d</span> = scaling to prevent saturation</div></div>
   <div class="callout info"><strong>Multi-Head Attention:</strong> Run h attention functions in parallel, each with different learned projections. Allows attending to syntax, semantics, and coreference simultaneously.</div>
   <div class="callout bridge">Selectively weighting inputs by relevance appears in <a href="../markets/indicators/#vwap">VWAP</a> (volume-weighted attention to price) and <a href="../llm/#self-attention">transformer self-attention</a>.</div>
@@ -1818,7 +1818,7 @@ function buildTransformer() {
     <div class="vl">Transformer block diagram</div>
     <canvas id="transCanvas" role="img" aria-label="Transformer block diagram" height="280"></canvas>
   </div>
-  <p class="prose">The Transformer combines <strong>multi-head self-attention</strong> with position-wise feed-forward networks, residual connections, and layer normalisation.</p>
+  <p class="prose">A transformer looks at all the words at once, not one after another. It is a stack of blocks with the same design, and each does two things. First comes <strong>attention</strong>, where every word gathers what it needs from the others. Then a small network, the <strong>feed-forward</strong> part, works on each word by itself. Both add their result to what came in and do not replace it, which keeps a deep stack trainable. Since attention ignores order, each word’s position has to be added.</p>
   <div class="fb"><div class="fm">PE(pos, 2i) = sin(pos/10000^(2i/d))</div><div class="fd"><span>Positional Encoding</span>: sine/cosine waves encode token position</div></div>
   <div class="fb c2"><div class="fm">FFN(x) = max(0, xW₁+b₁)W₂+b₂</div><div class="fd">Position-wise feed-forward: two linear layers with ReLU/GELU</div></div>
   <div class="fb c3"><div class="fm">x = LayerNorm(x + Sublayer(x))</div><div class="fd"><span>Residual + LayerNorm</span>: applied around every sublayer</div></div>
@@ -1841,7 +1841,7 @@ function buildNormalization() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Which numbers to rescale together: LayerNorm, RMSNorm and GroupNorm, and where each is used</p>
-  <p class="prose">Different architectures need different normalisation. <strong>BatchNorm</strong> works for CNNs, <strong>LayerNorm</strong> for transformers, <strong>RMSNorm</strong> for modern LLMs (faster, no mean subtraction).</p>
+  <p class="prose">Rescaling the numbers inside a network steadies its training, but you have to choose which numbers to put on the same scale. <strong>BatchNorm</strong> takes one feature across all examples in the batch, so the result for one example depends on the others. <strong>LayerNorm</strong> takes all the features of a single example, which works for a batch of any size and for text of any length. <strong>RMSNorm</strong> is a cheaper LayerNorm that leaves out the mean; many newer language models use it.</p>
   <div class="fb"><div class="fm">LayerNorm: x̂ = (x − μ) / √(σ² + ε) · γ + β</div><div class="fd">Normalises over <span>features (last dim)</span>: independent of batch size. Standard for transformers.</div></div>
   <div class="fb c2"><div class="fm">RMSNorm: x̂ = x / RMS(x) · γ &nbsp;&nbsp; RMS(x) = √(Σxᵢ²/n)</div><div class="fd">Skips mean subtraction: <span>faster</span> than LayerNorm (7–64% in its authors’ tests). Used in LLaMA, Mistral, Gemma.</div></div>
   <div class="fb c3"><div class="fm">GroupNorm: split channels into G groups, normalise each</div><div class="fd">Works with any batch size. <span>G=32</span> is common. Used in diffusion models (U-Net).</div></div>
@@ -1889,9 +1889,9 @@ function buildRNN() {
       <span id="rnnMsg" style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-left:8px">Click Animate</span>
     </div>
   </div>
-  <p class="prose">RNNs process sequences step-by-step, maintaining a <strong>hidden state h</strong> that carries memory of previous inputs.</p>
+  <p class="prose">Some data has an order: words, notes, the temperature hour by hour. An RNN reads it one step at a time and keeps a summary of what it has seen so far, the <strong>hidden state</strong>. At each step it mixes the old summary with the new input, with the same weights every time, so the sequence can have any length. The weak point is the memory. Everything has to pass through that one summary, and what came early is soon written over.</p>
   <div class="fb"><div class="fm">hₜ = tanh(Wₕ·hₜ₋₁ + Wₓ·xₜ + b)</div><div class="fd"><span>hₜ</span> = new hidden state &nbsp;|&nbsp; same weights reused at every timestep</div></div>
-  <div class="callout warn"><strong>Vanishing gradient:</strong> Gradients shrink exponentially over many timesteps. LSTM and GRU solve this with gated memory.</div>
+  <div class="callout warn"><strong>Vanishing gradient:</strong> Gradients shrink exponentially over many timesteps. LSTM and GRU ease this with gated memory.</div>
   <div class="callout bridge">Hidden state flowing through time steps is sequential memory, like <a href="../markets/indicators/#ema">exponential moving averages</a> where each value inherits from the past.</div>
   ${depthHtml('rnn')}
   <div class="topic-nav" id="nav-rnn"></div>
@@ -1916,7 +1916,7 @@ function buildLSTM() {
       <button class="btn b4" onclick="highlightGate('all')">All</button>
     </div>
   </div>
-  <p class="prose">LSTMs add a <strong>cell state c</strong>, a "memory highway", alongside the hidden state. Three gates control information flow.</p>
+  <p class="prose">A plain RNN rewrites its whole memory at every step, and so it forgets. An LSTM adds a second track, the <strong>cell state</strong>, which can run through many steps almost untouched. Three <strong>gates</strong>, with values between 0 and 1, decide what happens to it: how much of the old to keep, how much of the new to let in, and how much to show at this step. The network learns when to open and close them, and can hold on to something for a long time.</p>
   <div class="fb"><div class="fm">fₜ=σ(Wf·[hₜ₋₁,xₜ]) &nbsp; iₜ=σ(Wi·[hₜ₋₁,xₜ]) &nbsp; oₜ=σ(Wo·[hₜ₋₁,xₜ])</div><div class="fd"><span>f</span> = forget &nbsp;|&nbsp; <span>i</span> = input &nbsp;|&nbsp; <span>o</span> = output gates</div></div>
   <div class="fb c2"><div class="fm">cₜ = fₜ ⊙ cₜ₋₁ + iₜ ⊙ tanh(Wc·[hₜ₋₁,xₜ])</div><div class="fd">Cell state update: forget old + write new candidate</div></div>
   <div class="fb c3"><div class="fm">hₜ = oₜ ⊙ tanh(cₜ)</div><div class="fd">Hidden state = filtered cell state</div></div>
@@ -1941,11 +1941,11 @@ function buildGRU() {
     <div class="vl">RNN vs GRU vs LSTM: parameter count comparison</div>
     <canvas id="gruCanvas" role="img" aria-label="GRU: RNN vs GRU vs LSTM — parameter count comparison" height="230"></canvas>
   </div>
-  <p class="prose">GRU simplifies LSTM by merging cell+hidden state and using only <strong>two gates</strong>: update and reset.</p>
+  <p class="prose">An LSTM remembers well but has many parts. A GRU keeps the central idea, gates that decide what to remember, and leaves out the rest: one memory where the LSTM has two, and two gates where it has three. The <strong>update gate</strong> sets how much of the old memory is replaced. The <strong>reset gate</strong> sets how much of the old to look at when working out the new. That takes a quarter fewer weights, often with about the same results.</p>
   <div class="fb"><div class="fm">zₜ = σ(Wz·[hₜ₋₁,xₜ]) &nbsp;&nbsp; rₜ = σ(Wr·[hₜ₋₁,xₜ])</div><div class="fd"><span>z</span> = update gate &nbsp;|&nbsp; <span>r</span> = reset gate</div></div>
   <div class="fb c2"><div class="fm">h̃ₜ = tanh(W·[rₜ⊙hₜ₋₁, xₜ])</div><div class="fd">Candidate hidden state: gated by reset</div></div>
   <div class="fb c3"><div class="fm">hₜ = (1−zₜ)⊙hₜ₋₁ + zₜ⊙h̃ₜ</div><div class="fd">Interpolate between old and new state via update gate</div></div>
-  <div class="callout"><strong>When to use which:</strong> <strong style="color:var(--accent)">RNN</strong> — quick baseline. <strong style="color:var(--accent2)">GRU</strong>: best default for seq tasks. <strong style="color:var(--accent3)">LSTM</strong> — complex long-range deps. <strong style="color:var(--accent4)">Transformer</strong>: lots of data + GPU.</div>
+  <div class="callout"><strong>When to use which:</strong> <strong style="color:var(--accent)">RNN</strong> — quick baseline. <strong style="color:var(--accent2)">GRU</strong>: lighter than an LSTM, often as good. <strong style="color:var(--accent3)">LSTM</strong> — complex long-range deps. <strong style="color:var(--accent4)">Transformer</strong>: lots of data + GPU.</div>
   <div class="callout bridge">GRU merges forget and input into a single update gate — elegant reduction. In markets, <a href="../markets/indicators/#rsi">RSI</a> compresses momentum into one number.</div>
   ${depthHtml('gru')}
   <div class="topic-nav" id="nav-gru"></div>
@@ -1969,7 +1969,7 @@ function buildPCA() {
       <div class="cg"><span class="cl">PC2 explains</span><span class="vd" id="pc2V" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">PCA finds the axes along which data <strong>varies the most</strong>. These are the eigenvectors of the covariance matrix.</p>
+  <p class="prose">Height in centimetres and height in inches are two columns with one piece of information. Real data is full of columns that move together like that, only less neatly. PCA finds the direction in which the points are most spread out, then the next one at a right angle to it, and so on. Keep the first few of these <strong>components</strong>, and you have a shorter table that still tells most of the points apart. The share of the spread that each one holds is its <strong>explained variance</strong>.</p>
   <div class="fb"><div class="fm">C = (1/n)·XᵀX &nbsp;&nbsp;&nbsp; Cv = λv</div><div class="fd"><span>C</span> = covariance matrix &nbsp;|&nbsp; <span>v</span> = eigenvector &nbsp;|&nbsp; <span>λ</span> = eigenvalue (variance explained)</div></div>
   <div class="callout bridge">Finding the axis of maximum variance is the geometric core of <a href="../markets/indicators/#standard-deviation">variance</a> itself. In markets, <a href="../markets/indicators/#adx">ADX</a> extracts the principal direction of trend from noisy price data.</div>
   ${depthHtml('pca')}
@@ -1993,7 +1993,7 @@ function buildSVD() {
       <div class="cg"><span class="cl">Energy kept</span><span class="vd" id="svdEnergy" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">SVD factors <strong>any matrix</strong> into three parts: A = UΣVᵀ. It's the Swiss Army knife of linear algebra: used in PCA, compression, recommenders, and the mathematical foundation of LoRA.</p>
+  <p class="prose">A table of who gave which film how many stars looks like a mass of separate numbers, but a few patterns explain much of it: some people love action, and some films are full of it. SVD takes any table apart into such patterns, each one a column times a row, and sorts them by weight, the <strong>singular values</strong>. Add them all up and you have the table back. Keep only the first few, and you have the best copy that so few patterns can give.</p>
   <div class="fb"><div class="fm">A = UΣVᵀ</div><div class="fd"><span>U</span> = left singular vectors (m×m) &nbsp;|&nbsp; <span>Σ</span> = diagonal singular values &nbsp;|&nbsp; <span>Vᵀ</span> = right singular vectors (n×n)</div></div>
   <div class="fb c2"><div class="fm">A ≈ U_r · Σ_r · V_r^T &nbsp;&nbsp; (rank-r approximation)</div><div class="fd">Keep only top-r singular values → best rank-r approximation (Eckart-Young theorem)</div></div>
   <div class="code-block"><pre>U, S, Vt = torch.linalg.svd(A)           <span class="cm"># full SVD</span>
@@ -2020,7 +2020,7 @@ function buildVAE() {
     <div class="vl">VAE architecture diagram</div>
     <canvas id="vaeCanvas" role="img" aria-label="VAE architecture diagram" height="240"></canvas>
   </div>
-  <p class="prose">A VAE encodes inputs to a <strong>distribution over latent vectors</strong>, then decodes samples. The KL term forces a smooth, continuous latent space.</p>
+  <p class="prose">An <strong>encoder</strong> squeezes a picture down to a few numbers, and a <strong>decoder</strong> draws it again from them. To make a new picture you could pick the numbers yourself, but in an ordinary autoencoder many choices give nonsense. A VAE turns each picture into a small cloud of places, not a single point, and pulls all the clouds in around zero. Neighbouring places then give similar pictures, with few empty gaps between them, so a random place is likely to give something that makes sense.</p>
   <div class="fb"><div class="fm">ELBO = E[log p(x|z)] − KL(q(z|x) || p(z))</div><div class="fd"><span>ELBO</span> = reconstruction + KL regularization</div></div>
   <div class="fb c2"><div class="fm">z = μ + σ·ε &nbsp;&nbsp; ε ~ N(0,1)</div><div class="fd"><span>Reparameterization trick:</span> makes sampling differentiable</div></div>
   <div class="code-block"><pre><span class="kw">class</span> <span class="cl2">VAE</span>(nn.Module):
@@ -2055,7 +2055,7 @@ function buildDiffusion() {
       <button class="btn" onclick="animDiff()">▶ Forward process</button>
     </div>
   </div>
-  <p class="prose">Diffusion models learn to <strong>denoise data</strong>. The forward process adds noise; a neural network learns to reverse it.</p>
+  <p class="prose">Take a photo and add a little noise, again and again, until only noise is left. That way is easy. Now train a network on the way back: shown a noisy picture, it has to guess which noise was added. Once it is good at that, start from pure noise, remove a little of what it guesses, and repeat. A picture that never existed comes forward. Give the network a text as a hint at every step, and you can steer what it becomes.</p>
   <div class="fb"><div class="fm">Forward: q(xₜ|xₜ₋₁) = N(xₜ; √(1−β)·xₜ₋₁, β·I)</div><div class="fd">Adds noise β at each step. After T steps, data ≈ pure Gaussian noise.</div></div>
   <div class="fb c2"><div class="fm">xₜ = √ᾱₜ·x₀ + √(1−ᾱₜ)·ε &nbsp;&nbsp; ε~N(0,I)</div><div class="fd">Closed form for any timestep t.</div></div>
   <div class="fb c3"><div class="fm">L = E[||ε − εθ(xₜ,t)||²]</div><div class="fd">Training: predict the noise ε that was added.</div></div>
@@ -2083,7 +2083,7 @@ function buildGAN() {
       <span id="ganMsg" style="font-family:var(--mono);font-size:10px;color:var(--muted)"></span>
     </div>
   </div>
-  <p class="prose">GANs pit a <strong>Generator G</strong> against a <strong>Discriminator D</strong> in a minimax game.</p>
+  <p class="prose">Two networks learn by working against each other. The <strong>generator</strong> makes fakes from random numbers. The <strong>discriminator</strong> sees real examples and fakes, and has to say which is which. Each time it gets better at that, the generator learns what gave the fakes away. If all goes well, the fakes end up so good that the discriminator can only guess. Keeping the two in balance is the hard part: if the discriminator wins too early, the generator stops learning.</p>
   <div class="fb"><div class="fm">min_G max_D V(D,G) = E[log D(x)] + E[log(1−D(G(z)))]</div><div class="fd">Minimax objective: at equilibrium D(x) = 0.5 everywhere.</div></div>
   <div class="callout warn"><strong>Mode collapse:</strong> The biggest GAN failure — G learns only a few convincing samples. WGAN and gradient penalty (WGAN-GP) are the standard fixes.</div>
   <div class="callout bridge">The generator-discriminator game is two opposing forces that produce something neither could alone. In markets, <a href="../markets/psychology/#contrarian-thinking">contrarian vs. herd</a> is the same adversarial dynamic.</div>
@@ -2109,7 +2109,7 @@ function buildTokenization() {
       <span id="bpeMsg" style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:8px"></span>
     </div>
   </div>
-  <p class="prose">Byte Pair Encoding (BPE) builds a vocabulary by <strong>iteratively merging the most frequent pair</strong> of tokens. It handles unseen words via subword splitting: no unknown tokens needed.</p>
+  <p class="prose">A model works with numbers, so text has to be cut into pieces that each have one. Whole words make an endless list, and a new word would have no number. Single letters make every text very long. BPE finds a middle way. It starts with letters and joins the two neighbours that most often stand together, then does it again, thousands of times. Common words end up as one piece, a <strong>token</strong>, and rare words are built from several.</p>
   <div class="fb"><div class="fm">BPE: repeatedly merge most frequent adjacent pair</div><div class="fd">"lowest" → ["low", "est"] or ["l", "ow", "est"] depending on learned merges</div></div>
   <div class="fb c2"><div class="fm">Vocab size: typically 32k–128k tokens</div><div class="fd">GPT-2: 50,257 &nbsp;|&nbsp; LLaMA: 32,000 &nbsp;|&nbsp; GPT-4: ~100,000</div></div>
   <div class="steps">
@@ -2151,7 +2151,7 @@ function buildLoRA() {
       <div class="cg"><span class="cl">Savings</span><span class="vd" id="loraSave" style="color:var(--accent2)">—</span></div>
     </div>
   </div>
-  <p class="prose">LoRA freezes the original weights and injects <strong>small trainable rank-r matrices</strong> alongside each layer. Instead of updating a d×d weight matrix (millions of params), you update d×r + r×d (thousands).</p>
+  <p class="prose">Fine-tuning a large model means changing billions of weights, which takes a lot of memory. LoRA leaves them all as they are and learns a correction on the side. The trick is to write the correction as a tall, thin table times a short, wide one, which often takes less than 1% of the numbers. That limits what the correction can express, but adapting a model often needs only a few directions of change. How many you allow is the <strong>rank</strong>.</p>
   <div class="fb"><div class="fm">W' = W + ΔW = W + B·A &nbsp;&nbsp; B ∈ ℝ^(d×r), A ∈ ℝ^(r×d)</div><div class="fd"><span>W</span> = frozen original weights &nbsp;|&nbsp; <span>B·A</span> = low-rank update &nbsp;|&nbsp; <span>r</span> = rank (4–64 typical)</div></div>
   <div class="fb c2"><div class="fm">Params: d² → 2·d·r &nbsp;&nbsp; (e.g., 4096² = 16.7M → 2·4096·16 = 131K)</div><div class="fd">A 99.2% reduction in trainable parameters for rank r=16</div></div>
   <div class="code-block"><pre><span class="cm"># Using PEFT library</span>
@@ -2189,12 +2189,12 @@ function buildRLHF() {
       <span id="rlhfMsg" style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:8px"></span>
     </div>
   </div>
-  <p class="prose">RLHF aligns a pretrained LLM with human preferences in three stages: supervised fine-tuning, reward model training, and PPO optimization. <strong>DPO</strong> simplifies this to a single training step.</p>
+  <p class="prose">A model trained only to continue text does just that, helpful or not. What makes an answer good is hard to write as a formula, but people can say which of two answers they prefer. RLHF uses that in three stages: show the model good answers to imitate, train a second model, the <strong>reward model</strong>, to predict which answers people prefer, and then adjust the first model to score well with the second. <strong>DPO</strong> skips the reward model and learns from the comparisons directly.</p>
   <div class="fb"><div class="fm">Stage 1: SFT — fine-tune on high-quality demonstrations</div><div class="fd">Supervised fine-tuning on curated instruction-response pairs</div></div>
   <div class="fb c2"><div class="fm">Stage 2: Reward Model — R(x,y) trained on human preferences</div><div class="fd">Human annotators rank outputs; model learns to predict which response humans prefer</div></div>
   <div class="fb c3"><div class="fm">Stage 3: PPO — max E[R(x,y)] − β·KL(π||π_ref)</div><div class="fd">Optimise policy to maximise reward while staying close to SFT model (prevents reward hacking)</div></div>
   <div class="fb c4"><div class="fm">DPO: L = −log σ(β(log π(y_w|x)/π_ref(y_w|x) − log π(y_l|x)/π_ref(y_l|x)))</div><div class="fd"><span>DPO</span> = Direct Preference Optimization: no reward model needed. Simpler, more stable.</div></div>
-  <div class="callout info"><strong>DPO vs RLHF:</strong> DPO reformulates RLHF as a simple classification loss on preference pairs — no reward model, no PPO, no RL instability. LLaMA 2, Zephyr, and many modern models use DPO.</div>
+  <div class="callout info"><strong>DPO vs RLHF:</strong> DPO reformulates RLHF as a simple classification loss on preference pairs — no reward model, no PPO, no RL instability. Llama 3 and Zephyr, among others, were trained with DPO.</div>
   <div class="callout bridge">Training a reward model from human preferences connects to <a href="../llm/#rlhf">RLHF in LLM alignment</a> and <a href="../stats/#hypothesis-testing">preference testing</a> in statistics. In markets, <a href="../markets/psychology/#herd-behavior">herd behavior</a> is collective preference shaping price: the market’s reward signal. The one-step alternative has its own topic: <a href="../llm/#dpo">DPO</a>.</div>
   ${depthHtml('rlhf')}
   <div class="topic-nav" id="nav-rlhf"></div>
