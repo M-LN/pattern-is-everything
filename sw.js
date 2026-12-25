@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pattern-v128';
+const CACHE_NAME = 'pattern-v129';
 const OFFLINE_URL = '/404.html';
 const SHELL = [
   '/index.html',
@@ -59,6 +59,7 @@ const SHELL = [
   '/sandbox/stats/engines.js',
   '/sandbox/dl/index.html',
   '/sandbox/dl/activities.js',
+  '/sandbox/dl/models.js',
   '/sandbox/dl/engines.js',
   '/sandbox/chaos/index.html',
   '/sandbox/chaos/activities.js',

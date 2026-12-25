@@ -102,7 +102,7 @@ const HINTS = {
     { id:'pt-first-buy',  trigger:'hasBought',   message:'Before you go on: at what price would you admit that this was a mistake?' },
   ],
   'risk-calculator': [
-    { id:'rc-over',       trigger:'overKelly',   message:'You risk more than twice Kelly. Beyond that the account shrinks in the long run, although every trade is a good bet.' },
+    { id:'rc-over',       trigger:'shrinks',     message:'At this risk the curve is below zero. The account shrinks in the long run, although every trade is a good bet.' },
     { id:'rc-no-edge',    trigger:'noEdge',      message:'Kelly is 0: at this win rate the trade loses money on average, and no size can mend that.' },
     { id:'rc-borrowed',   trigger:'borrowed',    message:'With a very close stop the position gets larger than the account. If the price jumps past the stop overnight, the loss is far larger than planned.' },
     { id:'rc-even',       trigger:'evenHigh',    message:'The loss is larger than the gain here, so you must win more than half of the time just to break even.' },
@@ -519,7 +519,7 @@ function buildRiskCalculator() {
       <h3>Why not risk more on a good bet?</h3>
       <p>Because losses and gains do not cancel out. After losing half, you need to double what is left. The <strong>Kelly criterion</strong> is the share that makes the account grow fastest:</p>
       <div class="exp-formula">${T('f*','Kelly: the share of the account to risk on each trade.')} = ${T('p','The share of trades that win.')} − (1 − p) / ${T('b','What a win brings for each dollar risked.')}</div>
-      <p>At about twice Kelly the growth is gone, and beyond that the account shrinks although every trade is a good bet. Kelly assumes that you know your win rate. You only have a guess, and if the guess is too high, so is the bet. That is why many use half of Kelly or much less.</p>
+      <p>Risk more than Kelly and the growth falls again. Where the curve crosses zero it is gone, and beyond that the account shrinks although every trade is a good bet. When Kelly is a small share, the crossing is at about twice Kelly. Kelly assumes that you know your win rate. You only have a guess, and if the guess is too high, so is the bet. That is why many use half of Kelly or much less.</p>
       <h3>What to look for</h3>
       <ul>
         <li>Move the stop closer: more shares, the same loss. But a closer stop is also hit more often, which this sum does not know.</li>
