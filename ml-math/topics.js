@@ -6,11 +6,11 @@
 const SECTIONS = [
   { id:'sec-foundations', title:'Foundations', topics:['home','vectors','linear','logistic','gradient','activation','bias-variance'] },
   { id:'sec-training', title:'Training', topics:['loss','backprop','optimizers','regularization','batchnorm','lr-schedule','weight-init','grad-clip'] },
-  { id:'sec-core', title:'Core Math', topics:['softmax','mle','entropy','kl-div','bayes','crossval','metrics','cosine-sim'] },
-  { id:'sec-deep', title:'Deep Learning', topics:['cnn','embeddings','attention','transformer','normalization'] },
-  { id:'sec-sequence', title:'Sequence Models', topics:['rnn','lstm','gru'] },
-  { id:'sec-generative', title:'Generative & Prob.', topics:['pca','svd','vae','diffusion','gan'] },
-  { id:'sec-modern', title:'Modern / LLM', topics:['tokenization','lora','rlhf'] },
+  { id:'sec-core', title:'Probability and metrics', topics:['softmax','mle','entropy','kl-div','bayes','crossval','metrics','cosine-sim'] },
+  { id:'sec-deep', title:'Deep learning', topics:['cnn','embeddings','attention','transformer','normalization'] },
+  { id:'sec-sequence', title:'Sequence models', topics:['rnn','lstm','gru'] },
+  { id:'sec-generative', title:'Compress and generate', topics:['pca','svd','vae','diffusion','gan'] },
+  { id:'sec-modern', title:'Language models', topics:['tokenization','lora','rlhf'] },
 ];
 
 const TOPICS = SECTIONS.flatMap(s => s.topics);
@@ -73,30 +73,30 @@ const TOPIC_DATA = [
   { id:'lr-schedule', evidence:'mathematical', reviewed:'2026-10-02', num:'12', title:'LR Scheduling', category:'Training', keywords:['cosine decay','warmup','cyclic','step decay','one cycle','annealing'], content:'Adjusting the learning rate over training for better convergence.' },
   { id:'weight-init', evidence:'mathematical', reviewed:'2026-10-02', num:'13', title:'Weight Initialization', category:'Training', keywords:['xavier','glorot','he','kaiming','initialization','variance','fan-in','fan-out'], content:'How you initialize weights determines if training starts well or collapses immediately.' },
   { id:'grad-clip', evidence:'mathematical', reviewed:'2026-10-02', num:'14', title:'Gradient Clipping', category:'Training', keywords:['gradient explosion','clip norm','clip value','max norm','gradient scaling'], content:'Preventing exploding gradients by capping gradient magnitude during training.' },
-  { id:'softmax', evidence:'mathematical', reviewed:'2026-10-02', num:'15', title:'Softmax', category:'Core Math', keywords:['probability','temperature','logits','classification','distribution','normalize'], content:'Converting raw scores into a probability distribution that sums to 1.' },
-  { id:'mle', evidence:'mathematical', reviewed:'2026-10-02', num:'16', title:'MLE & Gaussian', category:'Core Math', keywords:['maximum likelihood','gaussian','normal distribution','log-likelihood','parameter estimation'], content:'Maximum Likelihood Estimation: why MSE and Cross-Entropy exist.' },
-  { id:'entropy', evidence:'mathematical', reviewed:'2026-10-02', num:'17', title:'Entropy', category:'Core Math', keywords:['information','bits','shannon entropy','cross-entropy','surprise','uncertainty'], content:'Measuring uncertainty in a distribution: the foundation of information theory.' },
-  { id:'kl-div', evidence:'mathematical', reviewed:'2026-10-02', num:'18', title:'KL Divergence', category:'Core Math', keywords:['relative entropy','distribution distance','forward KL','reverse KL','ELBO','variational'], content:'Measuring how different two probability distributions are.' },
-  { id:'bayes', evidence:'mathematical', reviewed:'2026-10-02', num:'19', title:"Bayes' Theorem", category:'Core Math', keywords:['posterior','prior','likelihood','evidence','conditional probability','base rate'], content:'Updating beliefs with evidence: the foundation of probabilistic ML.' },
-  { id:'crossval', evidence:'statistical', reviewed:'2026-10-02', num:'20', title:'Cross-Validation', category:'Core Math', keywords:['k-fold','train test split','validation','generalization','stratified','LOOCV'], content:'Reliable model evaluation by rotating which data is used for testing.' },
-  { id:'metrics', evidence:'mathematical', reviewed:'2026-10-02', num:'21', title:'Eval Metrics', category:'Core Math', keywords:['precision','recall','F1','accuracy','ROC','AUC','confusion matrix','TP','FP','FN'], content:'How to actually measure if your model is good: Precision, Recall, F1, ROC-AUC.' },
-  { id:'cosine-sim', evidence:'mathematical', reviewed:'2026-10-02', num:'22', title:'Cosine Similarity', category:'Core Math', keywords:['similarity','dot product','angle','embedding distance','vector space','retrieval'], content:'Measuring how similar two vectors are by the angle between them.' },
-  { id:'cnn', evidence:'mathematical', reviewed:'2026-10-02', num:'23', title:'CNN', category:'Deep Learning', keywords:['convolution','kernel','filter','stride','padding','pooling','feature map','translational'], content:'Exploiting spatial structure with shared local filters: convolutions and pooling.' },
-  { id:'embeddings', evidence:'mathematical', reviewed:'2026-10-02', num:'24', title:'Embeddings', category:'Deep Learning', keywords:['word2vec','skip-gram','embedding layer','dense vector','semantic','representation'], content:'Mapping discrete tokens to continuous vector spaces where similarity = proximity.' },
-  { id:'attention', evidence:'mathematical', reviewed:'2026-10-02', num:'25', title:'Attention', category:'Deep Learning', keywords:['self-attention','multi-head','query','key','value','scaled dot-product','QKV'], content:'Selectively focusing on relevant parts of the input with learned attention weights.' },
-  { id:'transformer', evidence:'mathematical', reviewed:'2026-10-02', num:'26', title:'Transformer', category:'Deep Learning', keywords:['encoder','decoder','positional encoding','feed-forward','residual','layer norm','BERT','GPT'], content:'The architecture behind BERT, GPT, and all modern LLMs.' },
-  { id:'normalization', evidence:'mathematical', reviewed:'2026-10-02', num:'27', title:'Normalization Variants', category:'Deep Learning', keywords:['layer norm','RMSNorm','group norm','instance norm','LLaMA','transformer'], content:'LayerNorm, RMSNorm, GroupNorm, which normalization for which architecture.' },
-  { id:'rnn', evidence:'mathematical', reviewed:'2026-10-02', num:'28', title:'RNN', category:'Sequence Models', keywords:['recurrent','hidden state','sequence','time step','BPTT','vanishing gradient'], content:'Processing sequences by passing hidden state through time.' },
-  { id:'lstm', evidence:'mathematical', reviewed:'2026-10-02', num:'29', title:'LSTM', category:'Sequence Models', keywords:['long short-term memory','forget gate','input gate','output gate','cell state','gated'], content:'Gated memory cells that solve the vanishing gradient problem.' },
-  { id:'gru', evidence:'mathematical', reviewed:'2026-10-02', num:'30', title:'GRU', category:'Sequence Models', keywords:['gated recurrent unit','update gate','reset gate','simplified LSTM'], content:'LSTMs streamlined sibling: two gates, one state vector.' },
-  { id:'pca', evidence:'mathematical', reviewed:'2026-10-02', num:'31', title:'PCA', category:'Generative & Prob.', keywords:['principal component','eigenvector','eigenvalue','covariance','dimensionality reduction','variance'], content:'Finding the directions of maximum variance for dimensionality reduction.' },
-  { id:'svd', evidence:'mathematical', reviewed:'2026-10-02', num:'32', title:'SVD', category:'Generative & Prob.', keywords:['singular value decomposition','matrix factorization','low rank','recommender','compression'], content:'Decomposing any matrix into rotation, scaling, and rotation: used everywhere.' },
-  { id:'vae', evidence:'mathematical', reviewed:'2026-10-02', num:'33', title:'VAE', category:'Generative & Prob.', keywords:['variational autoencoder','ELBO','reparameterization','latent space','encoder decoder','KL'], content:'Learning a structured latent space for generation and interpolation.' },
-  { id:'diffusion', evidence:'mathematical', reviewed:'2026-10-02', num:'34', title:'Diffusion Models', category:'Generative & Prob.', keywords:['DDPM','DDIM','noise schedule','denoising','stable diffusion','score matching'], content:'Generating by learning to reverse a noise process: DDPM, Stable Diffusion.' },
-  { id:'gan', evidence:'mathematical', reviewed:'2026-10-02', num:'35', title:'GANs', category:'Generative & Prob.', keywords:['generator','discriminator','minimax','mode collapse','wasserstein','adversarial'], content:'Two networks competing: generator vs discriminator in a minimax game.' },
-  { id:'tokenization', evidence:'mathematical', reviewed:'2026-10-02', num:'36', title:'Tokenization (BPE)', category:'Modern / LLM', keywords:['byte pair encoding','subword','vocabulary','merge','token','sentencepiece','tiktoken'], content:'How text becomes numbers: Byte Pair Encoding and subword tokenization.' },
-  { id:'lora', evidence:'mathematical', reviewed:'2026-10-02', num:'37', title:'LoRA', category:'Modern / LLM', keywords:['low rank adaptation','fine-tuning','parameter efficient','adapter','rank','frozen weights'], content:'Training large models with tiny updates: low-rank adaptation for efficient fine-tuning.' },
-  { id:'rlhf', evidence:'mathematical', reviewed:'2026-10-02', num:'38', title:'RLHF', category:'Modern / LLM', keywords:['reinforcement learning','human feedback','reward model','PPO','DPO','alignment','preference'], content:'Aligning language models with human preferences via reward modeling.' },
+  { id:'softmax', evidence:'mathematical', reviewed:'2026-10-02', num:'15', title:'Softmax', category:'Probability and metrics', keywords:['probability','temperature','logits','classification','distribution','normalize'], content:'Converting raw scores into a probability distribution that sums to 1.' },
+  { id:'mle', evidence:'mathematical', reviewed:'2026-10-02', num:'16', title:'MLE & Gaussian', category:'Probability and metrics', keywords:['maximum likelihood','gaussian','normal distribution','log-likelihood','parameter estimation'], content:'Maximum Likelihood Estimation: why MSE and Cross-Entropy exist.' },
+  { id:'entropy', evidence:'mathematical', reviewed:'2026-10-02', num:'17', title:'Entropy', category:'Probability and metrics', keywords:['information','bits','shannon entropy','cross-entropy','surprise','uncertainty'], content:'Measuring uncertainty in a distribution: the foundation of information theory.' },
+  { id:'kl-div', evidence:'mathematical', reviewed:'2026-10-02', num:'18', title:'KL Divergence', category:'Probability and metrics', keywords:['relative entropy','distribution distance','forward KL','reverse KL','ELBO','variational'], content:'Measuring how different two probability distributions are.' },
+  { id:'bayes', evidence:'mathematical', reviewed:'2026-10-02', num:'19', title:"Bayes' Theorem", category:'Probability and metrics', keywords:['posterior','prior','likelihood','evidence','conditional probability','base rate'], content:'Updating beliefs with evidence: the foundation of probabilistic ML.' },
+  { id:'crossval', evidence:'statistical', reviewed:'2026-10-02', num:'20', title:'Cross-Validation', category:'Probability and metrics', keywords:['k-fold','train test split','validation','generalization','stratified','LOOCV'], content:'Reliable model evaluation by rotating which data is used for testing.' },
+  { id:'metrics', evidence:'mathematical', reviewed:'2026-10-02', num:'21', title:'Eval Metrics', category:'Probability and metrics', keywords:['precision','recall','F1','accuracy','ROC','AUC','confusion matrix','TP','FP','FN'], content:'How to actually measure if your model is good: Precision, Recall, F1, ROC-AUC.' },
+  { id:'cosine-sim', evidence:'mathematical', reviewed:'2026-10-02', num:'22', title:'Cosine Similarity', category:'Probability and metrics', keywords:['similarity','dot product','angle','embedding distance','vector space','retrieval'], content:'Measuring how similar two vectors are by the angle between them.' },
+  { id:'cnn', evidence:'mathematical', reviewed:'2026-10-02', num:'23', title:'CNN', category:'Deep learning', keywords:['convolution','kernel','filter','stride','padding','pooling','feature map','translational'], content:'Exploiting spatial structure with shared local filters: convolutions and pooling.' },
+  { id:'embeddings', evidence:'mathematical', reviewed:'2026-10-02', num:'24', title:'Embeddings', category:'Deep learning', keywords:['word2vec','skip-gram','embedding layer','dense vector','semantic','representation'], content:'Mapping discrete tokens to continuous vector spaces where similarity = proximity.' },
+  { id:'attention', evidence:'mathematical', reviewed:'2026-10-02', num:'25', title:'Attention', category:'Deep learning', keywords:['self-attention','multi-head','query','key','value','scaled dot-product','QKV'], content:'Selectively focusing on relevant parts of the input with learned attention weights.' },
+  { id:'transformer', evidence:'mathematical', reviewed:'2026-10-02', num:'26', title:'Transformer', category:'Deep learning', keywords:['encoder','decoder','positional encoding','feed-forward','residual','layer norm','BERT','GPT'], content:'The architecture behind BERT, GPT, and all modern LLMs.' },
+  { id:'normalization', evidence:'mathematical', reviewed:'2026-10-02', num:'27', title:'Normalization Variants', category:'Deep learning', keywords:['layer norm','RMSNorm','group norm','instance norm','LLaMA','transformer'], content:'LayerNorm, RMSNorm, GroupNorm, which normalization for which architecture.' },
+  { id:'rnn', evidence:'mathematical', reviewed:'2026-10-02', num:'28', title:'RNN', category:'Sequence models', keywords:['recurrent','hidden state','sequence','time step','BPTT','vanishing gradient'], content:'Processing sequences by passing hidden state through time.' },
+  { id:'lstm', evidence:'mathematical', reviewed:'2026-10-02', num:'29', title:'LSTM', category:'Sequence models', keywords:['long short-term memory','forget gate','input gate','output gate','cell state','gated'], content:'Gated memory cells that solve the vanishing gradient problem.' },
+  { id:'gru', evidence:'mathematical', reviewed:'2026-10-02', num:'30', title:'GRU', category:'Sequence models', keywords:['gated recurrent unit','update gate','reset gate','simplified LSTM'], content:'LSTMs streamlined sibling: two gates, one state vector.' },
+  { id:'pca', evidence:'mathematical', reviewed:'2026-10-02', num:'31', title:'PCA', category:'Compress and generate', keywords:['principal component','eigenvector','eigenvalue','covariance','dimensionality reduction','variance'], content:'Finding the directions of maximum variance for dimensionality reduction.' },
+  { id:'svd', evidence:'mathematical', reviewed:'2026-10-02', num:'32', title:'SVD', category:'Compress and generate', keywords:['singular value decomposition','matrix factorization','low rank','recommender','compression'], content:'Decomposing any matrix into rotation, scaling, and rotation: used everywhere.' },
+  { id:'vae', evidence:'mathematical', reviewed:'2026-10-02', num:'33', title:'VAE', category:'Compress and generate', keywords:['variational autoencoder','ELBO','reparameterization','latent space','encoder decoder','KL'], content:'Learning a structured latent space for generation and interpolation.' },
+  { id:'diffusion', evidence:'mathematical', reviewed:'2026-10-02', num:'34', title:'Diffusion Models', category:'Compress and generate', keywords:['DDPM','DDIM','noise schedule','denoising','stable diffusion','score matching'], content:'Generating by learning to reverse a noise process: DDPM, Stable Diffusion.' },
+  { id:'gan', evidence:'mathematical', reviewed:'2026-10-02', num:'35', title:'GANs', category:'Compress and generate', keywords:['generator','discriminator','minimax','mode collapse','wasserstein','adversarial'], content:'Two networks competing: generator vs discriminator in a minimax game.' },
+  { id:'tokenization', evidence:'mathematical', reviewed:'2026-10-02', num:'36', title:'Tokenization (BPE)', category:'Language models', keywords:['byte pair encoding','subword','vocabulary','merge','token','sentencepiece','tiktoken'], content:'How text becomes numbers: Byte Pair Encoding and subword tokenization.' },
+  { id:'lora', evidence:'mathematical', reviewed:'2026-10-02', num:'37', title:'LoRA', category:'Language models', keywords:['low rank adaptation','fine-tuning','parameter efficient','adapter','rank','frozen weights'], content:'Training large models with tiny updates: low-rank adaptation for efficient fine-tuning.' },
+  { id:'rlhf', evidence:'mathematical', reviewed:'2026-10-02', num:'38', title:'RLHF', category:'Language models', keywords:['reinforcement learning','human feedback','reward model','PPO','DPO','alignment','preference'], content:'Aligning language models with human preferences via reward modeling.' },
 ];
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1517,7 +1517,7 @@ optimizer.step()</pre></div>
 function buildSoftmax() {
   return `<div class="topic" id="softmax">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">15 · Core Math</div><h2>Softmax & <em>Probabilities</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">15 · Probability and metrics</div><h2>Softmax & <em>Probabilities</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Converting raw scores into a probability distribution</p>
@@ -1539,7 +1539,7 @@ function buildSoftmax() {
 function buildMLE() {
   return `<div class="topic" id="mle">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">16 · Core Math</div><h2>MLE & <em>Gaussian</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">16 · Probability and metrics</div><h2>MLE & <em>Gaussian</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Maximum Likelihood Estimation: why MSE and Cross-Entropy exist</p>
@@ -1565,7 +1565,7 @@ function buildMLE() {
 function buildEntropy() {
   return `<div class="topic" id="entropy">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">17 · Core Math</div><h2><em>Entropy</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">17 · Probability and metrics</div><h2><em>Entropy</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Measuring uncertainty: how much "surprise" is in a distribution</p>
@@ -1592,7 +1592,7 @@ function buildEntropy() {
 function buildKLDiv() {
   return `<div class="topic" id="kl-div">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">18 · Core Math</div><h2>KL <em>Divergence</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">18 · Probability and metrics</div><h2>KL <em>Divergence</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Measuring how different two probability distributions are</p>
@@ -1617,7 +1617,7 @@ function buildKLDiv() {
 function buildBayes() {
   return `<div class="topic" id="bayes">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">19 · Core Math</div><h2>Bayes' <em>Theorem</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">19 · Probability and metrics</div><h2>Bayes' <em>Theorem</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Updating beliefs with evidence: the foundation of probabilistic ML</p>
@@ -1643,7 +1643,7 @@ function buildBayes() {
 function buildCrossval() {
   return `<div class="topic" id="crossval">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">20 · Core Math</div><h2>Cross-<em>Validation</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">20 · Probability and metrics</div><h2>Cross-<em>Validation</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Reliable model evaluation by rotating which data is used for testing</p>
@@ -1673,7 +1673,7 @@ function buildCrossval() {
 function buildMetrics() {
   return `<div class="topic" id="metrics">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">21 · Core Math</div><h2>Evaluation <em>Metrics</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">21 · Probability and metrics</div><h2>Evaluation <em>Metrics</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// How to actually measure if your model is good</p>
@@ -1699,7 +1699,7 @@ function buildMetrics() {
 function buildCosineSim() {
   return `<div class="topic" id="cosine-sim">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">22 · Core Math</div><h2>Cosine <em>Similarity</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">22 · Probability and metrics</div><h2>Cosine <em>Similarity</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Measuring angular similarity between vectors: the backbone of retrieval</p>
@@ -1732,7 +1732,7 @@ top_k = sims.topk(<span class="st">10</span>)                             <span 
 function buildCNN() {
   return `<div class="topic" id="cnn">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">23 · Deep Learning</div><h2>CNN — <em>Convolutions</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">23 · Deep learning</div><h2>CNN — <em>Convolutions</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Exploiting spatial structure with shared local filters</p>
@@ -1761,7 +1761,7 @@ self.conv2 = nn.Conv2d(<span class="st">64</span>, <span class="st">128</span>, 
 function buildEmbeddings() {
   return `<div class="topic" id="embeddings">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">24 · Deep Learning</div><h2>Embeddings & <em>Word2Vec</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">24 · Deep learning</div><h2>Embeddings & <em>Word2Vec</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Mapping discrete tokens to continuous vector spaces</p>
@@ -1785,7 +1785,7 @@ x = self.embed(token_ids)  <span class="cm"># (batch, seq) → (batch, seq, 256)
 function buildAttention() {
   return `<div class="topic" id="attention">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">25 · Deep Learning</div><h2>Attention <em>Mechanism</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">25 · Deep learning</div><h2>Attention <em>Mechanism</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Selectively focusing on relevant parts of the input</p>
@@ -1810,7 +1810,7 @@ function buildAttention() {
 function buildTransformer() {
   return `<div class="topic" id="transformer">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">26 · Deep Learning</div><h2>Transformer <em>Architecture</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">26 · Deep learning</div><h2>Transformer <em>Architecture</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// The architecture behind BERT, GPT, and all modern LLMs</p>
@@ -1837,7 +1837,7 @@ transformer = nn.TransformerEncoder(encoder_layer, num_layers=<span class="st">6
 function buildNormalization() {
   return `<div class="topic" id="normalization">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">27 · Deep Learning</div><h2>Normalization <em>Variants</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">27 · Deep learning</div><h2>Normalization <em>Variants</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// LayerNorm, RMSNorm, GroupNorm, which normalisation for which architecture</p>
@@ -1875,7 +1875,7 @@ function buildNormalization() {
 function buildRNN() {
   return `<div class="topic" id="rnn">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">28 · Sequence Models</div><h2>RNN — <em>Recurrent</em> Networks</h2></div>
+    <div class="topic-meta"><div class="topic-num">28 · Sequence models</div><h2>RNN — <em>Recurrent</em> Networks</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Processing sequences by passing hidden state through time</p>
@@ -1902,7 +1902,7 @@ function buildRNN() {
 function buildLSTM() {
   return `<div class="topic" id="lstm">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">29 · Sequence Models</div><h2>LSTM — <em>Long Short-Term</em> Memory</h2></div>
+    <div class="topic-meta"><div class="topic-num">29 · Sequence models</div><h2>LSTM — <em>Long Short-Term</em> Memory</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Gated memory cells that solve the vanishing gradient problem</p>
@@ -1933,7 +1933,7 @@ out, (hn, cn) = self.lstm(x)</pre></div>
 function buildGRU() {
   return `<div class="topic" id="gru">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">30 · Sequence Models</div><h2>GRU — <em>Gated Recurrent</em> Unit</h2></div>
+    <div class="topic-meta"><div class="topic-num">30 · Sequence models</div><h2>GRU — <em>Gated Recurrent</em> Unit</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// LSTM's streamlined sibling: two gates, one state vector</p>
@@ -1956,7 +1956,7 @@ function buildGRU() {
 function buildPCA() {
   return `<div class="topic" id="pca">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">31 · Generative & Prob.</div><h2>PCA & <em>Eigenvectors</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">31 · Compress and generate</div><h2>PCA & <em>Eigenvectors</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Finding the directions of maximum variance for dimensionality reduction</p>
@@ -1981,7 +1981,7 @@ function buildPCA() {
 function buildSVD() {
   return `<div class="topic" id="svd">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">32 · Generative & Prob.</div><h2>SVD — <em>Singular Value</em> Decomposition</h2></div>
+    <div class="topic-meta"><div class="topic-num">32 · Compress and generate</div><h2>SVD — <em>Singular Value</em> Decomposition</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Decomposing any matrix into rotation, scaling, and rotation</p>
@@ -2012,7 +2012,7 @@ U, s, Vt = np.linalg.svd(A, full_matrices=<span class="st">False</span>)</pre></
 function buildVAE() {
   return `<div class="topic" id="vae">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">33 · Generative & Prob.</div><h2>VAE — Variational <em>Autoencoder</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">33 · Compress and generate</div><h2>VAE — Variational <em>Autoencoder</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Learning a structured latent space for generation and interpolation</p>
@@ -2043,7 +2043,7 @@ function buildVAE() {
 function buildDiffusion() {
   return `<div class="topic" id="diffusion">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">34 · Generative & Prob.</div><h2>Diffusion <em>Models</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">34 · Compress and generate</div><h2>Diffusion <em>Models</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Generating by learning to reverse a noise process (DDPM, Stable Diffusion)</p>
@@ -2070,7 +2070,7 @@ function buildDiffusion() {
 function buildGAN() {
   return `<div class="topic" id="gan">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">35 · Generative & Prob.</div><h2>GANs — Generative <em>Adversarial</em> Networks</h2></div>
+    <div class="topic-meta"><div class="topic-num">35 · Compress and generate</div><h2>GANs — Generative <em>Adversarial</em> Networks</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Two networks competing: generator vs discriminator</p>
@@ -2096,7 +2096,7 @@ function buildGAN() {
 function buildTokenization() {
   return `<div class="topic" id="tokenization">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">36 · Modern / LLM</div><h2>Tokenization <em>(BPE)</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">36 · Language models</div><h2>Tokenization <em>(BPE)</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// How text becomes numbers: the first step in every language model</p>
@@ -2138,7 +2138,7 @@ tok = AutoTokenizer.from_pretrained(<span class="st">"meta-llama/Llama-2-7b"</sp
 function buildLoRA() {
   return `<div class="topic" id="lora">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">37 · Modern / LLM</div><h2>LoRA — <em>Low-Rank</em> Adaptation</h2></div>
+    <div class="topic-meta"><div class="topic-num">37 · Language models</div><h2>LoRA — <em>Low-Rank</em> Adaptation</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Training billion-parameter models by updating only tiny low-rank matrices</p>
@@ -2176,7 +2176,7 @@ model.print_trainable_parameters()  <span class="cm"># "trainable: 0.1% of total
 function buildRLHF() {
   return `<div class="topic" id="rlhf">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">38 · Modern / LLM</div><h2>RLHF — <em>Alignment</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">38 · Language models</div><h2>RLHF — <em>Alignment</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Making language models helpful, harmless, and honest with human feedback</p>

@@ -57,7 +57,7 @@
   <link rel="preconnect" href="https://patterniseverything.goatcounter.com">
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <link rel="stylesheet" href="../../css/fonts.css?v=3">
-  <link rel="stylesheet" href="../../css/main.css?v=51">
+  <link rel="stylesheet" href="../../css/main.css?v=52">
   <meta property="og:url" content="https://patterniseverything.com/markets/risk/">
   <meta property="og:image" content="https://patterniseverything.com/assets/social-preview.png?v=5df15da8">
   <meta property="og:image:width" content="1200">
@@ -102,55 +102,62 @@
 <p class="market-note"><strong>Hypotheses, not guarantees.</strong> Risk math can be statistical; chart patterns, indicators and psychology signals are mostly heuristic or debated until tested on out-of-sample data, with costs. <a href="/about/#labels">What the labels mean</a></p>
 
 <!-- topic-index:start -->
+<div class="ti-jump" role="navigation" aria-label="Groups of topics">
+      <a href="#sec-risk">Risk measures</a>
+      <a href="#sec-port">Portfolio construction</a>
+      <a href="#sec-size">Position sizing</a>
+      <a href="#sec-hedge">Hedging and protection</a>
+      <a href="#sec-perf">Performance and attribution</a>
+</div>
 <div class="topic-index" role="navigation" aria-label="All 25 topics">
       <div class="ti-group" data-sec="sec-risk">
-        <h2 class="ti-group-title">Risk Measures</h2>
+        <h2 class="ti-group-title">Risk measures</h2>
         <ul>
-        <li><a href="value-at-risk/">Value at Risk (VaR)</a></li>
-        <li><a href="expected-shortfall/">Expected Shortfall (CVaR)</a></li>
-        <li><a href="volatility-modeling/">Volatility Modeling</a></li>
-        <li><a href="correlation-risk/">Correlation Risk</a></li>
-        <li><a href="tail-risk/">Tail Risk</a></li>
+        <li><a href="value-at-risk/"><span class="ti-name">Value at Risk (VaR)</span><span class="ti-line">Maximum expected loss at a chosen confidence level over a given horizon</span></a></li>
+        <li><a href="expected-shortfall/"><span class="ti-name">Expected Shortfall (CVaR)</span><span class="ti-line">Average loss in the worst α % of scenarios</span></a></li>
+        <li><a href="volatility-modeling/"><span class="ti-name">Volatility Modeling</span><span class="ti-line">Estimate and forecast return variance with GARCH, EWMA, and realized measures</span></a></li>
+        <li><a href="correlation-risk/"><span class="ti-name">Correlation Risk</span><span class="ti-line">Correlations shift in crises: diversification can vanish when you need it most</span></a></li>
+        <li><a href="tail-risk/"><span class="ti-name">Tail Risk</span><span class="ti-line">Extreme events beyond normal-distribution assumptions</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-port">
-        <h2 class="ti-group-title">Portfolio Construction</h2>
+        <h2 class="ti-group-title">Portfolio construction</h2>
         <ul>
-        <li><a href="mean-variance/">Mean-Variance Optimization</a></li>
-        <li><a href="risk-parity/">Risk Parity</a></li>
-        <li><a href="factor-models/">Factor Models</a></li>
-        <li><a href="rebalancing/">Rebalancing Strategies</a></li>
-        <li><a href="diversification/">Diversification</a></li>
+        <li><a href="mean-variance/"><span class="ti-name">Mean-Variance Optimization</span><span class="ti-line">Markowitz efficient frontier: balance return against portfolio variance</span></a></li>
+        <li><a href="risk-parity/"><span class="ti-name">Risk Parity</span><span class="ti-line">Weight assets so each contributes equally to total portfolio risk</span></a></li>
+        <li><a href="factor-models/"><span class="ti-name">Factor Models</span><span class="ti-line">Decompose returns into systematic factor exposures</span></a></li>
+        <li><a href="rebalancing/"><span class="ti-name">Rebalancing Strategies</span><span class="ti-line">Maintain target allocations through disciplined rebalancing</span></a></li>
+        <li><a href="diversification/"><span class="ti-name">Diversification</span><span class="ti-line">The only free lunch in finance: spread risk across uncorrelated bets</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-size">
-        <h2 class="ti-group-title">Position Sizing</h2>
+        <h2 class="ti-group-title">Position sizing</h2>
         <ul>
-        <li><a href="kelly-criterion/">Kelly Criterion</a></li>
-        <li><a href="fixed-fractional/">Fixed Fractional Sizing</a></li>
-        <li><a href="volatility-sizing/">Volatility-Based Sizing</a></li>
-        <li><a href="pyramiding/">Pyramiding</a></li>
-        <li><a href="max-position/">Maximum Position Limits</a></li>
+        <li><a href="kelly-criterion/"><span class="ti-name">Kelly Criterion</span><span class="ti-line">Optimal bet size for maximum geometric growth</span></a></li>
+        <li><a href="fixed-fractional/"><span class="ti-name">Fixed Fractional Sizing</span><span class="ti-line">Risk a constant percentage of equity on each trade</span></a></li>
+        <li><a href="volatility-sizing/"><span class="ti-name">Volatility-Based Sizing</span><span class="ti-line">Normalize position size by asset volatility</span></a></li>
+        <li><a href="pyramiding/"><span class="ti-name">Pyramiding</span><span class="ti-line">Add to winning positions in decreasing tiers</span></a></li>
+        <li><a href="max-position/"><span class="ti-name">Maximum Position Limits</span><span class="ti-line">Hard caps on concentration to prevent catastrophic single-name losses</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-hedge">
-        <h2 class="ti-group-title">Hedging &amp; Protection</h2>
+        <h2 class="ti-group-title">Hedging and protection</h2>
         <ul>
-        <li><a href="options-hedging/">Options Hedging</a></li>
-        <li><a href="stop-losses/">Stop-Loss Strategies</a></li>
-        <li><a href="pairs-trading/">Pairs Trading</a></li>
-        <li><a href="portfolio-insurance/">Portfolio Insurance</a></li>
-        <li><a href="currency-hedging/">Currency Hedging</a></li>
+        <li><a href="options-hedging/"><span class="ti-name">Options Hedging</span><span class="ti-line">Protective puts, collars, and delta-neutral overlays</span></a></li>
+        <li><a href="stop-losses/"><span class="ti-name">Stop-Loss Strategies</span><span class="ti-line">Mechanical exit rules to limit drawdowns</span></a></li>
+        <li><a href="pairs-trading/"><span class="ti-name">Pairs Trading</span><span class="ti-line">Long/short correlated pairs to profit from spread convergence</span></a></li>
+        <li><a href="portfolio-insurance/"><span class="ti-name">Portfolio Insurance</span><span class="ti-line">CPPI and OBPI: dynamic protection with a floor</span></a></li>
+        <li><a href="currency-hedging/"><span class="ti-name">Currency Hedging</span><span class="ti-line">Neutralize FX exposure in global portfolios</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-perf">
-        <h2 class="ti-group-title">Performance &amp; Attribution</h2>
+        <h2 class="ti-group-title">Performance and attribution</h2>
         <ul>
-        <li><a href="return-attribution/">Return Attribution</a></li>
-        <li><a href="benchmark-tracking/">Benchmark Tracking</a></li>
-        <li><a href="alpha-generation/">Alpha Generation</a></li>
-        <li><a href="risk-adjusted-perf/">Risk-Adjusted Performance</a></li>
-        <li><a href="drawdown-analysis/">Drawdown Analysis</a></li>
+        <li><a href="return-attribution/"><span class="ti-name">Return Attribution</span><span class="ti-line">Brinson decomposition: allocation, selection, interaction</span></a></li>
+        <li><a href="benchmark-tracking/"><span class="ti-name">Benchmark Tracking</span><span class="ti-line">Tracking error measures deviation from the benchmark</span></a></li>
+        <li><a href="alpha-generation/"><span class="ti-name">Alpha Generation</span><span class="ti-line">Capturing risk-adjusted excess returns</span></a></li>
+        <li><a href="risk-adjusted-perf/"><span class="ti-name">Risk-Adjusted Performance</span><span class="ti-line">Sharpe, Sortino, Calmar: normalize returns by the risk taken</span></a></li>
+        <li><a href="drawdown-analysis/"><span class="ti-name">Drawdown Analysis</span><span class="ti-line">Peak-to-trough losses and recovery time</span></a></li>
         </ul>
       </div>
 </div>
@@ -159,17 +166,17 @@
 <script src="../../js/topic-depth.js?v=11"></script>
 <script src="../../js/self-check.js?v=3"></script>
 <script src="../../js/code-run.js?v=2" defer></script>
-<script src="topics.js?v=16"></script>
+<script src="topics.js?v=17"></script>
 <script src="../../js/progress.js?v=1" defer></script>
 <script src="../../js/return-trail.js?v=2" defer></script>
 <script src="../../js/connections.js?v=4" defer></script>
 <script src="../../js/track.js?v=1" defer></script>
 <script src="../../js/trails.js?v=1" defer></script>
-<script src="../../js/collection-reader.js?v=12" data-viz="visualizations.js?v=5"></script>
+<script src="../../js/collection-reader.js?v=13" data-viz="visualizations.js?v=5"></script>
 <script src="../../js/pattern-thread.js?v=2"></script>
 <script src="../../js/evidence-taxonomy.js?v=2"></script>
 <script src="../../js/learning-path.js?v=6"></script>
 <script src="../../js/topic-meta.js?v=1"></script>
-<script src="../../js/ui-enhance.js?v=38" defer></script>
+<script src="../../js/ui-enhance.js?v=39" defer></script>
 </body>
 </html>

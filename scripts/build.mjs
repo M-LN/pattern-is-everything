@@ -12,6 +12,7 @@
    4. connections.json    — which topics link to which (scripts/connections.mjs)
    5. content/index.html  — the content report (scripts/content-report.mjs)
 */
+import { askLines } from './asks.mjs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { buildConnections } from './connections.mjs';
@@ -35,11 +36,11 @@ const COLLECTIONS = [
 ];
 
 const LABS = [
-  { dir: 'ml',      name: 'Machine Learning Lab' },
-  { dir: 'stats',   name: 'Stats Lab' },
-  { dir: 'dl',      name: 'Deep Learning Lab' },
-  { dir: 'chaos',   name: 'Chaos Lab' },
-  { dir: 'markets', name: 'Markets Lab' },
+  { dir: 'ml',      name: 'Machine learning lab' },
+  { dir: 'stats',   name: 'Stats lab' },
+  { dir: 'dl',      name: 'Deep learning lab' },
+  { dir: 'chaos',   name: 'Chaos lab' },
+  { dir: 'markets', name: 'Markets lab' },
 ];
 
 function git(...args) {
@@ -105,8 +106,17 @@ for (const c of COLLECTIONS) {
   const common = [...df].filter(([, n]) => n > 60).map(([w]) => w).sort().join(' ');
   // The labs' activities: found by the search, but not topics.
   const labs = LABS.flatMap(l => extractTopicData(readFileSync(`sandbox/${l.dir}/activities.js`, 'utf-8'), l.dir)
-    .map(t => ({ t: t.title, cat: l.name, path: `/sandbox/${l.dir}/#${t.id}`, kw: (t.keywords || []).join(' ') })));
-  const out = JSON.stringify({ common, topics: words, labs });
+    .map(t => ({ t: t.title, cat: l.name, path: `/sandbox/${l.dir}/#${t.id}`, kw: (t.keywords || []).join(' '), line: t.content })));
+  // The line under each result: the idea of a topic, and for other pages the
+  // line that introduces them where they are listed.
+  const lines = {};
+  for (const f of ['practice/index.html', 'ml/index.html', 'markets/index.html'])
+    for (const [, path, line] of readFileSync(f, 'utf-8').matchAll(/<a[^>]* href="([^"#]+)"[^>]*>(?:<span class="lr-name">.*?<\/span><span class="lr-line">|[^<]+<\/a>[^\n]*<\/h2>\s*<p>)(.*?)(?:<\/span><\/a>|<\/p>)/g))
+      lines[path] ??= line.replace(/<[^>]+>/g, '');
+  for (const dir of ['start', 'ml', 'stats', 'markets', 'essays', 'practice', 'guides', 'cases', 'sandbox', 'about'])
+    lines[`/${dir}/`] ??= readFileSync(`${dir}/index.html`, 'utf-8').match(/name="description" content="([^"]*)"/)[1];
+  const ideas = JSON.parse(readFileSync('connections.json', 'utf-8')).topics;
+  const out = JSON.stringify({ common, topics: words, ideas: index.map(e => ideas[e.path]?.p || ''), labs, lines, asks: askLines });
   writeFileSync('search-words.json', out, 'utf-8');
   console.log(`search-words.json: ${(out.length / 1024).toFixed(1)} KB`);
 }

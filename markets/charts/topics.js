@@ -4,11 +4,11 @@
    ═══════════════════════════════════════════════════════════════ */
 
 const SECTIONS = [
-  { id:'sec-reversal', title:'Reversal Patterns', topics:['home','head-and-shoulders','inverse-head-and-shoulders','double-top','double-bottom','rounding-bottom'] },
-  { id:'sec-continuation', title:'Continuation Patterns', topics:['bull-flag','bear-flag','pennant','ascending-triangle','descending-triangle'] },
-  { id:'sec-bilateral', title:'Bilateral & Wedge', topics:['symmetric-triangle','rising-wedge','falling-wedge','broadening-formation','rectangle'] },
-  { id:'sec-candlestick', title:'Candlestick Patterns', topics:['doji','hammer','engulfing','morning-star','evening-star'] },
-  { id:'sec-structure', title:'Structural Analysis', topics:['support-resistance','trendlines','channels','gaps','cup-and-handle'] },
+  { id:'sec-reversal', title:'Reversal patterns', topics:['home','head-and-shoulders','inverse-head-and-shoulders','double-top','double-bottom','rounding-bottom'] },
+  { id:'sec-continuation', title:'Continuation patterns', topics:['bull-flag','bear-flag','pennant','ascending-triangle','descending-triangle'] },
+  { id:'sec-bilateral', title:'Wedges and ranges', topics:['symmetric-triangle','rising-wedge','falling-wedge','broadening-formation','rectangle'] },
+  { id:'sec-candlestick', title:'Candlestick patterns', topics:['doji','hammer','engulfing','morning-star','evening-star'] },
+  { id:'sec-structure', title:'Levels and trend lines', topics:['support-resistance','trendlines','channels','gaps','cup-and-handle'] },
 ];
 
 const TOPICS = SECTIONS.flatMap(s => s.topics);
@@ -43,31 +43,31 @@ const TOPIC_NAMES = {
 };
 
 const TOPIC_DATA = [
-  { id:'head-and-shoulders', evidence:'heuristic', reviewed:'2026-10-02', num:'01', title:'Head & Shoulders', category:'Reversal Patterns', keywords:['reversal','top','neckline','left shoulder','right shoulder','bearish','breakdown'], content:'A three-peak pattern signaling a trend reversal: left shoulder, higher head, right shoulder. Breakdown below the neckline confirms the reversal.' },
-  { id:'inverse-head-and-shoulders', evidence:'heuristic', reviewed:'2026-10-02', num:'02', title:'Inverse Head & Shoulders', category:'Reversal Patterns', keywords:['reversal','bottom','neckline','bullish','breakout','accumulation'], content:'The mirror image of H&S: three troughs with the middle lowest. A breakout above the neckline signals a bullish reversal.' },
-  { id:'double-top', evidence:'heuristic', reviewed:'2026-10-02', num:'03', title:'Double Top', category:'Reversal Patterns', keywords:['reversal','M pattern','resistance','two peaks','bearish','neckline'], content:'Price hits the same resistance twice, forming an "M" shape. Failure to break higher on the second attempt signals bearish reversal.' },
-  { id:'double-bottom', evidence:'heuristic', reviewed:'2026-10-02', num:'04', title:'Double Bottom', category:'Reversal Patterns', keywords:['reversal','W pattern','support','two troughs','bullish','neckline'], content:'Price tests the same support twice, forming a "W" shape. The second bounce confirms the support and signals bullish reversal.' },
-  { id:'rounding-bottom', evidence:'heuristic', reviewed:'2026-10-02', num:'05', title:'Rounding Bottom', category:'Reversal Patterns', keywords:['saucer','gradual reversal','accumulation','long-term','bullish','U-shape'], content:'A gradual U-shaped reversal over weeks or months: selling pressure slowly gives way to buying. Signals a long-term bullish reversal.' },
-  { id:'bull-flag', evidence:'heuristic', reviewed:'2026-10-02', num:'06', title:'Bull Flag', category:'Continuation Patterns', keywords:['continuation','flag','pole','bullish','consolidation','breakout','trend'], content:'A sharp rally (pole) followed by a downward-sloping consolidation (flag). Breakout above the flag continues the uptrend. High reliability.' },
-  { id:'bear-flag', evidence:'heuristic', reviewed:'2026-10-02', num:'07', title:'Bear Flag', category:'Continuation Patterns', keywords:['continuation','flag','pole','bearish','consolidation','breakdown','trend'], content:'A sharp decline (pole) followed by an upward-sloping consolidation (flag). Breakdown below continues the downtrend.' },
-  { id:'pennant', evidence:'heuristic', reviewed:'2026-10-02', num:'08', title:'Pennant', category:'Continuation Patterns', keywords:['continuation','triangle','converging','small','brief','breakout','symmetrical'], content:'A small symmetrical triangle after a strong move: converging trendlines over a brief period. Breakout follows the prior trend direction.' },
-  { id:'ascending-triangle', evidence:'heuristic', reviewed:'2026-10-02', num:'09', title:'Ascending Triangle', category:'Continuation Patterns', keywords:['continuation','flat top','rising lows','bullish','resistance','breakout'], content:'Flat resistance top with rising lows: buyers are increasingly aggressive. Usually breaks upward with a measured move equal to the triangle height.' },
-  { id:'descending-triangle', evidence:'heuristic', reviewed:'2026-10-02', num:'10', title:'Descending Triangle', category:'Continuation Patterns', keywords:['continuation','flat bottom','falling highs','bearish','support','breakdown'], content:'Flat support bottom with falling highs: sellers are increasingly aggressive. Usually breaks downward. The mirror of ascending triangle.' },
-  { id:'symmetric-triangle', evidence:'heuristic', reviewed:'2026-10-02', num:'11', title:'Symmetric Triangle', category:'Bilateral & Wedge', keywords:['bilateral','converging','neutral','breakout either way','indecision','apex'], content:'Converging trendlines with lower highs and higher lows: the market is undecided. Can break either direction; watch volume for confirmation.' },
-  { id:'rising-wedge', evidence:'heuristic', reviewed:'2026-10-02', num:'12', title:'Rising Wedge', category:'Bilateral & Wedge', keywords:['bearish','converging up','weakening momentum','breakdown','exhaustion','distribution'], content:'Both trendlines slope upward but converge: the advance is weakening. Usually resolves with a bearish breakdown. Found at tops and in downtrends.' },
-  { id:'falling-wedge', evidence:'heuristic', reviewed:'2026-10-02', num:'13', title:'Falling Wedge', category:'Bilateral & Wedge', keywords:['bullish','converging down','weakening selling','breakout','exhaustion','accumulation'], content:'Both trendlines slope downward but converge: selling pressure is weakening. Usually resolves with a bullish breakout.' },
-  { id:'broadening-formation', evidence:'heuristic', reviewed:'2026-10-02', num:'14', title:'Broadening Formation', category:'Bilateral & Wedge', keywords:['megaphone','expanding range','volatility','diverging trendlines','instability','reversal'], content:'Diverging trendlines, higher highs and lower lows, indicating increasing volatility and disagreement. Often appears at major tops.' },
-  { id:'rectangle', evidence:'heuristic', reviewed:'2026-10-02', num:'15', title:'Rectangle', category:'Bilateral & Wedge', keywords:['range','consolidation','horizontal','support','resistance','breakout either way'], content:'Price bounces between parallel horizontal support and resistance: a consolidation zone. Breakout direction continues the prior trend (usually).' },
-  { id:'doji', evidence:'heuristic', reviewed:'2026-10-02', num:'16', title:'Doji', category:'Candlestick Patterns', keywords:['indecision','equal open close','cross','neutral','reversal signal','context'], content:'Open and close are nearly equal: a "+" shaped candle. It signals indecision. At a trend extreme, it can signal reversal; in a range, it means nothing.' },
-  { id:'hammer', evidence:'heuristic', reviewed:'2026-10-02', num:'17', title:'Hammer', category:'Candlestick Patterns', keywords:['reversal','long lower shadow','bullish','support','rejection','inverted hammer'], content:'Small body at the top, long lower shadow: sellers pushed price down but buyers reclaimed it. At a bottom, it signals bullish reversal. Its inverse (hanging man) appears at tops.' },
-  { id:'engulfing', evidence:'heuristic', reviewed:'2026-10-02', num:'18', title:'Engulfing', category:'Candlestick Patterns', keywords:['reversal','two candle','bullish engulfing','bearish engulfing','body covers','momentum shift'], content:'A two-candle pattern where the second body completely covers the first. Bullish engulfing: small red → large green. Bearish engulfing: small green → large red.' },
-  { id:'morning-star', evidence:'heuristic', reviewed:'2026-10-02', num:'19', title:'Morning Star', category:'Candlestick Patterns', keywords:['reversal','three candle','bullish','bottom','gap down','gap up','hope'], content:'Three-candle bullish reversal: long red → small-bodied candle (the "star") → long green. The star represents the turning point between selling and buying.' },
-  { id:'evening-star', evidence:'heuristic', reviewed:'2026-10-02', num:'20', title:'Evening Star', category:'Candlestick Patterns', keywords:['reversal','three candle','bearish','top','gap up','gap down','warning'], content:'Three-candle bearish reversal: long green → small-bodied star → long red. The mirror image of morning star, appearing at trend peaks.' },
-  { id:'support-resistance', evidence:'heuristic', reviewed:'2026-10-02', num:'21', title:'Support & Resistance', category:'Structural Analysis', keywords:['levels','horizontal','price memory','floor','ceiling','breakout','retest'], content:'Price levels where buying (support) or selling (resistance) has historically concentrated. These levels have "memory": broken support becomes resistance and vice versa.' },
-  { id:'trendlines', evidence:'heuristic', reviewed:'2026-10-02', num:'22', title:'Trendlines', category:'Structural Analysis', keywords:['diagonal','connecting lows','connecting highs','slope','trend direction','break'], content:'Diagonal lines connecting swing lows (uptrend) or swing highs (downtrend). A valid trendline touches at least 3 points. More touches = more significant.' },
-  { id:'channels', evidence:'heuristic', reviewed:'2026-10-02', num:'23', title:'Channels', category:'Structural Analysis', keywords:['parallel trendlines','range','ascending channel','descending channel','trade within'], content:'Two parallel trendlines containing price action: an ascending channel for uptrends, descending for downtrends. Price oscillates between the boundaries.' },
-  { id:'gaps', evidence:'heuristic', reviewed:'2026-10-02', num:'24', title:'Gaps', category:'Structural Analysis', keywords:['breakaway','runaway','exhaustion','common','opening gap','price void','fill'], content:'Price voids between closes and opens. Breakaway gaps start moves, runaway gaps continue them, exhaustion gaps end them. "Do gaps always fill?": some do, some don\'t.' },
-  { id:'cup-and-handle', evidence:'heuristic', reviewed:'2026-10-02', num:'25', title:'Cup & Handle', category:'Structural Analysis', keywords:['continuation','rounded bottom','handle','breakout','consolidation','bullish','O\'Neil'], content:'A rounded bottom (cup) followed by a small consolidation (handle) before breakout. Popularized by William O\'Neil. The measured move target equals the cup depth.' },
+  { id:'head-and-shoulders', evidence:'heuristic', reviewed:'2026-10-02', num:'01', title:'Head & Shoulders', category:'Reversal patterns', keywords:['reversal','top','neckline','left shoulder','right shoulder','bearish','breakdown'], content:'A three-peak pattern signaling a trend reversal: left shoulder, higher head, right shoulder. Breakdown below the neckline confirms the reversal.' },
+  { id:'inverse-head-and-shoulders', evidence:'heuristic', reviewed:'2026-10-02', num:'02', title:'Inverse Head & Shoulders', category:'Reversal patterns', keywords:['reversal','bottom','neckline','bullish','breakout','accumulation'], content:'The mirror image of H&S: three troughs with the middle lowest. A breakout above the neckline signals a bullish reversal.' },
+  { id:'double-top', evidence:'heuristic', reviewed:'2026-10-02', num:'03', title:'Double Top', category:'Reversal patterns', keywords:['reversal','M pattern','resistance','two peaks','bearish','neckline'], content:'Price hits the same resistance twice, forming an "M" shape. Failure to break higher on the second attempt signals bearish reversal.' },
+  { id:'double-bottom', evidence:'heuristic', reviewed:'2026-10-02', num:'04', title:'Double Bottom', category:'Reversal patterns', keywords:['reversal','W pattern','support','two troughs','bullish','neckline'], content:'Price tests the same support twice, forming a "W" shape. The second bounce confirms the support and signals bullish reversal.' },
+  { id:'rounding-bottom', evidence:'heuristic', reviewed:'2026-10-02', num:'05', title:'Rounding Bottom', category:'Reversal patterns', keywords:['saucer','gradual reversal','accumulation','long-term','bullish','U-shape'], content:'A gradual U-shaped reversal over weeks or months: selling pressure slowly gives way to buying. Signals a long-term bullish reversal.' },
+  { id:'bull-flag', evidence:'heuristic', reviewed:'2026-10-02', num:'06', title:'Bull Flag', category:'Continuation patterns', keywords:['continuation','flag','pole','bullish','consolidation','breakout','trend'], content:'A sharp rally (pole) followed by a downward-sloping consolidation (flag). Breakout above the flag continues the uptrend. High reliability.' },
+  { id:'bear-flag', evidence:'heuristic', reviewed:'2026-10-02', num:'07', title:'Bear Flag', category:'Continuation patterns', keywords:['continuation','flag','pole','bearish','consolidation','breakdown','trend'], content:'A sharp decline (pole) followed by an upward-sloping consolidation (flag). Breakdown below continues the downtrend.' },
+  { id:'pennant', evidence:'heuristic', reviewed:'2026-10-02', num:'08', title:'Pennant', category:'Continuation patterns', keywords:['continuation','triangle','converging','small','brief','breakout','symmetrical'], content:'A small symmetrical triangle after a strong move: converging trendlines over a brief period. Breakout follows the prior trend direction.' },
+  { id:'ascending-triangle', evidence:'heuristic', reviewed:'2026-10-02', num:'09', title:'Ascending Triangle', category:'Continuation patterns', keywords:['continuation','flat top','rising lows','bullish','resistance','breakout'], content:'Flat resistance top with rising lows: buyers are increasingly aggressive. Usually breaks upward with a measured move equal to the triangle height.' },
+  { id:'descending-triangle', evidence:'heuristic', reviewed:'2026-10-02', num:'10', title:'Descending Triangle', category:'Continuation patterns', keywords:['continuation','flat bottom','falling highs','bearish','support','breakdown'], content:'Flat support bottom with falling highs: sellers are increasingly aggressive. Usually breaks downward. The mirror of ascending triangle.' },
+  { id:'symmetric-triangle', evidence:'heuristic', reviewed:'2026-10-02', num:'11', title:'Symmetric Triangle', category:'Wedges and ranges', keywords:['bilateral','converging','neutral','breakout either way','indecision','apex'], content:'Converging trendlines with lower highs and higher lows: the market is undecided. Can break either direction; watch volume for confirmation.' },
+  { id:'rising-wedge', evidence:'heuristic', reviewed:'2026-10-02', num:'12', title:'Rising Wedge', category:'Wedges and ranges', keywords:['bearish','converging up','weakening momentum','breakdown','exhaustion','distribution'], content:'Both trendlines slope upward but converge: the advance is weakening. Usually resolves with a bearish breakdown. Found at tops and in downtrends.' },
+  { id:'falling-wedge', evidence:'heuristic', reviewed:'2026-10-02', num:'13', title:'Falling Wedge', category:'Wedges and ranges', keywords:['bullish','converging down','weakening selling','breakout','exhaustion','accumulation'], content:'Both trendlines slope downward but converge: selling pressure is weakening. Usually resolves with a bullish breakout.' },
+  { id:'broadening-formation', evidence:'heuristic', reviewed:'2026-10-02', num:'14', title:'Broadening Formation', category:'Wedges and ranges', keywords:['megaphone','expanding range','volatility','diverging trendlines','instability','reversal'], content:'Diverging trendlines, higher highs and lower lows, indicating increasing volatility and disagreement. Often appears at major tops.' },
+  { id:'rectangle', evidence:'heuristic', reviewed:'2026-10-02', num:'15', title:'Rectangle', category:'Wedges and ranges', keywords:['range','consolidation','horizontal','support','resistance','breakout either way'], content:'Price bounces between parallel horizontal support and resistance: a consolidation zone. Breakout direction continues the prior trend (usually).' },
+  { id:'doji', evidence:'heuristic', reviewed:'2026-10-02', num:'16', title:'Doji', category:'Candlestick patterns', keywords:['indecision','equal open close','cross','neutral','reversal signal','context'], content:'Open and close are nearly equal: a "+" shaped candle. It signals indecision. At a trend extreme, it can signal reversal; in a range, it means nothing.' },
+  { id:'hammer', evidence:'heuristic', reviewed:'2026-10-02', num:'17', title:'Hammer', category:'Candlestick patterns', keywords:['reversal','long lower shadow','bullish','support','rejection','inverted hammer'], content:'Small body at the top, long lower shadow: sellers pushed price down but buyers reclaimed it. At a bottom, it signals bullish reversal. Its inverse (hanging man) appears at tops.' },
+  { id:'engulfing', evidence:'heuristic', reviewed:'2026-10-02', num:'18', title:'Engulfing', category:'Candlestick patterns', keywords:['reversal','two candle','bullish engulfing','bearish engulfing','body covers','momentum shift'], content:'A two-candle pattern where the second body completely covers the first. Bullish engulfing: small red → large green. Bearish engulfing: small green → large red.' },
+  { id:'morning-star', evidence:'heuristic', reviewed:'2026-10-02', num:'19', title:'Morning Star', category:'Candlestick patterns', keywords:['reversal','three candle','bullish','bottom','gap down','gap up','hope'], content:'Three-candle bullish reversal: long red → small-bodied candle (the "star") → long green. The star represents the turning point between selling and buying.' },
+  { id:'evening-star', evidence:'heuristic', reviewed:'2026-10-02', num:'20', title:'Evening Star', category:'Candlestick patterns', keywords:['reversal','three candle','bearish','top','gap up','gap down','warning'], content:'Three-candle bearish reversal: long green → small-bodied star → long red. The mirror image of morning star, appearing at trend peaks.' },
+  { id:'support-resistance', evidence:'heuristic', reviewed:'2026-10-02', num:'21', title:'Support & Resistance', category:'Levels and trend lines', keywords:['levels','horizontal','price memory','floor','ceiling','breakout','retest'], content:'Price levels where buying (support) or selling (resistance) has historically concentrated. These levels have "memory": broken support becomes resistance and vice versa.' },
+  { id:'trendlines', evidence:'heuristic', reviewed:'2026-10-02', num:'22', title:'Trendlines', category:'Levels and trend lines', keywords:['diagonal','connecting lows','connecting highs','slope','trend direction','break'], content:'Diagonal lines connecting swing lows (uptrend) or swing highs (downtrend). A valid trendline touches at least 3 points. More touches = more significant.' },
+  { id:'channels', evidence:'heuristic', reviewed:'2026-10-02', num:'23', title:'Channels', category:'Levels and trend lines', keywords:['parallel trendlines','range','ascending channel','descending channel','trade within'], content:'Two parallel trendlines containing price action: an ascending channel for uptrends, descending for downtrends. Price oscillates between the boundaries.' },
+  { id:'gaps', evidence:'heuristic', reviewed:'2026-10-02', num:'24', title:'Gaps', category:'Levels and trend lines', keywords:['breakaway','runaway','exhaustion','common','opening gap','price void','fill'], content:'Price voids between closes and opens. Breakaway gaps start moves, runaway gaps continue them, exhaustion gaps end them. "Do gaps always fill?": some do, some don\'t.' },
+  { id:'cup-and-handle', evidence:'heuristic', reviewed:'2026-10-02', num:'25', title:'Cup & Handle', category:'Levels and trend lines', keywords:['continuation','rounded bottom','handle','breakout','consolidation','bullish','O\'Neil'], content:'A rounded bottom (cup) followed by a small consolidation (handle) before breakout. Popularized by William O\'Neil. The measured move target equals the cup depth.' },
 ];
 
 /* ═══════════════════════════════════════════════════════════════ */
@@ -662,7 +662,7 @@ function buildHome() {
 
 function buildHeadAndShoulders() {
   return `<div class="topic" id="head-and-shoulders">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">01 · Reversal Patterns</div><h2>Head & <em>Shoulders</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">01 · Reversal patterns</div><h2>Head & <em>Shoulders</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Three peaks: the classic top reversal</p>
   <div class="va"><div class="vl">Head & Shoulders anatomy</div><canvas class="fit" id="headAndShouldersCanvas" role="img" aria-label="Head &amp; Shoulders anatomy"></canvas></div>
   <p class="prose">The <strong>Head & Shoulders</strong> is the best-known reversal pattern. A left shoulder peak, a higher head peak, then a lower right shoulder. When price breaks below the <strong>neckline</strong> (drawn through the two troughs), the bearish reversal is confirmed.</p>
@@ -706,7 +706,7 @@ function buildHeadAndShoulders() {
 
 function buildInverseHeadAndShoulders() {
   return `<div class="topic" id="inverse-head-and-shoulders">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">02 · Reversal Patterns</div><h2>Inverse <em>H&S</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">02 · Reversal patterns</div><h2>Inverse <em>H&S</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// The mirror image: three troughs signaling a bottom</p>
   <div class="va"><div class="vl">Inverse Head & Shoulders anatomy</div><canvas class="fit" id="inverseHeadAndShouldersCanvas" role="img" aria-label="Inverse Head &amp; Shoulders anatomy"></canvas></div>
   <p class="prose">The <strong>Inverse Head & Shoulders</strong> is the bullish mirror: left trough, a deeper head trough, then a shallower right trough. Breakout above the neckline confirms the bullish reversal. Often forms at the end of extended downtrends.</p>
@@ -720,7 +720,7 @@ function buildInverseHeadAndShoulders() {
 
 function buildDoubleTop() {
   return `<div class="topic" id="double-top">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">03 · Reversal Patterns</div><h2>Double <em>Top</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">03 · Reversal patterns</div><h2>Double <em>Top</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Two peaks at the same level: the "M" formation</p>
   <div class="va"><div class="vl">Double Top: M formation</div><canvas class="fit" id="doubleTopCanvas" role="img" aria-label="Double Top — M formation"></canvas></div>
   <p class="prose">The <strong>Double Top</strong> forms when price hits resistance twice and fails to break through. The two peaks form an "M" shape. Breakdown below the trough between peaks (the neckline) confirms the bearish reversal.</p>
@@ -734,7 +734,7 @@ function buildDoubleTop() {
 
 function buildDoubleBottom() {
   return `<div class="topic" id="double-bottom">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">04 · Reversal Patterns</div><h2>Double <em>Bottom</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">04 · Reversal patterns</div><h2>Double <em>Bottom</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Two troughs at the same level: the "W" formation</p>
   <div class="va"><div class="vl">Double Bottom: W formation</div><canvas class="fit" id="doubleBottomCanvas" role="img" aria-label="Double Bottom — W formation"></canvas></div>
   <p class="prose">The <strong>Double Bottom</strong> is the bullish mirror of the double top: price tests support twice and bounces. The "W" shape forms with a peak between two troughs. Breakout above the neckline (the middle peak) confirms the reversal.</p>
@@ -748,7 +748,7 @@ function buildDoubleBottom() {
 
 function buildRoundingBottom() {
   return `<div class="topic" id="rounding-bottom">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">05 · Reversal Patterns</div><h2>Rounding <em>Bottom</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">05 · Reversal patterns</div><h2>Rounding <em>Bottom</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// A slow, gradual reversal: the U-shaped bottom</p>
   <div class="va"><div class="vl">Rounding Bottom: saucer formation</div><canvas class="fit" id="roundingBottomCanvas" role="img" aria-label="Rounding Bottom — saucer formation"></canvas></div>
   <p class="prose">The <strong>Rounding Bottom</strong> (saucer) is a gradual transition from selling to buying pressure, forming a U-shape over weeks or months. Volume mirrors the price pattern: high at the start, low at the bottom, rising on the right side.</p>
@@ -762,7 +762,7 @@ function buildRoundingBottom() {
 
 function buildBullFlag() {
   return `<div class="topic" id="bull-flag">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">06 · Continuation Patterns</div><h2>Bull <em>Flag</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">06 · Continuation patterns</div><h2>Bull <em>Flag</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Sharp rally + downward-sloping channel = continuation</p>
   <div class="va"><div class="vl">Bull Flag: pole and flag anatomy</div><canvas class="fit" id="bullFlagCanvas" role="img" aria-label="Bull Flag — pole and flag anatomy"></canvas></div>
   <p class="prose">The <strong>Bull Flag</strong> starts with a sharp rally (the pole), followed by a gentle downward-sloping consolidation channel (the flag). Breakout above the flag's upper trendline continues the uptrend. A widely used continuation pattern.</p>
@@ -776,7 +776,7 @@ function buildBullFlag() {
 
 function buildBearFlag() {
   return `<div class="topic" id="bear-flag">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">07 · Continuation Patterns</div><h2>Bear <em>Flag</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">07 · Continuation patterns</div><h2>Bear <em>Flag</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Sharp decline + upward-sloping channel = continuation down</p>
   <div class="va"><div class="vl">Bear Flag: pole and flag anatomy</div><canvas class="fit" id="bearFlagCanvas" role="img" aria-label="Bear Flag — pole and flag anatomy"></canvas></div>
   <p class="prose">The <strong>Bear Flag</strong> is the bearish mirror: a sharp decline (pole) followed by a gentle upward-sloping consolidation (flag). Breakdown below the lower trendline continues the downtrend.</p>
@@ -790,7 +790,7 @@ function buildBearFlag() {
 
 function buildPennant() {
   return `<div class="topic" id="pennant">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">08 · Continuation Patterns</div><h2><em>Pennant</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">08 · Continuation patterns</div><h2><em>Pennant</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Small symmetrical triangle on a pole: brief pause before continuation</p>
   <div class="va"><div class="vl">Pennant anatomy: pole + triangle</div><canvas class="fit" id="pennantCanvas" role="img" aria-label="Pennant anatomy — pole + triangle"></canvas></div>
   <p class="prose">A <strong>Pennant</strong> is a small symmetrical triangle that forms after a strong move (the pole). Converging trendlines create a brief pause. Breakout continues in the direction of the pole. Typically resolves within 1-3 weeks.</p>
@@ -804,7 +804,7 @@ function buildPennant() {
 
 function buildAscendingTriangle() {
   return `<div class="topic" id="ascending-triangle">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">09 · Continuation Patterns</div><h2>Ascending <em>Triangle</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">09 · Continuation patterns</div><h2>Ascending <em>Triangle</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Flat resistance + rising lows = buyers pressing higher</p>
   <div class="va"><div class="vl">Ascending Triangle: flat top, rising lows</div><canvas class="fit" id="ascendingTriangleCanvas" role="img" aria-label="Ascending Triangle — flat top, rising lows"></canvas></div>
   <p class="prose">The <strong>Ascending Triangle</strong> has a flat resistance level and a rising lower trendline. Buyers are willing to pay increasingly higher prices. When resistance finally breaks, the measured move equals the triangle's height at its widest point.</p>
@@ -818,7 +818,7 @@ function buildAscendingTriangle() {
 
 function buildDescendingTriangle() {
   return `<div class="topic" id="descending-triangle">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">10 · Continuation Patterns</div><h2>Descending <em>Triangle</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">10 · Continuation patterns</div><h2>Descending <em>Triangle</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Flat support + falling highs = sellers pressing lower</p>
   <div class="va"><div class="vl">Descending Triangle: flat bottom, falling highs</div><canvas class="fit" id="descendingTriangleCanvas" role="img" aria-label="Descending Triangle — flat bottom, falling highs"></canvas></div>
   <p class="prose">The <strong>Descending Triangle</strong> has a flat support level and a falling upper trendline. Sellers are accepting lower prices. Breakdown below support triggers the measured move: the triangle's height projected downward.</p>
@@ -832,7 +832,7 @@ function buildDescendingTriangle() {
 
 function buildSymmetricTriangle() {
   return `<div class="topic" id="symmetric-triangle">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">11 · Bilateral & Wedge</div><h2>Symmetric <em>Triangle</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">11 · Wedges and ranges</div><h2>Symmetric <em>Triangle</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Converging trendlines, no bias: the market is deciding</p>
   <div class="va"><div class="vl">Symmetric Triangle: converging to apex</div><canvas class="fit" id="symmetricTriangleCanvas" role="img" aria-label="Symmetric Triangle — converging to apex"></canvas></div>
   <p class="prose">The <strong>Symmetric Triangle</strong> has converging trendlines with lower highs and higher lows: the market is compressing, undecided. It can break either way. Most often continues the prior trend direction, but always wait for confirmation.</p>
@@ -846,7 +846,7 @@ function buildSymmetricTriangle() {
 
 function buildRisingWedge() {
   return `<div class="topic" id="rising-wedge">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">12 · Bilateral & Wedge</div><h2>Rising <em>Wedge</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">12 · Wedges and ranges</div><h2>Rising <em>Wedge</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Both lines slope up but converge: momentum is dying</p>
   <div class="va"><div class="vl">Rising Wedge: upward but weakening</div><canvas class="fit" id="risingWedgeCanvas" role="img" aria-label="Rising Wedge — upward but weakening"></canvas></div>
   <p class="prose">The <strong>Rising Wedge</strong> has both support and resistance sloping upward, but converging. Price is rising but the range is narrowing: momentum is exhausting. Usually resolves with a bearish breakdown.</p>
@@ -860,7 +860,7 @@ function buildRisingWedge() {
 
 function buildFallingWedge() {
   return `<div class="topic" id="falling-wedge">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">13 · Bilateral & Wedge</div><h2>Falling <em>Wedge</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">13 · Wedges and ranges</div><h2>Falling <em>Wedge</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Both lines slope down but converge: selling is exhausting</p>
   <div class="va"><div class="vl">Falling Wedge: downward but exhausting</div><canvas class="fit" id="fallingWedgeCanvas" role="img" aria-label="Falling Wedge — downward but exhausting"></canvas></div>
   <p class="prose">The <strong>Falling Wedge</strong> has both lines sloping downward and converging. Price is falling but the range is narrowing: sellers are losing conviction. Usually resolves with a bullish breakout.</p>
@@ -874,7 +874,7 @@ function buildFallingWedge() {
 
 function buildBroadeningFormation() {
   return `<div class="topic" id="broadening-formation">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">14 · Bilateral & Wedge</div><h2>Broadening <em>Formation</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">14 · Wedges and ranges</div><h2>Broadening <em>Formation</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Diverging trendlines: expanding volatility, increasing disagreement</p>
   <div class="va"><div class="vl">Broadening Formation: diverging trendlines</div><canvas class="fit" id="broadeningFormationCanvas" role="img" aria-label="Broadening Formation — diverging trendlines"></canvas></div>
   <p class="prose">The <strong>Broadening Formation</strong> (megaphone) has diverging trendlines: higher highs and lower lows. Volatility and disagreement are increasing. It often appears at major market tops and is one of the most difficult patterns to trade.</p>
@@ -888,7 +888,7 @@ function buildBroadeningFormation() {
 
 function buildRectangle() {
   return `<div class="topic" id="rectangle">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">15 · Bilateral & Wedge</div><h2><em>Rectangle</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">15 · Wedges and ranges</div><h2><em>Rectangle</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Horizontal support and resistance: a consolidation box</p>
   <div class="va"><div class="vl">Rectangle — horizontal range</div><canvas class="fit" id="rectangleCanvas" role="img" aria-label="Rectangle — horizontal range"></canvas></div>
   <p class="prose">The <strong>Rectangle</strong> is a horizontal consolidation range: price bounces between parallel support and resistance. It's a pause in the trend. Breakout direction usually follows the prior trend. The measured move is the rectangle's height.</p>
@@ -902,7 +902,7 @@ function buildRectangle() {
 
 function buildDoji() {
   return `<div class="topic" id="doji">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">16 · Candlestick Patterns</div><h2><em>Doji</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">16 · Candlestick patterns</div><h2><em>Doji</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Open ≈ Close: the market is undecided</p>
   <div class="va"><div class="vl">Doji variants</div><canvas class="fit" id="dojiCanvas" role="img" aria-label="Doji variants"></canvas></div>
   <p class="prose">A <strong>Doji</strong> forms when the open and close are nearly equal, creating a cross or plus shape. It signals indecision, neither buyers nor sellers won. Context is everything: at a trend extreme, it suggests reversal; mid-range, it's noise.</p>
@@ -916,7 +916,7 @@ function buildDoji() {
 
 function buildHammer() {
   return `<div class="topic" id="hammer">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">17 · Candlestick Patterns</div><h2><em>Hammer</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">17 · Candlestick patterns</div><h2><em>Hammer</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Long lower shadow, small body at top: buyers reclaimed</p>
   <div class="va"><div class="vl">Hammer vs. Hanging Man</div><canvas class="fit" id="hammerCanvas" role="img" aria-label="Hammer vs. Hanging Man"></canvas></div>
   <p class="prose">The <strong>Hammer</strong> has a small body at the top and a long lower shadow (≥2× body length). Sellers pushed price down during the session, but buyers pulled it back up. At a support level or downtrend base, it signals bullish reversal.</p>
@@ -930,7 +930,7 @@ function buildHammer() {
 
 function buildEngulfing() {
   return `<div class="topic" id="engulfing">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">18 · Candlestick Patterns</div><h2><em>Engulfing</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">18 · Candlestick patterns</div><h2><em>Engulfing</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// The second candle swallows the first: momentum shift</p>
   <div class="va"><div class="vl">Bullish and Bearish Engulfing</div><canvas class="fit" id="engulfingCanvas" role="img" aria-label="Engulfing: Bullish and Bearish Engulfing"></canvas></div>
   <p class="prose">An <strong>Engulfing</strong> pattern is a two-candle reversal. <strong>Bullish:</strong> small red candle followed by a larger green candle that completely covers the red body. <strong>Bearish:</strong> small green followed by a larger red that engulfs it.</p>
@@ -944,7 +944,7 @@ function buildEngulfing() {
 
 function buildMorningStar() {
   return `<div class="topic" id="morning-star">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">19 · Candlestick Patterns</div><h2>Morning <em>Star</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">19 · Candlestick patterns</div><h2>Morning <em>Star</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Long red → small star → long green: dawn after night</p>
   <div class="va"><div class="vl">Morning Star formation</div><canvas class="fit" id="morningStarCanvas" role="img" aria-label="Morning Star formation"></canvas></div>
   <p class="prose">The <strong>Morning Star</strong> is a three-candle bullish reversal. First, a long red candle (sellers in control). Then a small-bodied "star" (indecision: sellers exhausting). Finally, a long green candle (buyers take over). Named because it appears before dawn: the trend's darkest point.</p>
@@ -958,7 +958,7 @@ function buildMorningStar() {
 
 function buildEveningStar() {
   return `<div class="topic" id="evening-star">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">20 · Candlestick Patterns</div><h2>Evening <em>Star</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">20 · Candlestick patterns</div><h2>Evening <em>Star</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Long green → small star → long red: dusk after daylight</p>
   <div class="va"><div class="vl">Evening Star formation</div><canvas class="fit" id="eveningStarCanvas" role="img" aria-label="Evening Star formation"></canvas></div>
   <p class="prose">The <strong>Evening Star</strong> is the bearish mirror. First, a long green candle (buyers confident). Then a small star (indecision at the top). Finally, a long red candle (sellers overwhelm). Named because the evening star appears before nightfall.</p>
@@ -972,7 +972,7 @@ function buildEveningStar() {
 
 function buildSupportResistance() {
   return `<div class="topic" id="support-resistance">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">21 · Structural Analysis</div><h2>Support & <em>Resistance</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">21 · Levels and trend lines</div><h2>Support & <em>Resistance</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// The floor and ceiling of price, where memory lives</p>
   <div class="va"><div class="vl">Support & Resistance: price memory</div><canvas class="fit" id="supportResistanceCanvas" role="img" aria-label="Support &amp; Resistance — price memory"></canvas></div>
   <p class="prose"><strong>Support</strong> is a price level where buying concentrates (floor). <strong>Resistance</strong> is where selling concentrates (ceiling). These levels have "memory": broken support becomes resistance, and broken resistance becomes support. This polarity principle is fundamental to all chart reading.</p>
@@ -986,7 +986,7 @@ function buildSupportResistance() {
 
 function buildTrendlines() {
   return `<div class="topic" id="trendlines">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">22 · Structural Analysis</div><h2><em>Trendlines</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">22 · Levels and trend lines</div><h2><em>Trendlines</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Connecting swing points: the direction of price flow</p>
   <div class="va"><div class="vl">Trendline construction: connecting swings</div><canvas class="fit" id="trendlinesCanvas" role="img" aria-label="Trendlines: Trendline construction — connecting swings"></canvas></div>
   <p class="prose"><strong>Trendlines</strong> connect swing lows in an uptrend (ascending support) or swing highs in a downtrend (descending resistance). A valid trendline touches at least 3 points. The more touches and the longer the line, the more significant its break.</p>
@@ -1000,7 +1000,7 @@ function buildTrendlines() {
 
 function buildChannels() {
   return `<div class="topic" id="channels">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">23 · Structural Analysis</div><h2><em>Channels</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">23 · Levels and trend lines</div><h2><em>Channels</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Two parallel trendlines containing price</p>
   <div class="va"><div class="vl">Channel types: ascending, descending, horizontal</div><canvas class="fit" id="channelsCanvas" role="img" aria-label="Channels: Channel types — ascending, descending, horizontal"></canvas></div>
   <p class="prose">A <strong>Channel</strong> consists of two parallel trendlines between which price oscillates. Ascending channels slope up (bullish), descending channels slope down (bearish), and horizontal channels are ranges. Price bouncing off both lines confirms the channel.</p>
@@ -1014,7 +1014,7 @@ function buildChannels() {
 
 function buildGaps() {
   return `<div class="topic" id="gaps">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">24 · Structural Analysis</div><h2><em>Gaps</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">24 · Levels and trend lines</div><h2><em>Gaps</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// Empty space between candles, where no trading happened</p>
   <div class="va"><div class="vl">Four types of gaps</div><canvas class="fit" id="gapsCanvas" role="img" aria-label="Gaps: Four types of gaps"></canvas></div>
   <p class="prose"><strong>Gaps</strong> occur when price opens above the prior close (gap up) or below it (gap down), leaving a void. Four types: <strong>Common</strong> (noise, often fills), <strong>Breakaway</strong> (starts a new move), <strong>Runaway</strong> (continuation), <strong>Exhaustion</strong> (end of move).</p>
@@ -1028,7 +1028,7 @@ function buildGaps() {
 
 function buildCupAndHandle() {
   return `<div class="topic" id="cup-and-handle">
-  <div class="topic-header"><div class="topic-meta"><div class="topic-num">25 · Structural Analysis</div><h2>Cup & <em>Handle</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
+  <div class="topic-header"><div class="topic-meta"><div class="topic-num">25 · Levels and trend lines</div><h2>Cup & <em>Handle</em></h2></div><span class="evidence-badge heuristic" title="Pattern-recognition heuristic — widely used but academic evidence is mixed">◐ Heuristic</span></div>
   <p class="sub">// A rounded bottom with a brief consolidation, then breakout</p>
   <div class="va"><div class="vl">Cup & Handle: anatomy and target</div><canvas class="fit" id="cupAndHandleCanvas" role="img" aria-label="Cup &amp; Handle — anatomy and target"></canvas></div>
   <p class="prose">The <strong>Cup & Handle</strong>, popularized by William O'Neil, combines a rounded bottom (the cup) with a brief downward drift or consolidation (the handle) before breaking out to new highs. The cup should be a smooth U-shape, not a sharp V.</p>

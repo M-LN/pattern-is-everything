@@ -57,7 +57,7 @@
   <link rel="preconnect" href="https://patterniseverything.goatcounter.com">
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <link rel="stylesheet" href="../../css/fonts.css?v=3">
-  <link rel="stylesheet" href="../../css/main.css?v=51">
+  <link rel="stylesheet" href="../../css/main.css?v=52">
   <meta property="og:url" content="https://patterniseverything.com/markets/indicators/">
   <meta property="og:image" content="https://patterniseverything.com/assets/social-preview.png?v=5df15da8">
   <meta property="og:image:width" content="1200">
@@ -102,55 +102,62 @@
 <p class="market-note"><strong>Hypotheses, not guarantees.</strong> Risk math can be statistical; chart patterns, indicators and psychology signals are mostly heuristic or debated until tested on out-of-sample data, with costs. <a href="/about/#labels">What the labels mean</a></p>
 
 <!-- topic-index:start -->
+<div class="ti-jump" role="navigation" aria-label="Groups of topics">
+      <a href="#sec-moving-avg">Moving averages</a>
+      <a href="#sec-oscillators">Oscillators</a>
+      <a href="#sec-trend">Trend and momentum</a>
+      <a href="#sec-volatility">Volatility</a>
+      <a href="#sec-volume">Volume</a>
+</div>
 <div class="topic-index" role="navigation" aria-label="All 25 topics">
       <div class="ti-group" data-sec="sec-moving-avg">
-        <h2 class="ti-group-title">Moving Averages</h2>
+        <h2 class="ti-group-title">Moving averages</h2>
         <ul>
-        <li><a href="sma/">Simple Moving Average</a></li>
-        <li><a href="ema/">Exponential Moving Average</a></li>
-        <li><a href="wma/">Weighted Moving Average</a></li>
-        <li><a href="dema/">Double Exponential MA</a></li>
-        <li><a href="vwap/">VWAP</a></li>
+        <li><a href="sma/"><span class="ti-name">Simple Moving Average</span><span class="ti-line">Averaging cancels noise: the longer the window, the calmer the line and the later it reacts</span></a></li>
+        <li><a href="ema/"><span class="ti-name">Exponential Moving Average</span><span class="ti-line">Trust recent data more than old, with weights that fade exponentially, as in smoothing and optimizer momentum</span></a></li>
+        <li><a href="wma/"><span class="ti-name">Weighted Moving Average</span><span class="ti-line">A straight-line fade of the past: the newest price counts most, older ones taper off evenly</span></a></li>
+        <li><a href="dema/"><span class="ti-name">Double Exponential MA</span><span class="ti-line">Subtract a smoother from itself to cancel part of its lag, and accept a noisier line in return</span></a></li>
+        <li><a href="vwap/"><span class="ti-name">VWAP</span><span class="ti-line">The average price weighted by where the volume actually traded, used as the day’s fair-value anchor</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-oscillators">
         <h2 class="ti-group-title">Oscillators</h2>
         <ul>
-        <li><a href="rsi/">Relative Strength Index</a></li>
-        <li><a href="stochastic/">Stochastic Oscillator</a></li>
-        <li><a href="cci/">Commodity Channel Index</a></li>
-        <li><a href="williams-r/">Williams %R</a></li>
-        <li><a href="roc/">Rate of Change</a></li>
+        <li><a href="rsi/"><span class="ti-name">Relative Strength Index</span><span class="ti-line">How lopsided recent gains and losses are, squeezed into a 0–100 scale and read as stretched or calm</span></a></li>
+        <li><a href="stochastic/"><span class="ti-name">Stochastic Oscillator</span><span class="ti-line">Where the close sits inside its recent range: near the top in strength, near the bottom in weakness</span></a></li>
+        <li><a href="cci/"><span class="ti-name">Commodity Channel Index</span><span class="ti-line">How far price has strayed from its typical level, measured in units of its usual wandering</span></a></li>
+        <li><a href="williams-r/"><span class="ti-name">Williams %R</span><span class="ti-line">The stochastic seen from the top: how far the close sits below the recent high</span></a></li>
+        <li><a href="roc/"><span class="ti-name">Rate of Change</span><span class="ti-line">Speed rather than level: the percentage change over N bars, the first derivative of price</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-trend">
-        <h2 class="ti-group-title">Trend &amp; Momentum</h2>
+        <h2 class="ti-group-title">Trend and momentum</h2>
         <ul>
-        <li><a href="macd/">MACD</a></li>
-        <li><a href="adx/">Average Directional Index</a></li>
-        <li><a href="parabolic-sar/">Parabolic SAR</a></li>
-        <li><a href="ichimoku/">Ichimoku Cloud</a></li>
-        <li><a href="aroon/">Aroon</a></li>
+        <li><a href="macd/"><span class="ti-name">MACD</span><span class="ti-line">Momentum as the gap between a fast and a slow average, and how that gap is changing</span></a></li>
+        <li><a href="adx/"><span class="ti-name">Average Directional Index</span><span class="ti-line">How strongly price is trending, whichever way it goes: strength without direction</span></a></li>
+        <li><a href="parabolic-sar/"><span class="ti-name">Parabolic SAR</span><span class="ti-line">A trailing stop that speeds up as the trend runs on, patient early and tighter as the move matures</span></a></li>
+        <li><a href="ichimoku/"><span class="ti-name">Ichimoku Cloud</span><span class="ti-line">Midpoints of past highs and lows, some shifted forward in time, to show balance, trend and support at a glance</span></a></li>
+        <li><a href="aroon/"><span class="ti-name">Aroon</span><span class="ti-line">How recently the high and the low were set; fresh highs mean the trend is still alive</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-volatility">
         <h2 class="ti-group-title">Volatility</h2>
         <ul>
-        <li><a href="bollinger-bands/">Bollinger Bands</a></li>
-        <li><a href="atr/">Average True Range</a></li>
-        <li><a href="keltner-channels/">Keltner Channels</a></li>
-        <li><a href="donchian-channels/">Donchian Channels</a></li>
-        <li><a href="standard-deviation/">Standard Deviation</a></li>
+        <li><a href="bollinger-bands/"><span class="ti-name">Bollinger Bands</span><span class="ti-line">A moving average with bands two standard deviations wide: volatility drawn around the trend</span></a></li>
+        <li><a href="atr/"><span class="ti-name">Average True Range</span><span class="ti-line">Volatility as the typical size of a bar, gaps included, the yardstick for stops and position size</span></a></li>
+        <li><a href="keltner-channels/"><span class="ti-name">Keltner Channels</span><span class="ti-line">Bands set by average range instead of standard deviation, so a single outlier moves them less</span></a></li>
+        <li><a href="donchian-channels/"><span class="ti-name">Donchian Channels</span><span class="ti-line">The highest high and lowest low of the last N bars; leaving that range is the signal</span></a></li>
+        <li><a href="standard-deviation/"><span class="ti-name">Standard Deviation</span><span class="ti-line">How widely values spread around their mean, the single number most of risk measurement is built on</span></a></li>
         </ul>
       </div>
       <div class="ti-group" data-sec="sec-volume">
-        <h2 class="ti-group-title">Volume Indicators</h2>
+        <h2 class="ti-group-title">Volume</h2>
         <ul>
-        <li><a href="obv/">On-Balance Volume</a></li>
-        <li><a href="accumulation-distribution/">Accumulation/Distribution</a></li>
-        <li><a href="mfi/">Money Flow Index</a></li>
-        <li><a href="chaikin-oscillator/">Chaikin Oscillator</a></li>
-        <li><a href="vwap-bands/">VWAP Bands</a></li>
+        <li><a href="obv/"><span class="ti-name">On-Balance Volume</span><span class="ti-line">A running total of volume, signed by each day’s direction: does volume confirm the move or not</span></a></li>
+        <li><a href="accumulation-distribution/"><span class="ti-name">Accumulation/Distribution</span><span class="ti-line">Volume weighted by where the close lands in the day’s range: the buying or selling pressure under the price</span></a></li>
+        <li><a href="mfi/"><span class="ti-name">Money Flow Index</span><span class="ti-line">RSI with volume in it: overbought and oversold, weighted by how much money changed hands</span></a></li>
+        <li><a href="chaikin-oscillator/"><span class="ti-name">Chaikin Oscillator</span><span class="ti-line">The momentum of accumulation and distribution, the MACD idea applied to volume flow</span></a></li>
+        <li><a href="vwap-bands/"><span class="ti-name">VWAP Bands</span><span class="ti-line">Standard-deviation bands around VWAP: how far price has drifted from where volume puts fair value</span></a></li>
         </ul>
       </div>
 </div>
@@ -159,18 +166,18 @@
 <script src="../../js/topic-depth.js?v=11"></script>
 <script src="../../js/self-check.js?v=3"></script>
 <script src="../../js/code-run.js?v=2" defer></script>
-<script src="topics.js?v=21"></script>
+<script src="topics.js?v=22"></script>
 <script src="../../js/progress.js?v=1" defer></script>
 <script src="../../js/return-trail.js?v=2" defer></script>
 <script src="../../js/connections.js?v=4" defer></script>
 <script src="../../js/track.js?v=1" defer></script>
 <script src="../../js/trails.js?v=1" defer></script>
-<script src="../../js/collection-reader.js?v=12" data-viz="visualizations.js?v=3"></script>
+<script src="../../js/collection-reader.js?v=13" data-viz="visualizations.js?v=3"></script>
 <script src="../../js/pattern-thread.js?v=2"></script>
 <script src="../../js/evidence-taxonomy.js?v=2"></script>
 <script src="../../js/practical-template.js?v=4"></script>
 <script src="../../js/learning-path.js?v=6"></script>
 <script src="../../js/topic-meta.js?v=1"></script>
-<script src="../../js/ui-enhance.js?v=38" defer></script>
+<script src="../../js/ui-enhance.js?v=39" defer></script>
 </body>
 </html>

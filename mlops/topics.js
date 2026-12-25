@@ -4,11 +4,11 @@
    ═══════════════════════════════════════════════════════════════ */
 
 const SECTIONS = [
-  { id:'sec-serve',     title:'Deploy & Serve',           topics:['home','model-packaging','serving-patterns','ab-rollout','latency-throughput','gpu-inference'] },
-  { id:'sec-monitor',   title:'Monitor & Observe',        topics:['drift-detection','model-monitoring','alerting-slos','shadow-scoring','data-quality'] },
-  { id:'sec-pipeline',  title:'Pipeline & Automation',    topics:['ml-pipelines','feature-stores','experiment-tracking','ci-cd-ml','orchestration'] },
-  { id:'sec-scale',     title:'Scale & Optimize',         topics:['model-compression','quantization','caching-layers','auto-scaling','cost-governance'] },
-  { id:'sec-govern',    title:'Governance & Trust',       topics:['model-registry','lineage-tracking','fairness-audits','reproducibility','incident-response'] },
+  { id:'sec-serve',     title:'Deploy and serve',           topics:['home','model-packaging','serving-patterns','ab-rollout','latency-throughput','gpu-inference'] },
+  { id:'sec-monitor',   title:'Monitor and observe',        topics:['drift-detection','model-monitoring','alerting-slos','shadow-scoring','data-quality'] },
+  { id:'sec-pipeline',  title:'Pipelines and automation',    topics:['ml-pipelines','feature-stores','experiment-tracking','ci-cd-ml','orchestration'] },
+  { id:'sec-scale',     title:'Scale and optimize',         topics:['model-compression','quantization','caching-layers','auto-scaling','cost-governance'] },
+  { id:'sec-govern',    title:'Governance and trust',       topics:['model-registry','lineage-tracking','fairness-audits','reproducibility','incident-response'] },
 ];
 
 const TOPICS = SECTIONS.flatMap(s => s.topics);
@@ -44,31 +44,31 @@ const TOPIC_NAMES = {
 
 /* ── Full topic data for search ── */
 const TOPIC_DATA = [
-  { id:'model-packaging', evidence:'practice', reviewed:'2026-10-02', num:'01', title:'Model Packaging & Containers', category:'Deploy & Serve', keywords:['docker','container','ONNX','pickle','MLflow','BentoML','artifact','image','export','serialization'], content:'Exporting models into portable, versioned artifacts: Docker images, ONNX, MLflow format, and reproducible environments.' },
-  { id:'serving-patterns', evidence:'practice', reviewed:'2026-10-02', num:'02', title:'Serving Patterns', category:'Deploy & Serve', keywords:['REST','gRPC','batch','streaming','online','offline','microservice','endpoint','inference server','real-time'], content:'Real-time vs batch vs streaming inference: choosing the right serving pattern for your latency and throughput needs.' },
-  { id:'ab-rollout', evidence:'statistical', reviewed:'2026-10-02', num:'03', title:'A/B & Canary Rollouts', category:'Deploy & Serve', keywords:['canary','blue-green','traffic split','rollback','gradual','deployment strategy','feature flag','progressive'], content:'Ship models safely with canary deploys, blue-green switches, and traffic-split A/B tests with automatic rollback.' },
-  { id:'latency-throughput', evidence:'statistical', reviewed:'2026-10-02', num:'04', title:'Latency & Throughput', category:'Deploy & Serve', keywords:['p50','p99','requests per second','batching','async','queue','SLA','response time','concurrency','benchmark'], content:'Understanding p50/p99 latency, dynamic batching, request queuing, and the tradeoffs that define serving SLAs.' },
-  { id:'gpu-inference', evidence:'practice', reviewed:'2026-10-02', num:'05', title:'GPU Inference', category:'Deploy & Serve', keywords:['GPU','TensorRT','CUDA','Triton','multi-model','memory','VRAM','scheduling','mixed precision','accelerator'], content:'GPU memory management, TensorRT optimization, Triton Inference Server, and when CPU is actually enough.' },
-  { id:'drift-detection', evidence:'statistical', reviewed:'2026-10-02', num:'06', title:'Drift Detection in Production', category:'Monitor & Observe', keywords:['PSI','KS test','data drift','concept drift','covariate shift','Evidently','NannyML','population stability','distribution shift'], content:'Detecting when input distributions or model-target relationships shift: PSI, KS test, and continuous monitoring.' },
-  { id:'model-monitoring', evidence:'practice', reviewed:'2026-10-02', num:'07', title:'Model Monitoring Dashboards', category:'Monitor & Observe', keywords:['Grafana','Prometheus','metrics','accuracy decay','feature distributions','prediction distribution','dashboard','alert'], content:'Building dashboards that track prediction distributions, feature drift, accuracy decay, and system health in one view.' },
-  { id:'alerting-slos', evidence:'practice', reviewed:'2026-10-02', num:'08', title:'Alerting & SLOs', category:'Monitor & Observe', keywords:['SLO','SLA','SLI','error budget','latency budget','alert fatigue','threshold','pager','on-call','reliability'], content:'Defining service-level objectives for ML systems: latency SLOs, accuracy SLOs, error budgets, and alert fatigue.' },
-  { id:'shadow-scoring', evidence:'practice', reviewed:'2026-10-02', num:'09', title:'Shadow Mode & Champion/Challenger', category:'Monitor & Observe', keywords:['shadow','champion','challenger','dark launch','comparison','offline evaluation','production validation','parallel scoring'], content:'Running new models alongside production without serving predictions: validating before you switch.' },
-  { id:'data-quality', evidence:'practice', reviewed:'2026-10-02', num:'10', title:'Data Quality Gates', category:'Monitor & Observe', keywords:['Great Expectations','schema','validation','missing values','type check','freshness','completeness','data contract','anomaly'], content:'Automated checks that prevent bad data from reaching your model: schema validation, freshness, completeness, and anomaly detection.' },
-  { id:'ml-pipelines', evidence:'practice', reviewed:'2026-10-02', num:'11', title:'ML Pipelines', category:'Pipeline & Automation', keywords:['DAG','pipeline','Kubeflow','Airflow','Vertex','SageMaker','step','orchestrate','workflow','retraining'], content:'Composing training, validation, and deployment into reproducible DAGs: Kubeflow, Airflow, Vertex, and SageMaker Pipelines.' },
-  { id:'feature-stores', evidence:'practice', reviewed:'2026-10-02', num:'12', title:'Feature Stores', category:'Pipeline & Automation', keywords:['Feast','Tecton','feature engineering','online store','offline store','point-in-time','feature serving','materialization','entity'], content:'Centralized feature management: offline/online stores, point-in-time correctness, and feature sharing across teams.' },
-  { id:'experiment-tracking', evidence:'practice', reviewed:'2026-10-02', num:'13', title:'Experiment Tracking', category:'Pipeline & Automation', keywords:['MLflow','Weights & Biases','Neptune','experiment','run','metric','hyperparameter','comparison','artifact','log'], content:'Logging every run: hyperparameters, metrics, artifacts, and comparisons that make experiments reproducible.' },
-  { id:'ci-cd-ml', evidence:'practice', reviewed:'2026-10-02', num:'14', title:'CI/CD for ML', category:'Pipeline & Automation', keywords:['continuous integration','continuous deployment','GitHub Actions','testing','model validation','data validation','pipeline trigger','automation'], content:'Extending CI/CD to ML: automated testing of data, model quality gates, and deployment triggers on metric thresholds.' },
-  { id:'orchestration', evidence:'practice', reviewed:'2026-10-02', num:'15', title:'Orchestration & Scheduling', category:'Pipeline & Automation', keywords:['Airflow','Prefect','Dagster','cron','scheduler','dependency','retry','backfill','trigger','DAG'], content:'Scheduling retraining, feature computation, and monitoring jobs: DAG design, retries, backfills, and trigger strategies.' },
-  { id:'model-compression', evidence:'statistical', reviewed:'2026-10-02', num:'16', title:'Model Compression', category:'Scale & Optimize', keywords:['pruning','distillation','knowledge distillation','teacher-student','sparse','structured pruning','lottery ticket','smaller model'], content:'Making models smaller: pruning, knowledge distillation, and the lottery ticket hypothesis for deployable efficiency.' },
-  { id:'quantization', evidence:'mathematical', reviewed:'2026-10-02', num:'17', title:'Quantization', category:'Scale & Optimize', keywords:['INT8','FP16','mixed precision','post-training quantization','quantization-aware training','ONNX Runtime','TensorRT','dynamic quantization'], content:'Reducing precision from FP32 to INT8/FP16: post-training vs quantization-aware training and the accuracy-speed tradeoff.' },
-  { id:'caching-layers', evidence:'practice', reviewed:'2026-10-02', num:'18', title:'Caching & Prediction Stores', category:'Scale & Optimize', keywords:['Redis','cache','prediction store','precompute','lookup','hash','TTL','invalidation','memoization','near-line'], content:'Caching repeated predictions, precomputing for known inputs, and TTL strategies that balance freshness with speed.' },
-  { id:'auto-scaling', evidence:'practice', reviewed:'2026-10-02', num:'19', title:'Auto-Scaling Endpoints', category:'Scale & Optimize', keywords:['horizontal scaling','Kubernetes HPA','scale-to-zero','cold start','replica','load balancer','burst','traffic spike','serverless'], content:'Scaling inference endpoints with demand: HPA, scale-to-zero, cold start mitigation, and cost-aware autoscaling.' },
-  { id:'cost-governance', evidence:'practice', reviewed:'2026-10-02', num:'20', title:'Cost Governance', category:'Scale & Optimize', keywords:['cloud cost','GPU cost','spot instances','reserved','budget','FinOps','cost per prediction','resource allocation','waste'], content:'Tracking cost per prediction, GPU utilization, spot vs reserved tradeoffs, and FinOps practices for ML workloads.' },
-  { id:'model-registry', evidence:'practice', reviewed:'2026-10-02', num:'21', title:'Model Registry & Versioning', category:'Governance & Trust', keywords:['MLflow registry','model version','staging','production','archive','approval','metadata','catalog','promote'], content:'Central catalog of model versions with staging, production, and archive states: approval workflows and metadata.' },
-  { id:'lineage-tracking', evidence:'practice', reviewed:'2026-10-02', num:'22', title:'Lineage Tracking', category:'Governance & Trust', keywords:['data lineage','model lineage','provenance','upstream','downstream','dependency','audit trail','traceability','metadata'], content:'Tracing every prediction back to its training data, features, code, and hyperparameters: full audit trail.' },
-  { id:'fairness-audits', evidence:'statistical', reviewed:'2026-10-02', num:'23', title:'Fairness Audits', category:'Governance & Trust', keywords:['bias','fairness','disparate impact','equalized odds','demographic parity','Aequitas','Fairlearn','protected attribute','audit'], content:'Testing models for bias across protected groups: disparate impact, equalized odds, and structured audit frameworks.' },
-  { id:'reproducibility', evidence:'practice', reviewed:'2026-10-02', num:'24', title:'Reproducibility', category:'Governance & Trust', keywords:['seed','deterministic','environment','DVC','version','pin','lockfile','container','snapshot','replicate'], content:'Ensuring any result can be reproduced: pinned dependencies, seeds, DVC, containerized environments, and data snapshots.' },
-  { id:'incident-response', evidence:'practice', reviewed:'2026-10-02', num:'25', title:'Incident Response for ML', category:'Governance & Trust', keywords:['rollback','postmortem','runbook','degradation','fallback','circuit breaker','graceful degradation','on-call','triage'], content:'When models fail in production: rollback procedures, fallback strategies, circuit breakers, and postmortem templates.' },
+  { id:'model-packaging', evidence:'practice', reviewed:'2026-10-02', num:'01', title:'Model Packaging & Containers', category:'Deploy and serve', keywords:['docker','container','ONNX','pickle','MLflow','BentoML','artifact','image','export','serialization'], content:'Exporting models into portable, versioned artifacts: Docker images, ONNX, MLflow format, and reproducible environments.' },
+  { id:'serving-patterns', evidence:'practice', reviewed:'2026-10-02', num:'02', title:'Serving Patterns', category:'Deploy and serve', keywords:['REST','gRPC','batch','streaming','online','offline','microservice','endpoint','inference server','real-time'], content:'Real-time vs batch vs streaming inference: choosing the right serving pattern for your latency and throughput needs.' },
+  { id:'ab-rollout', evidence:'statistical', reviewed:'2026-10-02', num:'03', title:'A/B & Canary Rollouts', category:'Deploy and serve', keywords:['canary','blue-green','traffic split','rollback','gradual','deployment strategy','feature flag','progressive'], content:'Ship models safely with canary deploys, blue-green switches, and traffic-split A/B tests with automatic rollback.' },
+  { id:'latency-throughput', evidence:'statistical', reviewed:'2026-10-02', num:'04', title:'Latency & Throughput', category:'Deploy and serve', keywords:['p50','p99','requests per second','batching','async','queue','SLA','response time','concurrency','benchmark'], content:'Understanding p50/p99 latency, dynamic batching, request queuing, and the tradeoffs that define serving SLAs.' },
+  { id:'gpu-inference', evidence:'practice', reviewed:'2026-10-02', num:'05', title:'GPU Inference', category:'Deploy and serve', keywords:['GPU','TensorRT','CUDA','Triton','multi-model','memory','VRAM','scheduling','mixed precision','accelerator'], content:'GPU memory management, TensorRT optimization, Triton Inference Server, and when CPU is actually enough.' },
+  { id:'drift-detection', evidence:'statistical', reviewed:'2026-10-02', num:'06', title:'Drift Detection in Production', category:'Monitor and observe', keywords:['PSI','KS test','data drift','concept drift','covariate shift','Evidently','NannyML','population stability','distribution shift'], content:'Detecting when input distributions or model-target relationships shift: PSI, KS test, and continuous monitoring.' },
+  { id:'model-monitoring', evidence:'practice', reviewed:'2026-10-02', num:'07', title:'Model Monitoring Dashboards', category:'Monitor and observe', keywords:['Grafana','Prometheus','metrics','accuracy decay','feature distributions','prediction distribution','dashboard','alert'], content:'Building dashboards that track prediction distributions, feature drift, accuracy decay, and system health in one view.' },
+  { id:'alerting-slos', evidence:'practice', reviewed:'2026-10-02', num:'08', title:'Alerting & SLOs', category:'Monitor and observe', keywords:['SLO','SLA','SLI','error budget','latency budget','alert fatigue','threshold','pager','on-call','reliability'], content:'Defining service-level objectives for ML systems: latency SLOs, accuracy SLOs, error budgets, and alert fatigue.' },
+  { id:'shadow-scoring', evidence:'practice', reviewed:'2026-10-02', num:'09', title:'Shadow Mode & Champion/Challenger', category:'Monitor and observe', keywords:['shadow','champion','challenger','dark launch','comparison','offline evaluation','production validation','parallel scoring'], content:'Running new models alongside production without serving predictions: validating before you switch.' },
+  { id:'data-quality', evidence:'practice', reviewed:'2026-10-02', num:'10', title:'Data Quality Gates', category:'Monitor and observe', keywords:['Great Expectations','schema','validation','missing values','type check','freshness','completeness','data contract','anomaly'], content:'Automated checks that prevent bad data from reaching your model: schema validation, freshness, completeness, and anomaly detection.' },
+  { id:'ml-pipelines', evidence:'practice', reviewed:'2026-10-02', num:'11', title:'ML Pipelines', category:'Pipelines and automation', keywords:['DAG','pipeline','Kubeflow','Airflow','Vertex','SageMaker','step','orchestrate','workflow','retraining'], content:'Composing training, validation, and deployment into reproducible DAGs: Kubeflow, Airflow, Vertex, and SageMaker Pipelines.' },
+  { id:'feature-stores', evidence:'practice', reviewed:'2026-10-02', num:'12', title:'Feature Stores', category:'Pipelines and automation', keywords:['Feast','Tecton','feature engineering','online store','offline store','point-in-time','feature serving','materialization','entity'], content:'Centralized feature management: offline/online stores, point-in-time correctness, and feature sharing across teams.' },
+  { id:'experiment-tracking', evidence:'practice', reviewed:'2026-10-02', num:'13', title:'Experiment Tracking', category:'Pipelines and automation', keywords:['MLflow','Weights & Biases','Neptune','experiment','run','metric','hyperparameter','comparison','artifact','log'], content:'Logging every run: hyperparameters, metrics, artifacts, and comparisons that make experiments reproducible.' },
+  { id:'ci-cd-ml', evidence:'practice', reviewed:'2026-10-02', num:'14', title:'CI/CD for ML', category:'Pipelines and automation', keywords:['continuous integration','continuous deployment','GitHub Actions','testing','model validation','data validation','pipeline trigger','automation'], content:'Extending CI/CD to ML: automated testing of data, model quality gates, and deployment triggers on metric thresholds.' },
+  { id:'orchestration', evidence:'practice', reviewed:'2026-10-02', num:'15', title:'Orchestration & Scheduling', category:'Pipelines and automation', keywords:['Airflow','Prefect','Dagster','cron','scheduler','dependency','retry','backfill','trigger','DAG'], content:'Scheduling retraining, feature computation, and monitoring jobs: DAG design, retries, backfills, and trigger strategies.' },
+  { id:'model-compression', evidence:'statistical', reviewed:'2026-10-02', num:'16', title:'Model Compression', category:'Scale and optimize', keywords:['pruning','distillation','knowledge distillation','teacher-student','sparse','structured pruning','lottery ticket','smaller model'], content:'Making models smaller: pruning, knowledge distillation, and the lottery ticket hypothesis for deployable efficiency.' },
+  { id:'quantization', evidence:'mathematical', reviewed:'2026-10-02', num:'17', title:'Quantization', category:'Scale and optimize', keywords:['INT8','FP16','mixed precision','post-training quantization','quantization-aware training','ONNX Runtime','TensorRT','dynamic quantization'], content:'Reducing precision from FP32 to INT8/FP16: post-training vs quantization-aware training and the accuracy-speed tradeoff.' },
+  { id:'caching-layers', evidence:'practice', reviewed:'2026-10-02', num:'18', title:'Caching & Prediction Stores', category:'Scale and optimize', keywords:['Redis','cache','prediction store','precompute','lookup','hash','TTL','invalidation','memoization','near-line'], content:'Caching repeated predictions, precomputing for known inputs, and TTL strategies that balance freshness with speed.' },
+  { id:'auto-scaling', evidence:'practice', reviewed:'2026-10-02', num:'19', title:'Auto-Scaling Endpoints', category:'Scale and optimize', keywords:['horizontal scaling','Kubernetes HPA','scale-to-zero','cold start','replica','load balancer','burst','traffic spike','serverless'], content:'Scaling inference endpoints with demand: HPA, scale-to-zero, cold start mitigation, and cost-aware autoscaling.' },
+  { id:'cost-governance', evidence:'practice', reviewed:'2026-10-02', num:'20', title:'Cost Governance', category:'Scale and optimize', keywords:['cloud cost','GPU cost','spot instances','reserved','budget','FinOps','cost per prediction','resource allocation','waste'], content:'Tracking cost per prediction, GPU utilization, spot vs reserved tradeoffs, and FinOps practices for ML workloads.' },
+  { id:'model-registry', evidence:'practice', reviewed:'2026-10-02', num:'21', title:'Model Registry & Versioning', category:'Governance and trust', keywords:['MLflow registry','model version','staging','production','archive','approval','metadata','catalog','promote'], content:'Central catalog of model versions with staging, production, and archive states: approval workflows and metadata.' },
+  { id:'lineage-tracking', evidence:'practice', reviewed:'2026-10-02', num:'22', title:'Lineage Tracking', category:'Governance and trust', keywords:['data lineage','model lineage','provenance','upstream','downstream','dependency','audit trail','traceability','metadata'], content:'Tracing every prediction back to its training data, features, code, and hyperparameters: full audit trail.' },
+  { id:'fairness-audits', evidence:'statistical', reviewed:'2026-10-02', num:'23', title:'Fairness Audits', category:'Governance and trust', keywords:['bias','fairness','disparate impact','equalized odds','demographic parity','Aequitas','Fairlearn','protected attribute','audit'], content:'Testing models for bias across protected groups: disparate impact, equalized odds, and structured audit frameworks.' },
+  { id:'reproducibility', evidence:'practice', reviewed:'2026-10-02', num:'24', title:'Reproducibility', category:'Governance and trust', keywords:['seed','deterministic','environment','DVC','version','pin','lockfile','container','snapshot','replicate'], content:'Ensuring any result can be reproduced: pinned dependencies, seeds, DVC, containerized environments, and data snapshots.' },
+  { id:'incident-response', evidence:'practice', reviewed:'2026-10-02', num:'25', title:'Incident Response for ML', category:'Governance and trust', keywords:['rollback','postmortem','runbook','degradation','fallback','circuit breaker','graceful degradation','on-call','triage'], content:'When models fail in production: rollback procedures, fallback strategies, circuit breakers, and postmortem templates.' },
 ];
 
 /* ═══════════════════════════════════════════════════════════════
@@ -699,7 +699,7 @@ function buildHome() {
 function buildModelPackaging() {
   return `<div class="topic" id="model-packaging">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">01 · Deploy & Serve</div><h2>Model Packaging &amp; <em>Containers</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">01 · Deploy and serve</div><h2>Model Packaging &amp; <em>Containers</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Exporting models into portable, versioned artifacts</p>
@@ -744,7 +744,7 @@ torch.onnx.export(model, dummy, <span class="st">"model.onnx"</span>,
 function buildServingPatterns() {
   return `<div class="topic" id="serving-patterns">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">02 · Deploy & Serve</div><h2>Serving <em>Patterns</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">02 · Deploy and serve</div><h2>Serving <em>Patterns</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Real-time vs batch vs streaming: choosing your inference architecture</p>
@@ -788,7 +788,7 @@ session = ort.InferenceSession(<span class="st">"model.onnx"</span>)
 function buildABRollout() {
   return `<div class="topic" id="ab-rollout">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">03 · Deploy & Serve</div><h2>A/B &amp; <em>Canary</em> Rollouts</h2></div>
+    <div class="topic-meta"><div class="topic-num">03 · Deploy and serve</div><h2>A/B &amp; <em>Canary</em> Rollouts</h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Ship models safely with progressive traffic splitting</p>
@@ -823,7 +823,7 @@ function buildABRollout() {
 function buildLatencyThroughput() {
   return `<div class="topic" id="latency-throughput">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">04 · Deploy & Serve</div><h2>Latency &amp; <em>Throughput</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">04 · Deploy and serve</div><h2>Latency &amp; <em>Throughput</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// p50, p99, batching, and the tradeoffs that define your SLA</p>
@@ -848,7 +848,7 @@ function buildLatencyThroughput() {
 function buildGPUInference() {
   return `<div class="topic" id="gpu-inference">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">05 · Deploy & Serve</div><h2>GPU <em>Inference</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">05 · Deploy and serve</div><h2>GPU <em>Inference</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// VRAM management, TensorRT, and knowing when CPU is enough</p>
@@ -880,7 +880,7 @@ function buildGPUInference() {
 function buildDriftDetection() {
   return `<div class="topic" id="drift-detection">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">06 · Monitor & Observe</div><h2>Drift Detection <em>in Production</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">06 · Monitor and observe</div><h2>Drift Detection <em>in Production</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Detecting when the world changes under your model</p>
@@ -912,7 +912,7 @@ report.save_html(<span class="st">"drift_report.html"</span>)</pre></div>
 function buildModelMonitoring() {
   return `<div class="topic" id="model-monitoring">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">07 · Monitor & Observe</div><h2>Model Monitoring <em>Dashboards</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">07 · Monitor and observe</div><h2>Model Monitoring <em>Dashboards</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Prediction health, feature drift, and system metrics in one view</p>
@@ -939,7 +939,7 @@ function buildModelMonitoring() {
 function buildAlertingSLOs() {
   return `<div class="topic" id="alerting-slos">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">08 · Monitor & Observe</div><h2>Alerting &amp; <em>SLOs</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">08 · Monitor and observe</div><h2>Alerting &amp; <em>SLOs</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Latency budgets, error budgets, and avoiding alert fatigue</p>
@@ -962,7 +962,7 @@ function buildAlertingSLOs() {
 function buildShadowScoring() {
   return `<div class="topic" id="shadow-scoring">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">09 · Monitor & Observe</div><h2>Shadow Mode &amp; <em>Champion/Challenger</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">09 · Monitor and observe</div><h2>Shadow Mode &amp; <em>Champion/Challenger</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Validating new models in production without serving their predictions</p>
@@ -981,7 +981,7 @@ function buildShadowScoring() {
 function buildDataQuality() {
   return `<div class="topic" id="data-quality">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">10 · Monitor & Observe</div><h2>Data Quality <em>Gates</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">10 · Monitor and observe</div><h2>Data Quality <em>Gates</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Automated checks that stop bad data before it reaches your model</p>
@@ -1012,7 +1012,7 @@ expectations = [
 function buildMLPipelines() {
   return `<div class="topic" id="ml-pipelines">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">11 · Pipeline & Automation</div><h2>ML <em>Pipelines</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">11 · Pipelines and automation</div><h2>ML <em>Pipelines</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Composing training, validation, and deployment into reproducible DAGs</p>
@@ -1040,7 +1040,7 @@ function buildMLPipelines() {
 function buildFeatureStores() {
   return `<div class="topic" id="feature-stores">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">12 · Pipeline & Automation</div><h2>Feature <em>Stores</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">12 · Pipelines and automation</div><h2>Feature <em>Stores</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Centralized feature management with online/offline consistency</p>
@@ -1076,7 +1076,7 @@ training_df = store.get_historical_features(
 function buildExperimentTracking() {
   return `<div class="topic" id="experiment-tracking">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">13 · Pipeline & Automation</div><h2>Experiment <em>Tracking</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">13 · Pipelines and automation</div><h2>Experiment <em>Tracking</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Logging every run so you never lose a good result</p>
@@ -1105,7 +1105,7 @@ mlflow.set_experiment(<span class="st">"fraud-detection"</span>)
 function buildCICDML() {
   return `<div class="topic" id="ci-cd-ml">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">14 · Pipeline & Automation</div><h2>CI/CD <em>for ML</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">14 · Pipelines and automation</div><h2>CI/CD <em>for ML</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Automated testing of data, models, and deployments</p>
@@ -1133,7 +1133,7 @@ function buildCICDML() {
 function buildOrchestration() {
   return `<div class="topic" id="orchestration">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">15 · Pipeline & Automation</div><h2>Orchestration &amp; <em>Scheduling</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">15 · Pipelines and automation</div><h2>Orchestration &amp; <em>Scheduling</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// DAGs, retries, backfills, and trigger strategies</p>
@@ -1167,7 +1167,7 @@ ingest >> train >> eval_ >> deploy</pre></div>
 function buildModelCompression() {
   return `<div class="topic" id="model-compression">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">16 · Scale & Optimize</div><h2>Model <em>Compression</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">16 · Scale and optimize</div><h2>Model <em>Compression</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Pruning, distillation, and the lottery ticket hypothesis</p>
@@ -1191,7 +1191,7 @@ function buildModelCompression() {
 function buildQuantization() {
   return `<div class="topic" id="quantization">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">17 · Scale & Optimize</div><h2><em>Quantization</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">17 · Scale and optimize</div><h2><em>Quantization</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// FP32 → INT8: trading precision for speed</p>
@@ -1220,7 +1220,7 @@ function buildQuantization() {
 function buildCachingLayers() {
   return `<div class="topic" id="caching-layers">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">18 · Scale & Optimize</div><h2>Caching &amp; <em>Prediction Stores</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">18 · Scale and optimize</div><h2>Caching &amp; <em>Prediction Stores</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Don't predict what you've already predicted</p>
@@ -1243,7 +1243,7 @@ function buildCachingLayers() {
 function buildAutoScaling() {
   return `<div class="topic" id="auto-scaling">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">19 · Scale & Optimize</div><h2>Auto-Scaling <em>Endpoints</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">19 · Scale and optimize</div><h2>Auto-Scaling <em>Endpoints</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Scaling with demand, and scaling back to save money</p>
@@ -1266,7 +1266,7 @@ function buildAutoScaling() {
 function buildCostGovernance() {
   return `<div class="topic" id="cost-governance">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">20 · Scale & Optimize</div><h2>Cost <em>Governance</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">20 · Scale and optimize</div><h2>Cost <em>Governance</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Tracking cost per prediction and eliminating ML waste</p>
@@ -1294,7 +1294,7 @@ function buildCostGovernance() {
 function buildModelRegistry() {
   return `<div class="topic" id="model-registry">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">21 · Governance & Trust</div><h2>Model Registry &amp; <em>Versioning</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">21 · Governance and trust</div><h2>Model Registry &amp; <em>Versioning</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Central catalog with staging, production, and archive states</p>
@@ -1329,7 +1329,7 @@ client.transition_model_version_stage(
 function buildLineageTracking() {
   return `<div class="topic" id="lineage-tracking">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">22 · Governance & Trust</div><h2>Lineage <em>Tracking</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">22 · Governance and trust</div><h2>Lineage <em>Tracking</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Tracing every prediction back to its training data and code</p>
@@ -1348,7 +1348,7 @@ function buildLineageTracking() {
 function buildFairnessAudits() {
   return `<div class="topic" id="fairness-audits">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">23 · Governance & Trust</div><h2>Fairness <em>Audits</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">23 · Governance and trust</div><h2>Fairness <em>Audits</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Testing for bias across protected groups</p>
@@ -1380,7 +1380,7 @@ print(<span class="st">"Ratio:"</span>, mf.ratio())</pre></div>
 function buildReproducibility() {
   return `<div class="topic" id="reproducibility">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">24 · Governance & Trust</div><h2><em>Reproducibility</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">24 · Governance and trust</div><h2><em>Reproducibility</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Ensuring any result can be replicated exactly</p>
@@ -1413,7 +1413,7 @@ torch.backends.cudnn.deterministic = <span class="st">True</span>
 function buildIncidentResponse() {
   return `<div class="topic" id="incident-response">
   <div class="topic-header">
-    <div class="topic-meta"><div class="topic-num">25 · Governance & Trust</div><h2>Incident Response <em>for ML</em></h2></div>
+    <div class="topic-meta"><div class="topic-num">25 · Governance and trust</div><h2>Incident Response <em>for ML</em></h2></div>
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// When models fail in production: rollback, fallback, postmortem</p>

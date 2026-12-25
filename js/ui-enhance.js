@@ -204,15 +204,15 @@
     { t: 'Case studies',              cat: 'Page',       path: '/cases/',              kw: 'cases real world projects data housing credit energy market' },
     { t: 'California housing',        cat: 'Case',       path: '/cases/housing-regression/', kw: 'case real data house prices regression spatial cross-validation leakage top-coded census' },
     { t: 'Credit card default',       cat: 'Case',       path: '/cases/credit-default/', kw: 'case real data classification imbalance threshold calibration cost' },
-    { t: 'Household electricity',     cat: 'Case',       path: '/cases/energy-forecast/', kw: 'case real data forecast baseline naive moving average missing data' },
+    { t: 'One household’s electricity', cat: 'Case',       path: '/cases/energy-forecast/', kw: 'case real data forecast baseline naive moving average missing data' },
     { t: 'The 200-day rule',          cat: 'Case',       path: '/cases/market-backtest/', kw: 'case real data backtest moving average trend look-ahead bias fama french' },
     // Labs and experiments
-    { t: 'Sandbox',                   cat: 'Page',       path: '/sandbox/',            kw: 'playground interactive build experiment labs' },
-    { t: 'Machine Learning Lab',      cat: 'Lab',        path: '/sandbox/ml/',         kw: 'sandbox machine learning interactive' },
-    { t: 'Stats Lab',                 cat: 'Lab',        path: '/sandbox/stats/',      kw: 'sandbox statistics interactive' },
-    { t: 'Deep Learning Lab',         cat: 'Lab',        path: '/sandbox/dl/',         kw: 'sandbox neural network deep learning' },
-    { t: 'Chaos Lab',                 cat: 'Lab',        path: '/sandbox/chaos/',      kw: 'sandbox chaos fractal lorenz' },
-    { t: 'Markets Lab',               cat: 'Lab',        path: '/sandbox/markets/',    kw: 'sandbox trading interactive' },
+    { t: 'Labs',                      cat: 'Page',       path: '/sandbox/',            kw: 'sandbox playground interactive build experiment labs' },
+    { t: 'Machine learning lab',      cat: 'Lab',        path: '/sandbox/ml/',         kw: 'sandbox machine learning interactive' },
+    { t: 'Stats lab',                 cat: 'Lab',        path: '/sandbox/stats/',      kw: 'sandbox statistics interactive' },
+    { t: 'Deep learning lab',         cat: 'Lab',        path: '/sandbox/dl/',         kw: 'sandbox neural network deep learning' },
+    { t: 'Chaos lab',                 cat: 'Lab',        path: '/sandbox/chaos/',      kw: 'sandbox chaos fractal lorenz' },
+    { t: 'Markets lab',               cat: 'Lab',        path: '/sandbox/markets/',    kw: 'sandbox trading interactive' },
     { t: 'The Model Lab',             cat: 'Experiment', path: '/lab/',                kw: 'language models tested prompt injection refusal measurement' },
     { t: 'The Wind Race',             cat: 'Experiment', path: '/wind-race/',          kw: 'forecasting models danish wind power race' },
     { t: 'The Learning Duck',         cat: 'Experiment', path: '/learning-duck/',      kw: 'reinforcement evolution imitation learning game' },
@@ -241,7 +241,7 @@
     var script = new Promise(function (ok, no) {
       if (window.ppSearch) return ok();
       var el = document.createElement('script');
-      el.src = '/js/search.js?v=1';
+      el.src = '/js/search.js?v=2';
       el.onload = ok; el.onerror = no;
       document.head.appendChild(el);
     });
@@ -251,9 +251,13 @@
       // On a collection or lab page, its own topics come first among equals.
       var here = window.location.pathname.replace(/index\.html$/, '') + '#';
       var entries = TOPIC_INDEX.map(function (t, i) {
-        return { t: t.t, cat: t.cat, path: t.path, kw: t.kw, w: got[1].topics[i] };
+        return { t: t.t, cat: t.cat, path: t.path, kw: t.kw, w: got[1].topics[i], line: (got[1].ideas || [])[i] };
       }).concat(LABS, PAGES);
-      entries.forEach(function (e) { if (e.path.indexOf(here) === 0) e.boost = 1.25; });
+      entries.forEach(function (e) {
+        e.q = (got[1].asks || {})[e.path];               // what people ask when they do not know its name
+        e.line = e.line || (got[1].lines || {})[e.path]; // what it is about, in one line
+        if (e.path.indexOf(here) === 0) e.boost = 1.25;
+      });
       find = window.ppSearch(entries, got[1].common);
     }).catch(function () { searchLoad = null; searchFailed = true; }).then(function () {
       var input = document.getElementById('cmdkInput');
@@ -278,7 +282,7 @@
       '<div class="cmdk-panel">' +
         '<div class="cmdk-inputwrap">' +
           '<svg class="cmdk-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>' +
-          '<input id="cmdkInput" type="text" role="combobox" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Search topics, guides and cases" aria-label="Search" aria-expanded="true" aria-controls="cmdkList" aria-autocomplete="list" />' +
+          '<input id="cmdkInput" type="text" role="combobox" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="A name, or a question" aria-label="Search: a name, or a question in your own words" aria-expanded="true" aria-controls="cmdkList" aria-autocomplete="list" />' +
           '<button type="button" class="cmdk-esc" data-close>Close</button>' +
         '</div>' +
         '<ul id="cmdkList" class="cmdk-list" role="listbox" aria-label="Results"></ul>' +
@@ -359,9 +363,9 @@
     if (!list) return;
     var q = (query || '').trim();
     var n = 0, said = '';
-    var group = function (title, items) {
+    var group = function (title, items, withLine) {
       return items.length ? (title ? '<li class="cmdk-group" role="presentation">' + title + '</li>' : '') +
-        items.map(function (p) { return renderItem(p, n++); }).join('') : '';
+        items.map(function (p) { return renderItem(p, n++, withLine); }).join('') : '';
     };
     var note = function (text) { said = text; return '<li class="cmdk-empty" role="presentation">' + escapeHtml(text) + '</li>'; };
     var browse = PAGES.filter(function (p) { return p.browse; });
@@ -383,7 +387,7 @@
         return h.t.toLowerCase().indexOf(ql) !== -1;
       }).slice(0, 3);
       if (found.hits.length || here.length) {
-        html = group(found.fixed ? 'Showing results for “' + escapeHtml(found.fixed) + '”' : '', found.hits) +
+        html = group(found.fixed ? 'Showing results for “' + escapeHtml(found.fixed) + '”' : '', found.hits, true) +
           group('On this page', here);
         said = n === 1 ? '1 result' : n + ' results';
       } else {
@@ -415,10 +419,11 @@
     return out;
   }
 
-  function renderItem(p, i) {
+  function renderItem(p, i, withLine) {
     return '<li class="cmdk-item" id="cmdk-' + i + '" role="option" aria-selected="false" data-href="' + p.path + '">' +
       '<span class="cmdk-title">' + escapeHtml(p.t) + '</span>' +
       '<span class="cmdk-cat">' + escapeHtml(p.cat) + '</span>' +
+      (withLine && p.line ? '<span class="cmdk-line">' + escapeHtml(p.line) + '</span>' : '') +
     '</li>';
   }
 
@@ -434,11 +439,13 @@
       var byPath = {};
       for (var i = 0; i < PAGES.length; i++) byPath[PAGES[i].path] = PAGES[i];
       TOPIC_INDEX.concat(LABS).forEach(function (t) { byPath[t.path] = t; });
-      // The page being read is not somewhere to go.
+      // The page being read is not somewhere to go, and the list below already
+      // has the pages to browse.
       var here = window.location.pathname.replace(/index\.html$/, '');
       var out = [];
       for (var j = 0; j < paths.length && out.length < 4; j++) {
-        if (paths[j] !== here && paths[j] !== reading && byPath[paths[j]]) out.push(byPath[paths[j]]);
+        var page = byPath[paths[j]];
+        if (page && !page.browse && paths[j] !== here && paths[j] !== reading) out.push(page);
       }
       return out;
     } catch (e) { return []; }
