@@ -56,7 +56,9 @@
     const spec = TAXONOMY[kind] || TAXONOMY.mathematical;
     badge.classList.remove('proven', 'statistical', 'heuristic', 'practice', 'debated', 'educational');
     badge.classList.add(spec.className);
-    badge.textContent = spec.label;
+    // On a topic it leads to what the labels mean: a tooltip never shows on a phone.
+    if (badge.closest('.topic-header')) badge.innerHTML = '<a href="/about/#labels">' + spec.label + '</a>';
+    else badge.textContent = spec.label;
     badge.setAttribute('title', spec.title);
     badge.dataset.evidence = kind;
   }

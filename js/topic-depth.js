@@ -71,7 +71,12 @@
       if (!olds.length) continue;
       var det = document.createElement('details');
       det.className = 'code-alt';
-      det.innerHTML = '<summary>The same idea with a library</summary>';
+      // The heading that stood over the code says best what it is; left where
+      // it was, it would head nothing.
+      var head = olds[0].previousElementSibling;
+      if (!head || !/^H[34]$/.test(head.tagName)) head = null;
+      det.innerHTML = '<summary>' + (head ? head.innerHTML : 'The same idea with a library') + '</summary>';
+      if (head) head.remove();
       for (var j = 0; j < olds.length; j++) det.appendChild(olds[j]);
       run.closest('.depth-block').appendChild(det);
     }
@@ -100,6 +105,50 @@
       det.innerHTML = '<summary>In practice: ' + names.join(', ') + '</summary>';
       for (var n = 0; n < notes.length; n++) det.appendChild(notes[n]);
       depth.insertBefore(det, depth.querySelector('.depth-sources'));
+    }
+  };
+
+  /* Where a topic leads: the paragraph on where the same idea turns up
+     elsewhere closes the topic, under "Related topics". The list of topics
+     that link here joins it there (js/connections.js in the readers,
+     scripts/prerender.mjs on the topic's own page). */
+  window.gatherRelated = function (root) {
+    var bridges = (root || document).querySelectorAll('.topic .callout.bridge');
+    for (var i = 0; i < bridges.length; i++) {
+      var topic = bridges[i].closest('.topic');
+      var sec = document.createElement('section');
+      sec.className = 'topic-connections';
+      sec.innerHTML = '<div class="depth-title" role="heading" aria-level="3">Related topics</div>';
+      bridges[i].className = 'bridge';
+      sec.appendChild(bridges[i]);
+      topic.insertBefore(sec, topic.querySelector('.topic-nav'));
+    }
+  };
+
+  /* Straight to a part: links under the topic's one-line idea to the parts
+     people come back for, in the order they stand on the page. */
+  var PARTS = {
+    'When to use this': 'When to use', 'Worked example': 'Example', 'Where it misleads': 'Where it misleads',
+    'In code': 'Code', 'Sources': 'Sources', 'Check yourself': 'Check yourself'
+  };
+  window.linkParts = function (root) {
+    var topics = (root || document).querySelectorAll('.topic');
+    for (var i = 0; i < topics.length; i++) {
+      var topic = topics[i], header = topic.querySelector('.topic-header'), links = '';
+      var heads = topic.querySelectorAll('.why-matters-title, .depth-title');
+      for (var k = 0; k < heads.length; k++) {
+        var name = PARTS[heads[k].textContent.trim()];
+        if (!name) continue;
+        heads[k].id = topic.id + '-' + name.toLowerCase().replace(/ /g, '-');
+        links += '<a href="#' + heads[k].id + '">' + name + '</a>';
+      }
+      if (!links || !header) continue;
+      var row = document.createElement('div');
+      row.className = 'topic-jump';
+      row.setAttribute('role', 'navigation');
+      row.setAttribute('aria-label', 'Parts of this topic');
+      row.innerHTML = links;
+      header.after(row);
     }
   };
 })();

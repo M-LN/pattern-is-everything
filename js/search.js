@@ -205,8 +205,10 @@
       var about = list.filter(function (r) { return r.s >= top * 0.3 && (!full || r.share > 0.6 || r.s >= top * 0.5); });
       // A name ("random forest") can fit one entry so well that nothing else is
       // near it. Then the next few that have most of its words come after it.
-      // Not for a question: those only share an everyday word with it.
-      if (use.length === typed.length) list.forEach(function (r) { if (about.length < 4 && r.share > 0.6 && about.indexOf(r) < 0) about.push(r); });
+      // Only for a name, one that a title or keyword holds as typed: what
+      // follows a question merely shares an everyday word with it.
+      var name = phrases.some(function (p) { return p.indexOf(' ' + phrase + ' ') !== -1; });
+      if (name) list.forEach(function (r) { if (about.length < 4 && r.share > 0.6 && about.indexOf(r) < 0) about.push(r); });
       return {
         hits: about.slice(0, 12).map(function (r) { return r.e; }),
         fixed: fixed ? phrase : null

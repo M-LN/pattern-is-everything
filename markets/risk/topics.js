@@ -747,7 +747,7 @@ function buildValueAtRisk() {
     </tbody>
   </table>
   <div class="callout info"><strong>Limitation.</strong> VaR says nothing about the <em>magnitude</em> of losses beyond the threshold: Expected Shortfall fills that gap.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Confidence intervals and quantiles are foundational in <a href="../../stats/index.html#confidence-intervals">Statistics: Confidence Intervals</a>.</div>
+  <div class="callout bridge">Confidence intervals and quantiles are foundational in <a href="../../stats/index.html#confidence-intervals">Statistics: Confidence Intervals</a>.</div>
   <div class="playground">
     <div class="playground-title">Experiment — your portfolio's VaR</div>
     <div class="pg-controls">
@@ -815,7 +815,7 @@ function buildExpectedShortfall() {
   <p class="prose">Expected Shortfall (ES), also called Conditional VaR, is the <em>mean</em> of all losses exceeding the VaR cutoff. It is <strong>sub-additive</strong>, the ES of a combined portfolio is never more than the sum of the parts’ ES, so regulators prefer it to VaR.</p>
   <div class="fb"><div class="fm">ES<sub>&alpha;</sub> = E[ L | L &gt; VaR<sub>&alpha;</sub> ]</div><div class="fd"><span>For a normal distribution</span> ES has a closed-form: ES = &mu; + &sigma; &middot; &phi;(z<sub>&alpha;</sub>) / (1 &minus; &alpha;). For fat-tailed distributions Monte Carlo or historical methods are used.</div></div>
   <div class="callout info"><strong>Basel III.</strong> Banks must now report Expected Shortfall at 97.5 % under the Fundamental Review of the Trading Book (FRTB).</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Expectation and conditioning connect to <a href="../../stats/index.html#distribution-shape">Statistics: Distribution Shape</a>.</div>
+  <div class="callout bridge">Expectation and conditioning connect to <a href="../../stats/index.html#distribution-shape">Statistics: Distribution Shape</a>.</div>
   ${depthHtml('expected-shortfall')}
   <div class="topic-nav" id="nav-expected-shortfall"></div>
 </div>`;
@@ -842,7 +842,7 @@ function buildVolatilityModeling() {
       <tr><td>Realized Vol</td><td>Sampling freq</td><td>High-frequency data</td></tr>
     </tbody>
   </table>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Variance estimation underpins <a href="../../timeseries/index.html#garch">Time Series — GARCH</a>.</div>
+  <div class="callout bridge">Variance estimation underpins <a href="../../timeseries/index.html#garch">Time Series — GARCH</a>.</div>
   ${depthHtml('volatility-modeling')}
   <div class="topic-nav" id="nav-volatility-modeling"></div>
 </div>`;
@@ -862,7 +862,7 @@ function buildCorrelationRisk() {
   <p class="prose">In calm markets, asset correlations are moderate and diversification works. During stress, correlations spike toward 1: a phenomenon called <strong>correlation breakdown</strong>.</p>
   <div class="fb"><div class="fm">&sigma;&sup2;<sub>p</sub> = w&prime; &Sigma; w</div><div class="fd"><span>Copula models</span> separate marginal distributions from the dependence structure, allowing non-linear tail dependence to be modeled explicitly. Regime-switching models capture correlation shifts.</div></div>
   <div class="callout info"><strong>2008 lesson.</strong> Structured-credit losses soared because default correlations jumped far beyond historical norms.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Correlation and covariance matrices are explored in <a href="../../stats/index.html#feature-correlation">Statistics: Feature Correlation</a>.</div>
+  <div class="callout bridge">Correlation and covariance matrices are explored in <a href="../../stats/index.html#feature-correlation">Statistics: Feature Correlation</a>.</div>
   ${depthHtml('correlation-risk')}
   <div class="topic-nav" id="nav-correlation-risk"></div>
 </div>`;
@@ -882,7 +882,7 @@ function buildTailRisk() {
   <p class="prose">Financial returns exhibit <strong>fat tails</strong>: extreme moves occur far more often than a Gaussian predicts. Kurtosis &gt; 3 signals leptokurtic behavior. Extreme Value Theory (EVT) models the tail with a Generalized Pareto Distribution (GPD):</p>
   <div class="fb"><div class="fm">P(X &gt; x | X &gt; u) &asymp; (1 + &xi; &middot; (x&minus;u)/&beta;)<sup>&minus;1/&xi;</sup></div><div class="fd"><span>A positive &xi; &gt; 0</span> indicates a heavy (Pareto-type) tail. EVT lets us extrapolate loss quantiles beyond sample extremes.</div></div>
   <div class="callout info"><strong>Black-swan readiness.</strong> Stress tests should use EVT-calibrated scenarios, not just historical worst days.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Kurtosis and distribution shapes are covered in <a href="../../stats/index.html#distribution-shape">Statistics: Distribution Shape</a>. Why the last crash feels likelier than the record says is the <a href="../psychology/#availability-heuristic">availability heuristic</a>.</div>
+  <div class="callout bridge">Kurtosis and distribution shapes are covered in <a href="../../stats/index.html#distribution-shape">Statistics: Distribution Shape</a>. Why the last crash feels likelier than the record says is the <a href="../psychology/#availability-heuristic">availability heuristic</a>.</div>
   ${depthHtml('tail-risk')}
   <div class="topic-nav" id="nav-tail-risk"></div>
 </div>`;
@@ -909,7 +909,7 @@ function buildMeanVariance() {
       <tr><td>Black-Litterman</td><td>Blend views with equilibrium priors</td></tr>
     </tbody>
   </table>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Quadratic programming appears in <a href="../../ml-math/index.html#optimizers">ML Math — Optimizers</a>.</div>
+  <div class="callout bridge">Quadratic programming appears in <a href="../../ml-math/index.html#optimizers">ML Math — Optimizers</a>.</div>
   ${depthHtml('mean-variance')}
   <div class="topic-nav" id="nav-mean-variance"></div>
 </div>`;
@@ -926,7 +926,7 @@ function buildRiskParity() {
   <p class="prose">Instead of targeting a return, risk parity targets equal <strong>risk contribution</strong> from each asset. This often leads to leveraged bond allocations to match equity volatility.</p>
   <div class="fb"><div class="fm">RC<sub>i</sub> = w<sub>i</sub> &middot; (&Sigma;w)<sub>i</sub> / &sigma;<sub>p</sub> &nbsp; &rarr; &nbsp; RC<sub>i</sub> = RC<sub>j</sub> &nbsp; &forall; i,j</div><div class="fd"><span>Simplest proxy</span> is inverse-volatility weighting: w<sub>i</sub> &prop; 1/&sigma;<sub>i</sub>. True risk parity requires numerical optimization to equalize marginal risk contributions.</div></div>
   <div class="callout info"><strong>All-Weather.</strong> Ray Dalio's All-Weather fund popularized risk parity: bonds carry leverage to match equity risk.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Volatility normalization echoes <a href="../indicators/index.html#atr">Indicators — ATR</a>.</div>
+  <div class="callout bridge">Volatility normalization echoes <a href="../indicators/index.html#atr">Indicators — ATR</a>.</div>
   ${depthHtml('risk-parity')}
   <div class="topic-nav" id="nav-risk-parity"></div>
 </div>`;
@@ -951,7 +951,7 @@ function buildFactorModels() {
       <tr><td>Momentum</td><td>Under-reaction</td></tr>
     </tbody>
   </table>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Regression and betas are explored in <a href="../../ml-math/index.html#linear">ML Math — Linear Regression</a>.</div>
+  <div class="callout bridge">Regression and betas are explored in <a href="../../ml-math/index.html#linear">ML Math — Linear Regression</a>.</div>
   ${depthHtml('factor-models')}
   <div class="topic-nav" id="nav-factor-models"></div>
 </div>`;
@@ -971,7 +971,7 @@ function buildRebalancing() {
   <p class="prose">As prices move, actual weights drift from targets. Rebalancing is a contrarian mechanism (<em>sell winners, buy losers</em>) that harvests the diversification return. Two approaches: <strong>calendar</strong> (monthly, quarterly) and <strong>threshold</strong> (rebalance when drift exceeds a band).</p>
   <div class="fb"><div class="fm">Drift<sub>i</sub> = | w<sub>actual,i</sub> &minus; w<sub>target,i</sub> |</div><div class="fd"><span>Wider bands</span> reduce transaction costs but increase tracking error. The optimal band depends on volatility, expected return differences, and trading costs.</div></div>
   <div class="callout info"><strong>Tax efficiency.</strong> Threshold-based rebalancing combined with tax-loss harvesting can add value after tax, but the size depends on the tax regime and market path.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Rebalancing sells what ran ahead and buys what fell behind — a standing bet that <a href="../../essays/#essay-mean">regression to the mean</a> holds, and the disciplined opposite of <a href="../../markets/psychology/#herd-behavior">herd behaviour</a>.</div>
+  <div class="callout bridge">Rebalancing sells what ran ahead and buys what fell behind — a standing bet that <a href="../../essays/#essay-mean">regression to the mean</a> holds, and the disciplined opposite of <a href="../../markets/psychology/#herd-behavior">herd behaviour</a>.</div>
   ${depthHtml('rebalancing')}
   <div class="topic-nav" id="nav-rebalancing"></div>
 </div>`;
@@ -991,7 +991,7 @@ function buildDiversification() {
   <p class="prose">Adding N uncorrelated assets reduces portfolio volatility as 1/&radic;N. Effective diversification requires <em>genuine independence</em>, not just different tickers.</p>
   <div class="fb"><div class="fm">&sigma;<sub>p</sub> = &sigma; / &radic;N &nbsp; (equal weight, zero correlation)</div><div class="fd"><span>True diversification</span> spans asset classes (equity, bonds, commodities, real estate), geographies, strategies, and time horizons. The <strong>diversification ratio</strong> measures how much idiosyncratic risk has been diversified away.</div></div>
   <div class="callout info"><strong>Diminishing returns.</strong> Most diversification benefit arrives by 15-20 uncorrelated assets: beyond that, marginal reduction is small.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The law of large numbers formalizes this in <a href="../../stats/index.html#clt-sampling">Statistics: CLT</a>. Equalising risk rather than money across assets is <a href="#risk-parity">risk parity</a>.</div>
+  <div class="callout bridge">The law of large numbers formalizes this in <a href="../../stats/index.html#clt-sampling">Statistics: CLT</a>. Equalising risk rather than money across assets is <a href="#risk-parity">risk parity</a>.</div>
   ${depthHtml('diversification')}
   <div class="topic-nav" id="nav-diversification"></div>
 </div>`;
@@ -1019,7 +1019,7 @@ function buildKellyCriterion() {
     </tbody>
   </table>
   <div class="callout info"><strong>Overbet risk.</strong> Betting more than full Kelly guarantees sub-optimal growth and eventual ruin with parameter uncertainty.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Log-normal growth connects to <a href="../../stats/index.html#distribution-shape">Statistics: Distribution Shape</a>.</div>
+  <div class="callout bridge">Log-normal growth connects to <a href="../../stats/index.html#distribution-shape">Statistics: Distribution Shape</a>.</div>
   ${depthHtml('kelly-criterion')}
   <div class="topic-nav" id="nav-kelly-criterion"></div>
 </div>`;
@@ -1039,7 +1039,7 @@ function buildFixedFractional() {
   <p class="prose">Fixed fractional sizing sets position size so the <em>dollar risk</em> (distance to stop &times; shares) equals a fixed fraction f of current equity.</p>
   <div class="fb"><div class="fm">Position = (Equity &times; f) / (Entry &minus; Stop)</div><div class="fd"><span>Typical f values:</span> 0.5 %&ndash;2 %. This keeps risk proportional to equity: positions shrink after losses and grow after gains, providing natural anti-martingale behavior.</div></div>
   <div class="callout info"><strong>Ruin probability.</strong> At 1 % risk per trade each loss is 1 % of what is left, so the account shrinks but never reaches zero: 20 straight losers still leave 82 %.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Stop distance interacts with <a href="../indicators/index.html#atr">ATR-based stops</a>.</div>
+  <div class="callout bridge">Stop distance interacts with <a href="../indicators/index.html#atr">ATR-based stops</a>.</div>
   ${depthHtml('fixed-fractional')}
   <div class="topic-nav" id="nav-fixed-fractional"></div>
 </div>`;
@@ -1055,7 +1055,7 @@ function buildVolatilitySizing() {
   </div>
   <p class="prose">Different assets have different volatilities. A 100-share position in a 40 % vol stock carries far more risk than in a 10 % vol stock. Volatility sizing equalizes dollar-risk:</p>
   <div class="fb"><div class="fm">Shares = Target $ Risk / (N &times; ATR)</div><div class="fd"><span>N is a multiplier</span> (e.g. 2&times; ATR). The Turtle Traders famously used this approach. Each position contributes roughly equally to portfolio P&amp;L variance.</div></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> ATR computation is explained in <a href="../indicators/index.html#atr">Indicators — ATR</a>.</div>
+  <div class="callout bridge">ATR computation is explained in <a href="../indicators/index.html#atr">Indicators — ATR</a>.</div>
   ${depthHtml('volatility-sizing')}
   <div class="topic-nav" id="nav-volatility-sizing"></div>
 </div>`;
@@ -1075,7 +1075,7 @@ function buildPyramiding() {
   <p class="prose">Pyramiding builds a full position across multiple entries as a trade moves favorably. Each additional tier is typically <em>smaller</em> than the last so average cost stays well inside the profit zone.</p>
   <div class="fb"><div class="fm">Risk<sub>total</sub> = &Sigma; tier<sub>i</sub> &times; (entry<sub>i</sub> &minus; stop)</div><div class="fd"><span>Common patterns:</span> 4-3-2-1 units, or three equal tiers at predefined price milestones. The stop is usually tightened with each add so that risk on older entries is locked to breakeven.</div></div>
   <div class="callout info"><strong>Trend following.</strong> Pyramiding is a hallmark of trend-following systems: it maximizes exposure to strong moves.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Adding to winners is a bet that the trend continues, so it needs a trend gauge such as <a href="../../markets/indicators/#adx">ADX</a> and a volatility yardstick such as <a href="../../markets/indicators/#atr">ATR</a> to size each new tier.</div>
+  <div class="callout bridge">Adding to winners is a bet that the trend continues, so it needs a trend gauge such as <a href="../../markets/indicators/#adx">ADX</a> and a volatility yardstick such as <a href="../../markets/indicators/#atr">ATR</a> to size each new tier.</div>
   ${depthHtml('pyramiding')}
   <div class="topic-nav" id="nav-pyramiding"></div>
 </div>`;
@@ -1101,7 +1101,7 @@ function buildMaxPosition() {
   </table>
   <p class="prose">Regulatory frameworks (UCITS, 40-Act) enforce their own diversification rules. Risk budgeting integrates position limits with volatility and correlation constraints.</p>
   <div class="callout info"><strong>Concentration kills.</strong> Archegos lost $20 B+ in days due to massive single-name concentration with leveraged swaps.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Position caps exist because of <a href="../../markets/psychology/#overconfidence">overconfidence</a>: the bigger the conviction, the bigger the bet. Models get the same guard rail from <a href="../../ml-math/#regularization">regularization</a>, which caps how much any one weight can matter.</div>
+  <div class="callout bridge">Position caps exist because of <a href="../../markets/psychology/#overconfidence">overconfidence</a>: the bigger the conviction, the bigger the bet. Models get the same guard rail from <a href="../../ml-math/#regularization">regularization</a>, which caps how much any one weight can matter.</div>
   ${depthHtml('max-position')}
   <div class="topic-nav" id="nav-max-position"></div>
 </div>`;
@@ -1128,7 +1128,7 @@ function buildOptionsHedging() {
       <tr><td>Delta hedge</td><td>Slippage</td><td>Vol spread</td><td>Variable</td></tr>
     </tbody>
   </table>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> A protective put pays max(K − S, 0) — the same hinge as the ReLU in <a href="../../ml-math/#activation">activation functions</a>, flat on one side and linear on the other. <a href="../../markets/psychology/#loss-aversion">Loss aversion</a> is why investors pay for that floor. The same idea for exchange-rate exposure, usually with forwards, is <a href="#currency-hedging">currency hedging</a>.</div>
+  <div class="callout bridge">A protective put pays max(K − S, 0) — the same hinge as the ReLU in <a href="../../ml-math/#activation">activation functions</a>, flat on one side and linear on the other. <a href="../../markets/psychology/#loss-aversion">Loss aversion</a> is why investors pay for that floor. The same idea for exchange-rate exposure, usually with forwards, is <a href="#currency-hedging">currency hedging</a>.</div>
   ${depthHtml('options-hedging')}
   <div class="topic-nav" id="nav-options-hedging"></div>
 </div>`;
@@ -1157,7 +1157,7 @@ function buildStopLosses() {
   </table>
   <p class="prose">A 2&times;ATR trailing stop is a popular default: tight enough to limit loss, wide enough to survive normal noise.</p>
   <div class="callout info"><strong>Mental stops fail.</strong> Paper stops get overridden by emotion: always enter with a hard order.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> ATR calculation in <a href="../indicators/index.html#atr">Indicators — ATR</a>. A trailing stop that tightens as a trend matures is the <a href="../indicators/#parabolic-sar">Parabolic SAR</a>.</div>
+  <div class="callout bridge">ATR calculation in <a href="../indicators/index.html#atr">Indicators — ATR</a>. A trailing stop that tightens as a trend matures is the <a href="../indicators/#parabolic-sar">Parabolic SAR</a>.</div>
   ${depthHtml('stop-losses')}
   <div class="topic-nav" id="nav-stop-losses"></div>
 </div>`;
@@ -1177,7 +1177,7 @@ function buildPairsTrading() {
   <p class="prose">Pairs trading exploits temporary mispricings between cointegrated securities. The spread = log(P<sub>A</sub>) &minus; &beta; &middot; log(P<sub>B</sub>) should be stationary.</p>
   <div class="fb"><div class="fm">z<sub>t</sub> = (spread<sub>t</sub> &minus; &mu;) / &sigma; &nbsp; &rarr; &nbsp; enter at |z| &gt; 2, exit at |z| &lt; 0.5</div><div class="fd"><span>Cointegration</span> (Engle-Granger or Johansen test) is stronger than correlation: it means the spread is mean-reverting. The Augmented Dickey-Fuller test checks stationarity.</div></div>
   <div class="callout info"><strong>Regime risk.</strong> Structural breaks (e.g. mergers, sector shifts) can permanently break a pair's relationship.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Stationarity tests connect to <a href="../../stats/index.html#hypothesis-testing">Statistics: Hypothesis Testing</a>.</div>
+  <div class="callout bridge">Stationarity tests connect to <a href="../../stats/index.html#hypothesis-testing">Statistics: Hypothesis Testing</a>.</div>
   ${depthHtml('pairs-trading')}
   <div class="topic-nav" id="nav-pairs-trading"></div>
 </div>`;
@@ -1197,7 +1197,7 @@ function buildPortfolioInsurance() {
   <p class="prose">Constant Proportion Portfolio Insurance (CPPI) dynamically allocates between a risky asset and a safe asset (cash/bonds) to protect a minimum floor:</p>
   <div class="fb"><div class="fm">Risky allocation = m &times; (Portfolio &minus; Floor)</div><div class="fd"><span>m is the multiplier</span> (typically 3&ndash;5). As the portfolio falls toward the floor, the risky allocation shrinks. OBPI uses a put option to guarantee the floor directly. Gap risk is the main danger.</div></div>
   <div class="callout info"><strong>1987 crash.</strong> Portfolio-insurance selling through index futures amplified Black Monday, according to the Brady Report: a cautionary tale about mechanical hedging.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> CPPI buys as prices rise and sells as they fall, a mechanical <a href="../../essays/#essay-feedback">feedback loop</a>. In October 1987 portfolio-insurance selling fed the crash it was meant to protect against: an <a href="../../markets/psychology/#information-cascades">information cascade</a> run by rules.</div>
+  <div class="callout bridge">CPPI buys as prices rise and sells as they fall, a mechanical <a href="../../essays/#essay-feedback">feedback loop</a>. In October 1987 portfolio-insurance selling fed the crash it was meant to protect against: an <a href="../../markets/psychology/#information-cascades">information cascade</a> run by rules.</div>
   ${depthHtml('portfolio-insurance')}
   <div class="topic-nav" id="nav-portfolio-insurance"></div>
 </div>`;
@@ -1224,7 +1224,7 @@ function buildCurrencyHedging() {
       <tr><td>Fully hedged</td><td>Interest diff</td><td>Near zero</td></tr>
     </tbody>
   </table>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Hedging strips out a risk you did not choose to take. How much it matters depends on how volatile the currency is, and that volatility clusters: see <a href="../../timeseries/#garch">GARCH</a> and <a href="../../markets/indicators/#standard-deviation">standard deviation</a>.</div>
+  <div class="callout bridge">Hedging strips out a risk you did not choose to take. How much it matters depends on how volatile the currency is, and that volatility clusters: see <a href="../../timeseries/#garch">GARCH</a> and <a href="../../markets/indicators/#standard-deviation">standard deviation</a>.</div>
   ${depthHtml('currency-hedging')}
   <div class="topic-nav" id="nav-currency-hedging"></div>
 </div>`;
@@ -1241,7 +1241,7 @@ function buildReturnAttribution() {
   <p class="prose">Return attribution answers: <em>"Where did excess return come from?"</em> The Brinson-Fachler model splits active return into three effects:</p>
   <div class="fb"><div class="fm">Active Return = Allocation + Selection + Interaction</div><div class="fd"><span>Allocation:</span> over/underweighting sectors that outperform. <strong>Selection:</strong> picking better stocks within sectors. <strong>Interaction:</strong> the cross-term. Multi-period attribution chains single-period results.</div></div>
   <div class="callout info"><strong>Daily practice.</strong> Institutional managers report monthly attribution to explain why they beat (or missed) the benchmark.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Decomposing variance is explored in <a href="../../stats/index.html#stat-tests">Statistics: Statistical Tests</a>.</div>
+  <div class="callout bridge">Decomposing variance is explored in <a href="../../stats/index.html#stat-tests">Statistics: Statistical Tests</a>.</div>
   ${depthHtml('return-attribution')}
   <div class="topic-nav" id="nav-return-attribution"></div>
 </div>`;
@@ -1261,7 +1261,7 @@ function buildBenchmarkTracking() {
   <p class="prose">Tracking error (TE) is the standard deviation of the difference between portfolio and benchmark returns:</p>
   <div class="fb"><div class="fm">TE = &sigma;(R<sub>p</sub> &minus; R<sub>b</sub>)</div><div class="fd"><span>Passive index funds</span> target TE &lt; 10 bps. Active managers accept TE of 2&ndash;8 % depending on mandate. <strong>Active share</strong> measures the fraction of holdings that differ from the benchmark: high active share combined with low TE signals closet indexing.</div></div>
   <div class="callout info"><strong>Closet indexing.</strong> A fund with high fees but low active share is a bad deal: pay passive fees for passive exposure.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Standard deviation and variance are core in <a href="../indicators/index.html#standard-deviation">Indicators — Standard Deviation</a>.</div>
+  <div class="callout bridge">Standard deviation and variance are core in <a href="../indicators/index.html#standard-deviation">Indicators — Standard Deviation</a>.</div>
   ${depthHtml('benchmark-tracking')}
   <div class="topic-nav" id="nav-benchmark-tracking"></div>
 </div>`;
@@ -1278,7 +1278,7 @@ function buildAlphaGeneration() {
   <p class="prose">Alpha (&alpha;) is the intercept of a factor regression: the return not explained by systematic risk exposures. Positive alpha means the manager added value beyond factor tilts.</p>
   <div class="fb"><div class="fm">&alpha; = R<sub>p</sub> &minus; [ R<sub>f</sub> + &beta;<sub>1</sub>F<sub>1</sub> + &beta;<sub>2</sub>F<sub>2</sub> + &hellip; ]</div><div class="fd"><span>Sources of alpha:</span> information edges, execution speed, behavioral exploitation, or structural advantages (tax, regulation). Alpha decays, once a signal is widely known, it gets arbitraged away.</div></div>
   <div class="callout info"><strong>Alpha decay.</strong> Published anomalies lose much of their return once known: on average more than half after publication (McLean &amp; Pontiff 2016).</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Alpha research is feature selection under heavy noise: <a href="../../stats/#permutation-importance">permutation importance</a> tests whether a signal does the work, and <a href="../../stats/#walk-forward">walk-forward validation</a> tests whether it survives out of sample. The tracking error in the information ratio has its own topic: <a href="#benchmark-tracking">benchmark tracking</a>.</div>
+  <div class="callout bridge">Alpha research is feature selection under heavy noise: <a href="../../stats/#permutation-importance">permutation importance</a> tests whether a signal does the work, and <a href="../../stats/#walk-forward">walk-forward validation</a> tests whether it survives out of sample. The tracking error in the information ratio has its own topic: <a href="#benchmark-tracking">benchmark tracking</a>.</div>
   ${depthHtml('alpha-generation')}
   <div class="topic-nav" id="nav-alpha-generation"></div>
 </div>`;
@@ -1304,7 +1304,7 @@ function buildRiskAdjustedPerf() {
     </tbody>
   </table>
   <p class="prose">Sharpe &gt; 1 is good, &gt; 2 is excellent, &gt; 3 is suspicious (likely overfitting or illiquidity premium). Sortino is preferred for asymmetric return distributions since it penalizes only downside.</p>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Standard deviation and downside deviation connect to <a href="../../stats/index.html#sharpe-ratio">Statistics: Sharpe Ratio</a>.</div>
+  <div class="callout bridge">Standard deviation and downside deviation connect to <a href="../../stats/index.html#sharpe-ratio">Statistics: Sharpe Ratio</a>.</div>
   ${depthHtml('risk-adjusted-perf')}
   <div class="topic-nav" id="nav-risk-adjusted-perf"></div>
 </div>`;
@@ -1333,7 +1333,7 @@ function buildDrawdownAnalysis() {
     </tbody>
   </table>
   <div class="callout info"><strong>Behavioral impact.</strong> Drawdowns are a leading reason investors abandon strategies, even profitable ones.</div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Drawdowns test behaviour as much as capital: <a href="../../markets/psychology/#loss-aversion">loss aversion</a> and <a href="../../markets/psychology/#regret-aversion">regret aversion</a> are why investors sell near the bottom. The measurement itself is in <a href="../../stats/#max-drawdown">maximum drawdown</a>.</div>
+  <div class="callout bridge">Drawdowns test behaviour as much as capital: <a href="../../markets/psychology/#loss-aversion">loss aversion</a> and <a href="../../markets/psychology/#regret-aversion">regret aversion</a> are why investors sell near the bottom. The measurement itself is in <a href="../../stats/#max-drawdown">maximum drawdown</a>.</div>
   ${depthHtml('drawdown-analysis')}
   <div class="topic-nav" id="nav-drawdown-analysis"></div>
 </div>`;

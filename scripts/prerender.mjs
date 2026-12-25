@@ -120,7 +120,7 @@ function ogImageFor(col, topic) {
   return `${SITE}/${sectionCard(`assets/${col.og.startsWith('og-') ? 'og/' : ''}${col.og}`)}`;
 }
 
-/* "Linked from": the topics whose pattern bridges point here, from
+/* The list under "Related topics": the topics whose text points here, from
    connections.json, written into the page rather than added by script so
    crawlers see the links. They go to the other topics' pre-rendered pages
    (/llm/kv-cache/), which search engines index — not to reader #hashes,
@@ -136,13 +136,11 @@ function linkedFromHtml(col, topic, up, connections) {
       `<span class="tc-title">${esc(t.t)}</span>` +
       `</a></li>`;
   }).join('\n');
-  return `  <section class="topic-connections" aria-label="Topics that link here">
-    <div class="tc-head">Linked from</div>
-    <ul>
+  return `
+    <ul aria-label="Topics that link here">
 ${items}
     </ul>
-  </section>
-`;
+  `;
 }
 
 function page({ topic, html, prev, next, group, col, key, fingerprint, vizSrc, connections }) {
@@ -219,7 +217,7 @@ function page({ topic, html, prev, next, group, col, key, fingerprint, vizSrc, c
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <link rel="preload" as="font" type="font/woff2" href="${up}assets/fonts/ibm-plex-sans-var.woff2" crossorigin>
   <link rel="stylesheet" href="${up}css/fonts.css?v=3">
-  <link rel="stylesheet" href="${up}css/main.css?v=52">
+  <link rel="stylesheet" href="${up}css/main.css?v=53">
   <style>
     .crumbs { font-family: var(--sans); font-size: 13px; color: var(--muted); margin-bottom: 20px; }
     .crumbs a { color: var(--muted); text-underline-offset: 2px; text-decoration-color: var(--border2); }
@@ -242,8 +240,8 @@ ${siteHeader(`/${col.dir}/${topic.id}/`)}
   <div class="crumbs" role="navigation" aria-label="Breadcrumb">
     <a href="${up}index.html">Home</a> / <a href="${coll}">${esc(col.label)}</a>${group ? ` / <a href="${coll}#${group.id}">${esc(group.title)}</a>` : ''} / ${esc(topic.title)}
   </div>
-${html}
-${linkedFromHtml(col, topic, up, connections)}  <div class="topic-nav">
+${html.replace(/(<section class="topic-connections">[\s\S]*?)<\/section>/, (m, own) => `${own}${linkedFromHtml(col, topic, up, connections)}</section>`)}
+  <div class="topic-nav">
     ${nav}
   </div>
   <a class="reader-link" href="${coll}#${topic.id}">Open in the full reader, with the topic sidebar</a>
@@ -271,10 +269,10 @@ window.addEventListener('load', function () {
 });
 </script>
 <script src="${up}js/progress.js?v=1" defer></script>
-<script src="${up}js/return-trail.js?v=2" defer></script>
-<script src="${up}js/connections.js?v=4" defer></script>
+<script src="${up}js/return-trail.js?v=3" defer></script>
+<script src="${up}js/connections.js?v=5" defer></script>
 <script src="${up}js/track.js?v=1" defer></script>
-<script src="${up}js/ui-enhance.js?v=40" defer></script>
+<script src="${up}js/ui-enhance.js?v=41" defer></script>
 ${html.includes('class="selfcheck"') ? `<script src="${up}js/self-check.js?v=3" defer></script>
 ` : ''}${html.includes('data-run="') ? `<script src="${up}js/code-run.js?v=2" defer></script>
 ` : ''}</body>
@@ -443,7 +441,7 @@ async function run() {
   const targets = keys.length ? keys : ['stats'];
   let stale = 0, written = 0;
   const urls = [];
-  // Built from these pages by scripts/build.mjs; feeds each page's "Linked from".
+  // Built from these pages by scripts/build.mjs; feeds each page's "Related topics".
   const connPath = join(ROOT, 'connections.json');
   const connections = existsSync(connPath) ? JSON.parse(await readFile(connPath, 'utf8')) : null;
 

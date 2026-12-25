@@ -12,6 +12,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { topicMarkup } from './connections.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const MIN_WORDS = 150;
@@ -34,10 +35,7 @@ export function contentInventory(root = ROOT) {
     const file = join(root, p, id, 'index.html');
     if (!existsSync(file)) continue;
     const html = readFileSync(file, 'utf8');
-    const s = html.search(/<div class="topic[ "]/);
-    const conn = html.indexOf('<section class="topic-connections"', s);
-    const e = conn !== -1 ? conn : html.indexOf('<div class="topic-nav">', s);
-    const body = html.slice(s, e);
+    const body = topicMarkup(html);
     rows.push({
       key, collection: t.c, title: t.t, pattern: t.p,
       words: text(body).split(' ').length,

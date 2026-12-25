@@ -850,7 +850,7 @@ function buildTokenization() {
                 i += 1
         tokens = new_tokens
     return merges</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Splitting text into subword tokens is <a href="../ml-math/#tokenization">BPE compression</a> — frequent pairs merge, rare words split. In statistics, binning discretizes continuous data.</div>
+  <div class="callout bridge">Splitting text into subword tokens is <a href="../ml-math/#tokenization">BPE compression</a> — frequent pairs merge, rare words split. In statistics, binning discretizes continuous data.</div>
   ${depthHtml('tokenization')}
   <div class="topic-nav" id="nav-tokenization"></div>
 </div>`;
@@ -886,7 +886,7 @@ vectors = embed(token_ids)  # shape: (3, 4096)
 from torch.nn.functional import cosine_similarity
 sim = cosine_similarity(vectors[0], vectors[1], dim=0)
 print(f"Similarity: {sim:.3f}")</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Mapping tokens to dense vectors where distance = meaning. <a href="../ml-math/#cosine-sim">Cosine similarity</a> measures the result.</div>
+  <div class="callout bridge">Mapping tokens to dense vectors where distance = meaning. <a href="../ml-math/#cosine-sim">Cosine similarity</a> measures the result.</div>
   ${depthHtml('embeddings')}
   <div class="topic-nav" id="nav-embeddings"></div>
 </div>`;
@@ -922,7 +922,7 @@ def sinusoidal_pe(max_len, d_model):
 
 pe = sinusoidal_pe(512, 256)
 # pe[pos] gives the encoding vector for position pos</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Injecting position via sinusoids so the model knows word order. In markets, <a href="../markets/indicators/#aroon">Aroon</a> encodes "time since" as position information.</div>
+  <div class="callout bridge">Injecting position via sinusoids so the model knows word order. In markets, <a href="../markets/indicators/#aroon">Aroon</a> encodes "time since" as position information.</div>
   ${depthHtml('positional-encoding')}
   <div class="topic-nav" id="nav-positional-encoding"></div>
 </div>`;
@@ -956,7 +956,7 @@ def self_attention(x, W_q, W_k, W_v):
     scores = Q @ K.transpose(-2, -1) / d_k**0.5
     weights = F.softmax(scores, dim=-1)
     return weights @ V  # (batch, seq_len, d_v)</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Every token attending to every other token — a complete <a href="../stats/#feature-correlation">correlation matrix</a> computed at each layer. In markets, <a href="../markets/indicators/#vwap">VWAP</a> weights each price by volume: attention over the session.</div>
+  <div class="callout bridge">Every token attending to every other token — a complete <a href="../stats/#feature-correlation">correlation matrix</a> computed at each layer. In markets, <a href="../markets/indicators/#vwap">VWAP</a> weights each price by volume: attention over the session.</div>
   <div class="perf-insight">
     <div class="perf-insight-title">Performance in practice</div>
     <ul>
@@ -1014,7 +1014,7 @@ class GQA(nn.Module):
         v = v.repeat_interleave(r, dim=1)
         attn = F.scaled_dot_product_attention(q, k, v, is_causal=True)
         return self.W_o(attn.transpose(1,2).reshape(B, T, -1))</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Multiple attention heads capture different relationship types in parallel, like running several <a href="../stats/#feature-correlation">correlation analyses</a> simultaneously. In markets, combining <a href="../markets/indicators/#rsi">RSI</a>, <a href="../markets/indicators/#macd">MACD</a>, and volume is multi-headed analysis.</div>
+  <div class="callout bridge">Multiple attention heads capture different relationship types in parallel, like running several <a href="../stats/#feature-correlation">correlation analyses</a> simultaneously. In markets, combining <a href="../markets/indicators/#rsi">RSI</a>, <a href="../markets/indicators/#macd">MACD</a>, and volume is multi-headed analysis.</div>
   ${depthHtml('multi-head-attention')}
   <div class="topic-nav" id="nav-multi-head-attention"></div>
 </div>`;
@@ -1048,7 +1048,7 @@ class SwiGLU_FFN(nn.Module):
 
     def forward(self, x):
         return self.w2(self.w1(x) * F.silu(self.w_gate(x)))</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The MLP after attention stores factual knowledge — the model’s memory bank. Like <a href="../ml-math/#activation">activation functions</a> that add non-linearity after linear attention.</div>
+  <div class="callout bridge">The MLP after attention stores factual knowledge — the model’s memory bank. Like <a href="../ml-math/#activation">activation functions</a> that add non-linearity after linear attention.</div>
   ${depthHtml('feed-forward')}
   <div class="topic-nav" id="nav-feed-forward"></div>
 </div>`;
@@ -1084,7 +1084,7 @@ class TransformerBlock(nn.Module):
         x = x + self.attn(self.ln1(x))   # attention + residual
         x = x + self.ffn(self.ln2(x))    # FFN + residual
         return x</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The repeated unit: attention → add+norm → FFN → add+norm. In <a href="../ml-math/#transformer">ML math</a>, the residual connections prevent gradient vanishing.</div>
+  <div class="callout bridge">The repeated unit: attention → add+norm → FFN → add+norm. In <a href="../ml-math/#transformer">ML math</a>, the residual connections prevent gradient vanishing.</div>
   ${depthHtml('transformer-block')}
   <div class="topic-nav" id="nav-transformer-block"></div>
 </div>`;
@@ -1118,7 +1118,7 @@ scores = Q @ K.T / d_k**0.5
 scores = scores + causal_mask(seq_len)  # mask future
 weights = torch.softmax(scores, dim=-1)
 output = weights @ V</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Autoregressive generation, each token conditioned only on the past. In markets, <a href="../markets/psychology/#recency-bias">recency bias</a> makes traders decode only from recent history.</div>
+  <div class="callout bridge">Autoregressive generation, each token conditioned only on the past. In markets, <a href="../markets/psychology/#recency-bias">recency bias</a> makes traders decode only from recent history.</div>
   ${depthHtml('decoder-only')}
   <div class="topic-nav" id="nav-decoder-only"></div>
 </div>`;
@@ -1152,7 +1152,7 @@ function buildKVCache() {
         if next_id.item() == eos_token_id:
             break
     return all_generated_ids</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Caching previously computed keys and values to avoid recomputation. The same <a href="../ml-math/#rnn">memory accumulation</a> that RNN hidden states perform. In markets, <a href="../markets/charts/#support-resistance">support/resistance</a> levels are cached price memories the market doesn’t recompute.</div>
+  <div class="callout bridge">Caching previously computed keys and values to avoid recomputation. The same <a href="../ml-math/#rnn">memory accumulation</a> that RNN hidden states perform. In markets, <a href="../markets/charts/#support-resistance">support/resistance</a> levels are cached price memories the market doesn’t recompute.</div>
   ${depthHtml('kv-cache')}
   <div class="topic-nav" id="nav-kv-cache"></div>
 </div>`;
@@ -1184,7 +1184,7 @@ function buildContextWindows() {
 
 # Mistral uses window_size=4096: each token attends to
 # the previous 4096 tokens only, regardless of context length</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The finite span of tokens the model can see at once. In statistics, <a href="../stats/#clt-sampling">sample size</a> is the context window of inference: more data, better estimates.</div>
+  <div class="callout bridge">The finite span of tokens the model can see at once. In statistics, <a href="../stats/#clt-sampling">sample size</a> is the context window of inference: more data, better estimates.</div>
   ${depthHtml('context-windows')}
   <div class="topic-nav" id="nav-context-windows"></div>
 </div>`;
@@ -1230,7 +1230,7 @@ class MoELayer(nn.Module):
                     out[mask] += weights[..., k:k+1][mask] * \\
                                  self.experts[e](x[mask])
         return out</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Routing inputs to specialized sub-networks — only a fraction active per token. In markets, <a href="../markets/psychology/#smart-money-dumb-money">sector rotation</a> activates different expert sectors at different times. In statistics, mixture models combine multiple distributions.</div>
+  <div class="callout bridge">Routing inputs to specialized sub-networks — only a fraction active per token. In markets, <a href="../markets/psychology/#smart-money-dumb-money">sector rotation</a> activates different expert sectors at different times. In statistics, mixture models combine multiple distributions.</div>
   ${depthHtml('mixture-of-experts')}
   <div class="topic-nav" id="nav-mixture-of-experts"></div>
 </div>`;
@@ -1267,7 +1267,7 @@ popt, _ = curve_fit(power_law, params, losses)
 # Predict loss at 70B
 predicted = power_law(70e9, *popt)
 print(f"Predicted loss at 70B: {predicted:.3f}")</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Power-law relationships between compute, data, parameters, and loss. The same <a href="../ml-math/#linear">regression curves</a> that describe natural phenomena. In markets, <a href="../markets/psychology/#market-sentiment-cycle">market cycles</a> follow their own scaling laws: longer trends require proportionally more capitulation to reverse. The laws assume every token is worth training on; <a href="#data-curation">data curation</a> is what makes that true.</div>
+  <div class="callout bridge">Power-law relationships between compute, data, parameters, and loss. The same <a href="../ml-math/#linear">regression curves</a> that describe natural phenomena. In markets, <a href="../markets/psychology/#market-sentiment-cycle">market cycles</a> follow their own scaling laws: longer trends require proportionally more capitulation to reverse. The laws assume every token is worth training on; <a href="#data-curation">data curation</a> is what makes that true.</div>
   ${depthHtml('scaling-laws')}
   <div class="topic-nav" id="nav-scaling-laws"></div>
 </div>`;
@@ -1309,7 +1309,7 @@ for batch in dataloader:
     optimizer.step()
     scheduler.step()
     optimizer.zero_grad()</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Learning general patterns from massive data before specialization. Like <a href="../stats/#bayesian-ab">building a prior distribution</a> from large samples.</div>
+  <div class="callout bridge">Learning general patterns from massive data before specialization. Like <a href="../stats/#bayesian-ab">building a prior distribution</a> from large samples.</div>
   ${depthHtml('pre-training')}
   <div class="topic-nav" id="nav-pre-training"></div>
 </div>`;
@@ -1345,7 +1345,7 @@ def sft_loss(model, input_ids, response_start_idx):
 
 # Typical hyperparameters
 # lr: 2e-5, epochs: 2-3, batch: 128, warmup: 3%</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Adapting a pre-trained model to a specific task. In markets, adapting a general <a href="../markets/indicators/#sma">moving average strategy</a> to a specific asset class.</div>
+  <div class="callout bridge">Adapting a pre-trained model to a specific task. In markets, adapting a general <a href="../markets/indicators/#sma">moving average strategy</a> to a specific asset class.</div>
   <div class="perf-insight">
     <div class="perf-insight-title">Performance in practice</div>
     <ul>
@@ -1411,7 +1411,7 @@ config = LoraConfig(
 model = get_peft_model(base_model, config)
 model.print_trainable_parameters()
 # trainable: 83M / 7B total = 1.2%</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Low-rank updates that modify a frozen model with minimal parameters. The <a href="../ml-math/#lora">ML math behind LoRA</a> is SVD-inspired rank reduction.</div>
+  <div class="callout bridge">Low-rank updates that modify a frozen model with minimal parameters. The <a href="../ml-math/#lora">ML math behind LoRA</a> is SVD-inspired rank reduction.</div>
   ${depthHtml('lora-qlora')}
   <div class="topic-nav" id="nav-lora-qlora"></div>
 </div>`;
@@ -1449,7 +1449,7 @@ class RewardModel(nn.Module):
 # Bradley-Terry loss
 def reward_loss(chosen_reward, rejected_reward):
     return -F.logsigmoid(chosen_reward - rejected_reward).mean()</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Aligning model outputs with human preferences via reward modeling. The <a href="../ml-math/#rlhf">math of RLHF</a> is a policy gradient over preference pairs. In markets, <a href="../markets/psychology/#herd-behavior">herd behavior</a> is collective preference shaping price: the market’s reward signal.</div>
+  <div class="callout bridge">Aligning model outputs with human preferences via reward modeling. The <a href="../ml-math/#rlhf">math of RLHF</a> is a policy gradient over preference pairs. In markets, <a href="../markets/psychology/#herd-behavior">herd behavior</a> is collective preference shaping price: the market’s reward signal.</div>
   ${depthHtml('rlhf')}
   <div class="topic-nav" id="nav-rlhf"></div>
 </div>`;
@@ -1480,7 +1480,7 @@ function buildDPO() {
 
 # In practice: sum log P(token_t | prev) over response tokens
 # for both policy (π_θ) and reference (π_ref) models</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Direct Preference Optimization skips the reward model, optimizing preferences end-to-end. Like <a href="../ml-math/#loss">simplifying a loss function</a> to remove an intermediate step.</div>
+  <div class="callout bridge">Direct Preference Optimization skips the reward model, optimizing preferences end-to-end. Like <a href="../ml-math/#loss">simplifying a loss function</a> to remove an intermediate step.</div>
   ${depthHtml('dpo')}
   <div class="topic-nav" id="nav-dpo"></div>
 </div>`;
@@ -1518,7 +1518,7 @@ for doc_id, text in documents:
         lsh.insert(doc_id, mh)
     else:
         print(f"Dropping duplicate: {doc_id}")</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Quality over quantity in training data — deduplication, filtering, mixing. In statistics, <a href="../stats/#class-imbalance">sampling methodology</a> determines everything.</div>
+  <div class="callout bridge">Quality over quantity in training data — deduplication, filtering, mixing. In statistics, <a href="../stats/#class-imbalance">sampling methodology</a> determines everything.</div>
   ${depthHtml('data-curation')}
   <div class="topic-nav" id="nav-data-curation"></div>
 </div>`;
@@ -1555,7 +1555,7 @@ function buildDecodingStrategies() {
         # Keep top-K beams
         beams = sorted(candidates, key=lambda x: -x[1])[:beam_width]
     return beams[0][0]  # best sequence</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Greedy, beam search, nucleus sampling — trading off quality vs. diversity. The same tradeoff as <a href="../ml-math/#bias-variance">bias-variance</a>: greedy = high bias, random = high variance. In markets, <a href="../markets/psychology/#fear-and-greed">fear and greed</a> drive conservative vs. aggressive strategies.</div>
+  <div class="callout bridge">Greedy, beam search, nucleus sampling — trading off quality vs. diversity. The same tradeoff as <a href="../ml-math/#bias-variance">bias-variance</a>: greedy = high bias, random = high variance. In markets, <a href="../markets/psychology/#fear-and-greed">fear and greed</a> drive conservative vs. aggressive strategies.</div>
   ${depthHtml('decoding-strategies')}
   <div class="topic-nav" id="nav-decoding-strategies"></div>
 </div>`;
@@ -1592,7 +1592,7 @@ function buildSampling() {
     logits.scatter_(-1, sorted_idx, sorted_logits)
     probs = logits.softmax(dim=-1)
     return torch.multinomial(probs, 1)</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Temperature, top-k, top-p control the randomness of generation. Temperature is <a href="../ml-math/#softmax">softmax temperature</a> scaling. In statistics, <a href="../stats/#monte-carlo">sampling from distributions</a> is the foundation.</div>
+  <div class="callout bridge">Temperature, top-k, top-p control the randomness of generation. Temperature is <a href="../ml-math/#softmax">softmax temperature</a> scaling. In statistics, <a href="../stats/#monte-carlo">sampling from distributions</a> is the foundation.</div>
   ${depthHtml('sampling')}
   <div class="topic-nav" id="nav-sampling"></div>
 </div>`;
@@ -1641,7 +1641,7 @@ function buildSpeculativeDecoding() {
                 tokens = tokens[:, :pos]
                 break
     return tokens</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> A small model drafts, a large model verifies — the same principle as <a href="../ml-math/#gan">generator/discriminator</a> in GANs. In markets, <a href="../markets/psychology/#contrarian-thinking">contrarian thinking</a> verifies what the crowd drafts.</div>
+  <div class="callout bridge">A small model drafts, a large model verifies — the same principle as <a href="../ml-math/#gan">generator/discriminator</a> in GANs. In markets, <a href="../markets/psychology/#contrarian-thinking">contrarian thinking</a> verifies what the crowd drafts.</div>
   ${depthHtml('speculative-decoding')}
   <div class="topic-nav" id="nav-speculative-decoding"></div>
 </div>`;
@@ -1679,7 +1679,7 @@ model = AutoModelForCausalLM.from_pretrained(
     device_map="auto"
 )
 # 70B model now fits in ~35GB VRAM</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Reducing precision from float32 to int8/int4 is binning applied to weights — discrete approximation of continuous values. The production side (calibration, accuracy checks and serving) is in <a href="../mlops/#quantization">quantization for MLOps</a>.</div>
+  <div class="callout bridge">Reducing precision from float32 to int8/int4 is binning applied to weights — discrete approximation of continuous values. The production side (calibration, accuracy checks and serving) is in <a href="../mlops/#quantization">quantization for MLOps</a>.</div>
   <div class="perf-insight">
     <div class="perf-insight-title">Performance in practice</div>
     <ul>
@@ -1728,7 +1728,7 @@ llm = LLM(
 params = SamplingParams(temperature=0.7, top_p=0.9, max_tokens=256)
 outputs = llm.generate(["Explain PagedAttention"], params)
 print(outputs[0].outputs[0].text)</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Grouped-query and multi-query attention reduce memory by sharing keys/values. The same <a href="../ml-math/#svd">rank reduction</a> principle behind SVD and LoRA.</div>
+  <div class="callout bridge">Grouped-query and multi-query attention reduce memory by sharing keys/values. The same <a href="../ml-math/#svd">rank reduction</a> principle behind SVD and LoRA.</div>
   ${depthHtml('kv-cache-opt')}
   <div class="topic-nav" id="nav-kv-cache-opt"></div>
 </div>`;
@@ -1771,7 +1771,7 @@ async def benchmark(n_concurrent=32):
     total_tokens = sum(r[0] for r in results)
     wall_time = max(r[1] for r in results)
     print(f"Throughput: {total_tokens/wall_time:.0f} tok/s")</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Processing multiple requests simultaneously for throughput. In <a href="../ml-math/#gradient">mini-batch gradient descent</a>, the same principle trades per-sample accuracy for throughput.</div>
+  <div class="callout bridge">Processing multiple requests simultaneously for throughput. In <a href="../ml-math/#gradient">mini-batch gradient descent</a>, the same principle trades per-sample accuracy for throughput.</div>
   ${depthHtml('batching')}
   <div class="topic-nav" id="nav-batching"></div>
 </div>`;
@@ -1810,7 +1810,7 @@ response = client.chat.completions.create(
     response_format={"type": "json_object"},
     temperature=0.1
 )</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Crafting inputs to steer outputs is the art of framing. In markets, <a href="../markets/psychology/#framing-effect">the framing effect</a> shows how presentation shapes decisions.</div>
+  <div class="callout bridge">Crafting inputs to steer outputs is the art of framing. In markets, <a href="../markets/psychology/#framing-effect">the framing effect</a> shows how presentation shapes decisions.</div>
   ${depthHtml('prompt-engineering')}
   <div class="topic-nav" id="nav-prompt-engineering"></div>
 </div>`;
@@ -1851,7 +1851,7 @@ qa = RetrievalQA.from_chain_type(
     retriever=vectorstore.as_retriever(search_kwargs={"k": 5}),
 )
 answer = qa.invoke("What is the refund policy?")</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Retrieval-Augmented Generation grounds the model in external knowledge. <a href="../ml-math/#cosine-sim">Cosine similarity</a> retrieves relevant passages. In statistics, <a href="../stats/#bayesian-ab">Bayesian updating</a> brings prior evidence to new questions. Add tools and a planning loop and retrieval becomes one step of an <a href="#agents">agent</a>.</div>
+  <div class="callout bridge">Retrieval-Augmented Generation grounds the model in external knowledge. <a href="../ml-math/#cosine-sim">Cosine similarity</a> retrieves relevant passages. In statistics, <a href="../stats/#bayesian-ab">Bayesian updating</a> brings prior evidence to new questions. Add tools and a planning loop and retrieval becomes one step of an <a href="#agents">agent</a>.</div>
   ${depthHtml('rag')}
   <div class="topic-nav" id="nav-rag"></div>
 </div>`;
@@ -1893,7 +1893,7 @@ query = model.encode(["How do neural nets work?"],
 scores, indices = index.search(query.astype('float32'), k=5)
 for i, (score, idx) in enumerate(zip(scores[0], indices[0])):
     print(f"{i+1}. [{score:.3f}] {docs[idx]}")</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Finding nearest neighbors in vector space is <a href="../ml-math/#cosine-sim">cosine similarity at scale</a>. In statistics, k-nearest-neighbors in feature space is the same idea.</div>
+  <div class="callout bridge">Finding nearest neighbors in vector space is <a href="../ml-math/#cosine-sim">cosine similarity at scale</a>. In statistics, k-nearest-neighbors in feature space is the same idea.</div>
   ${depthHtml('embedding-search')}
   <div class="topic-nav" id="nav-embedding-search"></div>
 </div>`;
@@ -1944,7 +1944,7 @@ response = client.chat.completions.create(
 # Parse tool call → execute → send result back
 call = response.choices[0].message.tool_calls[0]
 args = json.loads(call.function.arguments)</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> The model outputting structured tool calls is <a href="../ml-math/#softmax">classification over actions</a> instead of tokens. In markets, <a href="../markets/indicators/#ichimoku">Ichimoku’s multi-signal system</a> calls different functions (trend, momentum, support) from one framework.</div>
+  <div class="callout bridge">The model outputting structured tool calls is <a href="../ml-math/#softmax">classification over actions</a> instead of tokens. In markets, <a href="../markets/indicators/#ichimoku">Ichimoku’s multi-signal system</a> calls different functions (trend, momentum, support) from one framework.</div>
   ${depthHtml('function-calling')}
   <div class="topic-nav" id="nav-function-calling"></div>
 </div>`;
@@ -1991,7 +1991,7 @@ function buildAgents() {
         else:
             return msg.content  # final answer
     return "Max steps reached"</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> LLMs planning, tool-using, and looping is <a href="../ml-math/#optimizers">optimization</a> made autonomous, each step refines the next. In markets, <a href="../markets/psychology/#market-sentiment-cycle">the sentiment cycle</a> is an agent loop: observe, decide, act, observe again. Every tool an agent uses is reached through <a href="#function-calling">function calling</a>.</div>
+  <div class="callout bridge">LLMs planning, tool-using, and looping is <a href="../ml-math/#optimizers">optimization</a> made autonomous, each step refines the next. In markets, <a href="../markets/psychology/#market-sentiment-cycle">the sentiment cycle</a> is an agent loop: observe, decide, act, observe again. Every tool an agent uses is reached through <a href="#function-calling">function calling</a>.</div>
   ${depthHtml('agents')}
   <div class="topic-nav" id="nav-agents"></div>
 </div>`;
@@ -2030,7 +2030,7 @@ results = evaluator.simple_evaluate(
 )
 for task, metrics in results["results"].items():
     print(f"{task}: {metrics['acc,none']:.3f}")</code></pre></div>
-  <div class="callout bridge"><strong>Pattern bridge:</strong> Benchmarking models with metrics and human evaluation. In ML, <a href="../ml-math/#metrics">precision/recall/F1</a> are the toolkit. In statistics, <a href="../stats/#hypothesis-testing">hypothesis testing</a> evaluates claims.</div>
+  <div class="callout bridge">Benchmarking models with metrics and human evaluation. In ML, <a href="../ml-math/#metrics">precision/recall/F1</a> are the toolkit. In statistics, <a href="../stats/#hypothesis-testing">hypothesis testing</a> evaluates claims.</div>
   ${depthHtml('evaluation')}
   <div class="topic-nav" id="nav-evaluation"></div>
 </div>`;

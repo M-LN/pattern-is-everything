@@ -30,7 +30,7 @@ const GAME_TOPICS = [
   { id:'comparing-runs', title:'Comparing Model Runs', domain:'ml', col:'stats', cat:'Evaluate a model', kw:['paired t-test','McNemar','Wilcoxon','statistical significance','model comparison'] },
   { id:'learning-curves', title:'Learning Curves & Overfitting', domain:'ml', col:'stats', cat:'Evaluate a model', kw:['training curve','validation curve','overfitting','underfitting','early stopping'] },
   { id:'shap-values', title:'SHAP Values', domain:'ml', col:'stats', cat:'Understand your features', kw:['shapley','feature importance','explainability','force plot','summary plot'] },
-  { id:'permutation-importance', title:'Permutation Importance', domain:'ml', col:'stats', cat:'Understand your features', kw:['feature importance','shuffle','model-agnostic','correlated features','baseline'] },
+  { id:'permutation-importance', title:'Permutation Importance', domain:'ml', col:'stats', cat:'Understand your features', kw:['feature importance','random forest','shuffle','model-agnostic','correlated features'] },
   { id:'pdp-ice', title:'Partial Dependence & ICE', domain:'ml', col:'stats', cat:'Understand your features', kw:['partial dependence plot','individual conditional expectation','marginal effect','interaction','feature effect'] },
   { id:'feature-correlation', title:'Feature Correlation & Multicollinearity', domain:'ml', col:'stats', cat:'Understand your features', kw:['heatmap','VIF','variance inflation factor','collinearity','correlation matrix'] },
   { id:'information-gain', title:'Information Gain & Mutual Information', domain:'ml', col:'stats', cat:'Understand your features', kw:['entropy','mutual information','feature selection','nonlinear','KL divergence'] },

@@ -241,7 +241,7 @@
     var script = new Promise(function (ok, no) {
       if (window.ppSearch) return ok();
       var el = document.createElement('script');
-      el.src = '/js/search.js?v=3';
+      el.src = '/js/search.js?v=4';
       el.onload = ok; el.onerror = no;
       document.head.appendChild(el);
     });
@@ -403,7 +403,11 @@
           group('On this page', here);
         said = n === 1 ? '1 result' : n + ' results';
         var first = found.hits[0];
-        if (n < 4 && first) html += group('More in ' + escapeHtml(first.group), neighbours(first, found.hits), true);
+        var more = n < 4 && first ? neighbours(first, found.hits) : [];
+        if (more.length) {
+          html += group('More in ' + escapeHtml(first.group), more, true);
+          said += ', and ' + more.length + ' more in ' + first.group;
+        }
       } else {
         html = note('Nothing found for “' + q + '”. Try a shorter or more general word, or browse.') + group('Browse', browse);
       }

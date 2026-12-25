@@ -108,7 +108,7 @@ function shell({ title, desc, canonical, ogImage, body, extraHead = '' }) {
   <meta name="twitter:image" content="${ogImage}">
 ${extraHead}  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/ibm-plex-sans-var.woff2" crossorigin>
   <link rel="stylesheet" href="/css/fonts.css?v=3">
-  <link rel="stylesheet" href="/css/main.css?v=52">
+  <link rel="stylesheet" href="/css/main.css?v=53">
   <link rel="preconnect" href="https://patterniseverything.goatcounter.com">
   <script data-goatcounter="https://patterniseverything.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -131,9 +131,9 @@ function toggleTheme() {
 </script>
 <script src="/js/track.js?v=1" defer></script>
 <script src="/js/progress.js?v=1" defer></script>
-<script src="/js/connections.js?v=4" defer></script>
+<script src="/js/connections.js?v=5" defer></script>
 <script src="/js/trails.js?v=1" defer></script>
-<script src="/js/ui-enhance.js?v=40" defer></script>
+<script src="/js/ui-enhance.js?v=41" defer></script>
 </body>
 </html>
 `;

@@ -53,7 +53,7 @@
   }, true);
 
   /* Count which connections get followed (js/track.js): pattern bridges,
-     other links between topics, and "Linked from" entries. Any click,
+     other links between topics, and the list of topics that link here. Any click,
      including Ctrl/middle-clicks into a new tab. */
   function trackFollow(e) {
     if (!window.ppTrack) return;
@@ -62,8 +62,8 @@
         a.classList.contains('heading-anchor')) return;
     var from = ppTopicSlug(), to = ppTopicSlug(a);
     if (!to || to === from) return;
-    var kind = a.closest('.topic-connections') ? 'linked-from'
-      : a.closest('.callout.bridge') ? 'bridge' : 'topic-link';
+    var kind = a.closest('.topic-connections ul') ? 'linked-from'
+      : a.closest('.bridge') ? 'bridge' : 'topic-link';
     ppTrack(kind + ': ' + from + ' → ' + to,
       { 'linked-from': 'Linked from', bridge: 'Pattern bridge', 'topic-link': 'Link between topics' }[kind]);
   }
