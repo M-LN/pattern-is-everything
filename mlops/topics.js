@@ -707,7 +707,7 @@ function buildModelPackaging() {
     <div class="vl">Interactive: packaging pipeline flow</div>
     <canvas class="fit" id="packCanvas" role="img" aria-label="Model Packaging &amp; Containers: Interactive: packaging pipeline flow"></canvas>
   </div>
-  <p class="prose">A trained model sitting in a notebook is not production-ready. <strong>Model packaging</strong> wraps your model, its dependencies, and inference code into a self-contained artifact (a Docker image, an ONNX file, or an MLflow model directory) that can be deployed anywhere identically.</p>
+  <p class="prose">A model works on the laptop of the person who trained it, and fails on the server. Often nothing is wrong with the model: a library has another version there, or a step of the preparation is missing. The cure is to pack everything together: the weights, the code that runs them, the exact versions of the libraries and the settings. The box, often a <strong>Docker image</strong>, then runs the same way wherever you put it. Change any one thing in it, and it is a new version and should have a new name.</p>
   <div class="fb"><div class="fm">Artifact = Model + Dependencies + Inference Code + Config</div><div class="fd"><span>Packaging</span> ensures every deployment gets the exact same model, libraries, and preprocessing: no "works on my machine" surprises.</div></div>
   <table class="mt">
     <thead><tr><th>Format</th><th>Pros</th><th>Best for</th></tr></thead>
@@ -755,7 +755,7 @@ function buildServingPatterns() {
       <div class="cg"><span class="cl">Request Volume</span><input type="range" aria-label="Request Volume" id="serveVol" min="1" max="100" step="1" value="50"><span class="vd" id="serveVolV">50k/day</span></div>
     </div>
   </div>
-  <p class="prose">How you serve predictions matters as much as model accuracy. <strong>Online serving</strong> returns predictions in milliseconds via API calls. <strong>Batch serving</strong> scores entire datasets on a schedule. <strong>Streaming</strong> processes events as they arrive. Each pattern has different latency, cost, and complexity profiles.</p>
+  <p class="prose">There are three main ways to deliver a prediction. <strong>Online</strong>: someone asks and waits, so the answer must come in a fraction of a second. <strong>Batch</strong>: everyone gets a score overnight, and by day the answers are only looked up. That is cheap and simple, but the answers are hours old. <strong>Streaming</strong>: each event is scored as it arrives, such as a card payment that may be fraud. Ask first how old an answer may be before it loses its value. If yesterday’s will do, there is no reason to pay for this second’s.</p>
   <table class="mt">
     <thead><tr><th>Pattern</th><th>Latency</th><th>Use Case</th></tr></thead>
     <tbody>
@@ -799,7 +799,7 @@ function buildABRollout() {
       <div class="cg"><span class="cl">Canary %</span><input type="range" aria-label="Canary %" id="canaryPct" min="0" max="100" step="1" value="5"><span class="vd" id="canaryPctV">5%</span></div>
     </div>
   </div>
-  <p class="prose">Deploying a new model to 100% of traffic is reckless. <strong>Canary rollouts</strong> send a small fraction (1–5%) of traffic to the new model while monitoring metrics. <strong>Blue-green</strong> deploys keep the old version warm for instant rollback. <strong>A/B tests</strong> run both models simultaneously to measure real-world lift.</p>
+  <p class="prose">However well a model is tested, the first real users will show you something new. So do not let them all meet it at once. In a <strong>canary</strong> rollout, a few percent of the traffic goes to the new model while you watch the errors and the response times, and the share grows only if all looks well. In a <strong>blue-green</strong> deploy the old version stays ready beside the new one, so that you can switch back in a moment. An <strong>A/B test</strong> answers another question: with users split at random, is the new model really better for them?</p>
   <div class="code-block"><pre><span class="cm"># Kubernetes canary with Istio traffic split</span>
 <span class="cm"># VirtualService:</span>
 <span class="cm">#   http:</span>
@@ -836,8 +836,8 @@ function buildLatencyThroughput() {
       <div class="cg"><span class="cl">p99</span><span class="vd" id="latP99" style="color:var(--c-red)">—</span></div>
     </div>
   </div>
-  <p class="prose"><strong>Latency</strong> is the time for a single prediction. <strong>Throughput</strong> is predictions per second. You can often trade one for the other: dynamic batching increases throughput but adds latency. p50 tells you the typical experience; <strong>p99 tells you the worst</strong>.</p>
-  <div class="fb"><div class="fm">Throughput = Batch Size / Latency</div><div class="fd"><span>Batching</span> amortises fixed overhead (model loading, context switching) across multiple inputs, improving throughput at the cost of per-request latency.</div></div>
+  <p class="prose">A bus carries more people an hour than a taxi, but you have to wait for it. It is the same with a model. <strong>Latency</strong> is how long one request waits, and <strong>throughput</strong> is how many are answered each second. If you collect requests and run them together in a <strong>batch</strong>, you serve more of them, but each waits longer. Do not judge the wait by the average. Look at the middle one, <strong>p50</strong>, and at the slow ones, <strong>p99</strong>: one request in 100 takes longer than that, and a frequent user will soon meet it.</p>
+  <div class="fb"><div class="fm">Throughput = Batch Size / Latency</div><div class="fd"><span>Batching</span> spreads the fixed cost of a run (moving data, starting the calculation) over several inputs, improving throughput at the cost of per-request latency.</div></div>
   <div class="callout bridge">Latency percentiles work exactly like <a href="../stats/#distribution-shape">distribution shape analysis</a> — the tail matters more than the mean. In markets, the equivalent is <a href="../markets/risk/#tail-risk">tail risk in volatility</a>.</div>
   ${depthHtml('latency-throughput')}
   <div class="topic-nav" id="nav-latency-throughput"></div>
@@ -859,7 +859,8 @@ function buildGPUInference() {
       <div class="cg"><span class="cl">Model Size (M params)</span><input type="range" aria-label="Model Size (M params)" id="gpuSize" min="1" max="1000" step="10" value="100"><span class="vd" id="gpuSizeV">100M</span></div>
     </div>
   </div>
-  <p class="prose">GPUs accelerate inference through massive parallelism, but they're expensive and tricky to manage. <strong>TensorRT</strong> optimises models for NVIDIA GPUs with layer fusion and kernel auto-tuning. <strong>Triton Inference Server</strong> handles multi-model scheduling and dynamic batching on GPU.</p>
+  <p class="prose">An ordinary processor has a few strong workers, and a graphics card has thousands of simple ones. Most of a model’s work is the same small calculation done millions of times, which can be split between them, so a large model runs many times faster on the card. But the card is expensive, and it costs the same when it stands idle. A small model on tabular data may do just as well without one. For a large model the limit is often not the arithmetic but how fast the weights can be fetched from memory. So measure before you rent.</p>
+  <p class="prose"><strong>TensorRT</strong> rebuilds a model to run faster on NVIDIA cards. <strong>Triton</strong> serves several models from one card and gathers the requests into batches.</p>
   <table class="mt">
     <thead><tr><th>Approach</th><th>Speedup (typical reported; model-dependent)</th><th>Tradeoff</th></tr></thead>
     <tbody>
@@ -869,7 +870,7 @@ function buildGPUInference() {
       <tr><td>CPU (small models)</td><td>Baseline</td><td>Often sufficient for &lt;10M params</td></tr>
     </tbody>
   </table>
-  <div class="callout info"><strong>Cost rule of thumb:</strong> If your model is under 10M parameters and doesn't process images/audio, benchmark CPU first. GPU inference makes sense when you're throughput-bound, not latency-bound.</div>
+  <div class="callout info"><strong>Cost rule of thumb:</strong> If your model is under 10M parameters and doesn't process images/audio, benchmark CPU first. A GPU pays off when the model is large, or when there is traffic enough to keep it busy.</div>
   <div class="callout bridge">GPU vs CPU is a <a href="#cost-governance">cost governance</a> decision — the same risk/reward calculus as <a href="../markets/risk/#mean-variance">risk appetite</a> in portfolio construction. Spend more only when the marginal return justifies it.</div>
   ${depthHtml('gpu-inference')}
   <div class="topic-nav" id="nav-gpu-inference"></div>
@@ -892,8 +893,9 @@ function buildDriftDetection() {
       <div class="cg"><span class="cl">PSI</span><span class="vd" id="driftPSI" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose"><strong>Data drift</strong> means input distributions have shifted. <strong>Concept drift</strong> means the relationship between inputs and targets has changed. Both silently degrade model performance. Continuous monitoring with PSI, KS tests, and page-based detection catches drift before users notice.</p>
-  <div class="fb"><div class="fm">PSI = &Sigma; (p<sub>i</sub> &minus; q<sub>i</sub>) &middot; ln(p<sub>i</sub> / q<sub>i</sub>)</div><div class="fd"><span>PSI</span> &lt; 0.1 = stable &nbsp;|&nbsp; 0.1–0.2 = moderate shift &nbsp;|&nbsp; &gt; 0.2 = significant drift</div></div>
+  <p class="prose">A model learned from last year’s customers. This year they are younger, or prices have risen, and the model goes on answering as if nothing had happened. No error appears anywhere. When the inputs change, it is called <strong>data drift</strong>. When the same input should now lead to another answer, it is <strong>concept drift</strong>. The first can be seen at once, if you compare this week’s data with the training data. The second is harder, because the inputs may look quite normal: it shows only when you learn what the right answers were.</p>
+  <p class="prose">Two common measures are the <strong>PSI</strong>, which compares the shares in a set of bins, and the <strong>KS test</strong>, which looks at the largest gap between two distributions.</p>
+  <div class="fb"><div class="fm">PSI = &Sigma; (p<sub>i</sub> &minus; q<sub>i</sub>) &middot; ln(p<sub>i</sub> / q<sub>i</sub>)</div><div class="fd"><span>PSI</span> &lt; 0.1 = stable &nbsp;|&nbsp; 0.1–0.2 = moderate shift &nbsp;|&nbsp; &gt; 0.2 = significant drift (some use 0.25)</div></div>
   <div class="code-block"><pre><span class="cm"># Python: drift detection with Evidently</span>
 <span class="kw">from</span> evidently.report <span class="kw">import</span> Report
 <span class="kw">from</span> evidently.metric_preset <span class="kw">import</span> DataDriftPreset
@@ -920,7 +922,8 @@ function buildModelMonitoring() {
     <div class="vl">Interactive: monitoring dashboard simulation</div>
     <canvas class="fit" id="monitorCanvas" role="img" aria-label="Model Monitoring Dashboards: Interactive: monitoring dashboard simulation"></canvas>
   </div>
-  <p class="prose">A model monitoring dashboard tracks three layers: <strong>system metrics</strong> (latency, errors, throughput), <strong>data metrics</strong> (feature distributions, missing rates), and <strong>model metrics</strong> (prediction distribution, accuracy if labels are available). Grafana with Prometheus is a common stack.</p>
+  <p class="prose">A website that breaks is noticed at once. A model that is wrong goes on answering, and someone finds out months later. So watch three layers. The <strong>system</strong>: does it answer, and fast enough? The <strong>data</strong>: do the inputs look as they used to, or is a field suddenly empty? The <strong>model</strong>: does it give about the same mix of answers as before? The true outcomes often arrive weeks later, so a change in the mix of answers may be the earliest sign you get.</p>
+  <p class="prose">A common pair of tools is Prometheus, which collects the numbers, and Grafana, which shows them.</p>
   <table class="mt">
     <thead><tr><th>Layer</th><th>Metrics</th><th>Alert When</th></tr></thead>
     <tbody>
@@ -950,7 +953,7 @@ function buildAlertingSLOs() {
       <div class="cg"><span class="cl">SLO Target %</span><input type="range" aria-label="SLO Target %" id="sloTarget" min="90" max="100" step="0.1" value="99.5"><span class="vd" id="sloTargetV">99.5%</span></div>
     </div>
   </div>
-  <p class="prose">A <strong>Service Level Objective (SLO)</strong> defines what "good enough" means: "99.5% of predictions return within 200ms." The <strong>error budget</strong> is what's left. You can spend it on risky deployments. Too many alerts and people ignore them; too few and incidents go unnoticed.</p>
+  <p class="prose">No service is perfect, and the last fraction is expensive. So decide how good is good enough: 99.5% of the answers within 200 milliseconds, say. That is a <strong>service level objective</strong> (SLO). The 0.5% that may fail is the <strong>error budget</strong>, and you can spend it, on a risky release for example. The alarms follow from the budget. A few errors at night need not wake anyone, but if a month’s budget is being used up in two days, someone should get out of bed. With too many alarms, people stop listening.</p>
   <div class="fb"><div class="fm">Error Budget = 1 &minus; SLO target</div><div class="fd">If your SLO is 99.5% availability, your error budget is 0.5%, roughly 3.6 hours of downtime per month.</div></div>
   <div class="callout bridge">Error budgets work like <a href="../markets/risk/#drawdown-analysis">drawdown limits</a> in trading — a predefined loss tolerance that triggers defensive action when consumed. The statistical foundation is the same <a href="../stats/#confidence-intervals">confidence interval</a> logic.</div>
   ${depthHtml('alerting-slos')}
@@ -970,7 +973,7 @@ function buildShadowScoring() {
     <div class="vl">Interactive: champion vs challenger comparison</div>
     <canvas class="fit" id="shadowCanvas" role="img" aria-label="Shadow Mode &amp; Champion/Challenger: Interactive: champion vs challenger comparison"></canvas>
   </div>
-  <p class="prose">In <strong>shadow mode</strong>, the new model scores every request alongside the current champion, but only the champion's prediction is served. You collect real production data to compare: without risking user experience. When the challenger wins on key metrics, you promote it.</p>
+  <p class="prose">You think your new model is better, but you do not want to try it out on customers. Let it run in the <strong>shadow</strong>. Every real request goes to both models, the old one answers, and what the new one would have said is only written down. When you learn the true outcomes, you can see which of them was right more often. The old one is called the <strong>champion</strong>, the new one the <strong>challenger</strong>. It is safe, but one thing you cannot see this way: how people would have reacted to the new answers.</p>
   <div class="callout bridge">Shadow scoring is <a href="../stats/#walk-forward">walk-forward validation</a> running live. In markets, <a href="../sandbox/markets/index.html#paper-trading">paper trading</a> serves the same purpose: test with real data without real consequences.</div>
   ${depthHtml('shadow-scoring')}
   <div class="topic-nav" id="nav-shadow-scoring"></div>
@@ -989,7 +992,7 @@ function buildDataQuality() {
     <div class="vl">Interactive: data quality pipeline flow</div>
     <canvas class="fit" id="dqCanvas" role="img" aria-label="Data Quality Gates: Interactive: data quality pipeline flow"></canvas>
   </div>
-  <p class="prose">Garbage in, garbage out, but in production, garbage arrives silently. <strong>Data quality gates</strong> enforce schema validation, range checks, freshness constraints, and completeness thresholds. They sit in your pipeline before feature engineering and before inference.</p>
+  <p class="prose">A supplier renames a column, and from that day the income is empty for every customer. Nothing crashes, and the model answers as confidently as ever, only wrongly. A <strong>data quality gate</strong> is a check between the data and the model. Are all the columns there? Are the values within reason? Is anything missing? Is the data from today? If not, it is stopped, or someone is told. The check belongs in two places, before training and before each prediction. A late result is a nuisance, but a wrong one that nobody notices can cost far more.</p>
   <div class="code-block"><pre><span class="cm"># Python: Great Expectations data quality check</span>
 <span class="kw">import</span> great_expectations <span class="kw">as</span> gx
 
@@ -1020,7 +1023,8 @@ function buildMLPipelines() {
     <div class="vl">Interactive: ML pipeline DAG</div>
     <canvas class="fit" id="pipeCanvas" role="img" aria-label="ML Pipelines: Interactive: ML pipeline DAG"></canvas>
   </div>
-  <p class="prose">An <strong>ML pipeline</strong> is a directed acyclic graph (DAG) of steps: data ingestion → preprocessing → training → evaluation → deployment. Each step is versioned, cacheable, and independently retriable. Kubeflow, Airflow, Vertex, and SageMaker Pipelines are the main orchestrators.</p>
+  <p class="prose">Fetch the data, clean it, train, test, put the model into use. Done by hand, each step depends on someone remembering how it was done last time. A <strong>pipeline</strong> writes the steps down as code, and says which of them must wait for which. The computer can then run the whole chain the same way every time. It can run steps side by side when they do not depend on each other, skip those where nothing has changed, and start again from the step that failed instead of from the beginning.</p>
+  <p class="prose">A chart of such steps is called a <strong>DAG</strong>, a directed acyclic graph: arrows from step to step, and no way to go round in a circle.</p>
   <table class="mt">
     <thead><tr><th>Platform</th><th>Strengths</th><th>Best for</th></tr></thead>
     <tbody>
@@ -1048,7 +1052,8 @@ function buildFeatureStores() {
     <div class="vl">Interactive: feature store architecture</div>
     <canvas class="fit" id="featCanvas" role="img" aria-label="Feature Stores: Interactive: feature store architecture"></canvas>
   </div>
-  <p class="prose">A <strong>feature store</strong> serves two stores from one source of truth: the <strong>offline store</strong> (historical data for training) and the <strong>online store</strong> (low-latency data for serving). This solves the training-serving skew problem: the features your model trains on are identical to what it sees in production.</p>
+  <p class="prose">A model was trained on “orders in the last 30 days”, worked out by one piece of code. In production another piece of code works it out a little differently, and the model does worse without anyone seeing why. That is <strong>training–serving skew</strong>. A feature store works out each input in one place and hands it to both sides: the history for training, the newest value for live predictions. It can also tell what the value was on a given day, so that the training does not get to see what only happened later.</p>
+  <p class="prose">The store for training is called <strong>offline</strong> and the one for live use <strong>online</strong>. To look up values as they were at the time is a <strong>point-in-time join</strong>.</p>
   <div class="code-block"><pre><span class="cm"># Python: Feast feature store</span>
 <span class="kw">from</span> feast <span class="kw">import</span> FeatureStore
 
@@ -1084,7 +1089,8 @@ function buildExperimentTracking() {
     <div class="vl">Interactive: experiment comparison table</div>
     <canvas class="fit" id="expCanvas" role="img" aria-label="Experiment Tracking: Interactive: experiment comparison table"></canvas>
   </div>
-  <p class="prose"><strong>Experiment tracking</strong> logs hyperparameters, metrics, artifacts, and code versions for every training run. Three months from now, when someone asks "which model was that?" you can answer. MLflow, Weights &amp; Biases, and Neptune are the main tools.</p>
+  <p class="prose">You have trained forty versions over three weeks. One of them was good, but which one, and what did you do differently? Experiment tracking writes each run down as it happens: the settings, the results, the version of the code and of the data, and the model that came out. You can then compare the runs side by side and repeat the good one. It also keeps you honest. When all forty are on the list, it is easier to see that the best of them may simply have been the lucky one.</p>
+  <p class="prose">MLflow and Weights &amp; Biases are two widely used tools.</p>
   <div class="code-block"><pre><span class="cm"># Python: MLflow experiment tracking</span>
 <span class="kw">import</span> mlflow
 
@@ -1113,7 +1119,8 @@ function buildCICDML() {
     <div class="vl">Interactive: CI/CD pipeline stages</div>
     <canvas class="fit" id="cicdCanvas" role="img" aria-label="CI/CD for ML: Interactive: CI/CD pipeline stages"></canvas>
   </div>
-  <p class="prose">ML CI/CD extends traditional CI/CD with three additional test layers: <strong>data validation</strong> (schema + quality), <strong>model validation</strong> (performance thresholds), and <strong>serving validation</strong> (latency + correctness). A merge should trigger retraining, evaluation, and conditional deployment.</p>
+  <p class="prose">In ordinary software, every change to the code is tested by a machine before it goes out. A model can change even when the code does not, because the data did, so there is more to test. Is the <strong>data</strong> as it should be? Is the new <strong>model</strong> at least as good as the one in use, for the small groups too? Does the finished <strong>service</strong> answer correctly and fast enough? Only when every answer is yes does the new version go out, and at first only to a few users.</p>
+  <p class="prose">The name is short for <strong>continuous integration</strong>, where every change is tested at once, and <strong>continuous delivery</strong>, where a tested version is always ready to go out.</p>
   <table class="mt">
     <thead><tr><th>Stage</th><th>Tests</th><th>Gate</th></tr></thead>
     <tbody>
@@ -1141,7 +1148,8 @@ function buildOrchestration() {
     <div class="vl">Interactive: DAG dependency graph</div>
     <canvas class="fit" id="orchCanvas" role="img" aria-label="Orchestration &amp; Scheduling: Interactive: DAG dependency graph"></canvas>
   </div>
-  <p class="prose"><strong>Orchestrators</strong> manage the when, how, and what-if of ML workflows. Airflow, Prefect, and Dagster define DAGs with dependency resolution, automatic retries, and backfill capabilities. Good orchestration means your retraining runs reliably at 2 AM without you.</p>
+  <p class="prose">Every night at two the data must be fetched, cleaned and scored, in that order. One night the database does not answer. With a simple timer the next step runs anyway, on yesterday’s data. An <strong>orchestrator</strong> knows which jobs depend on which. It waits, tries again a little later, goes on when it works, and sends a message if it never does. When you have corrected an error in the code, it can also run the past 90 days again, a <strong>backfill</strong>. For that, every job must be safe to run twice.</p>
+  <p class="prose">Airflow, Prefect and Dagster are three widely used ones.</p>
   <div class="code-block"><pre><span class="cm"># Python: Airflow DAG for retraining</span>
 <span class="kw">from</span> airflow <span class="kw">import</span> DAG
 <span class="kw">from</span> airflow.operators.python <span class="kw">import</span> PythonOperator
@@ -1179,7 +1187,8 @@ function buildModelCompression() {
       <div class="cg"><span class="cl">Accuracy</span><span class="vd" id="compAcc" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose"><strong>Pruning</strong> removes unimportant weights (structured or unstructured). <strong>Knowledge distillation</strong> trains a small "student" model to mimic a large "teacher." The <strong>lottery ticket hypothesis</strong> suggests sparse subnetworks within large models can match full performance, if you find the right ticket.</p>
+  <p class="prose">A trained model is often larger than it needs to be, and there are two main ways to shrink it. <strong>Pruning</strong> removes the weights that do the least, usually those closest to zero. <strong>Distillation</strong> trains a small model, the student, to give the same answers as the large one, the teacher. That often works better than training the small one on its own, because the teacher’s answers say more than right or wrong: this is a cat, but it looks a little like a fox.</p>
+  <p class="prose">To prune single weights is <strong>unstructured</strong> pruning. To remove whole parts of the network is <strong>structured</strong>, and easier to turn into speed. The <strong>lottery ticket hypothesis</strong> says that a large network holds small ones that would do as well if they had been trained alone, from the same starting weights.</p>
   <div class="fb"><div class="fm">Compression Ratio = Original Size / Compressed Size</div><div class="fd">A 4× compression ratio means your model is 75% smaller: faster only if the hardware and runtime exploit the compression.</div></div>
   <div class="callout bridge">Model compression is <a href="../stats/#feature-correlation">feature selection</a> applied to weights — remove what's redundant to keep what matters. In markets, <a href="../essays/#essay-signal">signal-to-noise filtering</a> does the same: strip the noise, keep the signal.</div>
   ${depthHtml('model-compression')}
@@ -1199,7 +1208,7 @@ function buildQuantization() {
     <div class="vl">Interactive: precision vs accuracy vs speed</div>
     <canvas class="fit" id="quantCanvas" role="img" aria-label="Quantization: Interactive: precision vs accuracy vs speed"></canvas>
   </div>
-  <p class="prose"><strong>Quantization</strong> reduces weight precision from 32-bit floats to 16-bit or 8-bit integers. <strong>Post-training quantization (PTQ)</strong> is the quick path: just convert. <strong>Quantization-aware training (QAT)</strong> simulates low precision during training for better accuracy at INT8.</p>
+  <p class="prose">A weight such as 0.73918264 takes up 32 bits. Written as 0.74 it says nearly the same. Quantization rounds all the weights to a coarse scale, often the whole numbers from −128 to 127, which take 8 bits. The model then fills a quarter as much, and usually runs faster. The quick way is to round a finished model: <strong>post-training quantization</strong> (PTQ). If that costs too much accuracy, the rounding can be made part of the training, so that the model learns to live with it: <strong>quantization-aware training</strong> (QAT).</p>
   <div class="fb"><div class="fm">Memory &prop; bits &times; parameters</div><div class="fd">INT8 uses 4× less memory than FP32, enabling larger batch sizes and faster inference.</div></div>
   <table class="mt">
     <thead><tr><th>Method</th><th>Accuracy impact (indicative)</th><th>Speed gain (indicative)</th></tr></thead>
@@ -1207,7 +1216,7 @@ function buildQuantization() {
       <tr><td>FP16 (half precision)</td><td>Negligible</td><td>~2×</td></tr>
       <tr><td>PTQ INT8</td><td>0.5–2% drop</td><td>~3×</td></tr>
       <tr><td>QAT INT8</td><td>&lt;0.5% drop</td><td>~3×</td></tr>
-      <tr><td>INT4 (experimental)</td><td>Variable</td><td>~5×</td></tr>
+      <tr><td>INT4 (mostly language models)</td><td>Variable</td><td>~5×</td></tr>
     </tbody>
   </table>
   <div class="callout bridge">Quantization trades precision for speed — the same tradeoff as <a href="../llm/#sampling">sampling temperature</a> in LLMs (precision vs diversity) or <a href="../timeseries/#resampling">timeframe compression</a> in charts (detail vs overview).</div>
@@ -1232,7 +1241,8 @@ function buildCachingLayers() {
       <div class="cg"><span class="cl">Avg Latency</span><span class="vd" id="cacheLatV" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">If 80% of your requests are repeated inputs (product recommendations, credit scores), a <strong>prediction cache</strong> (Redis, Memcached) can serve them in microseconds. <strong>Prediction stores</strong> precompute scores for all known entities on a schedule. TTL and invalidation strategies keep results fresh.</p>
+  <p class="prose">If a thousand people look at the same product today, the model need not work out the same answer a thousand times. Keep the first one and hand it out again. That is a <strong>cache</strong>, and a lookup takes about a thousandth of a second. When you know beforehand who may ask, you can also work out all the answers overnight and keep them in a <strong>prediction store</strong>. The hard part is to know when an answer is too old. Each gets a lifetime, its <strong>TTL</strong>, and all of them must go when the model changes.</p>
+  <p class="prose">Redis and Memcached are common choices for the cache.</p>
   <div class="callout bridge">Prediction caching is memoization at system scale. In markets, <a href="../markets/charts/#support-resistance">precomputed support/resistance levels</a> serve the same purpose: calculate once, reference many times.</div>
   ${depthHtml('caching-layers')}
   <div class="topic-nav" id="nav-caching-layers"></div>
@@ -1255,7 +1265,8 @@ function buildAutoScaling() {
       <div class="cg"><span class="cl">Replicas</span><span class="vd" id="scaleReps" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose"><strong>Horizontal Pod Autoscaler (HPA)</strong> adds replicas when CPU/memory/custom metrics exceed thresholds. <strong>Scale-to-zero</strong> (Knative, serverless) eliminates idle costs but adds cold start latency. The right strategy depends on traffic patterns: bursty vs steady, latency-tolerant vs strict SLO.</p>
+  <p class="prose">A shop may have ten times as many visitors on a Friday evening as on a Tuesday morning. With machines enough for Friday, you pay for idle ones on Tuesday. With only enough for Tuesday, the service breaks down on Friday. <strong>Auto-scaling</strong> watches the load, adds copies of the model when it rises and removes them when it falls. The weak point is time. A new copy may need a minute to start, so a sudden rush is met by the machines you already had. When nobody asks, all of them can be stopped. That is cheapest, but the next user has to wait.</p>
+  <p class="prose">In Kubernetes the <strong>Horizontal Pod Autoscaler</strong> (HPA) does this. To stop every machine is called <strong>scale-to-zero</strong>, and the wait afterwards is a <strong>cold start</strong>.</p>
   <div class="callout bridge">Auto-scaling is dynamic <a href="../markets/risk/#volatility-sizing">position sizing</a> for infrastructure — scale up exposure when opportunity (traffic) increases, scale down when it drops. The <a href="../stats/#monte-carlo">Monte Carlo</a> approach helps simulate traffic scenarios for capacity planning.</div>
   ${depthHtml('auto-scaling')}
   <div class="topic-nav" id="nav-auto-scaling"></div>
@@ -1274,7 +1285,7 @@ function buildCostGovernance() {
     <div class="vl">Interactive: cost breakdown by category</div>
     <canvas class="fit" id="costCanvas" role="img" aria-label="Cost Governance: Interactive: cost breakdown by category"></canvas>
   </div>
-  <p class="prose">ML workloads are expensive: GPUs, storage, compute for training and serving. <strong>Cost governance</strong> tracks cost per prediction, GPU utilisation, idle resources, and spot vs reserved savings. The goal: same model quality at lower cost, or better models at the same cost.</p>
+  <p class="prose">A graphics card costs the same per hour whether it answers one question or a million, so the price of a prediction depends mostly on how busy the machine is. Work out that number first, the <strong>cost per prediction</strong>. Then see where the rest of the money goes: machines that stand idle, copies of data that nobody uses, training that is run for no reason. Take the largest first. Often nothing about the model has to change. And compare the cost with what a prediction is worth, because the cheapest model is not always the best buy.</p>
   <table class="mt">
     <thead><tr><th>Strategy</th><th>Savings (vendor and practitioner ranges; varies widely)</th><th>Risk</th></tr></thead>
     <tbody>
@@ -1302,7 +1313,8 @@ function buildModelRegistry() {
     <div class="vl">Interactive: model lifecycle states</div>
     <canvas class="fit" id="regCanvas" role="img" aria-label="Model Registry &amp; Versioning: Interactive: model lifecycle states"></canvas>
   </div>
-  <p class="prose">A <strong>model registry</strong> is a versioned catalog where every model has metadata (who trained it, on what data, with which hyperparameters) and a lifecycle stage: <em>staging</em> → <em>production</em> → <em>archived</em>. Approval workflows ensure no model reaches production without review.</p>
+  <p class="prose">Which model is running right now, who trained it, and on what data? If the best answer is a file called final_v2_new, you have a problem. A <strong>model registry</strong> is a list of all versions with their history, and it says which one is being tested, which is in use and which is retired. To put a new one into use is to move a marker in the list. That makes it quick to go back too, as long as the old version has been kept. And you can require that a second person agrees before the marker is moved.</p>
+  <p class="prose">The stages are usually called <strong>staging</strong>, <strong>production</strong> and <strong>archived</strong>.</p>
   <div class="code-block"><pre><span class="cm"># Python: MLflow model registry</span>
 <span class="kw">import</span> mlflow
 
@@ -1337,7 +1349,8 @@ function buildLineageTracking() {
     <div class="vl">Interactive: lineage graph</div>
     <canvas class="fit" id="lineageCanvas" role="img" aria-label="Lineage Tracking: Interactive: lineage graph"></canvas>
   </div>
-  <p class="prose"><strong>Lineage tracking</strong> records the full provenance chain: which data → which features → which code → which model → which prediction. When a model misbehaves, you can trace backwards to find the root cause. Regulatory compliance (GDPR, finance) often requires this.</p>
+  <p class="prose">A customer asks why a loan was refused. Or a file turns out to be wrong, and you need to know what it has touched. <strong>Lineage</strong> keeps the whole chain: this prediction came from that model, which was trained with this code, on those features, built from that data. You can follow it backwards to find a cause, and forwards to find everything that an error has spread to. It works only if the tools write it down as they run, because nobody keeps it up by hand.</p>
+  <p class="prose">In some fields, such as finance, the rules ask for a record of this kind.</p>
   <div class="callout bridge">Lineage tracking is the ML equivalent of <a href="../ml-math/#backprop">backpropagation</a> for accountability — tracing effects back to causes. In markets, <a href="../markets/risk/#return-attribution">performance attribution</a> traces returns back to specific decisions.</div>
   ${depthHtml('lineage-tracking')}
   <div class="topic-nav" id="nav-lineage-tracking"></div>
@@ -1356,8 +1369,8 @@ function buildFairnessAudits() {
     <div class="vl">Interactive: fairness metrics across groups</div>
     <canvas class="fit" id="fairCanvas" role="img" aria-label="Fairness Audits: Interactive: fairness metrics across groups"></canvas>
   </div>
-  <p class="prose"><strong>Fairness audits</strong> measure whether your model treats different groups equitably. <strong>Demographic parity</strong> checks if positive rates are equal across groups. <strong>Equalized odds</strong> checks if error rates are equal. No single metric captures all fairness: you must choose which definition matches your context.</p>
-  <div class="fb"><div class="fm">Disparate Impact = P(ŷ=1|G=a) / P(ŷ=1|G=b)</div><div class="fd">A ratio below 0.8 (the "four-fifths rule") suggests adverse impact against group b.</div></div>
+  <p class="prose">A model can be right 90% of the time on the whole and still be much worse for one group, and the average hides it. An audit measures each group by itself. But what is fair? One answer is that equally many in each group should get a yes: <strong>demographic parity</strong>. Another is that mistakes should be equally common in each: <strong>equalized odds</strong>. Both sound reasonable, but when the groups differ to begin with, they cannot normally both be met. So the choice has to be made openly, by people and not by the model.</p>
+  <div class="fb"><div class="fm">Disparate Impact = P(ŷ=1|G=b) / P(ŷ=1|G=a)</div><div class="fd">A ratio below 0.8 (the "four-fifths rule") suggests adverse impact against group b.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: Fairlearn fairness assessment</span>
 <span class="kw">from</span> fairlearn.metrics <span class="kw">import</span> MetricFrame
 <span class="kw">from</span> sklearn.metrics <span class="kw">import</span> accuracy_score
@@ -1388,7 +1401,8 @@ function buildReproducibility() {
     <div class="vl">Interactive: reproducibility checklist</div>
     <canvas class="fit" id="reproCanvas" role="img" aria-label="Reproducibility: Interactive: reproducibility checklist"></canvas>
   </div>
-  <p class="prose"><strong>Reproducibility</strong> means anyone can re-run your experiment and get the same result. This requires pinned dependencies, fixed random seeds, versioned data (DVC), containerised environments, and recorded hardware specs. Without it, your "state of the art" result is just a story.</p>
+  <p class="prose">You run the same training twice and get two different results. Which one do you trust, and was last week’s improvement real? Some of the difference is chance: random starting weights, random order of the data. Fix the <strong>seed</strong>, and the random numbers are the same each time. The rest comes from things that change without your noticing, such as a library, the data or the machine, so write down the version of each. Even then the last decimals may differ, because a computer’s sums depend a little on the order they are done in.</p>
+  <p class="prose"><strong>Containers</strong> fix the software, and tools such as DVC keep versions of the data.</p>
   <div class="code-block"><pre><span class="cm"># Python: reproducibility essentials</span>
 <span class="kw">import</span> random, numpy <span class="kw">as</span> np, torch
 
@@ -1421,7 +1435,7 @@ function buildIncidentResponse() {
     <div class="vl">Interactive: incident response decision tree</div>
     <canvas class="fit" id="incidentCanvas" role="img" aria-label="Incident Response for ML: Interactive: incident response decision tree"></canvas>
   </div>
-  <p class="prose">ML incidents are different from software bugs: the code runs fine, but predictions are wrong. <strong>Rollback</strong> reverts to the previous model version. <strong>Fallbacks</strong> (rule-based defaults, cached predictions) serve something when the model is down. <strong>Circuit breakers</strong> automatically switch to fallback when error rates spike.</p>
+  <p class="prose">When ordinary software fails, it usually says so. When a model fails, everything can look fine while the answers are wrong. First stop the harm: go back to the version that worked, a <strong>rollback</strong>, or use a simple backup, a <strong>fallback</strong>, such as a fixed rule or the last good answer. Only then look for the cause. The switch can also happen by itself when the errors pass a limit: a <strong>circuit breaker</strong>. Most of the damage is done before anyone notices, so the best investment is often to find out sooner.</p>
   <table class="mt">
     <thead><tr><th>Severity</th><th>Response</th><th>Timeline</th></tr></thead>
     <tbody>
