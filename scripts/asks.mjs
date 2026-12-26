@@ -148,7 +148,7 @@ export const ASKS = {
     'stationarity': 'does the average change over time | can i use this series as it is | does the past look like the future',
     'autocorrelation': 'does today depend on yesterday | how long does the series remember | hidden rhythm',
     'decomposition': 'split a series into trend and season | repeats every week or year | remove the season',
-    'differencing': 'remove a trend | look at the changes instead of the level',
+    'differencing': 'remove a trend | look at the changes instead of the level | compare with the same month last year',
     'resampling': 'from daily to monthly | average per week | line up dates | rolling average in pandas',
     'ar-models': 'predict tomorrow from yesterday | the past explains the present',
     'ma-models': 'learn from the last errors | shocks that fade',

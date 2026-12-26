@@ -754,108 +754,115 @@ function buildHome() {
 const builders = {};
 
 builders['confirmation-bias'] = () => `
-<p><strong>Confirmation bias</strong> is the tendency to search for, interpret, and recall information that confirms existing beliefs.</p>
+<p class="prose">Once you have bought a share, the news about it changes. The good articles seem well written, and the bad ones seem to come from people who have not understood the company. Nobody decides to be unfair. We look for what fits, believe it more easily and remember it better. It feels like learning more and more, but the only thing that grows is how sure we are. The cure is to go the other way on purpose: find the best argument against you, and write down beforehand what would make you change your mind.</p>
+<p class="prose">This is called <strong>confirmation bias</strong>.</p>
 <div class="callout"><strong>In trading:</strong> You believe Tesla will go up → you read only bullish analyses → ignore bearish data → feel increasingly "certain" → but your certainty is built on a filtered dataset.</div>
-<p><strong>Mitigation:</strong> Actively seek the strongest opposing argument. Write down <em>what would make me wrong</em> before every trade. Track whether your "confirming" sources were actually predictive.</p>`;
+<p class="prose">Afterwards, check whether the sources you trusted had in fact been right.</p>`;
 
 builders['anchoring'] = () => `
-<p><strong>Anchoring</strong>: over-relying on the first or most prominent piece of information as a reference point.</p>
+<p class="prose">You bought at 50, and now the share stands at 30. It seems cheap. But cheap compared with what? With your own number, which the market does not know and the company does not care about. The first number we meet becomes an <strong>anchor</strong>, and everything after it is measured from there, even when it has nothing to do with the matter. What a share is worth depends on what the company will earn from now on. A good test is to ask: if I had never seen the old price, what would I say today?</p>
 <div class="fb">Your buy price ($50) → stock drops to $30 → "it's cheap" ← anchored to $50, not to intrinsic value</div>
-<div class="callout"><strong>Common anchors:</strong><br>• Purchase price ("I'll sell when I get back to even")<br>• 52-week highs ("it was $100, now $60: bargain!")<br>• Round numbers ($100, $10,000 Bitcoin)<br>• Analyst price targets</div>
-<p>Solution: value assets on future fundamentals, not past prices.</p>`;
+<div class="callout"><strong>Common anchors:</strong><br>• Purchase price ("I'll sell when I get back to even")<br>• 52-week highs ("it was $100, now $60: bargain!")<br>• Round numbers ($100, $10,000 Bitcoin)<br>• Analyst price targets</div>`;
 
 builders['recency-bias'] = () => `
-<p><strong>Recency bias</strong>: weighting recent events disproportionately when forming expectations.</p>
+<p class="prose">After five good years it feels natural that shares go up. After a crash it feels natural that they are dangerous. In both cases the last piece of the story has filled the whole picture. What has just happened is clear and close, and what happened fifteen years ago is a line in a table. So people expect the most when prices have risen for a long time, and the least when they have fallen. Look at the long table before you look at the last year, and ask how often things have gone on as they were going.</p>
+<p class="prose">This is called <strong>recency bias</strong>.</p>
 <div class="callout"><strong>Mechanism:</strong><br>• Bull market for 5 years → "stocks always go up" (extrapolation)<br>• Crash last month → "the market is too dangerous" (fear persistence)<br>• Recent quarter's earnings → overshadows decade of data</div>
-<p>Historical base rates are more reliable than recent anecdotes. The recent past <em>feels</em> like the permanent future: it isn't.</p>`;
+<p class="prose">How often something has happened over many years is called its <strong>base rate</strong>.</p>`;
 
 builders['availability-heuristic'] = () => `
-<p>The <strong>availability heuristic</strong> (Tversky & Kahneman, 1973): judging probability by how easily examples come to mind.</p>
+<p class="prose">How likely is a crash next year? Before you can work it out, your mind has already answered by looking for examples. 2008 comes at once, with pictures. The many years in which prices rose a little and nothing happened do not come, for there is nothing to remember. So we take what is easy to recall for what is likely. The same goes for shares that are in the news: they come to mind first, and so they are bought first. Count instead. How many years were bad, out of how many?</p>
+<p class="prose">Tversky and Kahneman described this <strong>availability heuristic</strong> in 1973.</p>
 <div class="callout"><strong>Why it distorts:</strong><br>• Dramatic events (crashes, bankruptcies) are <em>vivid</em> and <em>memorable</em><br>• Steady compounding is <em>boring</em> and <em>forgettable</em><br>• Media amplifies dramatic events → they feel more probable<br>• Result: overestimate crash risk, underestimate steady-growth scenarios</div>
-<p>Counter: use <strong>base rates</strong> (actual historical frequencies) not <strong>vivid memories</strong>.</p>`;
+<p class="prose">The number you get by counting is the <strong>base rate</strong>.</p>`;
 
 builders['hindsight-bias'] = () => `
-<p><strong>Hindsight bias</strong>: "I knew it all along." After an outcome, people believe they predicted it.</p>
-<div class="callout"><strong>The damage:</strong><br>1. Prevents learning, if you "knew," there's nothing to improve<br>2. Creates overconfidence in future predictions<br>3. Makes past decisions look obvious when they weren't<br>4. Leads to unfair self-criticism ("how could I miss that?")</div>
-<p><strong>Fix:</strong> Keep a <em>decision journal</em>. Record your reasoning <em>before</em> the outcome. Compare predictions to results. Humbling — and educational.</p>`;
+<p class="prose">Afterwards everyone could see that it was a bubble. But find what the same people wrote at the time, and few of them said so. When we know how it ended, memory quietly moves our old opinion towards the answer. That feels harmless, and it is not. If you always knew, there is nothing to learn from, and next time you will trust yourself too much. Only one thing helps: write down what you expect and why, before you know, and read it afterwards.</p>
+<p class="prose">This is called <strong>hindsight bias</strong>, or “I knew it all along”.</p>
+<div class="callout"><strong>The damage:</strong><br>1. Prevents learning, if you "knew," there's nothing to improve<br>2. Creates overconfidence in future predictions<br>3. Makes past decisions look obvious when they weren't<br>4. Leads to unfair self-criticism ("how could I miss that?")</div>`;
 
 builders['fear-and-greed'] = () => `
-<p>The two primal market emotions, <strong>fear</strong> and <strong>greed</strong>, drive the pendulum of market psychology.</p>
+<p class="prose">When everyone around you is making money, it takes strength not to join in. When everything is falling, it takes strength not to sell. The two feelings pull in the same wrong direction: buy when it is dear, sell when it is cheap. They are strongest just when it would be best to think calmly. One can try to measure the mood, for example by how much people pay for insurance against a fall. That tells you something about the mood. It says much less about when it will turn.</p>
 <div class="callout"><strong>Greed cycle:</strong> opportunity → interest → excitement → euphoria → "I can't lose"<br><strong>Fear cycle:</strong> concern → worry → anxiety → panic → "I must get out at any price"</div>
-<p>Warren Buffett's famous rule: <em>"Be fearful when others are greedy, and greedy when others are fearful."</em></p>
-<p>The CNN Fear & Greed Index aggregates 7 market signals into a 0–100 scale measuring current dominant emotion.</p>`;
+<p class="prose">Warren Buffett's famous rule: <em>"Be fearful when others are greedy, and greedy when others are fearful."</em></p>
+<p class="prose">The CNN Fear & Greed Index aggregates 7 market signals into a 0–100 scale measuring current dominant emotion.</p>`;
 
 builders['loss-aversion'] = () => `
-<p><strong>Loss aversion</strong> (Kahneman & Tversky, Prospect Theory, 1979): losses are felt approximately <strong>2× more strongly</strong> than equivalent gains.</p>
+<p class="prose">Would you toss a coin where you can win 110 or lose 100? On average you gain by it, and still most people say no. Losing 100 hurts more than winning 110 pleases. In the well-known experiments a loss weighed about twice as much as a gain of the same size. It is seldom wise to refuse every such bet, for over many of them the small advantage adds up. But the feeling is not always wrong either. If the loss would ruin you, you should say no, whatever the average says.</p>
+<p class="prose"><strong>Loss aversion</strong> is part of Kahneman and Tversky’s prospect theory from 1979.</p>
 <div class="fb">Utility of losing $100 ≈ −2 × Utility of gaining $100</div>
 <div class="callout"><strong>Trading consequences:</strong><br>• Hold losers too long (to avoid realizing the painful loss)<br>• Sell winners too quickly (to lock in the pleasurable gain)<br>• Refuse to take small calculated losses → small loss becomes catastrophic<br>• Trading costs and overtrading explain much of retail underperformance (Barber &amp; Odean 2000); loss aversion adds to it</div>`;
 
 builders['regret-aversion'] = () => `
-<p><strong>Regret aversion</strong>: making decisions to minimize future regret rather than maximize expected value.</p>
+<p class="prose">You could sell now with a nice gain. But what if it goes on rising? You could wait. But what if it falls? Whatever you do, you can already hear yourself afterwards. So people choose what they would find it easiest to forgive themselves for, and not what gives the best chance. They do nothing, they do half, or they do as the others do, because then at least they were not alone in being wrong. Rules made in advance help: if the plan decides, there is less to blame yourself for.</p>
 <div class="callout"><strong>Two forms:</strong><br>• <strong>Errors of commission:</strong> "I bought → it crashed → I regret acting"<br>• <strong>Errors of omission:</strong> "I didn't buy → it soared → I regret NOT acting"<br><br>Short-term: we regret actions more. Long-term: we regret inactions more.</div>
-<p>In markets, regret aversion causes paralysis, herd-following ("at least I won't be the only one who's wrong"), and excessive conservatism.</p>`;
+<p class="prose">To choose in this way is called <strong>regret aversion</strong>.</p>`;
 
 builders['overconfidence'] = () => `
-<p><strong>Overconfidence</strong>: systematically overestimating one's ability to predict, analyze, and control outcomes.</p>
-<div class="callout"><strong>Three types:</strong><br>1. <strong>Overestimation:</strong> "I'll beat the market" (in one U.S. student sample, 93% rated themselves above-median drivers; Svenson 1981)<br>2. <strong>Overprecision:</strong> Confidence intervals too narrow ("I'm 95% sure it'll hit $50", and it won't)<br>3. <strong>Overplacement:</strong> "I'm a better trader than most people"</div>
-<p>Barber & Odean (2000): the most active fifth of households earned <strong>7.1 percentage points a year less</strong>, after costs, than the least active fifth. Overconfidence → overtrading → underperformance.</p>`;
+<p class="prose">Ask people to give a range they are 90% sure of, for ten things they do not know. How many hit nine out of ten? Hardly any, and five or six is common. We are not only wrong, we are wrong about how often we are wrong. In the market it shows as too much trading: each trade seems a good idea, and together the costs eat the return. You cannot feel it from the inside. But you can keep score: write down how sure you are each time, and count afterwards how often you were right.</p>
+<p class="prose">To give ranges that are too narrow is called <strong>overprecision</strong>, one of three kinds:</p>
+<div class="callout"><strong>Three types:</strong><br>1. <strong>Overestimation:</strong> "I'll beat the market"<br>2. <strong>Overprecision:</strong> Confidence intervals too narrow ("I'm 95% sure it'll hit $50", and it won't)<br>3. <strong>Overplacement:</strong> "I'm a better trader than most people" (in one U.S. student sample, 93% rated themselves above-median drivers; Svenson 1981)</div>
+<p class="prose">Barber & Odean (2000): the most active fifth of households earned <strong>7.1 percentage points a year less</strong>, after costs, than the least active fifth. Overconfidence → overtrading → underperformance.</p>`;
 
 builders['disposition-effect'] = () => `
-<p>The <strong>disposition effect</strong> (Shefrin & Statman, 1985): selling winners too early and holding losers too long.</p>
+<p class="prose">You need money and have two shares. One has risen by 30%, the other has fallen by 30%. Which do you sell? Most people sell the one that has risen. It feels good to take home a gain, and to sell the other would be to admit a mistake. But the question should be which of them has the best future, and what you once paid says nothing about that. Studies of real accounts have found the pattern again and again: winners go too early, and losers stay too long.</p>
+<p class="prose">Shefrin and Statman named it the <strong>disposition effect</strong> in 1985.</p>
 <div class="callout"><strong>Mechanism:</strong><br>• Winner: feels good → sell to "lock in" pleasure → miss further gains<br>• Loser: feels painful → hold to avoid realizing pain → loss deepens<br><br><strong>Result:</strong> The exact opposite of the rational strategy — let winners run, cut losers short.</div>
-<p>It's also tax-inefficient: you pay capital gains tax on winners early but can't deduct unrealized losses.</p>`;
+<p class="prose">It's also tax-inefficient: you pay capital gains tax on winners early but can't deduct unrealized losses.</p>`;
 
 builders['herd-behavior'] = () => `
-<p><strong>Herd behavior</strong>: following the crowd's actions regardless of your own analysis.</p>
+<p class="prose">Two restaurants lie side by side, one full and one empty. You choose the full one, and that is not stupid: the others may know something. But if they thought the same, nobody knows anything, and the queue has made itself. In the market it works in the same way, and here it also moves the price, so the crowd seems to be right for as long as it is growing. For those who manage other people’s money there is one more reason: to be wrong together with everyone else seldom costs anyone a job.</p>
 <div class="callout"><strong>Why we herd:</strong><br>• <strong>Evolutionary:</strong> safety in numbers (wildebeest at the river)<br>• <strong>Informational:</strong> "They must know something I don't"<br>• <strong>Social:</strong> fear of standing out, career risk ("no one got fired for buying IBM")<br><br><strong>Market impact:</strong> Creates momentum that overshoots fair value in both directions</div>
-<p>Keynes: <em>"It is better for reputation to fail conventionally than to succeed unconventionally."</em></p>`;
+<p class="prose">Keynes: <em>"It is better for reputation to fail conventionally than to succeed unconventionally."</em></p>`;
 
 builders['fomo'] = () => `
-<p><strong>FOMO</strong> (Fear Of Missing Out): the anxiety that others are profiting from an opportunity you're not participating in.</p>
+<p class="prose">A friend has doubled his money in a share you had never heard of. Then you hear of another who has done the same. You are not afraid of losing, you are afraid of being the only one left outside. And so you buy, quickly, without having looked into it, and for more than you had planned. The gain you envy has already happened, and it is not for sale. <strong>FOMO</strong>, the fear of missing out, does not always make you choose a bad share. But it nearly always makes you skip the steps that should have protected you.</p>
 <div class="callout"><strong>FOMO escalation spiral:</strong><br>1. See others posting gains on social media<br>2. Anxiety builds: "I'm missing the move"<br>3. Abandon risk management and buy at elevated prices<br>4. Price reverses: you bought the top<br>5. Now you're both losing money AND regretting the decision</div>
-<p>FOMO is strongest at <em>market tops</em>: exactly when risk is highest.</p>`;
+<p class="prose">FOMO is strongest at <em>market tops</em>: exactly when risk is highest.</p>`;
 
 builders['social-proof'] = () => `
-<p><strong>Social proof</strong> (Cialdini, 1984): using others' behavior as evidence of the correct action.</p>
+<p class="prose">A book with a thousand good reviews must be good. A share that everyone is talking about must be worth buying. We use what others do as proof, and in daily life that is mostly a sound shortcut. It works when people have found out for themselves, each on their own. It fails when they have looked at each other, because then a thousand voices are in fact only a few, repeated many times. So the question is not how many are saying it, but how many of them knew something before they heard it from the others.</p>
 <div class="callout"><strong>Market expressions:</strong><br>• "Everyone is buying crypto: it must be good"<br>• Following influencer/expert recommendations blindly<br>• Popularity of a stock = perceived quality<br>• Crowded trades feel safe, until they reverse simultaneously</div>
-<p>Social proof works well in <strong>stable, familiar</strong> environments. It fails catastrophically in <strong>uncertain, novel</strong> situations: exactly when you need independent thinking most.</p>`;
+<p class="prose">Social proof works well in <strong>stable, familiar</strong> environments. It fails catastrophically in <strong>uncertain, novel</strong> situations: exactly when you need independent thinking most.</p>`;
 
 builders['contrarian-thinking'] = () => `
-<p><strong>Contrarian thinking</strong>: deliberately going against prevailing consensus at sentiment extremes.</p>
+<p class="prose">Everybody is selling, so you buy. It sounds brave and wise, but the crowd is often right. A share that everyone is leaving may be on its way to bankruptcy. It only pays to go against the others when they are wrong and you know why. And even then you have to be able to wait: you will normally be too early, lose money at first and look like a fool for a while. If you cannot say what the others have overlooked, you do not have an opinion of your own, only the opposite of theirs.</p>
 <div class="callout"><strong>Not simply "always disagree":</strong><br>• Contrarian ≠ always opposite<br>• Only at <em>sentiment extremes</em> (extreme fear or greed)<br>• Requires: measuring sentiment objectively + having a thesis + emotional discipline<br>• Feels deeply uncomfortable: humans are hardwired for social conformity</div>
-<p>Howard Marks’s point, in paraphrase: superior results need views that differ from the consensus <em>and</em> turn out to be right.</p>`;
+<p class="prose">Howard Marks’s point, in paraphrase: superior results need views that differ from the consensus <em>and</em> turn out to be right.</p>`;
 
 builders['information-cascades'] = () => `
-<p><strong>Information cascades</strong> (Banerjee, 1992; Bikhchandani et al., 1992), when individuals rationally follow others, ignoring their own private signals.</p>
+<p class="prose">The first person in line looks at two boxes and picks the left one. The second is in doubt and goes along with the first. The third thought the right one was best, but now two have chosen left, so left it is. From then on everyone chooses left, whatever they think themselves, and each of them acts sensibly. A hundred people have chosen the same, and it all rests on what the first one or two happened to see. That is why it can also tip over so suddenly: there was never much behind it.</p>
+<p class="prose">This is an <strong>information cascade</strong>, described in 1992 by Banerjee and by Bikhchandani, Hirshleifer and Welch.</p>
 <div class="callout"><strong>How a cascade forms:</strong><br>1. Person A acts on their signal → buys<br>2. Person B sees A buy, combines with own signal → buys too<br>3. Person C infers from A+B → buys regardless of own signal<br>4. Everyone follows, even though total information is thin<br><br><strong>Key insight:</strong> Cascades are <em>fragile</em>. A small credible contrary signal can shatter them → sudden reversal.</div>`;
 
 builders['sunk-cost-fallacy'] = () => `
-<p>The <strong>sunk cost fallacy</strong>: continuing a course of action because of past investment, rather than future expected value.</p>
+<p class="prose">You have read half of a dull book, and you go on, because otherwise the time would be wasted. But that time is gone, whether you finish it or not. The only thing you can still decide is how to spend the next hours. It is the same with a share that has lost half its value, or a project that never gets finished: what you have put in counts for nothing in what you should do now. Ask instead: if I came to this today, with the money in my hand and no past, would I begin?</p>
 <div class="fb">Past cost = irrelevant → Only future costs and benefits should drive decisions</div>
 <div class="callout"><strong>In trading:</strong><br>• "I've already lost $5K: I can't sell now" → the $5K is gone either way<br>• "I've spent 6 months researching this company" → past time doesn't change future outlook<br>• Doubling down on a loser to "make it back" → escalation of commitment</div>
-<p>Rational rule: ignore what you can't change (past), decide based on what you can (future).</p>`;
+<p class="prose">What is spent and cannot be had back is a <strong>sunk cost</strong>.</p>`;
 
 builders['gambler-fallacy'] = () => `
-<p>The <strong>gambler's fallacy</strong>: believing past random events affect future probabilities.</p>
-<div class="callout"><strong>Classic example:</strong> Monte Carlo, 1913 — black came up 26 times in a row. Gamblers bet massively on red, believing it was "due."<br><br><strong>In markets:</strong><br>• "It's fallen 5 days: it's due for a bounce" (each day is largely independent)<br>• "This strategy has lost 3 times: the next one must win"<br>• Confusing <em>statistical expectation over many trials</em> with <em>the next single event</em></div>
-<p>Independent events have no memory. Previous outcomes don't affect future outcomes.</p>`;
+<p class="prose">The ball has landed on red five times in a row. Surely it must be black now? The wheel does not know what it did last time, and the chance is the same as always. We feel that luck must even itself out, and in the long run the shares do come close to half and half. But that is not because black catches up. It is because five extra reds mean nothing among a million spins. A market is not quite a roulette wheel. Still, a share that has fallen five days in a row does not owe you a rise.</p>
+<div class="callout"><strong>Classic example:</strong> Monte Carlo, 1913 — black came up 26 times in a row. Gamblers bet massively on red, believing it was "due."<br><br><strong>In markets:</strong><br>• "It's fallen 5 days: it's due for a bounce" (each day is largely independent)<br>• "This strategy has lost 3 times: the next one must win"<br>• Confusing <em>statistical expectation over many trials</em> with <em>the next single event</em></div>`;
 
 builders['framing-effect'] = () => `
-<p>The <strong>framing effect</strong> (Tversky & Kahneman, 1981): identical information presented differently leads to different decisions.</p>
+<p class="prose">Would you have an operation that 90% survive? And one where 10% die? It is the same operation, but fewer say yes to the second. What we choose depends on whether it is told as a gain or as a loss. When it is about gains, we prefer the safe one. When it is about losses, we would rather take a chance to get out of it. It is used by everyone who wants to sell you something. A simple defence is to turn the sentence round yourself before you answer, and see if you still feel the same.</p>
+<p class="prose">Tversky and Kahneman showed this <strong>framing effect</strong> in 1981.</p>
 <div class="callout"><strong>Gain frame:</strong> "This trade has a 70% success rate" → people take it<br><strong>Loss frame:</strong> "This trade has a 30% failure rate" → people avoid it<br><br><strong>Same fact, different emotions, different decisions.</strong></div>
-<p>In investing: "stock is 20% off its highs" (bargain frame) vs. "stock fell 20%" (danger frame). Reframing a situation always changes your emotional response: be aware of which frame you're in.</p>`;
+<p class="prose">In investing: "stock is 20% off its highs" (bargain frame) vs. "stock fell 20%" (danger frame). The numbers are the same.</p>`;
 
 builders['mental-accounting'] = () => `
-<p><strong>Mental accounting</strong> (Richard Thaler, 1985): treating money differently based on arbitrary categories.</p>
+<p class="prose">You win 1,000 and spend it on something you would never have used your wages for. It felt like money of another kind. We sort our money into drawers: wages, winnings, holidays, savings, and each drawer has its own rules. It can be useful, for example when it keeps the savings in peace. But it can also cost you. If you take wild chances with “the market’s money”, you forget that it is yours now. A thousand is a thousand, wherever it came from, and is just as gone when it is lost.</p>
+<p class="prose">Richard Thaler gave <strong>mental accounting</strong> its name in the 1980s.</p>
 <div class="callout"><strong>Examples:</strong><br>• <strong>House money effect:</strong> Profits from winning trades are risked more freely — "it's house money"<br>• <strong>Found money:</strong> A tax refund or bonus spent more frivolously than salary<br>• <strong>Separate buckets:</strong> "My retirement account" vs. "my trading account", but it's all your wealth<br><br>Money is fungible. A dollar of profit = a dollar of salary = a dollar of savings.</div>`;
 
 builders['status-quo-bias'] = () => `
-<p><strong>Status quo bias</strong>: preference for the current state of affairs; any change is perceived as a loss.</p>
+<p class="prose">The pension is still in the fund it was put in on your first day at work. Did you choose it? Hardly. Somebody else did, and you have let it be. To change something takes an effort, and if it goes wrong, it was your own doing. To do nothing does not feel like a choice, but it is one. The portfolio changes even when you do not, because what rises comes to fill more and more. Ask yourself: if I had to choose today from the beginning, would I choose what I have?</p>
 <div class="callout"><strong>In investing:</strong><br>• Never rebalancing a portfolio → allocation drifts far from target<br>• Sticking with an underperforming fund because switching feels risky<br>• Default 401(k) allocation → most employees never change it<br>• Holding inherited stocks forever regardless of fundamentals</div>
-<p>Related to <strong>loss aversion</strong>: changing feels like a potential loss (of the current state), while the current state feels "free." It isn't.</p>`;
+<p class="prose">Related to <strong>loss aversion</strong>: changing feels like a potential loss (of the current state), while the current state feels "free." It isn't.</p>`;
 
 builders['market-sentiment-cycle'] = () => `
-<p>The <strong>market sentiment cycle</strong>: the emotional journey investors collectively experience through a full market cycle.</p>
+<p class="prose">When prices have begun to rise after a crash, nobody believes it. Later comes hope, then pleasure, and in the end the feeling that it cannot go wrong. Then it turns. First it is only a small fall, then something to be nervous about, and at last people sell at any price to get it over with. The point is that it feels safest when prices are highest, and most dangerous when they are lowest. The curve is a picture of the mood, and not a clock. No one can see for certain where on it we are now.</p>
 <div class="callout"><strong>The phases:</strong><br>
 <strong>Bottoming:</strong> Disbelief → Hope → Relief<br>
 <strong>Rising:</strong> Optimism → Excitement → Thrill<br>
@@ -863,23 +870,23 @@ builders['market-sentiment-cycle'] = () => `
 <strong>Falling:</strong> Anxiety → Denial → Fear → Panic<br>
 <strong>Bottoming:</strong> <span style="color:var(--accent2)">Capitulation ← Maximum financial opportunity</span> → Depression
 </div>
-<p>Maximum risk arrives at the point of maximum emotional comfort. Maximum opportunity arrives at maximum discomfort.</p>`;
+<p class="prose">The names and their order come from a popular drawing. No study has fixed them.</p>`;
 
 builders['accumulation-distribution'] = () => `
-<p><strong>Accumulation & Distribution</strong>: Wyckoff's framework for understanding market phases through the lens of "smart money" behavior.</p>
+<p class="prose">Somebody who wants to buy a very large number of shares cannot do it in one day, because that would drive the price up. They must buy little by little, while the price is dull and nobody is looking. When it has risen, and everyone wants to join in, they sell just as quietly to those who have come late. That is Richard Wyckoff’s story of the market from the beginning of the 1900s, and there is something true in it. But that you can see on a chart who is buying and who is selling, nobody has yet shown.</p>
 <div class="callout"><strong>Four phases:</strong><br>1. <strong>Accumulation:</strong> Smart money quietly buys. Volume low. Public uninterested.<br>2. <strong>Markup:</strong> Price rises. Public notices. Volume increases. FOMO begins.<br>3. <strong>Distribution:</strong> Smart money sells to eager public. High volume. Media attention peaks.<br>4. <strong>Markdown:</strong> Price falls. Public panics. Smart money waits to re-accumulate.</div>
-<p>Wyckoff's "Composite Man" = the aggregate of well-informed money deliberately accumulating or distributing.</p>`;
+<p class="prose">Wyckoff's "Composite Man" = the aggregate of well-informed money deliberately accumulating or distributing.</p>`;
 
 builders['euphoria-panic'] = () => `
-<p><strong>Euphoria and Panic</strong>: the two emotional extremes that mark market tops and bottoms.</p>
+<p class="prose">At the top there is no more doubt. People who have never owned shares give advice about them, and whoever warns is told that this time it is different. At the bottom it is the other way round: people sell without looking at the price, only to be able to sleep. Both are easy to describe and hard to see while they are happening. And a fall costs more than you would think. After a rise of 150% it takes a fall of only 60% to lose the whole gain, because the fall is taken from the larger sum.</p>
 <div class="callout"><strong>Signs of euphoria:</strong><br>• "This time is different": the four most expensive words<br>• Retail investor participation surges<br>• IPOs of marginal companies succeed wildly<br>• Taxi drivers / neighbors give stock tips<br><br><strong>Signs of panic:</strong><br>• "I can't take it anymore": capitulation<br>• Margin calls force selling at any price<br>• VIX spikes to 40+<br>• "Stocks are dead" headlines</div>`;
 
 builders['smart-money-dumb-money'] = () => `
-<p><strong>Smart Money vs. Dumb Money</strong>: the persistent pattern of institutional (informed) and retail (uninformed) behavior.</p>
+<p class="prose">The professionals buy when others are afraid, and ordinary people come when it is too late. That is how the story goes, and half of it holds. Money does flow into funds after they have done well, and out again when they have done badly, so investors on average get less than the funds they own. But the professionals are not always wise. They follow each other too, and most of them do not beat the market. The groups worth watching are smaller, such as directors who buy shares in their own company.</p>
 <div class="callout"><strong>Tracking tools:</strong><br>• <strong>COT Report:</strong> Commitment of Traders — shows positioning of commercials (hedgers) vs. speculators<br>• <strong>Insider buying/selling:</strong> Insider purchases have been followed by above-average returns on average (Lakonishok &amp; Lee 2001); insider sales say much less<br>• <strong>Put/Call ratio:</strong> often read as a contrarian gauge — very high readings tend to occur in sell-offs<br>• <strong>Fund flows:</strong> Money tends to arrive after strong returns and leave after weak ones; stocks that flows chase go on to underperform (Frazzini &amp; Lamont 2008)</div>
-<p>The key insight: smart money acts <em>before</em> the move; dumb money reacts <em>after</em> the move is largely complete.</p>`;
+<p class="prose">“Smart” and “dumb” are easy to hand out afterwards. Beforehand, look at what a group has to gain, and at how it has done over many years.</p>`;
 
 builders['mean-reversion-psychology'] = () => `
-<p><strong>Mean reversion psychology</strong>: the principle that extremes in both price and sentiment revert toward their long-term average.</p>
-<div class="callout"><strong>Statistical basis:</strong> Regression to the mean (Galton, 1886). Extreme observations are followed by less extreme ones, not by "correction" but by probability.<br><br><strong>Market application:</strong><br>• Extreme euphoria → sentiment reverts toward neutral (prices fall)<br>• Extreme panic → sentiment reverts toward neutral (prices rise)<br>• The VIX and credit spreads tend to mean-revert; valuation ratios such as P/E do too, but slowly, and where their “mean” lies is debated</div>
-<p>Patience is the key: wait for the extreme, then let mean reversion work in your favor.</p>`;
+<p class="prose">The best pupil this year is rarely the best next year too. Not because they have become lazy, but because it took both skill and luck to come out on top, and luck does not repeat itself. In the same way the best fund of the year usually does less well the year after. That is <strong>regression to the mean</strong>, and it is about chance. No force is pulling prices back into place. A share that has halved has no memory of having cost more, and can halve again.</p>
+<div class="callout"><strong>Statistical basis:</strong> Regression to the mean (Galton, 1886). Extreme observations are followed by less extreme ones, not by "correction" but by probability.<br><br><strong>Market application:</strong><br>• The mood tends to come back from both extremes; prices need not follow at once<br>• The VIX and credit spreads tend to mean-revert; valuation ratios such as P/E do too, but slowly, and where their “mean” lies is debated</div>
+<p class="prose">To bet on a return you must know where the average is, that it has not moved, and that you can wait. Prices can stay far from it for years.</p>`;

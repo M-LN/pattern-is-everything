@@ -1067,7 +1067,8 @@ function buildConfusionMatrix() {
       <div class="cg"><span class="cl">F1</span><span class="vd" id="cmF1" style="color:var(--c-green)">—</span></div>
     </div>
   </div>
-  <p class="prose">Every classifier's performance starts here. The <strong>confusion matrix</strong> gives you four counts: true positives (TP), false positives (FP), true negatives (TN), and false negatives (FN). Every classification metric is built from these four numbers.</p>
+  <p class="prose">A spam filter can fail in two ways: it can let spam through, and it can throw away a letter you were waiting for. One number for how often it is right hides which of the two happens. So count four things: spam that was caught, spam that was missed, good mail that was left alone and good mail that was thrown away. That table is the <strong>confusion matrix</strong>. <strong>Precision</strong> asks how much of what was caught really was spam. <strong>Recall</strong> asks how much of the spam was caught. If you make the filter stricter, one usually goes up and the other down.</p>
+  <p class="prose">The four counts are called true positives (TP), false negatives (FN), true negatives (TN) and false positives (FP). Every measure below is built from them.</p>
   <div class="fb"><div class="fm">Precision = TP / (TP + FP)</div><div class="fd"><span>Precision</span> = of all predicted positives, how many were correct? High when you can't afford false alarms.</div></div>
   <div class="fb c2"><div class="fm">Recall = TP / (TP + FN)</div><div class="fd"><span>Recall</span> = of all actual positives, how many did we catch? High when you can't afford to miss cases.</div></div>
   <div class="fb c3"><div class="fm">F1 = 2 &middot; (P &middot; R) / (P + R)</div><div class="fd"><span>F1</span> = harmonic mean of precision and recall. Balanced score when both matter equally.</div></div>
@@ -1170,7 +1171,7 @@ function buildROCAUC() {
       <div class="cg"><span class="cl">AUC</span><span class="vd" id="rocAuc" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">The <strong>ROC curve</strong> plots True Positive Rate vs False Positive Rate at every threshold. The <strong>AUC</strong> (area under curve) collapses this into a single number: 1.0 = perfect, 0.5 = random. It's threshold-independent, making it ideal for comparing models.</p>
+  <p class="prose">Most models give a score, and you choose where to draw the line between yes and no. A low line catches more of the real cases but raises more false alarms. The <strong>ROC curve</strong> shows the whole trade: the share of real cases caught against the share of false alarms, for every place the line could be. The <strong>AUC</strong> is the area under it, and it has a simple meaning. Take one real case and one other at random: how often does the model give the real one the higher score? 0.5 is guessing, and 1.0 is never wrong.</p>
   <div class="fb"><div class="fm">TPR = TP / (TP + FN) &nbsp;&nbsp; FPR = FP / (FP + TN)</div><div class="fd"><span>TPR</span> = sensitivity/recall &nbsp;|&nbsp; <span>FPR</span> = 1 &minus; specificity &nbsp;|&nbsp; plotted as (FPR, TPR)</div></div>
   <div class="fb c2"><div class="fm">AUC = &int; TPR(FPR) dFPR &isin; [0, 1]</div><div class="fd"><span>AUC</span> = probability that the model ranks a random positive higher than a random negative</div></div>
   <div class="code-block"><pre><span class="cm"># Python: ROC & AUC</span>
@@ -1210,7 +1211,7 @@ function buildRegressionMetrics() {
       <div class="cg"><span class="cl">R&sup2;</span><span class="vd" id="regR2" style="color:var(--c-green)">—</span></div>
     </div>
   </div>
-  <p class="prose">Regression metrics measure how far predictions are from truth. <strong>MAE</strong> treats every error equally, <strong>RMSE</strong> penalises big errors more, and <strong>R&sup2;</strong> tells you how much variance your model explains vs a baseline mean prediction.</p>
+  <p class="prose">A model guesses the price of ten houses. How far off is it? You can take the average size of the errors, the <strong>MAE</strong>: wrong by 20,000 on average, say. You can square the errors before you average them, the <strong>RMSE</strong>, and then one very bad guess counts for more than several small ones. Or you can ask how much better the model is than always guessing the average price. That is <strong>R²</strong>: 1 is perfect, 0 is no better, and below 0 is worse. Choose the one that fits what an error costs you.</p>
   <div class="fb"><div class="fm">MAE = (1/n) &middot; &Sigma; |y&#x1D62; &minus; &ycirc;&#x1D62;|</div><div class="fd"><span>MAE</span> = average absolute error. Robust to outliers, interpretable in target units.</div></div>
   <div class="fb c2"><div class="fm">RMSE = &radic;((1/n) &middot; &Sigma; (y&#x1D62; &minus; &ycirc;&#x1D62;)&sup2;)</div><div class="fd"><span>RMSE</span> = penalises large errors disproportionately. Same units as target.</div></div>
   <div class="fb c3"><div class="fm">R&sup2; = 1 &minus; SS<sub>res</sub> / SS<sub>tot</sub></div><div class="fd"><span>R&sup2;</span> = fraction of variance explained. 1 = perfect, 0 = no better than predicting the mean.</div></div>
@@ -1247,7 +1248,8 @@ function buildCrossValidation() {
       <div class="cg"><span class="cl">Mode</span><button class="btn" id="cvMode" onclick="toggleCVMode()">K-Fold</button></div>
     </div>
   </div>
-  <p class="prose"><strong>Cross-validation</strong> rotates which data is used for training and testing. <strong>K-fold</strong> splits data into k parts, trains on k&minus;1, tests on the held-out fold, and repeats. The mean score across folds is a robust estimate of generalisation.</p>
+  <p class="prose">If you test a model on the data it learned from, it does well because it has seen the answers. So you keep some data back. But which part? One lucky choice can flatter the model, and an unlucky one can hide that it is good. <strong>Cross-validation</strong> takes turns. Split the data into, say, five parts, train on four, test on the fifth, and repeat until each part has been the test once. The average is steadier than a single test. Everything that learns from the data must happen inside each round, or the answers leak in.</p>
+  <p class="prose">The parts are called <strong>folds</strong>, and with k of them it is <strong>k-fold</strong> cross-validation.</p>
   <div class="fb"><div class="fm">CV Score = (1/k) &middot; &Sigma; Score(fold&#x1D62;)</div><div class="fd">Average <span>test score</span> across k folds. Standard deviation shows stability.</div></div>
   <table class="mt">
     <thead><tr><th>Method</th><th>Use when</th><th>Watch out</th></tr></thead>
@@ -1322,7 +1324,7 @@ function buildComparingRuns() {
       <div class="cg"><span class="cl">p-value</span><span class="vd" id="compP" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">Model A got 0.87 F1. Model B got 0.89. Is that difference real or just noise? You need <strong>statistical tests</strong> on paired cross-validation scores to answer confidently. Without them, you're just reading tea leaves.</p>
+  <p class="prose">Your new model scores 0.89 and the old one 0.87. Test them on another part of the data, and it may be the other way round. To see whether the difference is more than luck, test both on the same parts, and look at the difference on each part and not at the two averages. If the new one wins by a little nearly every time, that says a lot. If it wins some and loses some, it says little. A <strong>paired test</strong> puts a number on this. Then ask whether the gain is large enough to be worth having.</p>
   <div class="fb"><div class="fm">t = (&mu;<sub>A</sub> &minus; &mu;<sub>B</sub>) / SE(&mu;<sub>A</sub> &minus; &mu;<sub>B</sub>)</div><div class="fd"><span>Paired t-test</span> on k-fold scores: the simplest comparison. Assumes normality of differences.</div></div>
   <div class="fb c2"><div class="fm">McNemar: &chi;&sup2; = (b &minus; c)&sup2; / (b + c)</div><div class="fd"><span>McNemar&rsquo;s test</span>: compares errors on the same test set. b,c = discordant predictions.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: comparing two models</span>
@@ -1359,7 +1361,7 @@ function buildLearningCurves() {
       <div class="cg"><span class="cl">Diagnosis</span><span class="vd" id="lcDiag" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">A <strong>learning curve</strong> plots training and validation scores as data increases. The <strong>gap</strong> between them tells you everything: large gap = overfitting, both low = underfitting, converging = sweet spot. It also tells you if more data would help.</p>
+  <p class="prose">A student who has learned the old exam papers by heart does well on those and badly on a new one. A model can do the same. So follow two scores as it gets more data: one on the examples it has trained on, and one on examples it has not seen. If the first is good and the second much worse, it has learned by heart: <strong>overfitting</strong>. If both are poor, it is too simple for the task: <strong>underfitting</strong>. If the gap is still closing at the end of the curve, more data will probably help.</p>
   <div class="fb"><div class="fm">Gap = Score<sub>train</sub> &minus; Score<sub>val</sub></div><div class="fd"><span>Large gap</span> = overfitting (model memorises) &nbsp;|&nbsp; <span>Both low</span> = underfitting (model too simple)</div></div>
   <div class="code-block"><pre><span class="cm"># Python: learning curves</span>
 <span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> learning_curve
@@ -1423,7 +1425,8 @@ function buildSHAPValues() {
       <button class="btn" onclick="reshapSHAP()">New sample</button>
     </div>
   </div>
-  <p class="prose"><strong>SHAP</strong> (SHapley Additive exPlanations) assigns each feature a contribution to each prediction. Based on Shapley values from cooperative game theory, SHAP is the only method with mathematical guarantees: consistency, local accuracy, and missingness.</p>
+  <p class="prose">The bank’s model says no to a loan. Why? SHAP takes the model’s average answer and shows how each input moved this one away from it: the income pulled it up a little, the late payments pulled it down a lot. Add all the moves to the average, and you get exactly the answer the model gave. To be fair, an input is tried together with many combinations of the others, and its average effect is what it gets credit for. This tells you what the model did. It does not tell you what would happen if the person earned more.</p>
+  <p class="prose">The credit is shared by a rule from game theory, <strong>Shapley values</strong>, which was made for dividing a prize fairly among players.</p>
   <div class="fb"><div class="fm">&phi;&#x1D62; = &Sigma;<sub>S</sub> |S|!(M&minus;|S|&minus;1)!/M! &middot; [f(S&cup;{i}) &minus; f(S)]</div><div class="fd"><span>&phi;&#x1D62;</span> = SHAP value for feature i &nbsp;|&nbsp; averaged marginal contribution across all coalitions</div></div>
   <div class="fb c2"><div class="fm">f(x) = E[f(X)] + &Sigma; &phi;&#x1D62;</div><div class="fd">Prediction = base value + sum of all SHAP values. <span>Additive:</span> contributions always sum to prediction.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: SHAP waterfall for a single prediction</span>
@@ -1508,7 +1511,7 @@ function buildPermutationImportance() {
       <button class="btn" onclick="reshufflePerm()">Shuffle</button>
     </div>
   </div>
-  <p class="prose"><strong>Permutation importance</strong> randomly shuffles one feature at a time and measures how much the model's score drops. Big drop = important feature. It works with <em>any</em> model and requires no retraining.</p>
+  <p class="prose">How much does the model lean on age? Take the age column and shuffle it, so that everyone gets the age of someone else. Leave the rest as it is, and test the model again. If it does much worse, it needed the age. If nothing happens, it did not. This works with any model, and you do not have to train it again. Be careful when two inputs say nearly the same thing. If you shuffle one, the model still has the other, and both can look less important than they are.</p>
   <div class="fb"><div class="fm">PI&#x1D62; = Score<sub>original</sub> &minus; Score<sub>shuffled(i)</sub></div><div class="fd"><span>PI</span> = importance of feature i. Higher = more important. Negative = feature hurts the model.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: permutation importance</span>
 <span class="kw">from</span> sklearn.inspection <span class="kw">import</span> permutation_importance
@@ -1545,7 +1548,7 @@ function buildPDPICE() {
       <div class="cg"><span class="cl">Instances</span><input type="range" aria-label="Instances" id="pdpN" min="5" max="50" step="5" value="20"><span class="vd" id="pdpNv">20</span></div>
     </div>
   </div>
-  <p class="prose"><strong>Partial Dependence Plots (PDP)</strong> show the average effect of one feature on predictions, marginalising over all other features. <strong>ICE plots</strong> show the same for each individual instance: revealing heterogeneity the average hides.</p>
+  <p class="prose">How does the predicted price of a house change with its size? Take one house, change only the size, step by step, and write down what the model says each time. That gives one curve. Do it for many houses and you have an <strong>ICE plot</strong>. The average of all the curves is the <strong>partial dependence plot</strong> (PDP). The average is easy to read, but it can hide the most interesting part. If half the curves go up and the other half down, the average is flat, as if the size did not matter.</p>
   <div class="fb"><div class="fm">PD(x<sub>s</sub>) = (1/n) &middot; &Sigma; f(x<sub>s</sub>, x<sub>c</sub><sup>(i)</sup>)</div><div class="fd"><span>PD</span> = average prediction when feature s is fixed at x<sub>s</sub>, averaging over all other features.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: PDP & ICE</span>
 <span class="kw">from</span> sklearn.inspection <span class="kw">import</span> PartialDependenceDisplay
@@ -1580,7 +1583,7 @@ function buildFeatureCorrelation() {
       <button class="btn" onclick="regenCorr()">Regenerate</button>
     </div>
   </div>
-  <p class="prose">Highly correlated features are redundant: they inflate coefficient variance in linear models and confuse importance measures. <strong>VIF</strong> (Variance Inflation Factor) quantifies how much each feature's coefficient variance is inflated by correlation with others.</p>
+  <p class="prose">Put both the size in square metres and the number of rooms into a model of house prices. They say nearly the same, so the model cannot tell which of them deserves the credit. It may give one far too much and the other a minus, and next month the other way round. The predictions can still be fine, but the separate numbers cannot be trusted. Correlation shows this for two inputs at a time. The <strong>variance inflation factor</strong> (VIF) also finds the case where one input can be worked out from several others together.</p>
   <div class="fb"><div class="fm">VIF&#x1D62; = 1 / (1 &minus; R&#x1D62;&sup2;)</div><div class="fd"><span>VIF</span> = 1 means no collinearity &nbsp;|&nbsp; &gt;5 is concerning &nbsp;|&nbsp; &gt;10 is severe. R&#x1D62;&sup2; from regressing feature i on all others.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: correlation & VIF</span>
 <span class="kw">import</span> pandas <span class="kw">as</span> pd
@@ -1619,7 +1622,7 @@ function buildInformationGain() {
       <div class="cg"><span class="cl">Correlation</span><span class="vd" id="miCorr" style="color:var(--c-blue)">—</span></div>
     </div>
   </div>
-  <p class="prose"><strong>Mutual information</strong> measures how much knowing one variable reduces uncertainty about another: capturing <em>any</em> dependency (linear, nonlinear, categorical). Unlike correlation, it detects complex relationships that Pearson's r misses entirely.</p>
+  <p class="prose">Both very cold and very hot days use a lot of electricity, and mild days use little. A straight line through that is almost flat, so the correlation is near zero, yet the temperature tells you a great deal. <strong>Mutual information</strong> asks the question in another way: how much less uncertain am I about one thing, when I know the other? If the answer is nothing, they have nothing to do with each other. It catches links of any shape, and works for categories as well as numbers. But it does not say what the link looks like, or which way it goes.</p>
   <div class="fb"><div class="fm">I(X;Y) = &Sigma; p(x,y) &middot; log(p(x,y) / (p(x)&middot;p(y)))</div><div class="fd"><span>MI</span> = 0 means independent &nbsp;|&nbsp; Higher = more dependency. Always &ge; 0, unbounded above.</div></div>
   <div class="fb c2"><div class="fm">IG(Y|X) = H(Y) &minus; H(Y|X)</div><div class="fd"><span>Information Gain</span> = entropy before &minus; entropy after splitting. Used in decision trees.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: mutual information for feature selection</span>
@@ -1650,7 +1653,7 @@ function buildDistributionShape() {
       <div class="cg"><span class="cl">Tail weight</span><input type="range" aria-label="Tail weight" id="distKurt" min="0" max="100" step="1" value="30"><span class="vd" id="distKurtV">3.0</span></div>
     </div>
   </div>
-  <p class="prose">Before modelling, know your data's shape. <strong>Skewness</strong> measures asymmetry (are the tails lopsided?), <strong>kurtosis</strong> measures tail heaviness (how many extreme values?), and <strong>QQ plots</strong> show deviations from normality at a glance.</p>
+  <p class="prose">Ten people sit in a café, and a billionaire walks in. The average wealth is now enormous, but the typical guest is no richer. Whether such things can happen depends on the shape of the data, so look at it before you calculate anything. Is it lopsided, with a long tail to one side? That is <strong>skewness</strong>. Do extreme values turn up more often than in a bell curve? That is measured by <strong>kurtosis</strong>. In lopsided data the middle value tells you more than the average does, and it often helps to work with the logarithm.</p>
   <div class="fb"><div class="fm">Skew = E[(X&minus;&mu;)&sup3;] / &sigma;&sup3;</div><div class="fd"><span>Skew</span> = 0 is symmetric &nbsp;|&nbsp; &gt;0 right tail &nbsp;|&nbsp; &lt;0 left tail</div></div>
   <div class="fb c2"><div class="fm">Kurt = E[(X&minus;&mu;)⁴] / &sigma;⁴ &minus; 3</div><div class="fd"><span>Excess kurtosis</span> = 0 is normal &nbsp;|&nbsp; &gt;0 heavy tails &nbsp;|&nbsp; &lt;0 light tails</div></div>
   <div class="code-block"><pre><span class="cm"># Python: distribution diagnostics</span>
@@ -1687,7 +1690,7 @@ function buildOutlierDetection() {
       <div class="cg"><span class="cl">Outliers</span><span class="vd" id="outCount" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">Outliers can be errors to fix or signal to keep. <strong>Z-score</strong> flags points far from the mean, <strong>IQR</strong> is robust to skew, and <strong>Isolation Forest</strong> catches complex multi-dimensional outliers that univariate methods miss.</p>
+  <p class="prose">One customer in the list is 230 years old, and another has bought for a million. The first is surely a mistake. The second may be your best customer. A rule can find the values that stick out, but only you can decide what they mean. The simplest rule measures how far a value is from the average, the <strong>z-score</strong>. But an extreme value pulls the average and the spread towards itself, and can hide others that way. Rules built on the middle half of the data, the <strong>IQR</strong>, are not so easily fooled.</p>
   <div class="fb"><div class="fm">IQR method: outlier if x &lt; Q1 &minus; 1.5&middot;IQR or x &gt; Q3 + 1.5&middot;IQR</div><div class="fd"><span>IQR</span> = Q3 &minus; Q1 (interquartile range). Robust to skewed distributions.</div></div>
   <div class="fb c2"><div class="fm">Z = (x &minus; &mu;) / &sigma; &nbsp;&nbsp; outlier if |Z| &gt; 3</div><div class="fd"><span>Z-score</span> = standard deviations from mean. Assumes roughly normal data.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: outlier detection</span>
@@ -1724,9 +1727,10 @@ function buildMissingData() {
       <div class="cg"><span class="cl">Strategy</span><button class="btn" id="missStrat" onclick="cycleImpute()">Mean</button></div>
     </div>
   </div>
-  <p class="prose">Missing data isn't just annoying: <em>why</em> it's missing matters. <strong>MCAR</strong> (completely random) is safe to drop. <strong>MAR</strong> (depends on observed data) needs smart imputation. <strong>MNAR</strong> (depends on the missing value itself) is the hardest case.</p>
+  <p class="prose">Some people leave the income field empty in a survey. If they do it at random, you lose a little data and nothing else. If young people skip it more often, and you know their age, you can correct for it. But if those with high incomes skip it because their incomes are high, your average is too low, and nothing in the data will tell you so. So ask why the values are missing before you fill them in. To put the average in every hole looks tidy, but it makes the data seem more alike than they are.</p>
+  <p class="prose">The three cases have names: missing completely at random (<strong>MCAR</strong>), missing at random given what you can see (<strong>MAR</strong>) and missing not at random (<strong>MNAR</strong>).</p>
   <div class="fb"><div class="fm">MCAR: P(missing) = constant</div><div class="fd">Missing <span>completely at random</span>. Dropping rows is unbiased but wasteful.</div></div>
-  <div class="fb c2"><div class="fm">MAR: P(missing | observed) &ne; P(missing)</div><div class="fd">Missing <span>at random</span> given observed data. Use MICE, KNN imputation.</div></div>
+  <div class="fb c2"><div class="fm">MAR: P(missing | all data) = P(missing | observed)</div><div class="fd">Missing <span>at random</span> given observed data. Use MICE, KNN imputation.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: imputation strategies</span>
 <span class="kw">from</span> sklearn.impute <span class="kw">import</span> SimpleImputer, KNNImputer
 <span class="kw">from</span> sklearn.experimental <span class="kw">import</span> enable_iterative_imputer
@@ -1764,7 +1768,8 @@ function buildDataDrift() {
       <div class="cg"><span class="cl">PSI</span><span class="vd" id="driftPSI" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">Models decay when the data distribution shifts. <strong>PSI</strong> (Population Stability Index) detects changes in feature distributions. The <strong>KS test</strong> checks if two samples came from the same distribution. Monitor these to know when to retrain.</p>
+  <p class="prose">A model learned to predict the sale of ice cream in the summer. In November it goes on with full confidence. The world has moved, and the model has not. There are three ways it can happen. The inputs change: other customers, other prices. The share of yes and no changes: more fraud than before. Or the link between them changes: the same behaviour now means something else. You can see the first by comparing new data with the old. For the other two you need the true answers, and they often come late.</p>
+  <p class="prose">They are called <strong>covariate shift</strong>, <strong>label shift</strong> and <strong>concept drift</strong>. The PSI and the KS test below measure the first.</p>
   <div class="fb"><div class="fm">PSI = &Sigma; (p&#x1D62; &minus; q&#x1D62;) &middot; ln(p&#x1D62; / q&#x1D62;)</div><div class="fd"><span>PSI</span> &lt; 0.1 = no drift &nbsp;|&nbsp; 0.1&ndash;0.25 = moderate &nbsp;|&nbsp; &gt;0.25 = significant shift</div></div>
   <div class="fb c2"><div class="fm">KS = max|F<sub>ref</sub>(x) &minus; F<sub>new</sub>(x)|</div><div class="fd"><span>Kolmogorov-Smirnov</span> = maximum distance between two CDFs. p &lt; 0.05 → distributions differ.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: PSI & KS test</span>
@@ -1849,7 +1854,8 @@ function buildClassImbalance() {
       <div class="cg"><span class="cl">Strategy</span><button class="btn" id="imbStrat" onclick="cycleImbalance()">None</button></div>
     </div>
   </div>
-  <p class="prose">Fraud detection: 0.1% positive. Disease screening: 2% positive. With severe class imbalance, a model that predicts "no" always gets 99%+ accuracy while being useless. You need <strong>resampling</strong> or <strong>cost-sensitive learning</strong>.</p>
+  <p class="prose">If one payment in a thousand is fraud, a model that always says “no fraud” is right 99.9% of the time and worth nothing. So do not judge it by how often it is right, but by how many of the rare cases it finds, and how many false alarms you pay for each. The simplest cure is to move the line: raise the alarm already at a 5% chance, if a missed fraud costs far more than a phone call. You can also give the rare cases more weight in training, or show the model more of them, but then its percentages no longer mean what they say.</p>
+  <p class="prose">To train on an evened-out selection is called <strong>resampling</strong>, and to give errors different weights is <strong>cost-sensitive learning</strong>.</p>
   <div class="fb"><div class="fm">SMOTE: x<sub>new</sub> = x&#x1D62; + &lambda; &middot; (x<sub>nn</sub> &minus; x&#x1D62;)</div><div class="fd"><span>SMOTE</span> creates synthetic minority samples by interpolating between a sample and its nearest neighbour.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: handling imbalance</span>
 <span class="kw">from</span> imblearn.over_sampling <span class="kw">import</span> SMOTE
@@ -1904,7 +1910,8 @@ function buildSharpeRatio() {
       <div class="cg"><span class="cl">Sharpe</span><span class="vd" id="sharpeSR" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">Raw returns are meaningless without risk context. The <strong>Sharpe ratio</strong> measures excess return per unit of <em>total</em> volatility. <strong>Sortino</strong> only penalises downside volatility. <strong>Calmar</strong> divides return by maximum drawdown: the worst-case measure.</p>
+  <p class="prose">Two funds have both made 10% a year. One rose quietly, and the other fell by a third on the way. Most people would rather have owned the first. The <strong>Sharpe ratio</strong> puts that into a number: the return beyond what a safe investment would have given, divided by how much the value swings. A higher number means more return for each unit of unrest. But it treats a jump up as just as bad as a fall, and it takes many years of data before you can tell skill from luck.</p>
+  <p class="prose">Two relatives: <strong>Sortino</strong> counts only the swings downwards, and <strong>Calmar</strong> divides by the worst fall.</p>
   <div class="fb"><div class="fm">Sharpe = (R<sub>p</sub> &minus; R<sub>f</sub>) / &sigma;<sub>p</sub></div><div class="fd"><span>Sharpe</span> = annualised excess return / annualised std dev. &gt;1 is good, &gt;2 is excellent.</div></div>
   <div class="fb c2"><div class="fm">Sortino = (R<sub>p</sub> &minus; R<sub>f</sub>) / &sigma;<sub>downside</sub></div><div class="fd"><span>Sortino</span> = only penalises negative volatility. Better for asymmetric return distributions.</div></div>
   <div class="fb c3"><div class="fm">Calmar = R<sub>annual</sub> / |MaxDrawdown|</div><div class="fd"><span>Calmar</span> = return divided by worst-case loss. Sensitive to tail risk.</div></div>
@@ -1948,7 +1955,7 @@ function buildMaxDrawdown() {
       <button class="btn" onclick="regenDD()">New path</button>
     </div>
   </div>
-  <p class="prose"><strong>Maximum drawdown</strong> is the largest peak-to-trough decline in portfolio value. It answers the question every investor asks: "How bad can it get?" <strong>Recovery time</strong>, how long to reach a new high, is equally important.</p>
+  <p class="prose">You buy at the top, and it falls to half. How long can you stand to watch? The <strong>maximum drawdown</strong> is the worst fall from a peak to the lowest point after it. It says something that the average return does not: what the worst stretch was like to live through. It is also hard to win back. After a fall of 50% you need a gain of 100% just to be where you were. The number belongs to the period you have looked at. Wait long enough, and a deeper fall will usually come.</p>
   <div class="fb"><div class="fm">DD(t) = (Peak(t) &minus; Value(t)) / Peak(t)</div><div class="fd"><span>Drawdown</span> at time t. <span>Max Drawdown</span> = max over all t. Expressed as percentage.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: drawdown analysis</span>
 <span class="kw">import</span> numpy <span class="kw">as</span> np
@@ -1987,7 +1994,7 @@ function buildWalkForward() {
       <div class="cg"><span class="cl">Mode</span><button class="btn" id="wfMode" onclick="toggleWFMode()">Rolling</button></div>
     </div>
   </div>
-  <p class="prose"><strong>Walk-forward</strong> slides a training window through time, always testing on the next unseen period. It simulates real deployment: train on the past, predict the future. <strong>Anchored</strong> mode grows the training window. <strong>Rolling</strong> keeps it fixed.</p>
+  <p class="prose">Anyone can find a strategy that would have worked last year, since you know how the year went. A fair test gives it only what was known at the time. Let it learn from 2015 to 2017, and test it on 2018. Then move on a year and do it again. In the end you have many small tests on data it had not seen. You can keep the learning period at a fixed length, <strong>rolling</strong>, or let it grow, <strong>anchored</strong>. But if you try a hundred versions this way and keep the best, you are back where you started.</p>
   <div class="fb"><div class="fm">Train: [t&minus;W, t] &rarr; Test: [t+1, t+S]</div><div class="fd"><span>W</span> = training window &nbsp;|&nbsp; <span>S</span> = test step &nbsp;|&nbsp; then slide forward by S and repeat.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: walk-forward with TimeSeriesSplit</span>
 <span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> TimeSeriesSplit
@@ -2036,7 +2043,7 @@ function buildMonteCarlo() {
       <div class="cg"><span class="cl">5th %ile</span><span class="vd" id="mc5" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose"><strong>Monte Carlo</strong> generates thousands of possible equity paths by resampling or simulating returns. Instead of one backtest (which is one path through history), you get a <em>distribution</em> of outcomes. The 5th percentile shows your realistic worst case.</p>
+  <p class="prose">A backtest shows one road through history. The same trades in another order could have given a much deeper fall on the way, or none worth mentioning. A <strong>Monte Carlo</strong> simulation plays the game thousands of times, with the returns shuffled or drawn at random, and shows how far apart the results land. So you do not get one answer but a range: in one of twenty runs, it went worse than this. The range is only as good as what you put in. If the data hold no crash, neither will the thousands of simulated futures.</p>
   <div class="fb"><div class="fm">Path&#x1D62;(t) = &Pi;<sub>d=1</sub><sup>t</sup> (1 + r<sub>d</sub><sup>(i)</sup>)</div><div class="fd">Each path is a product of randomly sampled daily returns. <span>N paths</span> give a fan of possible outcomes.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: Monte Carlo equity simulation</span>
 <span class="kw">import</span> numpy <span class="kw">as</span> np
@@ -2053,7 +2060,7 @@ paths = np.zeros((n_sims, n_days))
 <span class="cm"># Confidence bands</span>
 p5  = np.percentile(paths, <span class="st">5</span>, axis=<span class="st">0</span>)
 p95 = np.percentile(paths, <span class="st">95</span>, axis=<span class="st">0</span>)</pre></div>
-  <div class="callout"><strong>Limitation:</strong> Monte Carlo assumes returns are i.i.d. Real markets have autocorrelation, volatility clustering, and regime changes. Use block bootstrap to preserve some time structure.</div>
+  <div class="callout"><strong>Limitation:</strong> The simple version treats every day as independent of the others. In real markets, calm and wild days come in rows. To keep some of that, draw whole blocks of days (block bootstrap).</div>
   <div class="callout bridge">Each simulated path is a <a href="../essays/#essay-walk">random walk</a>; thousands of them turn one backtest into a distribution of outcomes. The same simulation gives <a href="../markets/risk/#value-at-risk">value at risk</a> its Monte Carlo variant.</div>
   ${depthHtml('monte-carlo')}
   <div class="topic-nav" id="nav-monte-carlo"></div>
@@ -2077,7 +2084,7 @@ function buildSurvivorshipBias() {
       <div class="cg"><span class="cl">Real return</span><span class="vd" id="survReal" style="color:var(--c-green)">—</span></div>
     </div>
   </div>
-  <p class="prose"><strong>Survivorship bias</strong>: testing only on stocks that still exist today (ignoring delisted failures). <strong>Look-ahead bias</strong>: using data that wasn't available at the time of the decision. Both make backtests look better than reality.</p>
+  <p class="prose">In the war, engineers studied the bombers that came home and saw where they had been hit. But the planes hit in the engine had not come home. A test on the shares that exist today makes the same mistake: the companies that went bankrupt are not on the list, so the past looks better than it was. That is <strong>survivorship bias</strong>. Its cousin is <strong>look-ahead bias</strong>: the test uses something nobody knew on the day, such as accounts that were published a month later. Both make a poor strategy look good.</p>
   <div class="fb"><div class="fm">Survivorship: Universe(t) &ne; Universe(today)</div><div class="fd">Hundreds of the S&amp;P 500’s 2005 members are no longer in it: acquired, shrunk or bankrupt; a backtest on today’s members silently drops them.</div></div>
   <div class="fb c2"><div class="fm">Look-ahead: f(t) must use only data from [0, t]</div><div class="fd">Earnings announced on day t+3 can't inform a decision on day t, even if your database has it.</div></div>
   <div class="code-block"><pre><span class="cm"># Checklist — is your backtest honest?</span>
@@ -2091,7 +2098,7 @@ function buildSurvivorshipBias() {
 <span class="cm"># Point-in-time fundamental data</span>
 <span class="cm"># Use 'as_of' date columns, not 'period_end'</span>
 df = df[df[<span class="st">'report_date'</span>] &lt;= df[<span class="st">'trade_date'</span>]]</pre></div>
-  <div class="callout info"><strong>Data snooping:</strong> If you tested 100 strategies, 5 will look significant at p &lt; 0.05 by pure chance. Adjust for multiple comparisons (Bonferroni) or use a holdout period you never touch.</div>
+  <div class="callout info"><strong>Data snooping:</strong> If you test 100 useless strategies, about 5 will look significant at p &lt; 0.05 by pure chance. Adjust for multiple comparisons (Bonferroni) or use a holdout period you never touch.</div>
   <div class="callout bridge">Backtests are one case of a general pattern. <a href="../essays/#essay-survivor">We study what survived</a> and forget the rest. Its psychological twin is <a href="../markets/psychology/#hindsight-bias">hindsight bias</a>: after the fact, the winners look obvious.</div>
   ${depthHtml('survivorship-bias')}
   ${selfCheck('survivorship-bias')}
@@ -2116,7 +2123,7 @@ function buildConfidenceIntervals() {
       <div class="cg"><span class="cl">Width</span><span class="vd" id="ciWidth" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">A <strong>confidence interval</strong> gives a range of plausible values for an unknown parameter. A 95% CI means: if we repeated this experiment many times, 95% of the intervals computed this way would contain the true value. Width = uncertainty.</p>
+  <p class="prose">You ask 50 customers, and they spend 412 on average. Ask 50 others, and you will get another number. So how close is 412 to the truth about all of them? A <strong>confidence interval</strong> gives a range in place of a single number, 380 to 444 for example. With more people it gets narrower, but slowly: to halve the width you need four times as many. “95%” says something about the method. If you did this again and again, about 95 of 100 such ranges would hold the true number. You cannot know whether yours is one of the five others.</p>
   <div class="fb"><div class="fm">CI = x&#772; &plusmn; z &middot; (&sigma; / &radic;n)</div><div class="fd"><span>Parametric CI</span> for means. z = 1.96 for 95%. Width shrinks with &radic;n.</div></div>
   <div class="fb c2"><div class="fm">Bootstrap CI: [&theta;*<sub>2.5%</sub>, &theta;*<sub>97.5%</sub>]</div><div class="fd"><span>Bootstrap CI</span> = percentiles of the resampled distribution. No normality assumption needed.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: confidence intervals</span>
@@ -2155,7 +2162,7 @@ function buildBootstrapMethods() {
       <div class="cg"><span class="cl">SE</span><span class="vd" id="bootSE" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose"><strong>Bootstrap</strong> resamples your data with replacement thousands of times, computing your statistic each time. The distribution of bootstrap estimates approximates the sampling distribution of your statistic: giving you standard errors and CIs without formulas.</p>
+  <p class="prose">You have one sample of 50 customers and would like to know how much your result would change with 50 others. But you cannot ask others. So treat the sample as if it were the whole world. Draw 50 customers from it at random, where the same one may be drawn more than once, and work out the result again. Do that thousands of times, and see how much it jumps about. That is a good guess at the uncertainty, without any formula, and it works for many things besides an average. It cannot show what your sample does not contain, such as extremes.</p>
   <div class="fb"><div class="fm">&theta;* = statistic(resample(data))</div><div class="fd">Repeat B times &rarr; distribution of &theta;* &rarr; <span>SE</span> = std(&theta;*) &nbsp;|&nbsp; <span>CI</span> = percentiles</div></div>
   <div class="code-block"><pre><span class="cm"># Python: bootstrap for any statistic</span>
 <span class="kw">import</span> numpy <span class="kw">as</span> np
@@ -2194,8 +2201,8 @@ function buildBayesianAB() {
       <div class="cg"><span class="cl">P(B&gt;A)</span><span class="vd" id="abProb" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose"><strong>Bayesian A/B testing</strong> gives you what you actually want: "the probability that B is better than A." Unlike frequentist tests, you can check results early, get direct probability statements, and don't need fixed sample sizes.</p>
-  <div class="fb"><div class="fm">P(B &gt; A | data) = &int; P(&theta;<sub>B</sub> &gt; &theta;<sub>A</sub>) d&theta;</div><div class="fd"><span>P(B &gt; A)</span> = direct probability of improvement. No p-values, no confusion.</div></div>
+  <p class="prose">You test two versions of a page and would like to hear: how likely is it that B is better? The ordinary test does not answer that. The <strong>Bayesian</strong> way does. You start with a cautious guess about both, let every visitor move the guess a little, and end up with a range of likely values for A and for B. From those you can read how likely it is that B is better, and how much you stand to lose if you choose it and are wrong. It is still no free pass to stop the moment the numbers look good.</p>
+  <div class="fb"><div class="fm">P(B &gt; A | data) = share of posterior draws with &theta;<sub>B</sub> &gt; &theta;<sub>A</sub></div><div class="fd"><span>P(B &gt; A)</span> = how likely it is that B is better, given the data and your starting guess.</div></div>
   <div class="fb c2"><div class="fm">Beta(a + successes, b + failures)</div><div class="fd">For conversion rates, the <span>Beta-Binomial</span> model gives exact posteriors. a=b=1 is a uniform prior.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: Bayesian A/B test</span>
 <span class="kw">from</span> scipy.stats <span class="kw">import</span> beta
@@ -2236,7 +2243,7 @@ function buildEffectSize() {
       <div class="cg"><span class="cl">Overlap %</span><span class="vd" id="esOverlap" style="color:var(--c-blue)">—</span></div>
     </div>
   </div>
-  <p class="prose">With enough data, <em>any</em> tiny difference becomes statistically significant. <strong>Effect size</strong> measures how <em>big</em> the difference is, independent of sample size. <strong>Cohen's d</strong> expresses the difference in standard deviation units.</p>
+  <p class="prose">With a million visitors, a test can show beyond doubt that the new button is better, by a hundredth of a percent. The difference is real, and nobody will ever notice it. So ask two questions. Is it more than chance? And how large is it? The second is the <strong>effect size</strong>. The best way to give it is in units that mean something: minutes, money, percentage points. If the scale says nothing to people, you can compare the difference with the ordinary spread within the groups. That is <strong>Cohen’s d</strong>.</p>
   <div class="fb"><div class="fm">d = (&mu;<sub>1</sub> &minus; &mu;<sub>2</sub>) / s<sub>pooled</sub></div><div class="fd"><span>Cohen's d</span>: 0.2 = small, 0.5 = medium, 0.8 = large. Tells you the <em>magnitude</em> of the effect.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: effect size</span>
 <span class="kw">import</span> numpy <span class="kw">as</span> np
@@ -2274,7 +2281,7 @@ function buildPowerAnalysis() {
       <div class="cg"><span class="cl">N needed</span><span class="vd" id="powN" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose"><strong>Statistical power</strong> is the probability of detecting a real effect if one exists. Convention: aim for 80% power. <strong>Power analysis</strong> links four quantities (sample size, effect size, significance level, and power), so you can solve for any one given the other three.</p>
+  <p class="prose">Weigh a letter on a bathroom scale, and it shows nothing. That does not prove that the letter weighs nothing. A test that is too small is the same: it finds no difference, and you cannot tell whether there was none or whether you could not have seen it. <strong>Power</strong> is the chance of finding a difference that is really there. Before you begin, decide how small a difference you care about, and work out how many people it takes to see it, usually with a chance of 80%. For half the difference you need four times as many.</p>
   <div class="fb"><div class="fm">Power = 1 &minus; &beta; = P(reject H<sub>0</sub> | H<sub>1</sub> true)</div><div class="fd"><span>Power</span> = 0.80 means 80% chance of detecting a real effect. &beta; = Type II error rate.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: power analysis</span>
 <span class="kw">from</span> statsmodels.stats.power <span class="kw">import</span> TTestIndPower
@@ -2318,7 +2325,8 @@ function buildHypothesisTesting() {
       <div class="cg"><span class="cl">Decision</span><span class="vd" id="hypDecision" style="color:var(--c-green)">—</span></div>
     </div>
   </div>
-  <p class="prose">Every statistical claim follows the same script. Assume nothing interesting is happening (the <strong>null hypothesis</strong> H&#8320;), collect data, and ask: <em>if H&#8320; were true, how surprising would this data be?</em> That surprise, quantified, is the <strong>p-value</strong>. If it drops below a pre-chosen threshold &alpha; (usually 0.05), you reject H&#8320; in favour of the <strong>alternative</strong> H&#8321;.</p>
+  <p class="prose">You toss a coin ten times and get eight heads. Is there something wrong with it? Assume that there is not, and ask how often a fair coin would give a result at least this uneven. The answer is about one time in nine, so it is not so strange. That number is the <strong>p-value</strong>, and the assumption is the <strong>null hypothesis</strong>. If the p-value is below a limit you set beforehand, often 5%, you say that chance alone is a poor explanation. It is not the chance that the coin is fair, though that is how it is often read.</p>
+  <p class="prose">The limit is called <strong>α</strong>, and to go below it is to <strong>reject</strong> the null hypothesis in favour of the alternative, H₁.</p>
   <div class="fb"><div class="fm">p = P(data at least this extreme | H&#8320; true)</div><div class="fd"><span>p-value</span> = probability of seeing a test statistic this extreme <em>assuming the null is true</em>. It is NOT the probability that H&#8320; is true.</div></div>
   <div class="fb c2"><div class="fm">z = (x&#772; &minus; &mu;&#8320;) / (&sigma; / &radic;n)</div><div class="fd"><span>Test statistic</span> = how many standard errors the observed mean sits from the null value. Big |z| &rarr; small p.</div></div>
   <div class="fb c3"><div class="fm">&alpha; = P(Type I) &nbsp;&nbsp; &beta; = P(Type II) &nbsp;&nbsp; Power = 1 &minus; &beta;</div><div class="fd"><span>Type I</span> = false alarm (reject a true null) &nbsp;|&nbsp; <span>Type II</span> = miss (fail to reject a false null)</div></div>
@@ -2409,7 +2417,8 @@ function buildStatTests() {
       <div class="cg"><span class="cl">Use</span><span class="vd" id="testRec" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">Most real questions reduce to three: <em>how many groups am I comparing, are the measurements paired, and can I assume normality?</em> Answer those and the test picks itself. Parametric tests (t-test, ANOVA) assume roughly normal data and are more powerful; nonparametric tests (Mann-Whitney, Wilcoxon, Kruskal-Wallis) rank the data instead and work almost anywhere.</p>
+  <p class="prose">There are dozens of statistical tests, but a few questions will usually lead you to the right one. Do you compare averages, or do you count how many fall into each category? How many groups are there? Are they different people, or the same ones measured twice? And are there extreme values that could spoil an average? If there are, choose a test that only looks at the order, who is highest, second highest and so on. These are called <strong>nonparametric</strong>. You lose a little precision when the data are well-behaved, and win a lot when they are not.</p>
+  <p class="prose">Tests that use the values themselves, such as the t-test and ANOVA, are called <strong>parametric</strong>.</p>
   <div class="fb"><div class="fm">t = (x&#772;&#8321; &minus; x&#772;&#8322;) / &radic;(s&#8321;&sup2;/n&#8321; + s&#8322;&sup2;/n&#8322;)</div><div class="fd"><span>Two-sample t</span> (Welch) = difference in means scaled by its standard error. Default choice for two independent groups.</div></div>
   <div class="fb c2"><div class="fm">&chi;&sup2; = &Sigma; (observed &minus; expected)&sup2; / expected</div><div class="fd"><span>Chi-square</span> = for counts and categories: is the observed table compatible with independence?</div></div>
   <table class="mt">
@@ -2499,7 +2508,7 @@ function buildCLTSampling() {
       <div class="cg"><span class="cl">SE &prop; 1/&radic;n</span><span class="vd" id="cltSE" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">Take any population: skewed, lumpy, weird. Draw samples of size n and compute each sample's mean. The <strong>Central Limit Theorem</strong> says the distribution of those means approaches a normal distribution as n grows, <em>regardless of the population's shape</em>. That single fact is why confidence intervals, t-tests, and A/B testing work at all.</p>
+  <p class="prose">Throw one die, and every number is equally likely. Throw thirty and take the average, and it will nearly always lie close to 3.5. Repeat it many times, and the averages form a bell curve, although a single die does not. This is the <strong>central limit theorem</strong>: averages of many independent things tend towards a bell curve, whatever the single ones look like. That is why the same few methods work on so many kinds of data. It requires that no single value can grow so wild that it decides the whole average.</p>
   <div class="fb"><div class="fm">x&#772; &nbsp;&rarr;&nbsp; N(&mu;, &sigma;&sup2;/n)</div><div class="fd"><span>Sampling distribution</span> of the mean: centred on the true mean &mu;, with variance shrinking as 1/n.</div></div>
   <div class="fb c2"><div class="fm">SE = &sigma; / &radic;n</div><div class="fd"><span>Standard error</span> = the standard deviation of the sample mean. Quadruple the sample to halve the error.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: watch the CLT happen</span>
@@ -2572,7 +2581,7 @@ function buildCorrelationCausation() {
       <div class="cg"><span class="cl">Within-group r</span><span class="vd" id="causWithin" style="color:var(--c-green)">—</span></div>
     </div>
   </div>
-  <p class="prose">Correlation measures whether two variables move together: nothing more. A strong r can come from X causing Y, Y causing X, a hidden <strong>confounder</strong> Z driving both, selection effects, or plain chance. <strong>Simpson's paradox</strong> is the most dramatic failure: a trend that holds in every subgroup can <em>reverse</em> when the groups are pooled.</p>
+  <p class="prose">When more ice cream is sold, more people drown. Ice cream is not to blame: both follow the summer. Two things can move together because one leads to the other, because it is the other way round, because a third lies behind both, or by pure chance. The numbers alone cannot tell you which. A hidden third thing can even turn the picture round. A treatment can be best for the mild cases and best for the severe ones and still look worst overall, if it was given mostly to the severe. That is <strong>Simpson’s paradox</strong>.</p>
   <div class="fb"><div class="fm">r = cov(X, Y) / (&sigma;<sub>X</sub> &middot; &sigma;<sub>Y</sub>) &isin; [&minus;1, 1]</div><div class="fd"><span>Pearson r</span> = linear co-movement only. r = 0 does not mean independent; r = 0.9 does not mean causal.</div></div>
   <table class="mt">
     <thead><tr><th>Why X and Y correlate</th><th>Example</th><th>Antidote</th></tr></thead>
@@ -2658,7 +2667,7 @@ function buildEDAWorkflow() {
       <div class="cg"><span class="cl">Median</span><span class="vd" id="edaMedian" style="color:var(--c-green)">—</span></div>
     </div>
   </div>
-  <p class="prose"><strong>EDA</strong> is the disciplined version of "poking at the data": shape and types first, then missingness, then each variable's distribution, then relationships between variables. The goal is not pretty plots. It is a list of <em>surprises and decisions</em>: columns to fix, outliers to investigate, transformations to apply, hypotheses worth testing.</p>
+  <p class="prose">You have been given a new table and want to begin on the model. Look first. How many rows are there, and what is one row? Which fields are empty? Are there values that cannot be right, such as −999 for unknown? Then draw each column by itself, and after that two and two. That order saves time, because an error found early does not spoil what comes later. The goal is not fine charts, but a list of surprises and of what you will do about each. This is called <strong>exploratory data analysis</strong> (EDA).</p>
   <div class="fb"><div class="fm">shape &rarr; types &rarr; missing &rarr; distributions &rarr; relationships</div><div class="fd"><span>The EDA loop</span>: always in this order. Each step decides what the next one means.</div></div>
   <table class="mt">
     <thead><tr><th>Step</th><th>pandas</th><th>You're looking for</th></tr></thead>
@@ -2736,7 +2745,7 @@ function buildGroupbyAggregation() {
       <div class="cg"><span class="cl">Aggregation</span><input type="range" aria-label="Aggregation" id="gbAgg" min="0" max="3" step="1" value="2"><span class="vd" id="gbAggV">mean</span></div>
     </div>
   </div>
-  <p class="prose">Nearly every analytics question is "metric X <em>by</em> segment Y": revenue by region, churn by plan, latency by endpoint. The engine underneath is always <strong>split-apply-combine</strong>: split rows into groups, apply an aggregation to each, combine the results into a table. pandas <code>groupby</code>, SQL <code>GROUP BY</code>, and spreadsheet pivot tables are the same idea in three dialects.</p>
+  <p class="prose">What did each shop sell last month? The answer to most questions of that kind is made in three steps. Split the rows into piles, one for each shop. Work out one number for each pile. Put the numbers together in a new table. This is called <strong>split-apply-combine</strong>, and it is what GROUP BY does in SQL, groupby in pandas and a pivot table in a spreadsheet. Watch out for one thing: the average of the shops’ averages is not the average of all the sales, because a small shop then counts as much as a large one.</p>
   <div class="fb"><div class="fm">split(rows, key) &rarr; apply(agg) &rarr; combine</div><div class="fd"><span>Split-apply-combine</span>: group rows by key, reduce each group with mean/sum/count/…, stack the results.</div></div>
   <table class="mt">
     <thead><tr><th>Tool</th><th>Best for</th><th>One-liner</th></tr></thead>
@@ -2821,7 +2830,8 @@ function buildCohortRetention() {
       <div class="cg"><span class="cl">Month-3 retention (latest)</span><span class="vd" id="cohM3" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">Averages hide everything in user analytics: growth pumps new users into the numerator and masks that older users are leaving. <strong>Cohort analysis</strong> fixes this by grouping users by their start month and tracking each cohort separately. The classic output is the <strong>retention triangle</strong>: rows are cohorts, columns are months since signup, cells are the share still active.</p>
+  <p class="prose">Your app has more users every month, and everything looks fine. But perhaps most of them leave after two weeks, and new ones only hide it. To see that, follow people by when they arrived. All who came in January are one group, a <strong>cohort</strong>, and you count how many of them are still active after one month, two months and so on. Do the same for February. Now you can compare like with like: do those who came lately stay longer than the earlier ones did at the same age? The share still active is called <strong>retention</strong>.</p>
+  <p class="prose">Put the groups under each other, and the table has the shape of a triangle, because the newest have had the least time: the <strong>retention triangle</strong>.</p>
   <div class="fb"><div class="fm">retention(c, t) = active(c, t) / size(c)</div><div class="fd"><span>Retention</span> = share of cohort c still active t periods after joining. Read down a column to compare cohorts at the same age.</div></div>
   <div class="fb c2"><div class="fm">churn = 1 &minus; retention&nbsp;&nbsp;&middot;&nbsp;&nbsp;LTV &asymp; ARPU / churn</div><div class="fd"><span>Churn</span> is retention's complement, and the denominator of the standard lifetime-value approximation.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: retention triangle in pandas</span>
@@ -2902,7 +2912,7 @@ function buildFunnelAnalysis() {
       <div class="cg"><span class="cl">Overall</span><span class="vd" id="funOverall" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">A <strong>funnel</strong> is an ordered sequence of steps: visit &rarr; view product &rarr; add to cart &rarr; checkout &rarr; purchase. Because overall conversion is the <em>product</em> of stage conversions, small stage improvements compound, and one bad stage caps everything downstream. The job of funnel analysis is finding the stage where fixing the leak buys the most.</p>
+  <p class="prose">Of 1,000 visitors, 400 look at a product, 120 put it in the basket and 54 pay. Where should you begin? A <strong>funnel</strong> lines the steps up and shows the share that goes on from each to the next. The shares are multiplied together, so if you make any one of them a tenth better, sales rise by a tenth, whichever it is. The question is therefore not only where most people leave, but where you can move the most with a reasonable effort. The funnel shows where they leave. To learn why, you have to ask them or try something out.</p>
   <div class="fb"><div class="fm">overall = &prod; stage&#7522; &nbsp;&nbsp;&nbsp; e.g. 0.40 &times; 0.30 &times; 0.60 &times; 0.75 = 5.4%</div><div class="fd"><span>Overall conversion</span> = product of per-stage rates. A 10% relative lift at any stage lifts the whole funnel 10%.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: funnel from an event log</span>
 <span class="kw">import</span> pandas <span class="kw">as</span> pd
@@ -2981,7 +2991,7 @@ function buildSklearnEval() {
     <div class="vl">The scikit-learn evaluation workflow</div>
     <canvas id="skCanvas" role="img" aria-label="scikit-learn Evaluation Suite: The scikit-learn evaluation workflow" height="220"></canvas>
   </div>
-  <p class="prose"><strong>scikit-learn</strong> includes everything covered in this toolkit under one roof. The <code>metrics</code> module has every scorer, <code>model_selection</code> has every CV strategy, and <code>inspection</code> has permutation importance and partial dependence.</p>
+  <p class="prose">Most of what you need to test a model in Python is already in scikit-learn. One line splits the data, one runs a cross-validation, and one prints the precision and recall for each class. What is left for you is to choose what to measure, and to keep the test data out of the training. A <strong>Pipeline</strong> helps with the second. It ties the preparation and the model together, so that both learn only from the training part in each round. The default score is not always the one you want, so say which one you mean.</p>
   <div class="code-block"><pre><span class="cm"># Complete sklearn evaluation workflow</span>
 <span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> (
     cross_val_score, learning_curve, GridSearchCV
@@ -3036,7 +3046,7 @@ function buildSHAPLibrary() {
     <div class="vl">SHAP plot types overview</div>
     <canvas id="shapLibCanvas" role="img" aria-label="SHAP Library: SHAP plot types overview" height="220"></canvas>
   </div>
-  <p class="prose">The <code>shap</code> library implements everything from <a href="#shap-values">SHAP Values</a> in production-ready code. <strong>TreeExplainer</strong> is exact and fast for tree models. The visualisations (waterfall, beeswarm, dependence) are publication-ready out of the box.</p>
+  <p class="prose">The shap library works out <a href="#shap-values">SHAP values</a> for you, and draws them. The plots answer different questions. A <strong>waterfall</strong> shows one prediction: what pulled it up and what pulled it down. A <strong>beeswarm</strong> shows all of them at once: which inputs matter most, and in which direction. A <strong>dependence plot</strong> follows one input through its values. For models built of trees the calculation is fast and exact, and for others it is an estimate that can take time. Check the units, because for a yes-or-no model the numbers are often log-odds and not percentages.</p>
   <div class="code-block"><pre><span class="cm"># SHAP — complete reference</span>
 <span class="kw">import</span> shap
 
@@ -3084,7 +3094,8 @@ function buildOptuna() {
     <div class="vl">Optuna search space exploration</div>
     <canvas id="optunaCanvas" role="img" aria-label="Optuna search space exploration" height="220"></canvas>
   </div>
-  <p class="prose"><strong>Optuna</strong> is a hyperparameter optimisation framework that uses <strong>TPE</strong> (Tree-structured Parzen Estimator) to intelligently search the parameter space. It supports <strong>pruning</strong> (killing bad trials early) and integrates with scikit-learn, XGBoost, PyTorch, and more.</p>
+  <p class="prose">A model has settings that it cannot learn by itself, such as how fast it learns or how deep its trees may be. To try every combination soon takes forever: ten values of six settings make a million runs. Optuna tries a few, looks at which did well, and spends the next tries near those, while it still tests something new now and then. It can also stop a run early when it is clearly behind the others, which is called <strong>pruning</strong>. The winner has been a little lucky, so test it at the end on data the search never saw.</p>
+  <p class="prose">The standard method in Optuna is called <strong>TPE</strong>, short for Tree-structured Parzen Estimator.</p>
   <div class="code-block"><pre><span class="cm"># Optuna — hyperparameter optimisation</span>
 <span class="kw">import</span> optuna
 <span class="kw">from</span> sklearn.ensemble <span class="kw">import</span> RandomForestClassifier
@@ -3135,7 +3146,7 @@ function buildPandasTA() {
     <div class="vl">Price data with technical indicators</div>
     <canvas id="ptaCanvas" role="img" aria-label="pandas-ta &amp; yfinance: Price data with technical indicators" height="220"></canvas>
   </div>
-  <p class="prose"><strong>yfinance</strong> downloads free historical market data from Yahoo Finance. <strong>pandas-ta</strong> computes 130+ technical indicators as DataFrame operations. Together, they're the fastest way to go from idea to analysis for any market strategy.</p>
+  <p class="prose">To test an idea about shares you need prices and a few calculations. <strong>yfinance</strong> fetches daily prices from Yahoo Finance, and <strong>pandas-ta</strong> adds moving averages, RSI and more than a hundred others as new columns in the same table. A few lines will do, and that is the danger too: it is so easy to try many that something will always seem to work. Check two things first. Have the prices been corrected for dividends and splits? And does the library work out the indicator in the way you think?</p>
   <div class="code-block"><pre><span class="cm"># pandas-ta + yfinance — quick market analysis</span>
 <span class="kw">import</span> yfinance <span class="kw">as</span> yf
 <span class="kw">import</span> pandas_ta <span class="kw">as</span> ta
@@ -3182,7 +3193,7 @@ function buildScipyStatsmodels() {
     <div class="vl">scipy.stats + statsmodels workflow</div>
     <canvas id="ssCanvas" role="img" aria-label="scipy.stats &amp; statsmodels: scipy.stats + statsmodels workflow" height="220"></canvas>
   </div>
-  <p class="prose"><strong>scipy.stats</strong> has every distribution and statistical test. <strong>statsmodels</strong> adds regression diagnostics, time series models (ARIMA, ADF), and proper statistical inference with confidence intervals: what sklearn deliberately leaves out.</p>
+  <p class="prose">Python has three well-known libraries for this, and each has its own purpose. <strong>scipy.stats</strong> has the classic tests: are these two groups different, does this follow a bell curve? <strong>statsmodels</strong> fits a regression and prints how sure you can be of each number in it. It also has the classic models for time series. scikit-learn is built for predicting, and leaves the uncertainty out. So if the question is “what will happen?”, take scikit-learn, and if it is “does this matter, and how sure are we?”, take statsmodels.</p>
   <div class="code-block"><pre><span class="cm"># scipy.stats — statistical tests</span>
 <span class="kw">from</span> scipy.stats <span class="kw">import</span> (
     ttest_ind, ttest_rel, mannwhitneyu,
