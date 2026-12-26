@@ -736,7 +736,8 @@ function buildValueAtRisk() {
       <div class="cg"><span class="cl">Confidence %</span><input type="range" aria-label="Confidence %" min="90" max="99" value="95" data-ctrl="varConf"></div>
     </div>
   </div>
-  <p class="prose">VaR answers one question: <em>"What is the worst loss I should expect on a normal day?"</em> Three methods dominate — parametric (variance-covariance), historical simulation, and Monte Carlo. Parametric VaR assumes normally distributed returns:</p>
+  <p class="prose">Your portfolio is worth 100,000. How much can you lose on a bad day? You cannot say “at most”, because there is always a worse day. But you can say: on 95 days out of 100 I will lose less than 2,000. That is <strong>Value at Risk</strong> (VaR): a limit, and how often you expect to stay inside it. You can read it from the past, assume a bell curve or simulate. What it does not say is how bad it gets on the five other days, and those are the ones that hurt.</p>
+  <p class="prose">To assume a bell curve is the <strong>parametric</strong> method:</p>
   <div class="fb"><div class="fm">VaR<sub>&alpha;</sub> = &mu; &minus; z<sub>&alpha;</sub> &middot; &sigma;</div><div class="fd"><span>z<sub>&alpha;</sub></span> is the inverse-normal quantile (e.g. 1.645 for 95 %). Historical simulation makes no distributional assumption: it ranks past P&amp;L and reads the quantile directly.</div></div>
   <table class="mt">
     <thead><tr><th>Method</th><th>Assumption</th><th>Strength</th></tr></thead>
@@ -812,8 +813,8 @@ function buildExpectedShortfall() {
       <div class="cg"><span class="cl">Tail &alpha; %</span><input type="range" aria-label="Tail α %" min="1" max="10" value="5" data-ctrl="esTail"></div>
     </div>
   </div>
-  <p class="prose">Expected Shortfall (ES), also called Conditional VaR, is the <em>mean</em> of all losses exceeding the VaR cutoff. It is <strong>sub-additive</strong>, the ES of a combined portfolio is never more than the sum of the parts’ ES, so regulators prefer it to VaR.</p>
-  <div class="fb"><div class="fm">ES<sub>&alpha;</sub> = E[ L | L &gt; VaR<sub>&alpha;</sub> ]</div><div class="fd"><span>For a normal distribution</span> ES has a closed-form: ES = &mu; + &sigma; &middot; &phi;(z<sub>&alpha;</sub>) / (1 &minus; &alpha;). For fat-tailed distributions Monte Carlo or historical methods are used.</div></div>
+  <p class="prose">Two portfolios can both be expected to lose less than 2,000 on 95 days out of 100. But on the five others, one loses 2,500 on average and the other 15,000. Value at Risk cannot see the difference. <strong>Expected Shortfall</strong> can, because it asks the next question: when the bad days come, how much do I lose on average? It has another good quality. If you put two portfolios together, the number can never be larger than the two added up, so spreading your money is never punished.</p>
+  <div class="fb"><div class="fm">ES<sub>&alpha;</sub> = E[ L | L &gt; VaR<sub>&alpha;</sub> ]</div><div class="fd"><span>For a normal distribution</span> there is a formula: ES = &mu; + &sigma; &middot; &phi;(z<sub>&alpha;</sub>) / (1 &minus; &alpha;), where &mu; and &sigma; describe the losses, not the returns. For fat-tailed distributions Monte Carlo or historical methods are used.</div></div>
   <div class="callout info"><strong>Basel III.</strong> Banks must now report Expected Shortfall at 97.5 % under the Fundamental Review of the Trading Book (FRTB).</div>
   <div class="callout bridge">Expectation and conditioning connect to <a href="../../stats/index.html#distribution-shape">Statistics: Distribution Shape</a>.</div>
   ${depthHtml('expected-shortfall')}
@@ -832,7 +833,8 @@ function buildVolatilityModeling() {
       <div class="cg"><span class="cl">EWMA &lambda;</span><input type="range" aria-label="EWMA λ" min="80" max="99" value="94" data-ctrl="ewmaLambda"></div>
     </div>
   </div>
-  <p class="prose">Volatility clusters: large moves beget large moves. GARCH(1,1) captures this:</p>
+  <p class="prose">Calm days come in rows, and so do wild ones. After a day with a fall of 4%, tomorrow is likely to be restless too, though you cannot know which way it goes. So the size of the swings can be foreseen to some extent, even when the direction cannot. The simplest way is an average of recent swings where the latest count most, <strong>EWMA</strong>. A <strong>GARCH</strong> model also remembers what is normal, so that its estimate slowly goes back to the ordinary level when things have calmed down.</p>
+  <p class="prose">GARCH(1,1) is the most common version:</p>
   <div class="fb"><div class="fm">&sigma;&sup2;<sub>t</sub> = &omega; + &alpha; &middot; r&sup2;<sub>t&minus;1</sub> + &beta; &middot; &sigma;&sup2;<sub>t&minus;1</sub></div><div class="fd"><span>EWMA</span> is a special case with &omega; = 0 and &alpha; + &beta; = 1 (RiskMetrics uses &lambda; = 0.94). Realized volatility sums intraday squared returns for a model-free estimate.</div></div>
   <table class="mt">
     <thead><tr><th>Model</th><th>Parameters</th><th>Use Case</th></tr></thead>
@@ -859,7 +861,7 @@ function buildCorrelationRisk() {
       <div class="cg"><span class="cl">Stress level</span><input type="range" aria-label="Stress level" min="0" max="100" value="20" data-ctrl="stressLevel"></div>
     </div>
   </div>
-  <p class="prose">In calm markets, asset correlations are moderate and diversification works. During stress, correlations spike toward 1: a phenomenon called <strong>correlation breakdown</strong>.</p>
+  <p class="prose">You have spread your money over shares, property and corporate bonds, and for years they went up and down at different times. Then comes a crisis, and everyone sells everything at once. Now they fall together, and the protection you counted on is gone on the very day you need it. So do not only ask how your investments follow each other on average. Ask how they did in the worst weeks. The numbers from quiet years are too kind.</p>
   <div class="fb"><div class="fm">&sigma;&sup2;<sub>p</sub> = w&prime; &Sigma; w</div><div class="fd"><span>Copula models</span> separate marginal distributions from the dependence structure, allowing non-linear tail dependence to be modeled explicitly. Regime-switching models capture correlation shifts.</div></div>
   <div class="callout info"><strong>2008 lesson.</strong> Structured-credit losses soared because default correlations jumped far beyond historical norms.</div>
   <div class="callout bridge">Correlation and covariance matrices are explored in <a href="../../stats/index.html#feature-correlation">Statistics: Feature Correlation</a>.</div>
@@ -879,7 +881,8 @@ function buildTailRisk() {
       <div class="cg"><span class="cl">Kurtosis</span><input type="range" aria-label="Kurtosis" min="3" max="12" value="5" data-ctrl="kurtLevel"></div>
     </div>
   </div>
-  <p class="prose">Financial returns exhibit <strong>fat tails</strong>: extreme moves occur far more often than a Gaussian predicts. Kurtosis &gt; 3 signals leptokurtic behavior. Extreme Value Theory (EVT) models the tail with a Generalized Pareto Distribution (GPD):</p>
+  <p class="prose">In a world of bell curves, a day like 19 October 1987, when American shares fell by over 20%, would never happen, not in the whole life of the universe. It happened anyway. Markets have <strong>fat tails</strong>: most days are quieter than the bell curve says, and a few are far wilder. If you use the bell curve, you are right on ordinary days and very wrong on those that decide how it goes. The tail has to be studied by itself, and there is little data on it by nature.</p>
+  <p class="prose">How fat the tails are is measured by <strong>kurtosis</strong>, which is 3 for the bell curve. A method made for the tail alone is <strong>extreme value theory</strong> (EVT):</p>
   <div class="fb"><div class="fm">P(X &gt; x | X &gt; u) &asymp; (1 + &xi; &middot; (x&minus;u)/&beta;)<sup>&minus;1/&xi;</sup></div><div class="fd"><span>A positive &xi; &gt; 0</span> indicates a heavy (Pareto-type) tail. EVT lets us extrapolate loss quantiles beyond sample extremes.</div></div>
   <div class="callout info"><strong>Black-swan readiness.</strong> Stress tests should use EVT-calibrated scenarios, not just historical worst days.</div>
   <div class="callout bridge">Kurtosis and distribution shapes are covered in <a href="../../stats/index.html#distribution-shape">Statistics: Distribution Shape</a>. Why the last crash feels likelier than the record says is the <a href="../psychology/#availability-heuristic">availability heuristic</a>.</div>
@@ -899,7 +902,8 @@ function buildMeanVariance() {
       <div class="cg"><span class="cl">Risk aversion</span><input type="range" aria-label="Risk aversion" min="1" max="20" value="5" data-ctrl="riskAversion"></div>
     </div>
   </div>
-  <p class="prose">The 1952 Markowitz framework maximizes expected return for a given level of risk (or minimizes variance for a target return). The <strong>efficient frontier</strong> traces optimal portfolios.</p>
+  <p class="prose">If you put half your money in ice cream and half in umbrellas, the total swings less than either of them. In 1952 Harry Markowitz turned that into mathematics: for every level of risk there is a mix that gives the most return, and all the best mixes lie on a curve, the <strong>efficient frontier</strong>. The idea is as good as ever. The trouble is what you have to put in: the return you expect from each investment. Nobody knows that, and a small change in the guess can turn the whole portfolio upside down.</p>
+  <p class="prose">The mix with the best return per unit of risk is the <strong>tangency portfolio</strong>.</p>
   <div class="fb"><div class="fm">min &frac12; w&prime; &Sigma; w &nbsp; s.t. &nbsp; w&prime; &mu; &ge; r<sub>target</sub>, &nbsp; w&prime; 1 = 1</div><div class="fd"><span>Estimation error</span> in &mu; and &Sigma; makes raw MVO unstable: shrinkage estimators (Ledoit-Wolf) and resampling improve robustness. The tangency portfolio maximizes the Sharpe ratio.</div></div>
   <table class="mt">
     <thead><tr><th>Approach</th><th>Fix</th></tr></thead>
@@ -923,7 +927,7 @@ function buildRiskParity() {
     <div class="vl">Risk parity: equal contribution allocation</div>
     <canvas class="fit" id="cvs-risk-parity" role="img" aria-label="Risk parity — equal contribution allocation"></canvas>
   </div>
-  <p class="prose">Instead of targeting a return, risk parity targets equal <strong>risk contribution</strong> from each asset. This often leads to leveraged bond allocations to match equity volatility.</p>
+  <p class="prose">A portfolio with 60% shares and 40% bonds looks balanced. But shares swing about three times as much, so nearly all the unrest comes from them. It is a share portfolio with some bonds on the side. <strong>Risk parity</strong> shares out the risk instead of the money, so each part contributes equally to the swings. Then you hold far more bonds. The result is quieter, but the return is lower too, so many borrow money to lift it again. That works as long as loans are cheap, and as long as shares and bonds do not fall together.</p>
   <div class="fb"><div class="fm">RC<sub>i</sub> = w<sub>i</sub> &middot; (&Sigma;w)<sub>i</sub> / &sigma;<sub>p</sub> &nbsp; &rarr; &nbsp; RC<sub>i</sub> = RC<sub>j</sub> &nbsp; &forall; i,j</div><div class="fd"><span>Simplest proxy</span> is inverse-volatility weighting: w<sub>i</sub> &prop; 1/&sigma;<sub>i</sub>. True risk parity requires numerical optimization to equalize marginal risk contributions.</div></div>
   <div class="callout info"><strong>All-Weather.</strong> Ray Dalio's All-Weather fund popularized risk parity: bonds carry leverage to match equity risk.</div>
   <div class="callout bridge">Volatility normalization echoes <a href="../indicators/index.html#atr">Indicators — ATR</a>.</div>
@@ -940,7 +944,7 @@ function buildFactorModels() {
     <div class="vl">Factor decomposition: beta exposures</div>
     <canvas class="fit" id="cvs-factor-models" role="img" aria-label="Factor Models: Factor decomposition — beta exposures"></canvas>
   </div>
-  <p class="prose">CAPM uses a single factor (market beta). The Fama-French three-factor model adds size and value. Modern models include momentum, quality, and low-volatility.</p>
+  <p class="prose">A fund made 12% while the market made 10%. Was that skill? Perhaps it only held small companies in a year when small companies did well. You could have had that yourself, cheaply. A <strong>factor model</strong> splits a return into the parts that have a known source: the market, small companies, cheap companies, those that have risen lately. What is left over when all of these have had their share is called <strong>alpha</strong>. It is usually small, and often it is just a factor that you forgot.</p>
   <div class="fb"><div class="fm">r<sub>i</sub> = &alpha;<sub>i</sub> + &beta;<sub>1</sub>F<sub>1</sub> + &beta;<sub>2</sub>F<sub>2</sub> + &hellip; + &epsilon;<sub>i</sub></div><div class="fd"><span>Factor tilts</span> explain most of long-only active returns. Pure alpha, returns unexplained by any factor, is exceedingly rare.</div></div>
   <table class="mt">
     <thead><tr><th>Factor</th><th>Premium Source</th></tr></thead>
@@ -968,7 +972,7 @@ function buildRebalancing() {
       <div class="cg"><span class="cl">Band width %</span><input type="range" aria-label="Band width %" min="1" max="10" value="5" data-ctrl="rebalBand"></div>
     </div>
   </div>
-  <p class="prose">As prices move, actual weights drift from targets. Rebalancing is a contrarian mechanism (<em>sell winners, buy losers</em>) that harvests the diversification return. Two approaches: <strong>calendar</strong> (monthly, quarterly) and <strong>threshold</strong> (rebalance when drift exceeds a band).</p>
+  <p class="prose">You chose 60% shares and 40% bonds. After some good years for shares it has become 75 and 25, and you take more risk than you wanted, without having decided to. <strong>Rebalancing</strong> brings it back: sell a little of what has grown and buy a little of what has not. You can do it on a fixed date, or when something has moved too far. The aim is to keep the risk where you want it. It does not promise more return, and if you do it all the time, costs and tax eat the benefit.</p>
   <div class="fb"><div class="fm">Drift<sub>i</sub> = | w<sub>actual,i</sub> &minus; w<sub>target,i</sub> |</div><div class="fd"><span>Wider bands</span> reduce transaction costs but increase tracking error. The optimal band depends on volatility, expected return differences, and trading costs.</div></div>
   <div class="callout info"><strong>Tax efficiency.</strong> Threshold-based rebalancing combined with tax-loss harvesting can add value after tax, but the size depends on the tax regime and market path.</div>
   <div class="callout bridge">Rebalancing sells what ran ahead and buys what fell behind — a standing bet that <a href="../../essays/#essay-mean">regression to the mean</a> holds, and the disciplined opposite of <a href="../../markets/psychology/#herd-behavior">herd behaviour</a>.</div>
@@ -988,7 +992,7 @@ function buildDiversification() {
       <div class="cg"><span class="cl">Number of assets</span><input type="range" aria-label="Number of assets" min="1" max="50" value="10" data-ctrl="numAssets"></div>
     </div>
   </div>
-  <p class="prose">Adding N uncorrelated assets reduces portfolio volatility as 1/&radic;N. Effective diversification requires <em>genuine independence</em>, not just different tickers.</p>
+  <p class="prose">If you own one company and it goes bankrupt, everything is gone. If you own twenty, you lose a twentieth. That is the nearest thing to a free lunch in investing: you remove risk without giving up return. But it only works against what hits one company at a time. If all twenty are banks, they fall together. What hits the whole market, no number of shares can take away. So count how many different reasons your money has to fall, and not how many names are on the list.</p>
   <div class="fb"><div class="fm">&sigma;<sub>p</sub> = &sigma; / &radic;N &nbsp; (equal weight, zero correlation)</div><div class="fd"><span>True diversification</span> spans asset classes (equity, bonds, commodities, real estate), geographies, strategies, and time horizons. The <strong>diversification ratio</strong> measures how much idiosyncratic risk has been diversified away.</div></div>
   <div class="callout info"><strong>Diminishing returns.</strong> Most diversification benefit arrives by 15-20 uncorrelated assets: beyond that, marginal reduction is small.</div>
   <div class="callout bridge">The law of large numbers formalizes this in <a href="../../stats/index.html#clt-sampling">Statistics: CLT</a>. Equalising risk rather than money across assets is <a href="#risk-parity">risk parity</a>.</div>
@@ -1008,7 +1012,7 @@ function buildKellyCriterion() {
       <div class="cg"><span class="cl">Win rate %</span><input type="range" aria-label="Win rate %" min="30" max="80" value="55" data-ctrl="kellyWin"></div>
     </div>
   </div>
-  <p class="prose">Kelly sizing maximizes the expected logarithm of wealth: the fastest compounding rate without risking ruin. For a simple win/loss bet:</p>
+  <p class="prose">You have found a bet that you win 55 times out of 100. How much should you stake? Everything is madness, for one loss is enough. Next to nothing is a waste. In between there is a size that makes the money grow fastest over a long time, and Kelly’s formula finds it: here it is 10% of what you have. Bet more, and you grow more slowly although you risk more, because the large losses take too long to win back. In real life you do not know your chance exactly, so most people bet half or less.</p>
   <div class="fb"><div class="fm">f* = (p &middot; b &minus; q) / b</div><div class="fd"><span>p = win probability,</span> q = 1&minus;p, b = win/loss ratio. In continuous markets, Kelly fraction = expected excess return / variance. Most practitioners use <strong>half-Kelly</strong> or less to reduce volatility.</div></div>
   <table class="mt">
     <thead><tr><th>Fraction</th><th>Growth</th><th>Drawdown</th></tr></thead>
@@ -1018,7 +1022,7 @@ function buildKellyCriterion() {
       <tr><td>Quarter Kelly</td><td>~44 % of max</td><td>Mild</td></tr>
     </tbody>
   </table>
-  <div class="callout info"><strong>Overbet risk.</strong> Betting more than full Kelly guarantees sub-optimal growth and eventual ruin with parameter uncertainty.</div>
+  <div class="callout info"><strong>Overbet risk.</strong> Betting more than full Kelly gives lower growth and deeper falls. Beyond about twice Kelly the money shrinks over time, although every single bet is in your favour.</div>
   <div class="callout bridge">Log-normal growth connects to <a href="../../stats/index.html#distribution-shape">Statistics: Distribution Shape</a>.</div>
   ${depthHtml('kelly-criterion')}
   <div class="topic-nav" id="nav-kelly-criterion"></div>
@@ -1036,7 +1040,7 @@ function buildFixedFractional() {
       <div class="cg"><span class="cl">Risk fraction %</span><input type="range" aria-label="Risk fraction %" min="1" max="5" value="2" data-ctrl="ffFrac"></div>
     </div>
   </div>
-  <p class="prose">Fixed fractional sizing sets position size so the <em>dollar risk</em> (distance to stop &times; shares) equals a fixed fraction f of current equity.</p>
+  <p class="prose">How many shares should you buy? Begin at the other end: how much may this trade cost you if it goes wrong? Say 1% of your account, 500 out of 50,000. If you buy at 40 and will sell at 37, each share can lose 3, so you can buy 166. The stake is decided by the loss and not by how much you believe in the idea. After losses you automatically bet less, and after gains a little more. That way a bad run hurts but does not finish you off.</p>
   <div class="fb"><div class="fm">Position = (Equity &times; f) / (Entry &minus; Stop)</div><div class="fd"><span>Typical f values:</span> 0.5 %&ndash;2 %. This keeps risk proportional to equity: positions shrink after losses and grow after gains, providing natural anti-martingale behavior.</div></div>
   <div class="callout info"><strong>Ruin probability.</strong> At 1 % risk per trade each loss is 1 % of what is left, so the account shrinks but never reaches zero: 20 straight losers still leave 82 %.</div>
   <div class="callout bridge">Stop distance interacts with <a href="../indicators/index.html#atr">ATR-based stops</a>.</div>
@@ -1053,7 +1057,7 @@ function buildVolatilitySizing() {
     <div class="vl">Volatility sizing: equal dollar-risk positions</div>
     <canvas class="fit" id="cvs-volatility-sizing" role="img" aria-label="Volatility-Based Sizing: Volatility sizing — equal dollar-risk positions"></canvas>
   </div>
-  <p class="prose">Different assets have different volatilities. A 100-share position in a 40 % vol stock carries far more risk than in a 10 % vol stock. Volatility sizing equalizes dollar-risk:</p>
+  <p class="prose">Two shares both cost 50. One moves by 1 on a normal day, the other by 2.5. If you buy 200 of each, you have put the same money into both, but one of them can hurt you more than twice as much. So measure how far each usually moves, and buy fewer of the restless one, so that a normal bad day costs about the same in both. A common measure is the <strong>ATR</strong>, the average size of a day’s movement. It looks back, so a share that has just been quiet can surprise you.</p>
   <div class="fb"><div class="fm">Shares = Target $ Risk / (N &times; ATR)</div><div class="fd"><span>N is a multiplier</span> (e.g. 2&times; ATR). The Turtle Traders famously used this approach. Each position contributes roughly equally to portfolio P&amp;L variance.</div></div>
   <div class="callout bridge">ATR computation is explained in <a href="../indicators/index.html#atr">Indicators — ATR</a>.</div>
   ${depthHtml('volatility-sizing')}
@@ -1072,7 +1076,7 @@ function buildPyramiding() {
       <div class="cg"><span class="cl">Tiers</span><input type="range" aria-label="Tiers" min="1" max="5" value="3" data-ctrl="pyramidTiers"></div>
     </div>
   </div>
-  <p class="prose">Pyramiding builds a full position across multiple entries as a trade moves favorably. Each additional tier is typically <em>smaller</em> than the last so average cost stays well inside the profit zone.</p>
+  <p class="prose">Your trade is going well, and you want to own more. If you buy just as much again at the higher price, your average price moves up, and a small fall can turn the whole gain into a loss. <strong>Pyramiding</strong> means adding in smaller and smaller steps, 100 shares, then 50, then 25, and moving the level where you will sell up each time. In that way most of your shares have been bought cheaply. It is good when a move goes on for a long time, and expensive when it keeps turning.</p>
   <div class="fb"><div class="fm">Risk<sub>total</sub> = &Sigma; tier<sub>i</sub> &times; (entry<sub>i</sub> &minus; stop)</div><div class="fd"><span>Common patterns:</span> 4-3-2-1 units, or three equal tiers at predefined price milestones. The stop is usually tightened with each add so that risk on older entries is locked to breakeven.</div></div>
   <div class="callout info"><strong>Trend following.</strong> Pyramiding is a hallmark of trend-following systems: it maximizes exposure to strong moves.</div>
   <div class="callout bridge">Adding to winners is a bet that the trend continues, so it needs a trend gauge such as <a href="../../markets/indicators/#adx">ADX</a> and a volatility yardstick such as <a href="../../markets/indicators/#atr">ATR</a> to size each new tier.</div>
@@ -1089,7 +1093,8 @@ function buildMaxPosition() {
     <div class="vl">Position limits: concentration caps</div>
     <canvas class="fit" id="cvs-max-position" role="img" aria-label="Maximum Position Limits: Position limits — concentration caps"></canvas>
   </div>
-  <p class="prose">No matter how attractive a trade, position limits cap exposure. Common tiers:</p>
+  <p class="prose">Sooner or later you will be sure of something and wrong. A <strong>position limit</strong> is decided beforehand and says how large any one investment may become: 5% of the money, for example. If it goes bankrupt, you have lost 5% and can go on. The limit does not make your ideas better. It makes sure that a single one of them cannot ruin you. Remember to count what belongs together: five companies in the same business can be one large bet in disguise.</p>
+  <p class="prose">Common limits look like this:</p>
   <table class="mt">
     <thead><tr><th>Level</th><th>Limit</th></tr></thead>
     <tbody>
@@ -1118,12 +1123,12 @@ function buildOptionsHedging() {
       <div class="cg"><span class="cl">Put strike %</span><input type="range" aria-label="Put strike %" min="80" max="100" value="95" data-ctrl="putStrike"></div>
     </div>
   </div>
-  <p class="prose">Options provide non-linear hedging: a <strong>protective put</strong> caps downside while preserving upside. A <strong>collar</strong> finances the put by selling an upside call, reducing net cost.</p>
-  <div class="fb"><div class="fm">Collar payoff = Stock + Put(K<sub>1</sub>) &minus; Call(K<sub>2</sub>)</div><div class="fd"><span>Delta hedging</span> continuously adjusts the hedge ratio. The cost is realized volatility, if realized vol &lt; implied vol, the hedge is profitable; otherwise it is a drag.</div></div>
+  <p class="prose">You own a share and fear a fall, but do not want to sell. Then you can buy a <strong>put</strong>, which is an insurance: it gives you the right to sell at 90, however low the price goes. You still have all of the rise, less what the insurance cost. If you think it is too expensive, you can pay for it by giving something up: you sell someone else the right to buy your share at 115. That is a <strong>collar</strong>, a floor under you and a ceiling over you. Protection is never free. You pay with money or with possible gains.</p>
+  <div class="fb"><div class="fm">Collar payoff = Stock + Put(K<sub>1</sub>) &minus; Call(K<sub>2</sub>)</div><div class="fd"><span>Delta hedging</span> continuously adjusts the hedge ratio. For someone who has sold the option, it pays if the price swings less than the option price assumed (realized vol &lt; implied vol) and loses if it swings more.</div></div>
   <table class="mt">
     <thead><tr><th>Strategy</th><th>Max Loss</th><th>Max Gain</th><th>Net Cost</th></tr></thead>
     <tbody>
-      <tr><td>Protective put</td><td>Premium</td><td>Unlimited</td><td>Premium paid</td></tr>
+      <tr><td>Protective put</td><td>Distance to strike + premium</td><td>Unlimited</td><td>Premium paid</td></tr>
       <tr><td>Collar</td><td>Floored</td><td>Capped</td><td>Low / zero</td></tr>
       <tr><td>Delta hedge</td><td>Slippage</td><td>Vol spread</td><td>Variable</td></tr>
     </tbody>
@@ -1145,7 +1150,8 @@ function buildStopLosses() {
       <div class="cg"><span class="cl">ATR multiplier</span><input type="range" aria-label="ATR multiplier" min="10" max="40" value="20" data-ctrl="atrMult"></div>
     </div>
   </div>
-  <p class="prose">Stops enforce discipline. Types:</p>
+  <p class="prose">It is easy to say “I will sell if it falls 10%” and hard to do it on the day. A <strong>stop-loss</strong> is an order given beforehand, while you can still think clearly. It can lie at a fixed price, or it can follow the price up and never down, a <strong>trailing stop</strong>. The difficulty is the distance. Too close, and an ordinary bad day throws you out just before it turns. Too far away, and you lose a lot before it helps. And if the price jumps over your level in the night, you get what you can get.</p>
+  <p class="prose">There are four common kinds:</p>
   <table class="mt">
     <thead><tr><th>Type</th><th>Trigger</th><th>Pro / Con</th></tr></thead>
     <tbody>
@@ -1174,7 +1180,8 @@ function buildPairsTrading() {
       <div class="cg"><span class="cl">Entry z-score</span><input type="range" aria-label="Entry z-score" min="10" max="30" value="20" data-ctrl="pairsZ"></div>
     </div>
   </div>
-  <p class="prose">Pairs trading exploits temporary mispricings between cointegrated securities. The spread = log(P<sub>A</sub>) &minus; &beta; &middot; log(P<sub>B</sub>) should be stationary.</p>
+  <p class="prose">Two companies do almost the same thing, and for years their prices have followed each other. One day one of them has risen a good deal more than the other, for no reason you can find. Then you can sell the expensive one, buy the cheap one and wait for them to meet again. You do not care whether the market goes up or down, since you own one and owe the other. The risk is that there was a reason after all, and that the two will never meet again.</p>
+  <p class="prose">The gap between the two is called the <strong>spread</strong>. It should swing around a fixed level, which is what <strong>cointegration</strong> means. To move in the same direction, correlation, is not enough.</p>
   <div class="fb"><div class="fm">z<sub>t</sub> = (spread<sub>t</sub> &minus; &mu;) / &sigma; &nbsp; &rarr; &nbsp; enter at |z| &gt; 2, exit at |z| &lt; 0.5</div><div class="fd"><span>Cointegration</span> (Engle-Granger or Johansen test) is stronger than correlation: it means the spread is mean-reverting. The Augmented Dickey-Fuller test checks stationarity.</div></div>
   <div class="callout info"><strong>Regime risk.</strong> Structural breaks (e.g. mergers, sector shifts) can permanently break a pair's relationship.</div>
   <div class="callout bridge">Stationarity tests connect to <a href="../../stats/index.html#hypothesis-testing">Statistics: Hypothesis Testing</a>.</div>
@@ -1194,7 +1201,8 @@ function buildPortfolioInsurance() {
       <div class="cg"><span class="cl">Multiplier m</span><input type="range" aria-label="Multiplier m" min="2" max="8" value="4" data-ctrl="cppiMult"></div>
     </div>
   </div>
-  <p class="prose">Constant Proportion Portfolio Insurance (CPPI) dynamically allocates between a risky asset and a safe asset (cash/bonds) to protect a minimum floor:</p>
+  <p class="prose">You have 100 and will under no circumstances end below 80. So there are 20 you can afford to lose. Put four times that, 80, into shares and the rest somewhere safe. If the shares rise, the cushion grows and you buy more. If they fall, it shrinks and you sell, so that you take less and less risk the closer you get to the floor. It works as long as you have time to sell. In a crash that comes overnight you have not, and when many follow the same rule, they make the fall worse themselves.</p>
+  <p class="prose">This is called <strong>CPPI</strong>, constant proportion portfolio insurance:</p>
   <div class="fb"><div class="fm">Risky allocation = m &times; (Portfolio &minus; Floor)</div><div class="fd"><span>m is the multiplier</span> (typically 3&ndash;5). As the portfolio falls toward the floor, the risky allocation shrinks. OBPI uses a put option to guarantee the floor directly. Gap risk is the main danger.</div></div>
   <div class="callout info"><strong>1987 crash.</strong> Portfolio-insurance selling through index futures amplified Black Monday, according to the Brady Report: a cautionary tale about mechanical hedging.</div>
   <div class="callout bridge">CPPI buys as prices rise and sells as they fall, a mechanical <a href="../../essays/#essay-feedback">feedback loop</a>. In October 1987 portfolio-insurance selling fed the crash it was meant to protect against: an <a href="../../markets/psychology/#information-cascades">information cascade</a> run by rules.</div>
@@ -1214,7 +1222,7 @@ function buildCurrencyHedging() {
       <div class="cg"><span class="cl">Hedge ratio %</span><input type="range" aria-label="Hedge ratio %" min="0" max="100" value="50" data-ctrl="hedgeRatio"></div>
     </div>
   </div>
-  <p class="prose">International allocations introduce currency risk. A US investor buying European equities profits (or loses) from EUR/USD moves on top of the equity return.</p>
+  <p class="prose">You buy German shares, and they rise by 8%. But in the same year the euro falls by 10% against your own money, so when you change it back, you have lost. You made two bets, one on the shares and one on the euro, and perhaps you only meant to make the first. You can take the other away by agreeing today on the rate at which you will change the money back later, a <strong>forward contract</strong>. It costs, or pays, the difference in interest between the two countries.</p>
   <div class="fb"><div class="fm">R<sub>unhedged</sub> &asymp; R<sub>local</sub> + R<sub>FX</sub></div><div class="fd"><span>Forward contracts</span> lock future exchange rates. Full hedging eliminates FX variance but costs the interest-rate differential (covered interest parity). Partial hedging (50 %) is a common compromise.</div></div>
   <table class="mt">
     <thead><tr><th>Approach</th><th>Cost</th><th>Residual FX</th></tr></thead>
@@ -1238,7 +1246,7 @@ function buildReturnAttribution() {
     <div class="vl">Return attribution: Brinson decomposition</div>
     <canvas class="fit" id="cvs-return-attribution" role="img" aria-label="Return attribution — Brinson decomposition"></canvas>
   </div>
-  <p class="prose">Return attribution answers: <em>"Where did excess return come from?"</em> The Brinson-Fachler model splits active return into three effects:</p>
+  <p class="prose">Your portfolio did 1.2 percentage points better than the index. Before you congratulate yourself, ask where it came from. Did you have more in technology than the index, in a year when technology did well? That is <strong>allocation</strong>. Or did you choose better companies within each sector? That is <strong>selection</strong>. The two are different skills, and you can be good at one and poor at the other. The method splits the result into these parts, plus a small rest that comes from both at once, <strong>interaction</strong>.</p>
   <div class="fb"><div class="fm">Active Return = Allocation + Selection + Interaction</div><div class="fd"><span>Allocation:</span> over/underweighting sectors that outperform. <strong>Selection:</strong> picking better stocks within sectors. <strong>Interaction:</strong> the cross-term. Multi-period attribution chains single-period results.</div></div>
   <div class="callout info"><strong>Daily practice.</strong> Institutional managers report monthly attribution to explain why they beat (or missed) the benchmark.</div>
   <div class="callout bridge">Decomposing variance is explored in <a href="../../stats/index.html#stat-tests">Statistics: Statistical Tests</a>.</div>
@@ -1258,8 +1266,8 @@ function buildBenchmarkTracking() {
       <div class="cg"><span class="cl">Active share %</span><input type="range" aria-label="Active share %" min="10" max="90" value="50" data-ctrl="activeShare"></div>
     </div>
   </div>
-  <p class="prose">Tracking error (TE) is the standard deviation of the difference between portfolio and benchmark returns:</p>
-  <div class="fb"><div class="fm">TE = &sigma;(R<sub>p</sub> &minus; R<sub>b</sub>)</div><div class="fd"><span>Passive index funds</span> target TE &lt; 10 bps. Active managers accept TE of 2&ndash;8 % depending on mandate. <strong>Active share</strong> measures the fraction of holdings that differ from the benchmark: high active share combined with low TE signals closet indexing.</div></div>
+  <p class="prose">An index fund promises to follow the index. How well does it keep its promise? Take the difference between the two each month and see how much it varies. That is the <strong>tracking error</strong>. For an index fund it should be close to zero. For a fund that charges you to choose shares, a number near zero is a warning, because then you pay for choices and get the index. <strong>Active share</strong> asks the question more directly: how large a part of the holdings differs from the index?</p>
+  <div class="fb"><div class="fm">TE = &sigma;(R<sub>p</sub> &minus; R<sub>b</sub>)</div><div class="fd"><span>Passive index funds</span> target TE &lt; 10 bps. Active managers accept TE of 2&ndash;8 % depending on mandate. <strong>Active share</strong> measures the fraction of holdings that differ from the benchmark: low active share together with low TE is the mark of closet indexing.</div></div>
   <div class="callout info"><strong>Closet indexing.</strong> A fund with high fees but low active share is a bad deal: pay passive fees for passive exposure.</div>
   <div class="callout bridge">Standard deviation and variance are core in <a href="../indicators/index.html#standard-deviation">Indicators — Standard Deviation</a>.</div>
   ${depthHtml('benchmark-tracking')}
@@ -1275,7 +1283,7 @@ function buildAlphaGeneration() {
     <div class="vl">Alpha generation: excess return decomposition</div>
     <canvas class="fit" id="cvs-alpha-generation" role="img" aria-label="Alpha generation — excess return decomposition"></canvas>
   </div>
-  <p class="prose">Alpha (&alpha;) is the intercept of a factor regression: the return not explained by systematic risk exposures. Positive alpha means the manager added value beyond factor tilts.</p>
+  <p class="prose">When the whole market rises by 10%, it is no achievement to make 10%. <strong>Alpha</strong> is what is left when you have taken away everything the risk would have given you anyway. It is rare, and there is a reason for it: somebody else has to be on the other side of your trade and lose what you win. When a method becomes known, others use it too, and the gain is shared until it is gone. So ask of every promise of alpha: why are the others leaving this to me?</p>
   <div class="fb"><div class="fm">&alpha; = R<sub>p</sub> &minus; [ R<sub>f</sub> + &beta;<sub>1</sub>F<sub>1</sub> + &beta;<sub>2</sub>F<sub>2</sub> + &hellip; ]</div><div class="fd"><span>Sources of alpha:</span> information edges, execution speed, behavioral exploitation, or structural advantages (tax, regulation). Alpha decays, once a signal is widely known, it gets arbitraged away.</div></div>
   <div class="callout info"><strong>Alpha decay.</strong> Published anomalies lose much of their return once known: on average more than half after publication (McLean &amp; Pontiff 2016).</div>
   <div class="callout bridge">Alpha research is feature selection under heavy noise: <a href="../../stats/#permutation-importance">permutation importance</a> tests whether a signal does the work, and <a href="../../stats/#walk-forward">walk-forward validation</a> tests whether it survives out of sample. The tracking error in the information ratio has its own topic: <a href="#benchmark-tracking">benchmark tracking</a>.</div>
@@ -1292,7 +1300,7 @@ function buildRiskAdjustedPerf() {
     <div class="vl">Risk-adjusted performance ratios</div>
     <canvas class="fit" id="cvs-risk-adjusted-perf" role="img" aria-label="Risk-adjusted performance ratios"></canvas>
   </div>
-  <p class="prose">Raw returns are misleading without context. Risk-adjusted ratios level the playing field:</p>
+  <p class="prose">One fund made 15% and another 10%. You cannot say which is better until you know what they risked for it. A <strong>risk-adjusted</strong> number divides the return by the risk, and the numbers differ in what they call risk. All swings: <strong>Sharpe</strong>. Only the swings downwards: <strong>Sortino</strong>. The worst fall: <strong>Calmar</strong>. How much it follows the market: <strong>Treynor</strong>. So the same fund can look good in one and poor in another. Choose the one that measures what you are actually afraid of, and choose it before you see the results.</p>
   <table class="mt">
     <thead><tr><th>Ratio</th><th>Formula</th><th>Risk measure</th></tr></thead>
     <tbody>
@@ -1321,7 +1329,7 @@ function buildDrawdownAnalysis() {
       <div class="cg"><span class="cl">Volatility</span><input type="range" aria-label="Volatility" min="5" max="40" value="15" data-ctrl="ddVol"></div>
     </div>
   </div>
-  <p class="prose">Maximum drawdown (MDD) is the largest peak-to-trough decline in portfolio equity. It measures the <em>worst pain</em> an investor endures.</p>
+  <p class="prose">The return tells you where you ended. The <strong>drawdown</strong> tells you what it was like on the way: how far you were below your best moment. It has three sides. How deep was the fall? How long did it last? And how much had to be won to get back? The last one grows faster than you would think. A loss of 10% takes 11% to win back, a loss of 50% takes 100%, and one of 75% takes 300%. Many give up at the bottom of a strategy that was in fact sound.</p>
   <div class="fb"><div class="fm">MDD = max<sub>t</sub> [ (Peak<sub>t</sub> &minus; Trough<sub>t</sub>) / Peak<sub>t</sub> ]</div><div class="fd"><span>Recovery time</span>, how long to regain the prior peak, matters as much as depth. A 50 % drawdown requires a 100 % gain to recover. The <strong>underwater curve</strong> plots drawdown depth over time.</div></div>
   <table class="mt">
     <thead><tr><th>Drawdown</th><th>Required Gain</th></tr></thead>

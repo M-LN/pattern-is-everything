@@ -744,145 +744,151 @@ function buildHome() {
 const builders = {};
 
 builders['sma'] = () => `
-<p>The <strong>Simple Moving Average</strong> is the arithmetic mean of the last <em>N</em> closing prices.</p>
+<p class="prose">The price jumps up and down from day to day, and it is hard to see where it is going. Take the average of the last 20 closing prices, and do it again tomorrow with the oldest day left out and the new one put in. The jumps even each other out, and a calmer line appears. More days make it calmer, but also slower: a 200-day average may not turn until months after the price did. So it tells you well where the price has been going, and it does not know where it is going next.</p>
 <div class="fb">SMA = (C₁ + C₂ + … + Cₙ) / N</div>
-<p>Common periods: <strong>20</strong> (short-term), <strong>50</strong> (medium), <strong>200</strong> (long-term).</p>
-<div class="callout"><strong>Golden Cross:</strong> 50-day SMA crosses above 200-day → bullish signal.<br><strong>Death Cross:</strong> 50-day crosses below 200-day → bearish.</div>
-<p>Limitations: equal weighting means SMA lags price — old data has the same influence as new data.</p>`;
+<p class="prose">Common periods: <strong>20</strong> (short-term), <strong>50</strong> (medium), <strong>200</strong> (long-term).</p>
+<div class="callout"><strong>Golden Cross:</strong> 50-day SMA crosses above 200-day → bullish signal.<br><strong>Death Cross:</strong> 50-day crosses below 200-day → bearish.</div>`;
 
 builders['ema'] = () => `
-<p>The <strong>Exponential Moving Average</strong> applies an exponential smoothing factor that weights recent prices more heavily.</p>
+<p class="prose">In a simple average, what happened 20 days ago counts as much as what happened yesterday, and that is seldom what you want. The <strong>exponential moving average</strong> gives the latest day the most weight, the one before a little less, and so on back in time. No day is ever quite forgotten, it only fades. To work it out, you need just two numbers: yesterday’s average and today’s price. Move the average a fixed part of the way towards the price. It reacts sooner than a simple average, and is therefore fooled a little more often as well.</p>
+<p class="prose">The fixed part is called <strong>k</strong> and depends on how many days, N, you choose:</p>
 <div class="fb">Multiplier k = 2 / (N + 1)<br>EMA = (Close − EMA_prev) × k + EMA_prev</div>
-<p>Because each new EMA is built on the previous, all past prices influence the result, but their weight decays exponentially.</p>
-<div class="callout"><strong>Key pair:</strong> The 12-period and 26-period EMAs form the foundation of the MACD indicator.</div>
-<p>More responsive than SMA to sudden price changes: preferred in faster-moving markets.</p>`;
+<div class="callout"><strong>Key pair:</strong> The 12-period and 26-period EMAs form the foundation of the MACD indicator.</div>`;
 
 builders['wma'] = () => `
-<p>The <strong>Weighted Moving Average</strong> assigns linearly increasing weights to more recent prices.</p>
+<p class="prose">Here too the newest days count most, but the weights fall in even steps. With five days, today counts 5, yesterday 4, and so on down to 1. The sixth day does not count at all. That is the difference from the exponential average, where old days fade but never quite disappear. Today’s price weighs the same in both. In daily use they look much alike, and it hardly matters which you choose, as long as you know which one your program is using.</p>
 <div class="fb">WMA = (N·Cₙ + (N−1)·Cₙ₋₁ + … + 1·C₁) / (N(N+1)/2)</div>
-<p>The denominator is the triangle number: the sum of weights 1 + 2 + … + N.</p>
-<p>WMA falls between SMA and EMA in responsiveness. Less common in practice than EMA, but useful when you want linear rather than exponential decay of older data.</p>`;
+<p class="prose">The denominator is the triangle number: the sum of weights 1 + 2 + … + N.</p>
+<p class="prose">For the same N, today’s weight is 2 / (N + 1) in both the WMA and the EMA. The WMA forgets older prices sooner, so on average it looks less far back.</p>`;
 
 builders['dema'] = () => `
-<p><strong>Double Exponential Moving Average</strong>: developed by Patrick Mulloy (1994) to reduce the lag inherent in standard EMAs.</p>
+<p class="prose">Every average comes too late, because it carries old prices with it. Can the delay be taken away? Take an average of the average. That one is delayed twice as much, so the distance between the two shows about how large the delay is. Add that distance to the first average, and you have moved it closer to today’s price. That is all there is to it. The price for it is unrest: the line follows closely, but it also shoots past when the price turns suddenly. The method was published by Patrick Mulloy in 1994.</p>
 <div class="fb">DEMA = 2 × EMA(N) − EMA(EMA(N))</div>
-<p>The trick: by subtracting the double-smoothed EMA, the extra lag is removed. Result: a much tighter fit to price in trending markets.</p>
 <div class="callout"><strong>Trade-off:</strong> Reduced lag means DEMA is more prone to whipsaws in choppy markets. Best used when a trend is established.</div>`;
 
 builders['vwap'] = () => `
-<p><strong>Volume-Weighted Average Price</strong>: the institutional benchmark for trade execution quality.</p>
+<p class="prose">A fund is to buy 100,000 shares today. How will it know afterwards whether it paid a good price? Compare with what everyone else paid. But the average has to count the trades by size, because a price where a million shares changed hands says more than one with only a few. That is the <strong>volume-weighted average price</strong>. If the fund bought below it, the day went well. Traders also use it as a dividing line through the day: above it, those who bought today are winning on average, and below it they are losing.</p>
 <div class="fb">VWAP = Σ(Typical Price × Volume) / Σ(Volume)<br>Typical Price = (High + Low + Close) / 3</div>
-<p>Resets at the start of each trading day (intraday indicator).</p>
+<p class="prose">The count begins again every morning.</p>
 <div class="callout"><strong>Interpretation:</strong><br>• Price > VWAP → buyers in control, upward pressure<br>• Price < VWAP → sellers in control, downward pressure<br>• Algorithmic traders use VWAP to minimize market impact</div>`;
 
 builders['rsi'] = () => `
-<p>The <strong>Relative Strength Index</strong>: J. Welles Wilder's momentum oscillator (1978).</p>
+<p class="prose">How one-sided have the last two weeks been? Add up the rises and the falls separately and compare them. If there have been only rises, the RSI is 100. If there have been only falls, it is 0, and at 50 they are equally large. Above 70 is usually called <strong>overbought</strong>, and below 30 <strong>oversold</strong>. The words sound like a promise that the price will turn, and they are not. In a strong rise the RSI can stay above 70 for weeks while the price goes on up. What it says is that the move has been unusually one-sided.</p>
+<p class="prose">The usual period is 14 days. Welles Wilder published the method in 1978, together with several others on this site.</p>
 <div class="fb">RS = Average Gain / Average Loss (over N periods)<br>RSI = 100 − 100 / (1 + RS)</div>
-<p>Default period: <strong>14</strong>. Scale: 0–100.</p>
+<p class="prose">Default period: <strong>14</strong>. Scale: 0–100.</p>
 <div class="callout"><strong>Zones:</strong><br>• RSI > 70 → overbought (price may pull back)<br>• RSI < 30 → oversold (price may bounce)<br><strong>Divergence:</strong> Price makes new high but RSI doesn't → bearish divergence (momentum weakening)</div>`;
 
 builders['stochastic'] = () => `
-<p>The <strong>Stochastic Oscillator</strong>: developed by George Lane in the 1950s.</p>
+<p class="prose">Take the highest and the lowest price of the last two weeks. Where in between did today’s price end? At the top it is 100, at the bottom 0. The idea is that in a rise the days tend to end near the top, and that this often changes a little before the price does. The raw number jumps about a good deal, so people also draw an average of its last three values. When the quick line crosses the slow one, it is read as a signal. In a strong trend it will give many of them, and most will be wrong.</p>
+<p class="prose">The raw number is called <strong>%K</strong> and the average <strong>%D</strong>. George Lane made it known from the 1950s on.</p>
 <div class="fb">%K = (Close − Lowest Low) / (Highest High − Lowest Low) × 100<br>%D = SMA(3) of %K</div>
-<p>Scale: 0–100. Default lookback: 14 periods.</p>
+<p class="prose">Scale: 0–100. Default lookback: 14 periods.</p>
 <div class="callout"><strong>Signals:</strong><br>• Above 80 = overbought, below 20 = oversold<br>• %K crossing above %D = buy<br>• %K crossing below %D = sell<br>The <em>slow stochastic</em> uses smoothed %K for fewer false signals.</div>`;
 
 builders['cci'] = () => `
-<p>The <strong>Commodity Channel Index</strong>: created by Donald Lambert (1980).</p>
+<p class="prose">How far is the price from where it usually is? It depends on how much it tends to move. Five dollars is a lot for a share that lies still and nothing for one that jumps. So the CCI takes the distance from the average and divides it by the size of the usual deviations. It is scaled so that most days fall between −100 and +100. Outside that, something is out of the ordinary. Whether that means the price is about to turn or has only just begun to move, the number cannot say.</p>
+<p class="prose">It was published by Donald Lambert in 1980.</p>
 <div class="fb">CCI = (Typical Price − SMA(TP)) / (0.015 × Mean Deviation)</div>
-<p>The 0.015 constant scales the indicator so that roughly 70–80% of values fall between −100 and +100 (Lambert’s intent).</p>
+<p class="prose">The 0.015 constant scales the indicator so that roughly 70–80% of values fall between −100 and +100 (Lambert’s intent).</p>
 <div class="callout"><strong>Interpretation:</strong><br>• CCI > +100 → unusually strong (possible overbought)<br>• CCI < −100 → unusually weak (possible oversold)<br>• Zero-line crossovers indicate trend direction changes</div>`;
 
 builders['williams-r'] = () => `
-<p><strong>Williams %R</strong>: Larry Williams' fast momentum oscillator.</p>
+<p class="prose">Where did the price end, compared with the highest it has been in the last two weeks? That is the whole idea. If it ended at the very top, the number is 0, and at the very bottom it is −100. It is the same calculation as in the stochastic, just counted from the ceiling instead of the floor, so the two say exactly the same. There is no reason to look at both and think that you have two opinions. It is quick to react, and quick to be wrong.</p>
+<p class="prose">It is named after the trader Larry Williams.</p>
 <div class="fb">%R = (Highest High − Close) / (Highest High − Lowest Low) × −100</div>
-<p>Scale: 0 to −100. Default: 14 periods. Essentially an inverted fast stochastic (%K).</p>
+<p class="prose">Scale: 0 to −100. Default: 14 periods. Essentially an inverted fast stochastic (%K).</p>
 <div class="callout"><strong>Zones:</strong><br>• Above −20 → overbought<br>• Below −80 → oversold<br>Very responsive: useful for short-term timing but prone to false signals in trending markets.</div>`;
 
 builders['roc'] = () => `
-<p><strong>Rate of Change</strong>: a pure momentum oscillator measuring percentage price change.</p>
+<p class="prose">How much higher is the price than it was twelve days ago, in percent? That is all this one measures. Above zero it has gone up, below zero down, and the farther from zero, the faster. If the price is still rising, but the number is getting smaller, the rise is losing speed. Remember that the number has two ends. It can jump today because something happened today, or because the day twelve days ago has slipped out of the calculation. It is the simplest way to measure <strong>momentum</strong>.</p>
 <div class="fb">ROC = ((Close − Close_N) / Close_N) × 100</div>
-<p>Oscillates around zero. Positive = upward momentum; negative = downward.</p>
+<p class="prose">Oscillates around zero. Positive = upward momentum; negative = downward.</p>
 <div class="callout"><strong>Uses:</strong><br>• ROC crossing above zero → bullish shift<br>• Divergences between ROC and price signal weakening trends<br>• Common period: 12 or 14</div>`;
 
 builders['macd'] = () => `
-<p>The <strong>Moving Average Convergence Divergence</strong>: Gerald Appel's trend-momentum hybrid (1979).</p>
+<p class="prose">Draw two averages of the price, a quick one and a slow one. When the price begins to rise, the quick one moves first and the gap between them grows. When the rise loses strength, the gap shrinks before the price has turned. The MACD is that gap, drawn as a line of its own. An average of the line is added, the <strong>signal line</strong>, and the distance between the two is shown as bars. It is made of averages alone, so it always comes a little after the event. It was made by Gerald Appel in the 1970s.</p>
 <div class="fb">MACD Line = EMA(12) − EMA(26)<br>Signal Line = EMA(9) of MACD<br>Histogram = MACD − Signal</div>
 <div class="callout"><strong>Three signals:</strong><br>1. <strong>Signal crossover:</strong> MACD crosses above Signal → buy; below → sell<br>2. <strong>Zero-line crossover:</strong> MACD crosses above zero → bullish trend<br>3. <strong>Divergence:</strong> Price makes new high but MACD doesn't → weakening momentum</div>
-<p>The histogram shows the <em>rate of change</em> of the MACD/Signal relationship, when bars shrink, a crossover is coming.</p>`;
+<p class="prose">The histogram is the distance between the two lines. When the bars shrink, the lines are getting closer, and they may cross.</p>`;
 
 builders['adx'] = () => `
-<p>The <strong>Average Directional Index</strong>: Wilder's trend strength indicator (1978).</p>
+<p class="prose">Many methods work well when the price is moving in one direction and badly when it goes sideways. The ADX tries to tell which of the two you are in. It compares how much each day has stretched above the day before with how much it has stretched below. If one side wins day after day, the number is high. If they take turns, it is low. It does not say whether the direction is up or down, so a steep fall gives a high number too. It is slow, and often tells you of a trend that is well under way, or over.</p>
+<p class="prose">The two sides are called <strong>+DI</strong> and <strong>−DI</strong>. This one is Wilder’s too, from 1978.</p>
 <div class="fb">+DI = smoothed +DM / ATR<br>−DI = smoothed −DM / ATR<br>DX = |+DI − −DI| / (+DI + −DI) × 100<br>ADX = smoothed DX (default 14)</div>
 <div class="callout"><strong>ADX values:</strong><br>• 0–25 → absent or weak trend → avoid trend-following strategies<br>• 25–50 → strong trend<br>• 50–75 → very strong trend<br>• 75–100 → extremely strong (rare)<br>ADX doesn't tell direction: use +DI vs −DI for that.</div>`;
 
 builders['parabolic-sar'] = () => `
-<p>The <strong>Parabolic Stop and Reverse</strong>: Wilder's trend-following trailing stop system.</p>
+<p class="prose">You own something that is rising, and want to know when to sell. Put a dot under the price and let it follow. At first it lies well below, so that the trade has room to breathe. Each time the price sets a new high, the dot moves faster, and in the end it is close behind. The day the price touches it, you are out, and the dot moves to the other side. In a long rise this works very well. In a market that goes sideways, you are thrown out and in again until the costs have eaten your money.</p>
+<p class="prose">SAR stands for <strong>stop and reverse</strong>. This one is also by Wilder.</p>
 <div class="fb">SAR = Prior SAR + AF × (EP − Prior SAR)<br>AF starts at 0.02, increments by 0.02 each new EP, max 0.20<br>EP = Extreme Point (highest high or lowest low in current trend)</div>
 <div class="callout"><strong>Visual:</strong> Dots below price = uptrend. Dots above = downtrend. When price touches the SAR dot, flip direction.<br><strong>Best for:</strong> Trending markets. In sideways markets, SAR generates frequent whipsaws.</div>`;
 
 builders['ichimoku'] = () => `
-<p>The <strong>Ichimoku Kinko Hyo</strong> ("one glance equilibrium chart"): Goichi Hosoda, 1960s Japan.</p>
+<p class="prose">It looks like a jungle of lines, but each is simple: the middle point between the highest and the lowest price over a certain time. One covers nine days, one 26 and one 52. The first two are drawn where they belong, and show the quick and the slow direction. Two others are moved 26 days ahead, and the space between them is coloured in: the <strong>cloud</strong>. If the price lies above the cloud, it is higher than it used to be, and inside it there is no clear direction. The cloud ahead is not a forecast, only old prices drawn further on.</p>
+<p class="prose">The full name, Ichimoku Kinko Hyo, means something like “balance at a glance”. It was made by the Japanese journalist Goichi Hosoda.</p>
 <div class="fb">Tenkan-sen = (9-period high + 9-period low) / 2<br>Kijun-sen = (26-period high + 26-period low) / 2<br>Senkou A = (Tenkan + Kijun) / 2, plotted 26 periods ahead<br>Senkou B = (52-period high + 52-period low) / 2, plotted 26 ahead<br>Chikou = Close, plotted 26 periods back</div>
 <div class="callout"><strong>Quick read:</strong><br>• Price above cloud → bullish<br>• Price below cloud → bearish<br>• Cloud color flip → trend change<br>• Tenkan/Kijun cross → entry signal<br>• Thick cloud → strong support/resistance</div>`;
 
 builders['aroon'] = () => `
-<p>The <strong>Aroon Indicator</strong>: Tushar Chande (1995). "Aroon" means "dawn" in Sanskrit.</p>
+<p class="prose">Do not ask how high the price is, but how long ago it was last at its highest. If it was today, the rise is alive. If it was three weeks ago, something has gone out of it, even if the price has hardly fallen. The <strong>Aroon</strong> counts days in this way, for the highest price and for the lowest. If the first number is near 100 and the second is low, the price keeps setting new highs. If both are low, nothing new has happened for a long time in either direction.</p>
+<p class="prose">Tushar Chande made it in 1995 and took the name from Sanskrit, where it has to do with the dawn.</p>
 <div class="fb">Aroon Up = ((25 − periods since 25-day high) / 25) × 100<br>Aroon Down = ((25 − periods since 25-day low) / 25) × 100</div>
 <div class="callout"><strong>Interpretation:</strong><br>• Aroon Up > 70, Down < 30 → strong uptrend<br>• Aroon Down > 70, Up < 30 → strong downtrend<br>• Both below 50 → consolidation<br>• Crossovers signal trend changes</div>`;
 
 builders['bollinger-bands'] = () => `
-<p><strong>Bollinger Bands</strong>: John Bollinger's volatility envelope (1983).</p>
+<p class="prose">Is a move of 3% a lot? For some shares it is, and for others it is an ordinary Tuesday. The bands answer by measuring how much the price has been swinging lately. In the middle is a 20-day average, and above and below it a line two standard deviations away. When the price is restless, the bands move apart, and when it is calm, they close in. So a price at the upper band is high compared with its own recent past. It does not have to come down again: in a strong rise the price can follow the band for weeks.</p>
+<p class="prose">John Bollinger developed them in the early 1980s.</p>
 <div class="fb">Middle Band = SMA(20)<br>Upper Band = SMA(20) + 2σ<br>Lower Band = SMA(20) − 2σ</div>
-<p>Bands expand with volatility, contract during quiet periods.</p>
-<div class="callout"><strong>Key concepts:</strong><br>• <strong>Squeeze:</strong> Narrow bands → low volatility → big move coming<br>• <strong>Walk the band:</strong> In strong trends, price can ride the upper/lower band<br>• <strong>Mean reversion:</strong> Price touching outer band → may return to middle<br>• about 95% of closes would fall inside the 2σ bands if returns were normal; fat tails make it fewer in practice</div>`;
+<div class="callout"><strong>Key concepts:</strong><br>• <strong>Squeeze:</strong> Narrow bands → low volatility → often followed by larger swings, but the bands do not say which way<br>• <strong>Walk the band:</strong> In strong trends, price can ride the upper/lower band<br>• <strong>Mean reversion:</strong> Price touching outer band → may return to middle<br>• about 95% of closes would fall inside the 2σ bands if returns were normal; fat tails make it fewer in practice</div>`;
 
 builders['atr'] = () => `
-<p>The <strong>Average True Range</strong>: Wilder's volatility measure (1978). Purely measures volatility, NOT direction.</p>
+<p class="prose">If you want to know how far away to place your stop, you must first know how far the price moves on an ordinary day. The simple answer is the distance from the day’s lowest to its highest price. But if it opened far from where it closed yesterday, that jump must count too. The <strong>true range</strong> includes it, and the ATR is the average over about two weeks. It is given in the same unit as the price, so it is easy to use: this share usually moves 3.40 a day. It says nothing about direction.</p>
+<p class="prose">Wilder published it in 1978.</p>
 <div class="fb">True Range = max(H−L, |H−Prev Close|, |L−Prev Close|)<br>ATR = Smoothed average of TR over N periods (default 14)</div>
-<div class="callout"><strong>Practical uses:</strong><br>• <strong>Position sizing:</strong> Risk 1–2 ATR per trade → adapts to current volatility<br>• <strong>Stop loss:</strong> Place stops 1.5–2× ATR from entry<br>• <strong>Volatility filter:</strong> High ATR = trending market; low ATR = ranging</div>`;
+<div class="callout"><strong>Practical uses:</strong><br>• <strong>Position sizing:</strong> Risk 1–2 ATR per trade → adapts to current volatility<br>• <strong>Stop loss:</strong> Place stops 1.5–2× ATR from entry<br>• <strong>Volatility filter:</strong> High ATR = large swings; low ATR = a quiet market. It cannot tell a trend from a restless sideways market</div>`;
 
 builders['keltner-channels'] = () => `
-<p><strong>Keltner Channels</strong>: Chester Keltner (1960), modernized by Linda Raschke.</p>
+<p class="prose">This is a cousin of the Bollinger bands. Here too there is an average in the middle and a line on each side. The difference is how the distance is measured. Bollinger uses the spread of the closing prices, and a single wild day can blow the bands wide open. Keltner uses the size of an ordinary day’s movement, the ATR, and that changes more slowly, so the lines are calmer. Some draw both. When the Bollinger bands lie inside the Keltner lines, the market is unusually quiet compared with what it tends to be.</p>
+<p class="prose">Chester Keltner described the idea in 1960, and Linda Raschke later gave it the form used today.</p>
 <div class="fb">Middle = EMA(20)<br>Upper = EMA(20) + 2 × ATR(10)<br>Lower = EMA(20) − 2 × ATR(10)</div>
-<div class="callout"><strong>vs. Bollinger Bands:</strong><br>• Bollinger uses σ (standard deviation) → more jagged<br>• Keltner uses ATR → smoother channels<br>• <strong>TTM Squeeze:</strong> Bollinger Bands move INSIDE Keltner Channels → extreme low volatility → explosive move imminent</div>`;
+<div class="callout"><strong>vs. Bollinger Bands:</strong><br>• Bollinger uses σ (standard deviation) → more jagged<br>• Keltner uses ATR → smoother channels<br>• <strong>TTM Squeeze:</strong> Bollinger Bands move INSIDE Keltner Channels → unusually low volatility → read as the calm before a larger move, in either direction</div>`;
 
 builders['donchian-channels'] = () => `
-<p><strong>Donchian Channels</strong>: Richard Donchian, the "father of trend following."</p>
+<p class="prose">What is the highest price in the last 20 days, and what is the lowest? Draw both, and you have the channel. No averages and no formulas. When the price breaks above the upper line, it is higher than it has been for a month, and something is happening. That is where you buy, if you believe that a move goes on once it has begun. Most such breakouts come to nothing, and you lose a little on each. The method lives on the few that become very large.</p>
+<p class="prose">Richard Donchian was among the first to follow trends by fixed rules.</p>
 <div class="fb">Upper = Highest High of N periods<br>Lower = Lowest Low of N periods<br>Middle = (Upper + Lower) / 2</div>
 <div class="callout"><strong>Turtle Traders:</strong> Richard Dennis's famous experiment used Donchian channel breakouts:<br>• Buy when price breaks above 20-day high<br>• Sell when price breaks below 20-day low<br>• Exit at 10-day opposite channel</div>`;
 
 builders['standard-deviation'] = () => `
-<p><strong>Standard Deviation</strong>: the statistical building block of volatility measurement.</p>
+<p class="prose">Two shares have both had an average price of 100. One has been between 99 and 101, and the other between 70 and 130. The average does not see the difference, and the <strong>standard deviation</strong> does. Work out how far each day is from the average, square the distances, take the average of those, and then the square root. The result says roughly how far from the middle a typical day lies. The squares make large distances count more. For investments it is usually worked out on the daily returns and not on the prices.</p>
 <div class="fb">σ = √(Σ(x − μ)² / N)<br>where μ = mean, N = number of observations</div>
-<p>Higher σ = more volatility = prices are spread far from the mean.</p>
 <div class="callout"><strong>In markets:</strong><br>• Historical Volatility = σ of returns × √252 (annualized)<br>• For normal data, 1σ covers ~68% and 2σ ~95% → the basis of Bollinger Bands<br>• 3σ events are "rare" but happen more often in markets than normal distributions predict (fat tails)</div>`;
 
 builders['obv'] = () => `
-<p><strong>On-Balance Volume</strong>: Joe Granville's cumulative volume indicator (1963).</p>
+<p class="prose">The price has stood still for three weeks. Is anything going on behind it? Keep a running count. If the day ended up, add all the shares that were traded. If it ended down, take them away. When the count rises while the price stands still, there has been more trade on the good days than on the bad. The idea is that somebody is buying quietly, and that the price will follow. It is a neat thought, but every share sold has also been bought, so the count cannot tell who knew something. Joe Granville made it known in 1963.</p>
 <div class="fb">If Close > Prior Close → OBV += Volume<br>If Close < Prior Close → OBV -= Volume<br>If Close = Prior Close → OBV unchanged</div>
-<p>The absolute value doesn't matter: the <em>slope</em> reveals accumulation or distribution.</p>
-<div class="callout"><strong>"Volume precedes price":</strong><br>• OBV rising + price flat → accumulation → expect breakout UP<br>• OBV falling + price flat → distribution → expect breakdown DOWN<br>• Divergence between OBV and price = powerful signal</div>`;
+<p class="prose">The absolute value doesn't matter: the <em>slope</em> reveals accumulation or distribution.</p>
+<div class="callout"><strong>"Volume precedes price":</strong><br>• OBV rising + price flat → accumulation → expect breakout UP<br>• OBV falling + price flat → distribution → expect breakdown DOWN<br>• OBV and price going different ways = the sign most users look for</div>`;
 
 builders['accumulation-distribution'] = () => `
-<p>The <strong>Accumulation/Distribution Line</strong>: Marc Chaikin's volume-weighted indicator.</p>
+<p class="prose">A day can end higher than yesterday and still have been a bad day, if the price was much higher at noon and slid down until closing time. So here we look at where in the day’s range it ended. At the top, all of the trade is counted as buying, at the bottom as selling, and in the middle as nothing. Add it up day by day, and you have a line that shows whether the days tend to end strong or weak. It was made by Marc Chaikin. It does not see jumps between two days, because it only looks inside each one.</p>
 <div class="fb">CLV = ((Close − Low) − (High − Close)) / (High − Low)<br>A/D = Σ(CLV × Volume)</div>
-<p>CLV (Close Location Value) ranges from −1 to +1. Close near the high → CLV near +1 (accumulation). Close near the low → CLV near −1 (distribution).</p>
+<p class="prose">CLV (Close Location Value) ranges from −1 to +1. Close near the high → CLV near +1 (accumulation). Close near the low → CLV near −1 (distribution).</p>
 <div class="callout">Unlike OBV which uses the full volume, A/D weights by WHERE price closes within the bar: giving a more nuanced view of buying vs. selling pressure.</div>`;
 
 builders['mfi'] = () => `
-<p>The <strong>Money Flow Index</strong>: often called "volume-weighted RSI."</p>
+<p class="prose">The RSI counts how large the rises and falls have been, but not whether anyone took part. A rise on a day with hardly any trade counts as much as one where everybody was buying. The <strong>Money Flow Index</strong> takes that into account: each day counts by how much money changed hands. Otherwise it works the same way, from 0 to 100, and above 80 is called overbought, and below 20 oversold. The same reservation applies too. High does not mean that the price will turn, only that nearly all the money lately has been traded on days when it rose.</p>
 <div class="fb">Typical Price = (High + Low + Close) / 3<br>Money Flow = TP × Volume<br>MF Ratio = Positive Flow / Negative Flow<br>MFI = 100 − 100 / (1 + MF Ratio)</div>
-<p>Scale: 0–100. Default period: 14.</p>
-<div class="callout"><strong>Zones:</strong><br>• MFI > 80 → overbought (potential reversal)<br>• MFI < 20 → oversold (potential bounce)<br>• MFI divergence from price → strong reversal signal<br>Adds volume to the RSI idea; whether that improves signals is an empirical question for each market</div>`;
+<p class="prose">Scale: 0–100. Default period: 14.</p>
+<div class="callout"><strong>Zones:</strong><br>• MFI > 80 → overbought (potential reversal)<br>• MFI < 20 → oversold (potential bounce)<br>• MFI divergence from price → read as a warning that the move may turn<br>Adds volume to the RSI idea; whether that improves signals is an empirical question for each market</div>`;
 
 builders['chaikin-oscillator'] = () => `
-<p>The <strong>Chaikin Oscillator</strong>: "MACD applied to A/D" by Marc Chaikin.</p>
+<p class="prose">The accumulation line shows whether the days tend to end strong or weak, but it is hard to see on it when something changes. So do the same as in the MACD: take a quick average of the line and a slow one, and look at the distance between them. Above zero, the buying has picked up lately, and below zero it has slackened. It is built in several layers, prices and volume become a line, the line becomes averages, and those become a difference. The farther you get from the price itself, the more careful you should be.</p>
 <div class="fb">Chaikin Osc = EMA(3) of A/D Line − EMA(10) of A/D Line</div>
-<p>It measures the momentum of the Accumulation/Distribution line.</p>
 <div class="callout"><strong>Signals:</strong><br>• Crosses above zero → positive money flow momentum (buy)<br>• Crosses below zero → negative money flow momentum (sell)<br>• Divergence from price → early warning of trend change<br>Best used as confirmation alongside price-based indicators</div>`;
 
 builders['vwap-bands'] = () => `
-<p><strong>VWAP Bands</strong>: standard deviation envelopes around VWAP.</p>
+<p class="prose">The VWAP tells you what people have paid on average today. The next question is how far from it the price usually strays. The bands show that: one, two or three standard deviations up and down, counted so that prices with much trade weigh most. When the price is out at the second band, it is far from what most have paid today. Some then bet that it will come back. That often works on quiet days, and it costs dearly on the days when there was a reason for the move, such as news.</p>
 <div class="fb">VWAP ± 1σ, ± 2σ, ± 3σ<br>where σ = standard deviation of (Price − VWAP) weighted by volume</div>
-<div class="callout"><strong>Institutional levels:</strong><br>• ±1σ → ~68% of volume if prices were normal → short-term mean reversion zone<br>• ±2σ → ~95% if normal (fewer in practice) → stretched<br>• ±3σ → extreme → strong rubber-band effect<br>Day traders use these as dynamic support/resistance levels that adapt to volume distribution.</div>`;
+<div class="callout"><strong>Institutional levels:</strong><br>• ±1σ → ~68% of volume if prices were normal → short-term mean reversion zone<br>• ±2σ → ~95% if normal (fewer in practice) → stretched<br>• ±3σ → extreme, and rare on quiet days<br>Day traders use these as dynamic support/resistance levels that adapt to volume distribution.</div>`;
