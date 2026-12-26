@@ -740,8 +740,9 @@ function buildStationarity() {
       <div class="cg"><span class="cl">Trend Strength</span><input type="range" aria-label="Trend Strength" id="stationTrend" min="0" max="100" step="1" value="0"><span class="vd" id="stationTrendV">0</span></div>
     </div>
   </div>
-  <p class="prose">A time series is <strong>stationary</strong> if its statistical properties (mean, variance, and autocovariance) do not change over time. Most classical models (ARIMA, ETS) require stationarity. If your series has a trend or changing variance, you must transform it first.</p>
-  <div class="fb"><div class="fm">E[y<sub>t</sub>] = &mu; &nbsp;&nbsp;&amp;&nbsp;&nbsp; Var(y<sub>t</sub>) = &sigma;&sup2; &nbsp;&nbsp;&amp;&nbsp;&nbsp; Cov(y<sub>t</sub>, y<sub>t&minus;k</sub>) = f(k)</div><div class="fd"><span>Stationarity</span> means the joint distribution of any collection of time steps depends only on the gaps between them, not on the absolute position in time.</div></div>
+  <p class="prose">Cut a series in two halves. If the values in both swing around the same level, by about as much, and follow on from each other in the same way, the series is <strong>stationary</strong>. House prices are not: they climb. Daily temperature is not: it has summers. It matters because a model learns from the past, and what it learned is only of use if the rules stay the same. A trend or a season can often be removed first, for example by looking at the changes.</p>
+  <p class="prose">AR and MA models assume a stationary series, and ARIMA takes differences to get one. Exponential smoothing does not need it, since it follows a level that moves.</p>
+  <div class="fb"><div class="fm">E[y<sub>t</sub>] = &mu; &nbsp;&nbsp;&amp;&nbsp;&nbsp; Var(y<sub>t</sub>) = &sigma;&sup2; &nbsp;&nbsp;&amp;&nbsp;&nbsp; Cov(y<sub>t</sub>, y<sub>t&minus;k</sub>) = f(k)</div><div class="fd"><span>Weak stationarity</span>: the mean and the variance stay the same, and the covariance between two points depends only on the gap k between them, not on when they fall.</div></div>
   <table class="mt">
     <thead><tr><th>Test</th><th>Null Hypothesis</th><th>Action</th></tr></thead>
     <tbody>
@@ -781,7 +782,8 @@ function buildAutocorrelation() {
       <div class="cg"><span class="cl">MA Order (q)</span><input type="range" aria-label="MA Order (q)" id="acfQ" min="0" max="5" step="1" value="0"><span class="vd" id="acfQV">0</span></div>
     </div>
   </div>
-  <p class="prose">The <strong>autocorrelation function (ACF)</strong> measures correlation between a series and its lagged values. The <strong>partial autocorrelation function (PACF)</strong> removes the influence of intermediate lags. Together they reveal the memory structure and guide ARIMA order selection.</p>
+  <p class="prose">Compare each day’s temperature with the day before. They are alike, so the correlation between the series and itself, moved by one day, is high. Do the same for two days, three days, a week, and you have the <strong>autocorrelation</strong> (ACF): one number for each distance, or <strong>lag</strong>. But today can resemble the day before yesterday only because both resemble yesterday. The <strong>partial autocorrelation</strong> (PACF) takes that out and shows what each lag adds on its own.</p>
+  <p class="prose">Read together, the two suggest how many past values (p) and past surprises (q) an <a href="../timeseries/#arima">ARIMA</a> model should use.</p>
   <div class="fb"><div class="fm">ACF(k) = Cov(y<sub>t</sub>, y<sub>t&minus;k</sub>) / Var(y<sub>t</sub>)</div><div class="fd"><span>ACF</span> at lag k is the Pearson correlation between a series and itself shifted by k steps. Values outside the confidence band are significant.</div></div>
   <table class="mt">
     <thead><tr><th>Pattern</th><th>ACF</th><th>PACF</th><th>Model</th></tr></thead>
@@ -820,7 +822,7 @@ function buildDecomposition() {
       <div class="cg"><span class="cl">Trend Strength</span><input type="range" aria-label="Trend Strength" id="decompTrend" min="0" max="100" step="1" value="50"><span class="vd" id="decompTrendV">50</span></div>
     </div>
   </div>
-  <p class="prose"><strong>Decomposition</strong> splits a time series into three components: <strong>trend</strong> (long-term direction), <strong>seasonality</strong> (repeating patterns), and <strong>residual</strong> (noise). This reveals the structure hidden in raw data and guides model choice.</p>
+  <p class="prose">Ice cream sales grow year by year, peak every summer and jump about from week to week. Seen together, the three are hard to tell apart. Decomposition separates them. The <strong>trend</strong> is the slow movement, the <strong>season</strong> is what comes back at the same time every year, and the <strong>residual</strong> is what neither of them explains. Now you can ask whether sales really grew, or whether it was just July. When the peaks grow along with the sales, the parts are multiplied, not added.</p>
   <div class="fb"><div class="fm">y<sub>t</sub> = T<sub>t</sub> + S<sub>t</sub> + R<sub>t</sub> &nbsp;&nbsp;(additive) &nbsp;&nbsp;|&nbsp;&nbsp; y<sub>t</sub> = T<sub>t</sub> &times; S<sub>t</sub> &times; R<sub>t</sub> &nbsp;&nbsp;(multiplicative)</div><div class="fd"><span>Additive</span> when seasonal amplitude is constant. <span>Multiplicative</span> when it grows with the level.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; STL decomposition</span>
 <span class="kw">from</span> statsmodels.tsa.seasonal <span class="kw">import</span> STL
@@ -850,7 +852,7 @@ function buildDifferencing() {
       <div class="cg"><span class="cl">Differences (d)</span><input type="range" aria-label="Differences (d)" id="diffD" min="0" max="2" step="1" value="0"><span class="vd" id="diffDV">0</span></div>
     </div>
   </div>
-  <p class="prose"><strong>Differencing</strong> subtracts the previous observation from the current one: &Delta;y<sub>t</sub> = y<sub>t</sub> &minus; y<sub>t&minus;1</sub>. This removes trends. <strong>Second differencing</strong> removes quadratic trends. <strong>Seasonal differencing</strong> (y<sub>t</sub> &minus; y<sub>t&minus;m</sub>) removes periodic patterns.</p>
+  <p class="prose">A share price climbs from 100 to 200 over some years. The level never settles, and a model trained on prices near 100 has never seen 200. Look at the daily <strong>change</strong> instead, and it stays around the same small number for most of the way. That is differencing. One round removes a straight trend, and a second round removes a curve that bends evenly. Subtract the value from the same month last year, and a yearly pattern goes too: that is <strong>seasonal differencing</strong>.</p>
   <div class="fb"><div class="fm">&Delta;y<sub>t</sub> = y<sub>t</sub> &minus; y<sub>t&minus;1</sub> &nbsp;&nbsp;|&nbsp;&nbsp; &Delta;<sup>2</sup>y<sub>t</sub> = &Delta;y<sub>t</sub> &minus; &Delta;y<sub>t&minus;1</sub> &nbsp;&nbsp;|&nbsp;&nbsp; &Delta;<sub>m</sub>y<sub>t</sub> = y<sub>t</sub> &minus; y<sub>t&minus;m</sub></div><div class="fd">The <span>d</span> parameter in ARIMA(p,d,q) is the number of regular differences needed for stationarity.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; differencing</span>
 <span class="kw">import</span> pandas <span class="kw">as</span> pd
@@ -880,7 +882,7 @@ function buildResampling() {
       <div class="cg"><span class="cl">Target Frequency</span><input type="range" aria-label="Target Frequency" id="resampleFreq" min="1" max="5" step="1" value="1"><span class="vd" id="resampleFreqV">1x</span></div>
     </div>
   </div>
-  <p class="prose"><strong>Downsampling</strong> aggregates high-frequency data (e.g., ticks &rarr; daily). <strong>Upsampling</strong> fills gaps in lower-frequency data (e.g., monthly &rarr; daily with interpolation). Proper frequency alignment prevents lookahead bias and ensures your features match your target.</p>
+  <p class="prose">You have a price every minute and want one a day. That is <strong>downsampling</strong>, and you must choose what the day becomes: the last price, the average, the highest or, for sales, the sum. The other way, from monthly to daily, is <strong>upsampling</strong>. It has to make up the days in between, so the new numbers look like data but hold nothing new. In both cases, check when each value was known. January’s figure, published in February, must not be used on a day in January. That mistake is called <strong>lookahead bias</strong>.</p>
   <div class="code-block"><pre><span class="cm"># Python &mdash; resampling with pandas</span>
 <span class="cm"># Downsample: daily &rarr; weekly (OHLCV)</span>
 weekly = df.resample(<span class="st">'W'</span>).agg({
@@ -912,7 +914,8 @@ function buildARModels() {
       <div class="cg"><span class="cl">Order (p)</span><input type="range" aria-label="Order (p)" id="arOrder" min="1" max="3" step="1" value="1"><span class="vd" id="arOrderV">1</span></div>
     </div>
   </div>
-  <p class="prose">An <strong>AR(p)</strong> model predicts each value as a weighted sum of the previous p values plus noise. The weights (&phi; coefficients) capture how strongly the series depends on each lag. PACF cutoff at lag p identifies the order.</p>
+  <p class="prose">Tomorrow’s temperature is likely to be close to today’s. An <strong>autoregressive</strong> (AR) model turns that into a rule: take the last few values, give each a weight, add them up, and expect some noise on top. The weights say how strongly the past carries over. With one past value and a weight of 0.7, a day that is 10 above normal is expected to be followed by 7, then 4.9, then 3.4: the effect fades. How many past values to use is the <strong>order</strong>, p.</p>
+  <p class="prose">The PACF helps to choose p: for an AR(p) series it drops to about zero after lag p.</p>
   <div class="fb"><div class="fm">y<sub>t</sub> = c + &phi;<sub>1</sub>y<sub>t&minus;1</sub> + &phi;<sub>2</sub>y<sub>t&minus;2</sub> + &hellip; + &phi;<sub>p</sub>y<sub>t&minus;p</sub> + &epsilon;<sub>t</sub></div><div class="fd">Each <span>&phi;</span> coefficient tells you how much influence a past value has. Stationarity requires all roots of the characteristic polynomial to lie outside the unit circle.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; fit AR model</span>
 <span class="kw">from</span> statsmodels.tsa.ar_model <span class="kw">import</span> AutoReg
@@ -942,7 +945,8 @@ function buildMAModels() {
       <div class="cg"><span class="cl">Order (q)</span><input type="range" aria-label="Order (q)" id="maOrder" min="1" max="3" step="1" value="1"><span class="vd" id="maOrderV">1</span></div>
     </div>
   </div>
-  <p class="prose">An <strong>MA(q)</strong> model expresses each value as a weighted sum of q past error terms. While AR uses past values, MA uses past surprises. ACF cutoff at lag q identifies the order.</p>
+  <p class="prose">A shop expects 100 customers and gets 120. The extra twenty are a surprise, and some of it may carry over to tomorrow, if there is a fair in town for two days, say. A <strong>moving average</strong> (MA) model predicts from the last few surprises, not from the values themselves. After those few steps a surprise is forgotten completely, while in an AR model it fades little by little. The moving average that smooths a curve is something else: the two share a name and little more.</p>
+  <p class="prose">The number of past surprises is the order, q. The ACF helps to choose it: for an MA(q) series it drops to about zero after lag q.</p>
   <div class="fb"><div class="fm">y<sub>t</sub> = c + &epsilon;<sub>t</sub> + &theta;<sub>1</sub>&epsilon;<sub>t&minus;1</sub> + &theta;<sub>2</sub>&epsilon;<sub>t&minus;2</sub> + &hellip; + &theta;<sub>q</sub>&epsilon;<sub>t&minus;q</sub></div><div class="fd">Each <span>&theta;</span> coefficient controls the impact of a past shock. MA models have finite memory: the effect of a shock dies out after exactly q steps.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; fit MA model</span>
 <span class="kw">from</span> statsmodels.tsa.arima.model <span class="kw">import</span> ARIMA
@@ -972,8 +976,9 @@ function buildARIMA() {
       <div class="cg"><span class="cl">q (MA)</span><input type="range" aria-label="q (MA)" id="arimaQ" min="0" max="4" step="1" value="1"><span class="vd" id="arimaQV">1</span></div>
     </div>
   </div>
-  <p class="prose"><strong>ARIMA(p,d,q)</strong> combines autoregression (AR), differencing (I), and moving average (MA). The Box-Jenkins methodology uses ACF/PACF to identify orders, fits the model, then checks residuals for white noise. Auto-ARIMA automates this.</p>
-  <div class="fb"><div class="fm">&Delta;<sup>d</sup>y<sub>t</sub> = c + &phi;<sub>1</sub>&Delta;<sup>d</sup>y<sub>t&minus;1</sub> + &hellip; + &theta;<sub>1</sub>&epsilon;<sub>t&minus;1</sub> + &hellip; + &epsilon;<sub>t</sub></div><div class="fd">ARIMA unifies the three operations: <span>differentiate</span> to stationarize, <span>AR</span> for lag dependence, <span>MA</span> for shock dependence.</div></div>
+  <p class="prose">ARIMA puts three simple ideas together. <strong>I</strong>: if the series has a trend, work with the change from one step to the next, not with the level. <strong>AR</strong>: the next change depends on the last few changes. <strong>MA</strong>: it also depends on the last few surprises, the part that the forecasts missed. Three numbers say how much of each to use: p past values, d rounds of taking differences and q past surprises. Add the changes up again at the end, and you have a forecast of the level.</p>
+  <p class="prose">The classic recipe, <strong>Box–Jenkins</strong>, reads p and q from the ACF and PACF plots, fits the model and checks that only noise is left over. <strong>Auto-ARIMA</strong> tries many combinations and keeps the one with the best score.</p>
+  <div class="fb"><div class="fm">&Delta;<sup>d</sup>y<sub>t</sub> = c + &phi;<sub>1</sub>&Delta;<sup>d</sup>y<sub>t&minus;1</sub> + &hellip; + &theta;<sub>1</sub>&epsilon;<sub>t&minus;1</sub> + &hellip; + &epsilon;<sub>t</sub></div><div class="fd"><span>ARIMA</span> puts the three together: differencing for the trend, AR for past values, MA for past surprises.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; auto ARIMA</span>
 <span class="kw">from</span> pmdarima <span class="kw">import</span> auto_arima
 
@@ -1040,7 +1045,7 @@ function buildSARIMA() {
       <div class="cg"><span class="cl">Seasonal Strength</span><input type="range" aria-label="Seasonal Strength" id="sarimaS" min="0" max="100" step="1" value="60"><span class="vd" id="sarimaSV">60</span></div>
     </div>
   </div>
-  <p class="prose"><strong>SARIMA(p,d,q)(P,D,Q)<sub>m</sub></strong> adds seasonal AR, differencing, and MA terms at seasonal lag m. This captures repeating patterns at fixed intervals: weekly (m=7), monthly (m=12), quarterly (m=4).</p>
+  <p class="prose">This December will look more like last December than like this November. ARIMA only looks at the last few steps, so it misses that. SARIMA uses the same three ideas a second time, one whole season apart: the change since the same month last year, the values from that month in earlier years, and the surprises back then. You have to say how many steps a season has, <strong>m</strong>: 12 for months in a year, 4 for quarters in a year, 7 for days in a week.</p>
   <div class="fb"><div class="fm">SARIMA(p,d,q)(P,D,Q)<sub>m</sub></div><div class="fd"><span>Lowercase</span> = non-seasonal orders. <span>Uppercase</span> = seasonal orders at lag m. The model simultaneously captures short-term dynamics and periodic patterns.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; SARIMA</span>
 <span class="kw">from</span> statsmodels.tsa.statespace.sarimax <span class="kw">import</span> SARIMAX
@@ -1071,7 +1076,8 @@ function buildExponentialSmoothing() {
       <div class="cg"><span class="cl">Alpha (&alpha;)</span><input type="range" aria-label="Alpha (α)" id="etsAlpha" min="1" max="99" step="1" value="30"><span class="vd" id="etsAlphaV">0.30</span></div>
     </div>
   </div>
-  <p class="prose"><strong>Exponential smoothing (ETS)</strong> assigns exponentially decreasing weights to past observations. <strong>Simple</strong> smoothing handles level-only series. <strong>Holt&rsquo;s</strong> adds trend. <strong>Holt-Winters</strong> adds seasonality. The ETS framework (Error, Trend, Seasonality) covers 30 model variants.</p>
+  <p class="prose">To guess tomorrow’s sales you could take the average of all past days, but last week says more than last year. You could take yesterday alone, but one odd day would throw you off. Exponential smoothing sits in between: every past day counts, each a little less than the day after it. One number, <strong>α</strong>, sets how fast the old days fade. A high α follows a change quickly, and follows the noise as well. A low one is calm, but slow to notice that something has changed.</p>
+  <p class="prose">The simple version forecasts a flat line. <strong>Holt’s</strong> method adds a trend, and <strong>Holt–Winters</strong> a season as well. They all belong to the ETS family (error, trend, seasonality), which has 30 variants.</p>
   <div class="fb"><div class="fm">SES: &nbsp; &#x1D453;&#x302;<sub>t+1</sub> = &alpha;y<sub>t</sub> + (1&minus;&alpha;)&#x1D453;&#x302;<sub>t</sub></div><div class="fd"><span>&alpha;</span> (0&ndash;1) balances responsiveness with stability. Close to 1 = reactive to recent data. Close to 0 = smooth, slow to adapt.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; Holt-Winters</span>
 <span class="kw">from</span> statsmodels.tsa.holtwinters <span class="kw">import</span> ExponentialSmoothing
@@ -1099,7 +1105,8 @@ function buildProphet() {
     <div class="vl">Interactive: Prophet component decomposition</div>
     <canvas id="prophetCanvas" role="img" aria-label="Prophet: Interactive: Prophet component decomposition" height="300"></canvas>
   </div>
-  <p class="prose">Facebook&rsquo;s <strong>Prophet</strong> fits an additive model: y(t) = g(t) + s(t) + h(t) + &epsilon;. The <strong>trend</strong> g(t) can be linear or logistic (saturating). <strong>Seasonality</strong> s(t) uses Fourier series. <strong>Holidays</strong> h(t) handle irregular events. Changepoints are detected automatically.</p>
+  <p class="prose">Say you must forecast the visitors to a website and explain the forecast to others. Prophet builds it from parts that you can look at one by one: a <strong>trend</strong> that may bend at certain points, <strong>seasons</strong> for the week and the year, and a bump for each <strong>holiday</strong> you list. Added up, they are the forecast. If one part looks wrong, you can change that part. It was made at Facebook for people who know their own field well and forecasting models less well.</p>
+  <p class="prose">The trend is a chain of straight lines, or a curve that levels off. The bends, called changepoints, are found automatically, and the seasons are built from sine and cosine waves (Fourier series).</p>
   <div class="fb"><div class="fm">y(t) = g(t) + s(t) + h(t) + &epsilon;<sub>t</sub></div><div class="fd"><span>g(t)</span> = trend (linear/logistic), <span>s(t)</span> = seasonality (Fourier), <span>h(t)</span> = holidays/events. All components are interpretable.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; Prophet</span>
 <span class="kw">from</span> prophet <span class="kw">import</span> Prophet
@@ -1134,7 +1141,8 @@ function buildStateSpace() {
       <div class="cg"><span class="cl">Observation Noise</span><input type="range" aria-label="Observation Noise" id="kalmanR" min="1" max="100" step="1" value="50"><span class="vd" id="kalmanRV">50</span></div>
     </div>
   </div>
-  <p class="prose"><strong>State-space models</strong> assume a hidden state evolves over time according to a transition equation, and we observe it with noise through an observation equation. The <strong>Kalman filter</strong> optimally estimates the hidden state. ETS and ARIMA can both be written in state-space form.</p>
+  <p class="prose">A GPS jumps a few metres at every reading, although the car drives smoothly. Where is the car really? The true position is the hidden <strong>state</strong>, and the readings are noisy glimpses of it. At each step the <strong>Kalman filter</strong> first predicts where the car should be now, from where it was and how it was moving. Then it moves that guess part of the way towards the new reading: a little if the readings are poor, a lot if the prediction is the weaker of the two.</p>
+  <p class="prose">Many other models can be written in this form, ARIMA and exponential smoothing among them.</p>
   <div class="fb"><div class="fm">State: &nbsp; x<sub>t</sub> = F&middot;x<sub>t&minus;1</sub> + w<sub>t</sub> &nbsp;&nbsp;|&nbsp;&nbsp; Obs: &nbsp; y<sub>t</sub> = H&middot;x<sub>t</sub> + v<sub>t</sub></div><div class="fd">The <span>Kalman filter</span> recursively estimates x<sub>t</sub> from noisy observations y<sub>t</sub>, balancing model prediction with measurement update.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; Kalman-based structural model</span>
 <span class="kw">from</span> statsmodels.tsa.statespace.structural <span class="kw">import</span> UnobservedComponents
@@ -1166,7 +1174,7 @@ function buildGARCH() {
       <div class="cg"><span class="cl">&beta; (persistence)</span><input type="range" aria-label="β (persistence)" id="garchB" min="50" max="98" step="1" value="85"><span class="vd" id="garchBV">0.85</span></div>
     </div>
   </div>
-  <p class="prose">Financial returns exhibit <strong>volatility clustering</strong>: calm periods and turbulent periods tend to persist. <strong>GARCH(1,1)</strong> models the conditional variance as a function of past squared returns and past variance, capturing this self-exciting behaviour.</p>
+  <p class="prose">On most days a share moves a little. Then comes a crash, and for weeks it jumps up and down. Whether it rises or falls tomorrow is nearly impossible to say, but whether it will be a wild day can be guessed, since wild days come in <strong>clusters</strong>. GARCH forecasts the size of the move, not its direction. It mixes three things: a long-run level, how large yesterday’s move was, and how wild it had expected yesterday to be. A shock lifts the forecast at once, and it then sinks back slowly.</p>
   <div class="fb"><div class="fm">&sigma;<sup>2</sup><sub>t</sub> = &omega; + &alpha;&epsilon;<sup>2</sup><sub>t&minus;1</sub> + &beta;&sigma;<sup>2</sup><sub>t&minus;1</sub></div><div class="fd"><span>&alpha;</span> captures the reaction to recent shocks. <span>&beta;</span> captures persistence of volatility. <span>&alpha; + &beta;</span> close to 1 means high persistence.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; GARCH(1,1)</span>
 <span class="kw">from</span> arch <span class="kw">import</span> arch_model
@@ -1194,7 +1202,7 @@ function buildVARModels() {
     <div class="vl">Interactive: VAR impulse response</div>
     <canvas id="varCanvas" role="img" aria-label="VAR Models: Interactive: VAR impulse response" height="260"></canvas>
   </div>
-  <p class="prose"><strong>Vector Autoregression (VAR)</strong> generalises AR to multiple interrelated series. Each variable is modeled as a linear function of all variables&rsquo; lags. <strong>Granger causality</strong> tests whether one series helps predict another. <strong>Impulse response</strong> functions show how shocks propagate.</p>
+  <p class="prose">The price of petrol depends on what it was last week, and also on last week’s price of oil. A <strong>vector autoregression</strong> (VAR) gives each series an equation of its own, and lets the past of all the series take part in every one. So you need not decide beforehand which of them drives the others. Afterwards you can ask two things. Does the past of one help to predict another? That is <strong>Granger causality</strong>. If one jumps today, what do the others do in the days after? That is the <strong>impulse response</strong>.</p>
   <div class="fb"><div class="fm">Y<sub>t</sub> = c + A<sub>1</sub>Y<sub>t&minus;1</sub> + A<sub>2</sub>Y<sub>t&minus;2</sub> + &hellip; + A<sub>p</sub>Y<sub>t&minus;p</sub> + &epsilon;<sub>t</sub></div><div class="fd"><span>Y</span> is a vector of all variables. Each <span>A</span> is a coefficient matrix capturing cross-series dependencies at that lag.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; VAR</span>
 <span class="kw">from</span> statsmodels.tsa.api <span class="kw">import</span> VAR
@@ -1227,7 +1235,8 @@ function buildChangepointDetection() {
       <div class="cg"><span class="cl">Sensitivity</span><input type="range" aria-label="Sensitivity" id="cpSens" min="1" max="100" step="1" value="50"><span class="vd" id="cpSensV">50</span></div>
     </div>
   </div>
-  <p class="prose">A <strong>changepoint</strong> is where the statistical properties of a series abruptly shift: a new mean, variance, or trend slope. <strong>PELT</strong> (Pruned Exact Linear Time) finds optimal changepoints efficiently. <strong>BOCPD</strong> (Bayesian Online Changepoint Detection) detects them in real-time.</p>
+  <p class="prose">A website has about 1,000 visitors a day, and from one day on it has 1,500. When exactly did it change? A large jump is easy to see, but not when the daily noise is just as large. A changepoint method tries every place to cut the series, and asks how much better two separate averages describe it than one. The cut that helps the most is the candidate. It counts only if it helps by more than a set <strong>penalty</strong>, because any cut helps a little.</p>
+  <p class="prose">The change can also be in the spread or in the slope. <strong>PELT</strong> quickly finds the best set of cuts in a finished series. <strong>BOCPD</strong> follows a live series and keeps an updated probability that something has just changed.</p>
   <div class="code-block"><pre><span class="cm"># Python &mdash; changepoint detection with ruptures</span>
 <span class="kw">import</span> ruptures <span class="kw">as</span> rpt
 
@@ -1252,7 +1261,8 @@ function buildRNNForTS() {
     <div class="vl">Interactive: RNN unrolled through time</div>
     <canvas id="rnnCanvas" role="img" aria-label="RNNs for Time Series: Interactive: RNN unrolled through time" height="260"></canvas>
   </div>
-  <p class="prose"><strong>Recurrent Neural Networks</strong> process sequences step by step, carrying a hidden state that summarises the past. Each step updates the hidden state and optionally produces an output. The RNN learns temporal patterns through backpropagation through time (BPTT), though vanilla RNNs struggle with long-range dependencies.</p>
+  <p class="prose">An RNN reads the series one step at a time, as you read a sentence. It keeps a short summary of what it has seen so far, the <strong>hidden state</strong>, and updates it with each new value. The forecast is made from the summary. Nobody has to tell it which past days matter, since it learns that from examples. The price is that it needs many of them, and that the plain version forgets: what happened fifty steps ago has mostly been written over.</p>
+  <p class="prose">The network is trained by sending the error back through every step, known as backpropagation through time (BPTT). The signal tends to shrink on the way, so the early steps teach it little.</p>
   <div class="fb"><div class="fm">h<sub>t</sub> = tanh(W<sub>h</sub>h<sub>t&minus;1</sub> + W<sub>x</sub>x<sub>t</sub> + b)</div><div class="fd">The hidden state <span>h<sub>t</sub></span> is a compressed summary of all inputs seen so far. <span>Vanishing gradients</span> make plain RNNs forget early inputs.</div></div>
   <div class="code-block"><pre><span class="cm"># PyTorch &mdash; basic RNN for forecasting</span>
 <span class="kw">import</span> torch.nn <span class="kw">as</span> nn
@@ -1283,7 +1293,8 @@ function buildLSTMForTS() {
     <div class="vl">Interactive: LSTM gate activations</div>
     <canvas id="lstmCanvas" role="img" aria-label="LSTM &amp; GRU: Interactive: LSTM gate activations" height="260"></canvas>
   </div>
-  <p class="prose"><strong>LSTM</strong> adds a cell state and three gates (forget, input, output) to control information flow, solving the vanishing gradient problem. <strong>GRU</strong> simplifies this to two gates (reset, update) with comparable performance. Both are the default deep learning baseline for time series.</p>
+  <p class="prose">A campaign in March may show up in the sales in May. A plain RNN, fed day by day, has written over March long before that. An LSTM has a separate memory that is left alone unless there is a reason to change it, and three <strong>gates</strong> that decide what to forget, what to write down and what to use now. The gates are learned, so the network finds out for itself what is worth keeping. A <strong>GRU</strong> does nearly the same with two gates and fewer numbers to learn.</p>
+  <p class="prose">This eases the vanishing gradient, the main weakness of the plain RNN.</p>
   <div class="fb"><div class="fm">LSTM: &nbsp; f<sub>t</sub> = &sigma;(W<sub>f</sub>[h<sub>t&minus;1</sub>,x<sub>t</sub>]) &nbsp;&nbsp;|&nbsp;&nbsp; i<sub>t</sub> = &sigma;(W<sub>i</sub>[h<sub>t&minus;1</sub>,x<sub>t</sub>]) &nbsp;&nbsp;|&nbsp;&nbsp; o<sub>t</sub> = &sigma;(W<sub>o</sub>[h<sub>t&minus;1</sub>,x<sub>t</sub>])</div><div class="fd">The <span>forget gate</span> decides what to discard, the <span>input gate</span> what to write, and the <span>output gate</span> what to expose.</div></div>
   <div class="code-block"><pre><span class="cm"># PyTorch &mdash; LSTM for multi-step forecasting</span>
 <span class="kw">class</span> LSTMForecaster(nn.Module):
@@ -1317,7 +1328,8 @@ function buildTemporalCNN() {
       <div class="cg"><span class="cl">Kernel Size</span><input type="range" aria-label="Kernel Size" id="tcnKernel" min="2" max="5" step="1" value="3"><span class="vd" id="tcnKernelV">3</span></div>
     </div>
   </div>
-  <p class="prose"><strong>Temporal Convolutional Networks</strong> apply 1D causal convolutions with increasing dilation rates to capture long-range dependencies. Unlike RNNs, they are fully parallelisable during training. The <strong>receptive field</strong> grows exponentially with depth, allowing efficient long-context processing.</p>
+  <p class="prose">A TCN slides a small filter along the series and looks only backwards, so the future cannot leak in. One layer sees just a few steps. The next works on the output of the first but uses only every second value, the one after that every fourth, and so on. Each layer roughly doubles how far back the network sees, so a few layers cover a long history. And because no step has to wait for the one before it, the whole series can be worked through at once, which an RNN cannot do.</p>
+  <p class="prose">Looking only backwards makes the filter <strong>causal</strong>, skipping values is called <strong>dilation</strong>, and how far back the network sees is its <strong>receptive field</strong>.</p>
   <div class="fb"><div class="fm">Receptive field = 1 + 2 &times; (k&minus;1) &times; &sum; d<sub>i</sub></div><div class="fd"><span>k</span> = kernel size, <span>d<sub>i</sub></span> = dilation at layer i. Doubling dilation each layer (1,2,4,8&hellip;) yields exponential growth.</div></div>
   <div class="code-block"><pre><span class="cm"># PyTorch &mdash; basic TCN block</span>
 <span class="kw">class</span> TCNBlock(nn.Module):
@@ -1346,14 +1358,14 @@ function buildTransformersForTS() {
     <div class="vl">Interactive: patched attention for time series</div>
     <canvas id="tsfmCanvas" role="img" aria-label="Transformers for Time Series: Interactive: patched attention for time series" height="260"></canvas>
   </div>
-  <p class="prose"><strong>Time-series transformers</strong> adapt the attention mechanism from NLP for temporal data. <strong>Informer</strong> uses ProbSparse attention for long sequences. <strong>Autoformer</strong> integrates decomposition into the architecture. <strong>PatchTST</strong> treats time windows as patches, achieving state-of-the-art results with channel-independent processing.</p>
+  <p class="prose">In an RNN, last Monday can only reach today through all the days in between. With <strong>attention</strong> the model looks straight at every past step and decides which of them matter now: last Monday, or the same day last year. The price is that every step is compared with every other, so a long history gets expensive. And a single value, 17.3 say, tells far less than a word does in a sentence. Newer models therefore group the values into <strong>patches</strong>, a day at a time for example, and compare those.</p>
   <table class="mt">
     <thead><tr><th>Model</th><th>Key Innovation</th><th>Best For</th></tr></thead>
     <tbody>
-      <tr><td>Informer</td><td>ProbSparse attention</td><td>Long sequence forecasting</td></tr>
+      <tr><td>Informer</td><td>Compares only the most telling steps (ProbSparse attention)</td><td>Long sequence forecasting</td></tr>
       <tr><td>Autoformer</td><td>Built-in decomposition</td><td>Seasonal data</td></tr>
-      <tr><td>PatchTST</td><td>Channel-independent patches</td><td>Multivariate benchmarks</td></tr>
-      <tr><td>TimesFM</td><td>Pre-trained foundation model</td><td>Zero-shot forecasting</td></tr>
+      <tr><td>PatchTST</td><td>Patches, one series at a time (channel-independent)</td><td>Multivariate benchmarks</td></tr>
+      <tr><td>TimesFM</td><td>Pre-trained foundation model</td><td>Forecasts without training on your data (zero-shot)</td></tr>
     </tbody>
   </table>
   <div class="code-block"><pre><span class="cm"># Python &mdash; PatchTST with HuggingFace</span>
@@ -1383,7 +1395,8 @@ function buildNBEATS() {
     <div class="vl">Interactive: N-BEATS block architecture</div>
     <canvas id="nbeatsCanvas" role="img" aria-label="N-BEATS &amp; N-HiTS: Interactive: N-BEATS block architecture" height="260"></canvas>
   </div>
-  <p class="prose"><strong>N-BEATS</strong> uses stacks of fully-connected blocks that produce both a <strong>backward forecast</strong> (reconstructing the input) and a <strong>forward forecast</strong>. Residual connections between blocks let each stack focus on what previous stacks missed. The interpretable variant decomposes into trend and seasonal basis functions. <strong>N-HiTS</strong> adds hierarchical interpolation for efficiency.</p>
+  <p class="prose">N-BEATS is a tall stack of simple blocks. The first block looks at the recent past and makes two things: a piece of the forecast, and its own redrawing of that past. The redrawing is subtracted, so the next block sees only what the first could not explain, and adds a piece of its own. So it goes on through the stack, and the forecast is the sum of all the pieces. It is a bit like painting a landscape: first the broad shapes, then the hills, then the trees.</p>
+  <p class="prose">One version limits the blocks to trends and seasons, so that a person can read the parts. <strong>N-HiTS</strong> lets some blocks work on a coarser time scale, which makes long forecasts cheaper.</p>
   <div class="code-block"><pre><span class="cm"># Python &mdash; N-BEATS with Darts</span>
 <span class="kw">from</span> darts.models <span class="kw">import</span> NBEATSModel
 
@@ -1414,7 +1427,8 @@ function buildFeatureEngineering() {
     <div class="vl">Interactive &mdash; feature construction</div>
     <canvas id="feCanvas" role="img" aria-label="Feature Engineering: Interactive: feature construction" height="260"></canvas>
   </div>
-  <p class="prose">Time series features fall into three categories: <strong>lag features</strong> (past values), <strong>rolling statistics</strong> (windowed mean/std/min/max), and <strong>calendar features</strong> (day of week, month, holiday flags). Fourier features encode seasonality as continuous sine/cosine pairs.</p>
+  <p class="prose">Most models want a table: a row for each case and a column for each fact. A series is only values in order, so you build the table yourself. For each day, ask what you knew the day before: yesterday’s value, the value a week ago, the average of the last seven days, which weekday it is, whether it is a holiday. Each answer becomes a column, and what happened that day is what the model must predict. One rule stands above the rest: no column may hold something you could not have known yet.</p>
+  <p class="prose">For a smooth yearly rhythm, a pair of sine and cosine columns, <strong>Fourier features</strong>, avoids the jump from 31 December to 1 January.</p>
   <table class="mt">
     <thead><tr><th>Feature Type</th><th>Examples</th><th>Captures</th></tr></thead>
     <tbody>
@@ -1456,7 +1470,8 @@ function buildCrossValidationTS() {
       <div class="cg"><span class="cl">Strategy</span><input type="range" aria-label="Strategy" id="tscvMode" min="1" max="2" step="1" value="1"><span class="vd" id="tscvModeV">Expanding</span></div>
     </div>
   </div>
-  <p class="prose">Standard k-fold cross-validation breaks temporal ordering and causes <strong>data leakage</strong>. Time series requires <strong>expanding window</strong> (growing training set), <strong>sliding window</strong> (fixed-size window), or <strong>walk-forward</strong> validation. A <strong>purge gap</strong> between train and test prevents contamination from lagged features.</p>
+  <p class="prose">Ordinary cross-validation mixes the days at random. The model may then train on Wednesday and Friday to predict Thursday, which is far easier than the real task. So keep the order: train on the first part, test on what comes after it, move forward and repeat. The training part can grow each time, an <strong>expanding window</strong>, or keep its length and drop the oldest days, a <strong>sliding window</strong>. Leave a small gap before each test, so that a seven-day average, for example, does not mix the two.</p>
+  <p class="prose">Moving forward like this is called <strong>walk-forward</strong> validation, and the gap a <strong>purge gap</strong>.</p>
   <div class="code-block"><pre><span class="cm"># Python &mdash; time series cross validation</span>
 <span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> TimeSeriesSplit
 
@@ -1508,7 +1523,8 @@ function buildBacktestingForecasts() {
     <div class="vl">Interactive: forecast accuracy metrics</div>
     <canvas id="btCanvas" role="img" aria-label="Backtesting Forecasts: Interactive: forecast accuracy metrics" height="260"></canvas>
   </div>
-  <p class="prose"><strong>Rolling-origin backtesting</strong> simulates how your model would have performed if deployed at each past point. Evaluate with <strong>MAE</strong> (robust to outliers), <strong>RMSE</strong> (penalises large errors), <strong>MAPE</strong> (scale-free), and <strong>SMAPE</strong> (symmetric). Always evaluate across multiple horizons.</p>
+  <p class="prose">Go back to 1 January, hide everything after it, and make the forecast you would have made then. Compare it with what happened. Move to 1 February and do it again, and so on. Many starting points show how good the method is, and not how it did in one lucky month. Then choose how to count the misses. <strong>MAE</strong> is the average miss. <strong>RMSE</strong> lets a few large misses weigh more. <strong>MAPE</strong> gives a percentage, and breaks down when the true value is near zero.</p>
+  <p class="prose">Moving the starting point is called a <strong>rolling origin</strong>. Test every distance ahead that you need, since next week is easier than next year. SMAPE divides by the average of the forecast and the true value, but in spite of its name it is not quite symmetric.</p>
   <div class="fb"><div class="fm">MAE = (1/n)&sum;|y<sub>t</sub> &minus; &#x1D453;&#x302;<sub>t</sub>| &nbsp;&nbsp;|&nbsp;&nbsp; MAPE = (100/n)&sum;|y<sub>t</sub> &minus; &#x1D453;&#x302;<sub>t</sub>| / |y<sub>t</sub>|</div><div class="fd">Choose your metric based on your decision context. <span>MAE</span> in original units, <span>MAPE</span> for stakeholder communication, <span>RMSE</span> when large errors are costly.</div></div>
   <div class="code-block"><pre><span class="cm"># Python &mdash; backtesting with Darts</span>
 <span class="kw">from</span> darts.metrics <span class="kw">import</span> mae, rmse, mape
@@ -1540,7 +1556,8 @@ function buildAnomalyDetection() {
       <div class="cg"><span class="cl">Threshold (&sigma;)</span><input type="range" aria-label="Threshold (σ)" id="anomThresh" min="1" max="5" step="0.5" value="2"><span class="vd" id="anomThreshV">2.0</span></div>
     </div>
   </div>
-  <p class="prose">Temporal anomalies are observations that deviate from expected patterns. <strong>Point anomalies</strong> are individual outliers. <strong>Contextual anomalies</strong> are normal values at the wrong time (e.g., summer demand in winter). Methods range from simple z-score thresholds to autoencoders that learn the normal pattern.</p>
+  <p class="prose">A temperature of 15 °C is quite ordinary, but not in a cold January. Some values are odd wherever they stand, such as 500 °C: <strong>point anomalies</strong>. Others are odd only for their time or place: <strong>contextual anomalies</strong>. So the question is what you would have expected just then. Take a forecast, or the average of similar days, and see how far off the value is, compared with how far off values usually are. More than about three times the usual distance is worth a look.</p>
+  <p class="prose">That distance is the <strong>z-score</strong>. When normal is harder to describe, an autoencoder can learn it from examples and flag what it cannot reproduce.</p>
   <div class="code-block"><pre><span class="cm"># Python &mdash; anomaly detection</span>
 <span class="kw">from</span> sklearn.ensemble <span class="kw">import</span> IsolationForest
 
@@ -1569,7 +1586,8 @@ function buildForecastEnsembles() {
     <div class="vl">Interactive: ensemble vs individual forecasts</div>
     <canvas id="ensembleCanvas" role="img" aria-label="Forecast Ensembles: Interactive: ensemble vs individual forecasts" height="260"></canvas>
   </div>
-  <p class="prose">No single model wins everywhere. <strong>Ensemble forecasting</strong> combines diverse models (ARIMA, ETS, neural nets) for more robust predictions. The simplest approach (equal-weight average) is surprisingly hard to beat. More sophisticated methods include <strong>inverse-error weighting</strong> and <strong>stacking</strong> with a meta-learner.</p>
+  <p class="prose">Ask one person to guess the weight of an ox, and the guess may be far off. Ask a hundred and take the average, and it is often close, because some guess too high and others too low. The same goes for forecasts: when the models are wrong in different ways, part of the errors cancel out. A plain average is surprisingly hard to beat. To give the better models more weight sounds wiser, but the weights must be learned from few forecasts, and often do more harm than good.</p>
+  <p class="prose">If the models all err in the same way, the average helps little. Good ensembles mix different kinds, such as ARIMA, exponential smoothing and a neural network.</p>
   <table class="mt">
     <thead><tr><th>Method</th><th>Approach</th><th>When</th></tr></thead>
     <tbody>
