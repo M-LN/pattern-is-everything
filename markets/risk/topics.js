@@ -160,7 +160,7 @@ const TOPIC_DEPTH = {
   "example": "How often should a five-standard-deviation down day happen? Under a normal distribution the probability is <strong>2.9 in 10 million</strong>, about once every <strong>13,800 years</strong> of trading. Under a Student-t with 3 degrees of freedom, scaled to the same volatility, it is <strong>0.16%</strong>, roughly once every <strong>2.5 years</strong>. Same volatility, a different tail, and a different world.",
   "fails": [
    "The tail shape is hard to estimate: by definition there are few tail observations, and the choice of model (t, GPD threshold) drives the answer.",
-   "Fat tails partly come from changing volatility; scaling returns by a GARCH estimate makes them look much less extreme (McNeil &amp; Frey 2000).",
+   "Fat tails partly come from changing volatility; scaling returns by a GARCH estimate removes that part. What is left can still have fatter tails than a bell curve, which is why McNeil &amp; Frey (2000) model those tails separately.",
    "Kurtosis is a noisy statistic dominated by a handful of days; one crash can double it."
   ],
   "code": "from scipy import stats\nk = 5                                                      # a five-standard-deviation down day\np_normal = stats.norm.cdf(-k)\np_fat = stats.t.cdf(-k * np.sqrt(3), df=3)                 # Student-t with 3 d.o.f., scaled to the same volatility\nyears_normal, years_fat = 1 / (p_normal * 252), 1 / (p_fat * 252)   # how often, in trading years",
@@ -243,7 +243,7 @@ const TOPIC_DEPTH = {
  "kelly-criterion": {
   "example": "Even-money bets you win 55% of the time: Kelly says bet <strong>10%</strong>. Expected log growth per bet is <strong>0.00501</strong> at full Kelly and <strong>0.00375</strong> at half Kelly: three-quarters of the growth for half the risk. At double Kelly growth is <strong>−0.00014</strong>, already shrinking, and at 2.5× it is clearly negative. Betting too little only slows growth; betting more than about twice Kelly turns a winning edge into a losing strategy.",
   "fails": [
-   "Kelly assumes you know p and b. With an estimated edge, an overestimate pushes you past the peak, which is why practitioners use half Kelly or less (Thorp 2006).",
+   "Kelly assumes you know p and b. With an estimated edge, an overestimate pushes you past the peak. That is one reason to bet only a part of it, such as half; Thorp (2006) makes the case for “fractional Kelly”.",
    "Full Kelly has deep drawdowns: there is a 50% chance of halving your capital at some point.",
    "It maximizes long-run growth, which is not the same as what an investor with a horizon or liabilities wants."
   ],
@@ -1106,7 +1106,7 @@ function buildMaxPosition() {
     </tbody>
   </table>
   <p class="prose">Regulatory frameworks (UCITS, 40-Act) enforce their own diversification rules. Risk budgeting integrates position limits with volatility and correlation constraints.</p>
-  <div class="callout info"><strong>Concentration kills.</strong> Archegos lost $20 B+ in days due to massive single-name concentration with leveraged swaps.</div>
+  <div class="callout info"><strong>Concentration kills.</strong> Archegos collapsed within days in March 2021 after huge leveraged swap positions in a few stocks; Bloomberg put its loss at more than $20 billion.</div>
   <div class="callout bridge">Position caps exist because of <a href="../../markets/psychology/#overconfidence">overconfidence</a>: the bigger the conviction, the bigger the bet. Models get the same guard rail from <a href="../../ml-math/#regularization">regularization</a>, which caps how much any one weight can matter.</div>
   ${depthHtml('max-position')}
   <div class="topic-nav" id="nav-max-position"></div>

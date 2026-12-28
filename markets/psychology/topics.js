@@ -324,7 +324,7 @@ const TOPIC_DEPTH = {
   ]
  },
  "social-proof": {
-  "example": "Ten songs of equal quality and 2,000 listeners, run five times. When each listener picks at random, the top song gets <strong>11–12%</strong> of plays every time. When each picks in proportion to plays so far, the top song gets <strong>18–46%</strong>, and a different song wins in every run. Popularity says more about who went first than about quality. Salganik, Dodds &amp; Watts (2006) found the same in a real music market.",
+  "example": "Ten songs of equal quality and 2,000 listeners, run five times. When each listener picks at random, the top song gets <strong>11–12%</strong> of plays every time. When each picks in proportion to plays so far, the top song gets <strong>18–46%</strong>, and a different song wins in every run. Popularity says more about who went first than about quality. Salganik, Dodds &amp; Watts (2006) saw the same with 14,341 real listeners in an artificial music market: once people could see what others had downloaded, the hits grew bigger and harder to predict.",
   "fails": [
    "Copying others is often a good shortcut: when they know more than you and decide independently, the crowd is informative.",
    "It breaks when the crowd is copying itself, as in the simulation; then the signal is mostly noise amplified.",
@@ -454,7 +454,7 @@ const TOPIC_DEPTH = {
   "example": "After a fall from 60, the last ten days trade in a box <strong>7.3%</strong> wide. Inside it, average volume on up days is <strong>1.5 times</strong> volume on down days. A Wyckoff reader calls that accumulation: someone buying on rallies while sellers dry up. The code finds the pattern; the story about who is behind it is an interpretation.",
   "fails": [
    "The “Composite Man” is a narrative device. The same volume can be read as accumulation or distribution, and no peer-reviewed test has validated Wyckoff’s schematics.",
-   "Volume does carry information about prices (Blume, Easley &amp; O’Hara 1994), which is the part worth keeping.",
+   "Volume can carry information: Blume, Easley &amp; O’Hara (1994) show in a theoretical model how volume and price together can tell traders something. That is the part worth keeping.",
    "A range can resolve either way; the label is only confirmed by the breakout."
   ],
   "code": "df = pd.DataFrame({                              # a fall, then a sideways range, made up\n    'close':  [60, 56, 52, 49, 47, 48, 46, 47.5, 47, 48.5, 47.5, 49, 48, 49.5],\n    'volume': [30, 35, 40, 45, 50, 38, 22, 36, 20, 40, 21, 42, 19, 44]})\nbox = df.tail(10)                                    # the last ten days\nwidth = (box.close.max() - box.close.min()) / box.close.mean()\nup = box.close.diff() &gt; 0\nup_down_volume = box.volume[up].mean() / box.volume[~up].mean()   # &gt; 1 is read as quiet buying",
@@ -497,7 +497,7 @@ const TOPIC_DEPTH = {
   "example": "10,000 managers whose results are a little skill and a lot of luck. Last year’s top 10% averaged <strong>3.93</strong>; the same managers average <strong>0.83</strong> this year. They kept <strong>21%</strong> of their lead, close to the theoretical one in five: the share of the variation that is skill. Nobody lost their touch; most of the lead was luck, and luck does not repeat.",
   "fails": [
    "Regression to the mean is about noisy measurements, not a force pulling prices back. A price has no fixed mean to return to.",
-   "Evidence for mean reversion in stock prices is weak over short horizons and debated over long ones (Poterba &amp; Summers 1988; Fama &amp; French 1988).",
+   "Over short horizons stock returns have tended to continue, not reverse. Over three to five years Poterba &amp; Summers (1988) and Fama &amp; French (1988) found some reversal, but how much is still debated.",
    "Waiting for “the extreme” assumes you know where the mean is. If it has moved, what looks extreme is the new normal."
   ],
   "code": "rng = np.random.default_rng(3)\nskill = rng.normal(0, 1, 10_000)                 # 10,000 managers: a little skill,\nyear1 = skill + rng.normal(0, 2, 10_000)         # a lot of luck\nyear2 = skill + rng.normal(0, 2, 10_000)\ntop = year1 &gt;= np.quantile(year1, 0.9)           # last year's top 10%\nkept = year2[top].mean() / year1[top].mean()     # theory: var(skill) / var(total) = 1 / 5",
