@@ -84,11 +84,11 @@ const TOPIC_DATA = [
   { id:'cnn', evidence:'mathematical', reviewed:'2026-10-02', num:'23', title:'CNN', category:'Deep learning', keywords:['convolution','kernel','filter','stride','padding','pooling','feature map','translational'], content:'Exploiting spatial structure with shared local filters: convolutions and pooling.' },
   { id:'embeddings', evidence:'mathematical', reviewed:'2026-10-02', num:'24', title:'Embeddings', category:'Deep learning', keywords:['word2vec','skip-gram','embedding layer','dense vector','semantic','representation'], content:'Mapping discrete tokens to continuous vector spaces where similarity = proximity.' },
   { id:'attention', evidence:'mathematical', reviewed:'2026-10-02', num:'25', title:'Attention', category:'Deep learning', keywords:['self-attention','multi-head','query','key','value','scaled dot-product','QKV'], content:'Selectively focusing on relevant parts of the input with learned attention weights.' },
-  { id:'transformer', evidence:'mathematical', reviewed:'2026-10-02', num:'26', title:'Transformer', category:'Deep learning', keywords:['encoder','decoder','positional encoding','feed-forward','residual','layer norm','BERT','GPT'], content:'The architecture behind BERT, GPT, and all modern LLMs.' },
+  { id:'transformer', evidence:'mathematical', reviewed:'2026-10-02', num:'26', title:'Transformer', category:'Deep learning', keywords:['encoder','decoder','positional encoding','feed-forward','residual','layer norm','BERT','GPT'], content:'The architecture behind BERT, GPT, and nearly all modern LLMs.' },
   { id:'normalization', evidence:'mathematical', reviewed:'2026-10-02', num:'27', title:'Normalization Variants', category:'Deep learning', keywords:['layer norm','RMSNorm','group norm','instance norm','LLaMA','transformer'], content:'LayerNorm, RMSNorm, GroupNorm, which normalization for which architecture.' },
   { id:'rnn', evidence:'mathematical', reviewed:'2026-10-02', num:'28', title:'RNN', category:'Sequence models', keywords:['recurrent','hidden state','sequence','time step','BPTT','vanishing gradient'], content:'Processing sequences by passing hidden state through time.' },
-  { id:'lstm', evidence:'mathematical', reviewed:'2026-10-02', num:'29', title:'LSTM', category:'Sequence models', keywords:['long short-term memory','forget gate','input gate','output gate','cell state','gated'], content:'Gated memory cells that solve the vanishing gradient problem.' },
-  { id:'gru', evidence:'mathematical', reviewed:'2026-10-02', num:'30', title:'GRU', category:'Sequence models', keywords:['gated recurrent unit','update gate','reset gate','simplified LSTM'], content:'LSTMs streamlined sibling: two gates, one state vector.' },
+  { id:'lstm', evidence:'mathematical', reviewed:'2026-10-02', num:'29', title:'LSTM', category:'Sequence models', keywords:['long short-term memory','forget gate','input gate','output gate','cell state','gated'], content:'Gated memory cells that ease the vanishing gradient problem.' },
+  { id:'gru', evidence:'mathematical', reviewed:'2026-10-02', num:'30', title:'GRU', category:'Sequence models', keywords:['gated recurrent unit','update gate','reset gate','simplified LSTM'], content:'The LSTM’s streamlined sibling: two gates, one state vector.' },
   { id:'pca', evidence:'mathematical', reviewed:'2026-10-02', num:'31', title:'PCA', category:'Compress and generate', keywords:['principal component','eigenvector','eigenvalue','covariance','dimensionality reduction','variance'], content:'Finding the directions of maximum variance for dimensionality reduction.' },
   { id:'svd', evidence:'mathematical', reviewed:'2026-10-02', num:'32', title:'SVD', category:'Compress and generate', keywords:['singular value decomposition','matrix factorization','low rank','recommender','compression'], content:'Decomposing any matrix into rotation, scaling, and rotation: used everywhere.' },
   { id:'vae', evidence:'mathematical', reviewed:'2026-10-02', num:'33', title:'VAE', category:'Compress and generate', keywords:['variational autoencoder','ELBO','reparameterization','latent space','encoder decoder','KL'], content:'Learning a structured latent space for generation and interpolation.' },
@@ -1469,14 +1469,14 @@ function buildWeightInit() {
       <button class="btn b3" onclick="drawInit('he')">He/Kaiming</button>
     </div>
   </div>
-  <p class="prose">Every layer multiplies the signal by its weights. If the random weights are a little too large, the signal grows at each layer and is enormous after twenty. If they are a little too small, it fades to nothing. The gradients go the same way, and the network hardly learns. <strong>Initialization</strong> rules set the spread of the random weights from the number of inputs to each unit, so that the signal keeps about the same size all the way through.</p>
+  <p class="prose">Every layer multiplies the signal by its weights. If the random weights are a little too large, the signal grows at each layer and is enormous after twenty. If they are a little too small, it fades to nothing. The gradients go the same way, and the network hardly learns. <strong>Initialization</strong> rules set the spread of the random weights from how many connections go in and out of the layer, so that the signal keeps about the same size all the way through.</p>
   <div class="fb"><div class="fm">Xavier/Glorot: W ~ N(0, 2/(fan_in + fan_out))</div><div class="fd">Designed for <span>tanh/sigmoid</span>: keeps variance ≈1 going forward and backward</div></div>
   <div class="fb c2"><div class="fm">He/Kaiming: W ~ N(0, 2/fan_in)</div><div class="fd">Designed for <span>ReLU</span>: compensates for ReLU killing half the activations</div></div>
   <div class="code-block"><pre><span class="cm"># PyTorch initialization</span>
 nn.init.xavier_uniform_(layer.weight)     <span class="cm"># for tanh/sigmoid</span>
 nn.init.kaiming_normal_(layer.weight)     <span class="cm"># for ReLU (default)</span>
 nn.init.zeros_(layer.bias)                <span class="cm"># biases → 0</span></pre></div>
-  <div class="callout info"><strong>Modern practice:</strong> PyTorch's nn.Linear uses Kaiming uniform by default. Transformers typically use small normal init (std ≈ 0.02) + special scaling for residual paths.</div>
+  <div class="callout info"><strong>Modern practice:</strong> PyTorch's nn.Linear uses Kaiming uniform by default, but with a setting (a = √5) that makes the weights smaller than He’s rule: a variance of 1/(3·fan_in), not 2/fan_in. For a deep ReLU network, set it yourself. Transformers typically use small normal init (std ≈ 0.02) + special scaling for residual paths.</div>
   <div class="callout bridge">Xavier initialization sets variance to 1/fan_in — the same principle behind <a href="../markets/risk/#volatility-sizing">variance scaling</a>.</div>
   ${depthHtml('weight-init')}
   <div class="topic-nav" id="nav-weight-init"></div>
@@ -1721,7 +1721,7 @@ sim = torch.dot(a, b) / (a.norm() * b.norm())    <span class="cm"># single pair<
 <span class="cm"># For nearest-neighbor retrieval:</span>
 sims = query @ embeddings.T                       <span class="cm"># all similarities at once</span>
 top_k = sims.topk(<span class="st">10</span>)                             <span class="cm"># top-10 most similar</span></pre></div>
-  <div class="callout info"><strong>In practice:</strong> Embeddings are often L2-normalized, making cosine similarity equivalent to a simple dot product. This is why dot-product search (FAISS, HNSW) is so fast.</div>
+  <div class="callout info"><strong>In practice:</strong> Embeddings are often scaled to length 1 first (L2-normalized). The cosine is then just the dot product, which is cheap to work out. What makes a search through millions of them fast is something else: an index such as HNSW, which compares the question with only a small part of them.</div>
   <div class="callout bridge">The angle between embeddings measures semantic similarity — the same geometry as <a href="../stats/#feature-correlation">Pearson correlation</a> on centered data. <a href="../llm/#embedding-search">Vector search in RAG</a> relies on this. The dot products and norms it is built from are in <a href="#vectors">Vectors &amp; Matrices</a>.</div>
   ${depthHtml('cosine-sim')}
   <div class="topic-nav" id="nav-cosine-sim"></div>
@@ -1746,7 +1746,7 @@ function buildCNN() {
     </div>
   </div>
   <p class="prose">A photo has millions of numbers, and a cat can sit anywhere in it. A <strong>convolution</strong> looks through a small window, often 3 by 3 pixels, and uses the same few weights, a <strong>filter</strong>, wherever the window stands. One filter may react to vertical edges, another to a patch of colour. Because the weights are shared, an edge is found in every corner once it is learned, and far fewer weights are needed. Later layers combine edges into shapes.</p>
-  <div class="fb"><div class="fm">(f * g)[i,j] = Σₘ Σₙ f[m,n] · g[i−m, j−n]</div><div class="fd"><span>f</span> = filter/kernel &nbsp;|&nbsp; <span>g</span> = input &nbsp;|&nbsp; slide filter, compute dot product at each position</div></div>
+  <div class="fb"><div class="fm">(f * g)[i,j] = Σₘ Σₙ f[m,n] · g[i−m, j−n]</div><div class="fd"><span>f</span> = filter/kernel &nbsp;|&nbsp; <span>g</span> = input &nbsp;|&nbsp; slide filter, compute dot product at each position. Strictly, the minus signs turn the filter round first. Libraries skip that and use g[i+m, j+n]. The filter is learned, so it makes no difference.</div></div>
   <div class="fb c2"><div class="fm">Output size = ⌊(W − K + 2P)/S⌋ + 1</div><div class="fd"><span>W</span> = input width &nbsp;|&nbsp; <span>K</span> = kernel size &nbsp;|&nbsp; <span>P</span> = padding &nbsp;|&nbsp; <span>S</span> = stride</div></div>
   <div class="code-block"><pre>self.conv1 = nn.Conv2d(in_channels=<span class="st">3</span>, out_channels=<span class="st">64</span>, kernel_size=<span class="st">3</span>, padding=<span class="st">1</span>)
 self.pool  = nn.MaxPool2d(kernel_size=<span class="st">2</span>, stride=<span class="st">2</span>)
@@ -1970,7 +1970,7 @@ function buildPCA() {
     </div>
   </div>
   <p class="prose">Height in centimetres and height in inches are two columns with one piece of information. Real data is full of columns that move together like that, only less neatly. PCA finds the direction in which the points are most spread out, then the next one at a right angle to it, and so on. Keep the first few of these <strong>components</strong>, and you have a shorter table that still tells most of the points apart. The share of the spread that each one holds is its <strong>explained variance</strong>.</p>
-  <div class="fb"><div class="fm">C = (1/n)·XᵀX &nbsp;&nbsp;&nbsp; Cv = λv</div><div class="fd"><span>C</span> = covariance matrix &nbsp;|&nbsp; <span>v</span> = eigenvector &nbsp;|&nbsp; <span>λ</span> = eigenvalue (variance explained)</div></div>
+  <div class="fb"><div class="fm">C = (1/n)·XᵀX &nbsp;&nbsp;&nbsp; Cv = λv</div><div class="fd"><span>X</span> = the data, with the mean of each column subtracted first &nbsp;|&nbsp; <span>C</span> = covariance matrix &nbsp;|&nbsp; <span>v</span> = eigenvector &nbsp;|&nbsp; <span>λ</span> = eigenvalue (variance explained)</div></div>
   <div class="callout bridge">Finding the axis of maximum variance is the geometric core of <a href="../markets/indicators/#standard-deviation">variance</a> itself. In markets, <a href="../markets/indicators/#adx">ADX</a> extracts the principal direction of trend from noisy price data.</div>
   ${depthHtml('pca')}
   <div class="topic-nav" id="nav-pca"></div>
@@ -2111,7 +2111,7 @@ function buildTokenization() {
   </div>
   <p class="prose">A model works with numbers, so text has to be cut into pieces that each have one. Whole words make an endless list, and a new word would have no number. Single letters make every text very long. BPE finds a middle way. It starts with letters and joins the two neighbours that most often stand together, then does it again, thousands of times. Common words end up as one piece, a <strong>token</strong>, and rare words are built from several.</p>
   <div class="fb"><div class="fm">BPE: repeatedly merge most frequent adjacent pair</div><div class="fd">"lowest" → ["low", "est"] or ["l", "ow", "est"] depending on learned merges</div></div>
-  <div class="fb c2"><div class="fm">Vocab size: typically 32k–128k tokens</div><div class="fd">GPT-2: 50,257 &nbsp;|&nbsp; LLaMA: 32,000 &nbsp;|&nbsp; GPT-4: ~100,000</div></div>
+  <div class="fb c2"><div class="fm">Vocab size: typically 32k–200k tokens</div><div class="fd">GPT-2: 50,257 &nbsp;|&nbsp; Llama 2: 32,000 &nbsp;|&nbsp; Llama 3: ~128,000 &nbsp;|&nbsp; GPT-4o: ~200,000</div></div>
   <div class="steps">
     <div class="step"><div class="sn">1</div><div><h4>Start with characters</h4><p>Initial vocabulary = all unique bytes/characters in corpus</p></div></div>
     <div class="step"><div class="sn">2</div><div><h4>Count adjacent pairs</h4><p>Find the most frequent pair of consecutive tokens</p></div></div>
@@ -2127,7 +2127,7 @@ text = enc.decode(tokens)                       <span class="cm"># "Hello, world
 <span class="cm"># HuggingFace tokenizers</span>
 <span class="kw">from</span> transformers <span class="kw">import</span> AutoTokenizer
 tok = AutoTokenizer.from_pretrained(<span class="st">"meta-llama/Llama-2-7b"</span>)</pre></div>
-  <div class="callout"><strong>Why it matters:</strong> Tokenization determines the model's "eyesight". Poor tokenization (e.g., splitting numbers digit-by-digit) directly hurts performance. Modern models train their own tokenizer on their specific data.</div>
+  <div class="callout"><strong>Why it matters:</strong> Tokenization determines the model's "eyesight". Numbers cut into uneven chunks make arithmetic harder, so some models cut every number into single digits, or into groups of up to three. Modern models train their own tokenizer on their specific data.</div>
   <div class="callout bridge">Byte Pair Encoding merges frequent pairs into tokens — the same compression principle behind <a href="../llm/#tokenization">LLM vocabularies</a>. In statistics, binning into percentiles is discretization of continuous data.</div>
   ${depthHtml('tokenization')}
   <div class="topic-nav" id="nav-tokenization"></div>

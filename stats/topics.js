@@ -67,7 +67,7 @@ const TOPIC_DATA = [
   { id:'cross-validation', evidence:'statistical', reviewed:'2026-10-02', num:'04', title:'Cross-Validation Done Right', category:'Evaluate a model', keywords:['k-fold','stratified','time series split','data leakage','train test split','validation','holdout','nested'], content:'Splitting your data without leaks: k-fold, stratified, time-series split, and the leakage traps.' },
   { id:'comparing-runs', evidence:'statistical', reviewed:'2026-10-02', num:'05', title:'Comparing Model Runs', category:'Evaluate a model', keywords:['paired t-test','McNemar','Wilcoxon','statistical significance','model comparison','ablation','improvement','p-value'], content:'Is this improvement real? Statistical tests for comparing model performance across runs.' },
   { id:'learning-curves', evidence:'statistical', reviewed:'2026-10-02', num:'06', title:'Learning Curves & Overfitting', category:'Evaluate a model', keywords:['training curve','validation curve','overfitting','underfitting','early stopping','bias variance','generalization','gap'], content:'Training vs validation curves: reading the gap to diagnose overfitting, underfitting, and when to stop.' },
-  { id:'shap-values', evidence:'statistical', reviewed:'2026-10-02', num:'07', title:'SHAP Values', category:'Understand your features', keywords:['shapley','feature importance','explainability','force plot','summary plot','dependence plot','TreeExplainer','KernelExplainer','waterfall'], content:'Game-theoretic feature attribution: understand exactly why your model made each prediction.' },
+  { id:'shap-values', evidence:'statistical', reviewed:'2026-10-02', num:'07', title:'SHAP Values', category:'Understand your features', keywords:['shapley','feature importance','explainability','force plot','summary plot','dependence plot','TreeExplainer','KernelExplainer','waterfall'], content:'Game-theoretic feature attribution: how much each feature moved each prediction.' },
   { id:'permutation-importance', evidence:'statistical', reviewed:'2026-10-02', num:'08', title:'Permutation Importance', category:'Understand your features', keywords:['feature importance','random forest','shuffle','model-agnostic','correlated features','baseline','drop column','sklearn'], content:'Shuffle a feature, measure the damage: a model-agnostic way to rank feature importance.' },
   { id:'pdp-ice', evidence:'statistical', reviewed:'2026-10-02', num:'09', title:'Partial Dependence & ICE', category:'Understand your features', keywords:['partial dependence plot','individual conditional expectation','marginal effect','interaction','feature effect','PDP'], content:'How does changing one feature affect predictions? PD shows the average, ICE shows every instance.' },
   { id:'feature-correlation', evidence:'statistical', reviewed:'2026-10-02', num:'10', title:'Feature Correlation & Multicollinearity', category:'Understand your features', keywords:['heatmap','VIF','variance inflation factor','collinearity','correlation matrix','redundant features','drop'], content:'Spotting redundant features: correlation heatmaps, VIF, and deciding what to drop.' },
@@ -89,7 +89,7 @@ const TOPIC_DATA = [
   { id:'power-analysis', evidence:'statistical', reviewed:'2026-10-02', num:'26', title:'Power Analysis', category:'Make decisions', keywords:['sample size','MDE','minimum detectable effect','type II error','statistical power','beta','experiment planning'], content:'How much data do you need? Sample size planning for experiments that can actually detect effects.' },
   { id:'hypothesis-testing', evidence:'statistical', reviewed:'2026-10-02', num:'27', title:'Hypothesis Testing & p-values', category:'Foundations', keywords:['null hypothesis','alternative hypothesis','p-value','significance','alpha','type I error','type II error','rejection region','two-tailed','test statistic'], content:'The grammar of statistical claims: null vs alternative, what a p-value actually means, and the two ways to be wrong.' },
   { id:'stat-tests', evidence:'statistical', reviewed:'2026-10-02', num:'28', title:'Choosing the Right Statistical Test', category:'Foundations', keywords:['t-test','chi-square','ANOVA','Mann-Whitney','Wilcoxon','Kruskal-Wallis','parametric','nonparametric','paired','normality'], content:'A decision map for statistical tests: t-test, chi-square, ANOVA, and their nonparametric cousins, and when each applies.' },
-  { id:'clt-sampling', evidence:'mathematical', reviewed:'2026-10-02', num:'29', title:'Central Limit Theorem & Sampling', category:'Foundations', keywords:['central limit theorem','CLT','sampling distribution','standard error','sample mean','normal approximation','law of large numbers','sample size'], content:'Why averages become normal: the theorem underneath every confidence interval and t-test you have ever run.' },
+  { id:'clt-sampling', evidence:'mathematical', reviewed:'2026-10-02', num:'29', title:'Central Limit Theorem & Sampling', category:'Foundations', keywords:['central limit theorem','CLT','sampling distribution','standard error','sample mean','normal approximation','law of large numbers','sample size'], content:'Why averages become normal: the theorem underneath most confidence intervals and t-tests.' },
   { id:'correlation-causation', evidence:'statistical', reviewed:'2026-10-02', num:'30', title:"Correlation, Causation & Simpson's Paradox", category:'Foundations', keywords:['correlation','causation','confounder','Simpson paradox','spurious correlation','lurking variable','selection bias','reverse causality','subgroup'], content:'Why correlated is not caused: confounders, Simpson’s paradox, and trends that reverse when you split the data.' },
   { id:'eda-workflow', evidence:'practice', reviewed:'2026-10-02', num:'31', title:'Exploratory Data Analysis (EDA)', category:'Explore and summarize', keywords:['EDA','describe','summary statistics','data profiling','histogram','box plot','missing values','data types','value counts','skew'], content:'The first hour with any dataset: a repeatable workflow for profiling shape, types, gaps, and distributions before modeling.' },
   { id:'groupby-aggregation', evidence:'practice', reviewed:'2026-10-02', num:'32', title:'GroupBy, Pivot & Aggregation', category:'Explore and summarize', keywords:['groupby','pivot table','aggregation','split-apply-combine','crosstab','resample','mean sum count','SQL GROUP BY','segment'], content:'Split-apply-combine: the single most-used pattern in data analytics, from pandas groupby to SQL GROUP BY.' },
@@ -794,7 +794,7 @@ const TOPIC_DEPTH = {
   ]
  },
  "effect-size": {
-  "example": "Two groups of 100,000 whose means differ by 0.75 points on a standard deviation of 15. The p-value is <strong>1.6×10⁻³⁴</strong>: overwhelming evidence that a difference exists. Cohen’s d is <strong>0.055</strong>, a tenth of what is usually called small. With enough data, significance only tells you the effect is not exactly zero.",
+  "example": "Two groups of 100,000 whose means differ by 0.75 points on a standard deviation of 15. The p-value is <strong>1.6×10⁻³⁴</strong>: overwhelming evidence that a difference exists. Cohen’s d is <strong>0.055</strong>, about a quarter of what is usually called small (0.2). With enough data, significance only tells you the effect is not exactly zero.",
   "fails": [
    "Cohen’s benchmarks (0.2, 0.5, 0.8) were meant as a last resort; what counts as meaningful depends on the field and the cost of the change.",
    "Standardised effect sizes depend on the spread of the sample; the same effect looks bigger in a homogeneous group.",
@@ -850,7 +850,7 @@ const TOPIC_DEPTH = {
   ]
  },
  "clt-sampling": {
-  "example": "Means of exponential samples: the skewness is <strong>1.99</strong> for single values, <strong>0.87</strong> for means of 5 and <strong>0.35</strong> for means of 30 — falling as 2/√n, the CLT at work. Cauchy data never get there: the spread (interquartile range) of a single draw is <strong>2.10</strong>, and of the mean of 1,000 draws still <strong>2.06</strong>. Without a finite variance, averaging does not help at all.",
+  "example": "Means of exponential samples: the skewness is <strong>1.99</strong> for single values, <strong>0.87</strong> for means of 5 and <strong>0.35</strong> for means of 30 — falling as 2/√n, the CLT at work. Cauchy data never get there: the spread (interquartile range) of a single draw is <strong>2.10</strong>, and of the mean of 1,000 draws still <strong>2.06</strong>. Cauchy data have no mean to settle on, so averaging does not help at all.",
   "fails": [
    "“n = 30 is enough” is a rule of thumb that fails for strongly skewed or heavy-tailed data.",
    "The CLT is about the mean; medians, maxima and ratios converge differently, or not at all.",
@@ -946,7 +946,7 @@ const TOPIC_DEPTH = {
   ]
  },
  "shap-library": {
-  "example": "TreeExplainer on a classifier reports in log-odds. With a 20% base rate the base value is <strong>−1.386</strong>; two features adding 1.2 and 0.9 give a predicted probability of <strong>0.671</strong>. Read the same contributions as probability points and you would get <strong>2.3</strong>: an impossible “230%”. Check the output space before reading a waterfall plot.",
+  "example": "For a boosted classifier such as XGBoost, TreeExplainer reports in log-odds unless you ask for something else (for a random forest it is probabilities). With a 20% base rate the base value is <strong>−1.386</strong>; two features adding 1.2 and 0.9 give a predicted probability of <strong>0.671</strong>. Read the same contributions as probability points and you would get <strong>2.3</strong>: an impossible “230%”. Check the output space before reading a waterfall plot.",
   "fails": [
    "TreeExplainer’s default interventional or path-dependent settings give different values for correlated features.",
    "Global importance from mean |SHAP| is not the same as the importance of a feature for the outcome (Kumar et al. 2020).",
@@ -960,7 +960,7 @@ const TOPIC_DEPTH = {
   ]
  },
  "optuna": {
-  "example": "Pure random search lands at least one trial in the best 5% of a search space with probability <strong>64%</strong> after 20 trials, <strong>95%</strong> after 60 and near certainty after 200: whatever the number of dimensions, if only a few really matter (Bergstra &amp; Bengio 2012). Smarter samplers such as TPE beat this baseline; it is the bar they have to clear.",
+  "example": "Pure random search lands at least one trial in the best 5% of a search space with probability <strong>64%</strong> after 20 trials, <strong>95%</strong> after 60 and near certainty after 200, whatever the number of dimensions. And when only a few of the settings really matter, random search covers those better than a grid does (Bergstra &amp; Bengio 2012). Smarter samplers such as TPE beat this baseline; it is the bar they have to clear.",
   "fails": [
    "The best of many trials is optimistically biased; evaluate it on data the search never saw.",
    "Pruning stops slow starters that might finish best; it is a heuristic, not a guarantee.",
@@ -1512,7 +1512,7 @@ function buildPermutationImportance() {
     </div>
   </div>
   <p class="prose">How much does the model lean on age? Take the age column and shuffle it, so that everyone gets the age of someone else. Leave the rest as it is, and test the model again. If it does much worse, it needed the age. If nothing happens, it did not. This works with any model, and you do not have to train it again. Be careful when two inputs say nearly the same thing. If you shuffle one, the model still has the other, and both can look less important than they are.</p>
-  <div class="fb"><div class="fm">PI&#x1D62; = Score<sub>original</sub> &minus; Score<sub>shuffled(i)</sub></div><div class="fd"><span>PI</span> = importance of feature i. Higher = more important. Negative = feature hurts the model.</div></div>
+  <div class="fb"><div class="fm">PI&#x1D62; = Score<sub>original</sub> &minus; Score<sub>shuffled(i)</sub></div><div class="fd"><span>PI</span> = importance of feature i. Higher = more important. Negative = the model did better with the feature shuffled. That is mostly chance, so read it as about zero.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: permutation importance</span>
 <span class="kw">from</span> sklearn.inspection <span class="kw">import</span> permutation_importance
 
@@ -1623,7 +1623,7 @@ function buildInformationGain() {
     </div>
   </div>
   <p class="prose">Both very cold and very hot days use a lot of electricity, and mild days use little. A straight line through that is almost flat, so the correlation is near zero, yet the temperature tells you a great deal. <strong>Mutual information</strong> asks the question in another way: how much less uncertain am I about one thing, when I know the other? If the answer is nothing, they have nothing to do with each other. It catches links of any shape, and works for categories as well as numbers. But it does not say what the link looks like, or which way it goes.</p>
-  <div class="fb"><div class="fm">I(X;Y) = &Sigma; p(x,y) &middot; log(p(x,y) / (p(x)&middot;p(y)))</div><div class="fd"><span>MI</span> = 0 means independent &nbsp;|&nbsp; Higher = more dependency. Always &ge; 0, unbounded above.</div></div>
+  <div class="fb"><div class="fm">I(X;Y) = &Sigma; p(x,y) &middot; log(p(x,y) / (p(x)&middot;p(y)))</div><div class="fd"><span>MI</span> = 0 means independent &nbsp;|&nbsp; Higher = more dependency. Always &ge; 0. Between categories it is never more than the entropy of either one.</div></div>
   <div class="fb c2"><div class="fm">IG(Y|X) = H(Y) &minus; H(Y|X)</div><div class="fd"><span>Information Gain</span> = entropy before &minus; entropy after splitting. Used in decision trees.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: mutual information for feature selection</span>
 <span class="kw">from</span> sklearn.feature_selection <span class="kw">import</span> mutual_info_classif
@@ -1654,8 +1654,8 @@ function buildDistributionShape() {
     </div>
   </div>
   <p class="prose">Ten people sit in a café, and a billionaire walks in. The average wealth is now enormous, but the typical guest is no richer. Whether such things can happen depends on the shape of the data, so look at it before you calculate anything. Is it lopsided, with a long tail to one side? That is <strong>skewness</strong>. Do extreme values turn up more often than in a bell curve? That is measured by <strong>kurtosis</strong>. In lopsided data the middle value tells you more than the average does, and it often helps to work with the logarithm.</p>
-  <div class="fb"><div class="fm">Skew = E[(X&minus;&mu;)&sup3;] / &sigma;&sup3;</div><div class="fd"><span>Skew</span> = 0 is symmetric &nbsp;|&nbsp; &gt;0 right tail &nbsp;|&nbsp; &lt;0 left tail</div></div>
-  <div class="fb c2"><div class="fm">Kurt = E[(X&minus;&mu;)⁴] / &sigma;⁴ &minus; 3</div><div class="fd"><span>Excess kurtosis</span> = 0 is normal &nbsp;|&nbsp; &gt;0 heavy tails &nbsp;|&nbsp; &lt;0 light tails</div></div>
+  <div class="fb"><div class="fm">Skew = E[(X&minus;&mu;)&sup3;] / &sigma;&sup3;</div><div class="fd"><span>Skew</span>: a symmetric shape has 0 &nbsp;|&nbsp; &gt;0 longer right tail &nbsp;|&nbsp; &lt;0 longer left tail</div></div>
+  <div class="fb c2"><div class="fm">Kurt = E[(X&minus;&mu;)⁴] / &sigma;⁴ &minus; 3</div><div class="fd"><span>Excess kurtosis</span>: a bell curve has 0 &nbsp;|&nbsp; &gt;0 heavy tails &nbsp;|&nbsp; &lt;0 light tails</div></div>
   <div class="code-block"><pre><span class="cm"># Python: distribution diagnostics</span>
 <span class="kw">from</span> scipy.stats <span class="kw">import</span> skew, kurtosis, probplot
 <span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
@@ -1691,7 +1691,7 @@ function buildOutlierDetection() {
     </div>
   </div>
   <p class="prose">One customer in the list is 230 years old, and another has bought for a million. The first is surely a mistake. The second may be your best customer. A rule can find the values that stick out, but only you can decide what they mean. The simplest rule measures how far a value is from the average, the <strong>z-score</strong>. But an extreme value pulls the average and the spread towards itself, and can hide others that way. Rules built on the middle half of the data, the <strong>IQR</strong>, are not so easily fooled.</p>
-  <div class="fb"><div class="fm">IQR method: outlier if x &lt; Q1 &minus; 1.5&middot;IQR or x &gt; Q3 + 1.5&middot;IQR</div><div class="fd"><span>IQR</span> = Q3 &minus; Q1 (interquartile range). Robust to skewed distributions.</div></div>
+  <div class="fb"><div class="fm">IQR method: outlier if x &lt; Q1 &minus; 1.5&middot;IQR or x &gt; Q3 + 1.5&middot;IQR</div><div class="fd"><span>IQR</span> = Q3 &minus; Q1 (interquartile range). A few extreme values hardly move the fences. In skewed data, though, many ordinary points on the long side fall outside them.</div></div>
   <div class="fb c2"><div class="fm">Z = (x &minus; &mu;) / &sigma; &nbsp;&nbsp; outlier if |Z| &gt; 3</div><div class="fd"><span>Z-score</span> = standard deviations from mean. Assumes roughly normal data.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: outlier detection</span>
 <span class="kw">from</span> sklearn.ensemble <span class="kw">import</span> IsolationForest
@@ -1856,7 +1856,7 @@ function buildClassImbalance() {
   </div>
   <p class="prose">If one payment in a thousand is fraud, a model that always says “no fraud” is right 99.9% of the time and worth nothing. So do not judge it by how often it is right, but by how many of the rare cases it finds, and how many false alarms you pay for each. The simplest cure is to move the line: raise the alarm already at a 5% chance, if a missed fraud costs far more than a phone call. You can also give the rare cases more weight in training, or show the model more of them, but then its percentages no longer mean what they say.</p>
   <p class="prose">To train on an evened-out selection is called <strong>resampling</strong>, and to give errors different weights is <strong>cost-sensitive learning</strong>.</p>
-  <div class="fb"><div class="fm">SMOTE: x<sub>new</sub> = x&#x1D62; + &lambda; &middot; (x<sub>nn</sub> &minus; x&#x1D62;)</div><div class="fd"><span>SMOTE</span> creates synthetic minority samples by interpolating between a sample and its nearest neighbour.</div></div>
+  <div class="fb"><div class="fm">SMOTE: x<sub>new</sub> = x&#x1D62; + &lambda; &middot; (x<sub>nn</sub> &minus; x&#x1D62;)</div><div class="fd"><span>SMOTE</span> creates synthetic minority samples by interpolating between a sample and one of its nearest neighbours in the same class.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: handling imbalance</span>
 <span class="kw">from</span> imblearn.over_sampling <span class="kw">import</span> SMOTE
 <span class="kw">from</span> imblearn.under_sampling <span class="kw">import</span> RandomUnderSampler
@@ -2256,7 +2256,7 @@ function buildEffectSize() {
 
 d = cohens_d(model_a_scores, model_b_scores)
 print(<span class="st">f"Cohen's d = {d:.3f}"</span>)</pre></div>
-  <div class="callout info"><strong>Always report both:</strong> "The improvement was statistically significant (p = 0.02) with a medium effect size (d = 0.55)." p-value alone is meaningless.</div>
+  <div class="callout info"><strong>Always report both:</strong> "The improvement was statistically significant (p = 0.02) with a medium effect size (d = 0.55)." The p-value alone does not say how large the difference is.</div>
   <div class="callout bridge">A significant result can still be too small to matter. A model in an <a href="../mlops/#ab-rollout">A/B rollout</a> can win by a margin that does not pay for itself, and a trading edge can be real yet vanish in <a href="../markets/risk/#risk-adjusted-perf">risk-adjusted terms</a>.</div>
   ${depthHtml('effect-size')}
   ${selfCheck('effect-size')}
@@ -2536,7 +2536,7 @@ print(population.std() / np.sqrt(<span class="st">30</span>))</pre></div>
       <tr><td>Standard error</td><td>Spread of x&#772; is &sigma;/&radic;n</td><td>Sizing experiments, error bars</td></tr>
     </tbody>
   </table>
-  <div class="callout info"><strong>Rule of thumb:</strong> n &ge; 30 usually suffices for the normal approximation, but the more skewed the population, the more n you need. Very heavy-tailed data (rare in nature, common in finance) converges slowly or, with infinite variance, not at all.</div>
+  <div class="callout info"><strong>Rule of thumb:</strong> n &ge; 30 usually suffices for the normal approximation, but the more skewed the population, the more n you need. With very heavy tails, as in insurance claims or market crashes, it takes far more, and if the variance is infinite, the averages never form a bell curve.</div>
   <div class="callout bridge">The CLT also assumes <em>independent</em> draws. Market returns are autocorrelated and fat-tailed: see <a href="#distribution-shape">distribution shape</a> and <a href="#monte-carlo">Monte Carlo simulation</a> for why financial error bars deserve extra suspicion.</div>
   <div class="why-matters">
     <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
@@ -2929,17 +2929,17 @@ funnel[<span class="st">'overall'</span>] = funnel[<span class="st">'users'</spa
 print(funnel.round(<span class="st">3</span>))
 
 <span class="cm"># Biggest leak = stage with lowest stage_conv</span>
-print(<span class="st">"Fix first:"</span>, funnel[<span class="st">'stage_conv'</span>].idxmin())</pre></div>
+print(<span class="st">"Look first at:"</span>, funnel[<span class="st">'stage_conv'</span>].idxmin())</pre></div>
   <table class="mt">
     <thead><tr><th>Metric</th><th>Definition</th><th>Watch for</th></tr></thead>
     <tbody>
-      <tr><td>Stage conversion</td><td>users(stage) / users(previous)</td><td>The bottleneck: lowest rate first</td></tr>
+      <tr><td>Stage conversion</td><td>users(stage) / users(previous)</td><td>The lowest rate: look there first</td></tr>
       <tr><td>Overall conversion</td><td>users(last) / users(first)</td><td>Topline; hides <em>where</em> the leak is</td></tr>
-      <tr><td>Drop-off</td><td>1 &minus; stage conversion</td><td>Multiply by traffic to rank by impact</td></tr>
+      <tr><td>Drop-off</td><td>1 &minus; stage conversion</td><td>Times the users who came in: how many you lose there</td></tr>
       <tr><td>Time-to-convert</td><td>Median time between stages</td><td>Slow stages often precede abandonment</td></tr>
     </tbody>
   </table>
-  <div class="callout info"><strong>Fix by impact, not by rate:</strong> the lowest-converting stage isn't automatically the best fix — weight each leak by the users flowing into it and by how movable it plausibly is. A 2-point lift on a high-traffic early stage often beats 10 points at the bottom.</div>
+  <div class="callout info"><strong>Fix by impact, not by rate:</strong> the stages are multiplied, so what counts is how much a stage improves compared with what it was, wherever in the funnel it is. From 5% to 7% gives 40% more customers, and from 60% to 70% gives 17% more. Look for the stage you can move the most. It is not always the one with the lowest rate.</div>
   <div class="callout bridge">Found the bottleneck? Verify the fix with <a href="#bayesian-ab">Bayesian A/B testing</a>, and size the experiment with <a href="#power-analysis">power analysis</a>: conversion deltas of a few percent need surprisingly many users.</div>
   <div class="why-matters">
     <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
@@ -3222,7 +3222,7 @@ print(<span class="st">f"ADF Stat: {result[0]:.3f}, p: {result[1]:.4f}"</span>)<
     <tbody>
       <tr><td>Compare two groups</td><td>ttest_ind, mannwhitneyu</td><td>—</td></tr>
       <tr><td>Normality</td><td>shapiro, normaltest</td><td>—</td></tr>
-      <tr><td>Regression</td><td>—</td><td>OLS with summary()</td></tr>
+      <tr><td>Regression</td><td>linregress (one input)</td><td>OLS with summary()</td></tr>
       <tr><td>Time series</td><td>—</td><td>ARIMA, adfuller, acf</td></tr>
       <tr><td>Distributions</td><td>norm, beta, gamma, etc.</td><td>—</td></tr>
     </tbody>
