@@ -337,7 +337,7 @@ const TOPIC_DEPTH = {
   ],
   "code": "mid = lambda n: (df['high'].rolling(n).max() + df['low'].rolling(n).min()) / 2\ndf['tenkan'] = mid(3)                     # 9 in the standard settings\ndf['kijun'] = mid(6)                      # 26\ndf['span_a'] = ((df['tenkan'] + df['kijun']) / 2).shift(6)\ndf['span_b'] = mid(12).shift(6)           # 52, shifted 26 ahead",
   "sources": [
-   "G. Hosoda (“Ichimoku Sanjin”), <em>Ichimoku Kinko Hyo</em>, published in Japanese from 1969",
+   "G. Hosoda (“Ichimoku Sanjin”), <em>Ichimoku Kinko Hyo</em>, published in Japanese from the late 1960s",
    "M. Patel, <em>Trading with Ichimoku Clouds</em>, Wiley, 2010"
   ]
  },

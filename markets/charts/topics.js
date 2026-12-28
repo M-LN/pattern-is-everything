@@ -332,7 +332,7 @@ const TOPIC_DEPTH = {
   "fails": [
    "It needs a decline before it; the same bar after a rise is a “hanging man” and read the opposite way.",
    "Most definitions require confirmation: a higher close the next day. Without it the bar is just a long shadow.",
-   "Tests of candlestick rules on U.S. stocks found no value after costs (Marshall, Young &amp; Rose 2006)."
+   "Tests of candlestick rules on the large U.S. stocks in the Dow found no value (Marshall, Young &amp; Rose 2006)."
   ],
   "code": "o, h, l, c = df.iloc[-1][['open', 'high', 'low', 'close']]\nbody = abs(c - o)\nlower = min(o, c) - l                                 # lower shadow\nupper = h - max(o, c)                                 # upper shadow\nafter_fall = df['close'].iloc[-3] &gt; df['close'].iloc[-2]\nis_hammer = after_fall and lower &gt;= 2 * body and upper &lt;= body",
   "sources": [
@@ -697,8 +697,8 @@ function buildHeadAndShoulders() {
   </div>
   <div class="dataset-card">
     <div class="dataset-card-title">Try it on real data</div>
-    <a href="https://www.kaggle.com/datasets/jacksoncrow/stock-market-dataset" target="_blank" rel="noopener">Kaggle: Daily Stock Prices (S&P 500, all tickers, 2000-2023)</a>
-    <div class="ds-note">Download daily OHLCV data and look for H&S patterns in SPY around major tops (2000, 2007, 2022). Compare the pattern's predicted target vs actual drawdown.</div>
+    <a href="https://www.kaggle.com/datasets/jacksoncrow/stock-market-dataset" target="_blank" rel="noopener">Kaggle: Stock Market Dataset (daily prices of U.S. stocks and ETFs, up to April 2020)</a>
+    <div class="ds-note">Download daily OHLCV data and look for H&S patterns in SPY around major tops (2000 and 2007). Compare the pattern's predicted target vs actual drawdown.</div>
   </div>
   ${depthHtml('head-and-shoulders')}
   <div class="topic-nav" id="nav-head-and-shoulders"></div>
