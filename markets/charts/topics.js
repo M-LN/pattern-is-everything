@@ -687,7 +687,7 @@ function buildHeadAndShoulders() {
       <li>Large hand-counted samples (Bulkowski 2005) report that many patterns never reach their measured target; treat the target as an optimistic estimate and published success rates as rough guides</li>
       <li>Volume confirmation (falling volume into the right shoulder, rising volume on the break) is the classic filter (Edwards &amp; Magee)</li>
       <li>Failure rate rises in strong trends: a clear H&amp;S in a strong bull market often ends in a failed breakdown and continuation higher</li>
-      <li>Tested by algorithm, the pattern carries some information but rarely a trading edge on its own after costs (Lo, Mamaysky &amp; Wang 2000)</li>
+      <li>Tested by algorithm, several chart patterns carried some information (Lo, Mamaysky &amp; Wang 2000), but the study did not test whether trading on them pays after costs</li>
     </ul>
   </div>
   <div class="why-matters">
