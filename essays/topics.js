@@ -32,7 +32,7 @@ const TOPIC_NAMES = {
 
 /* ── Full topic data for search ── */
 const TOPIC_DATA = [
-  { id:'essay-bell', reviewed:'2026-10-02', num:'E1', title:'The Bell in Everything', category:'Essays', keywords:['normal distribution','gaussian','central limit theorem','bell curve','aggregation','independence','emergence'], content:'Normal distributions emerge wherever many small, independent forces combine.' },
+  { id:'essay-bell', reviewed:'2026-10-02', num:'E1', title:'The Bell in Everything', category:'Essays', keywords:['normal distribution','gaussian','central limit theorem','bell curve','aggregation','independence','emergence'], content:'Normal distributions emerge wherever many small, independent forces add up.' },
   { id:'essay-mean', reviewed:'2026-10-02', num:'E2', title:'Regression to the Mean', category:'Essays', keywords:['regression','mean reversion','extremes','Galton','inheritance','arithmetic','luck'], content:'Extreme outcomes tend to be followed by less extreme ones \u2014 not a force, just arithmetic.' },
   { id:'essay-tail', reviewed:'2026-10-02', num:'E3', title:'The Long Tail', category:'Essays', keywords:['power law','Pareto','Zipf','inequality','scale-free','fat tails','rare events','wealth'], content:'Most things are small. A few are enormous. The pattern repeats across domains that seem unrelated.' },
   { id:'essay-signal', reviewed:'2026-10-02', num:'E4', title:'Signal in the Noise', category:'Essays', keywords:['noise','overfitting','randomness','pattern recognition','apophenia','data','uncertainty'], content:'Every dataset is a mix of pattern and randomness. The hard part is not inventing signal where there is none.' },
@@ -44,7 +44,7 @@ const TOPIC_DATA = [
   { id:'essay-fractal', reviewed:'2026-10-02', num:'E10', title:'The Fractal', category:'Essays', keywords:['fractal','self-similarity','scale invariance','Mandelbrot','recursion','coastline','dimension','branching'], content:'Zoom in and the pattern repeats. Self-similarity across scales is one of nature\u2019s most common signatures.' },
   { id:'essay-simpson', reviewed:'2026-10-02', num:'E11', title:'Simpson\u2019s Paradox', category:'Essays', keywords:['Simpson paradox','confounding','aggregation','lurking variable','reversal','subgroups','causation','statistics'], content:'A trend can point one way in every group and the opposite way when the groups are combined. Aggregation can lie.' },
   { id:'essay-kalman', reviewed:'2026-10-02', num:'E12', title:'The Deep Kalman Filter', category:'Essays', keywords:['Kalman filter','deep Kalman filter','state estimation','hidden state','sensor fusion','hotspot temperature','generator','transformer winding','state of charge','battery','EHR','health monitoring','filtering','prediction','measurement','process noise','Kalman gain','neural network','latent state'], content:'You cannot measure everything directly. The Kalman filter estimates a hidden state by blending what it predicts with what it noisily measures \u2014 and the deep version learns the model from data.' },
-  { id:'essay-spring', reviewed:'2026-10-02', num:'E13', title:'The Coiled Spring', category:'Essays', keywords:['volatility clustering','compression','squeeze','triangle','breakout','range','GARCH','Mandelbrot','elastic rebound'], content:'Volatility clusters: a narrowing range stores up a move. Compression warns about the size of what comes next, not its direction.' },
+  { id:'essay-spring', reviewed:'2026-10-02', num:'E13', title:'The Coiled Spring', category:'Essays', keywords:['volatility clustering','compression','squeeze','triangle','breakout','range','GARCH','Mandelbrot','elastic rebound'], content:'Volatility clusters, and quiet does not last: a narrowing range usually widens again. It warns about the size of what comes next, not its direction.' },
   { id:'essay-forking', reviewed:'2026-10-02', num:'E14', title:'The Garden of Forking Paths', category:'Essays', keywords:['multiple testing','data snooping','p-hacking','backtest overfitting','forking paths','Gelman','Borges','false discovery','hyperparameter search'], content:'Every choice in an analysis is a fork. Try enough rules and one will pass by luck; the best result of a search is always flattered.' },
   { id:'essay-memory', reviewed:'2026-10-02', num:'E15', title:'How Long Is Memory?', category:'Essays', keywords:['memory','autocorrelation','forgetting curve','Ebbinghaus','Hurst','long memory','moving average','LSTM','attention','retention'], content:'Every model of a sequence decides how far back the past matters and how fast it fades, usually with a parameter nobody looks at.' },
   { id:'essay-bottleneck', reviewed:'2026-10-02', num:'E16', title:'The Bottleneck', category:'Essays', keywords:['bottleneck','queueing','Little\'s law','throughput','latency','utilisation','theory of constraints','Goldratt','funnel'], content:'A system goes no faster than its slowest step, and as it nears full capacity, waiting time grows far faster than the load.' },
@@ -127,8 +127,8 @@ function buildEssayBell() {
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">Essay 1</div><h2>The Bell in <em>Everything</em></h2></div>
   </div>
-  <p class="sub">// Wherever many small, independent forces combine, the same shape appears</p>
-  <p class="prose">Measure the heights of a thousand strangers. Plot them. A bell curve forms. Nobody designed it. Height is the sum of many small genetic and environmental nudges, each roughly independent and each roughly random. The Central Limit Theorem says this will happen whenever you add up enough of these small forces, regardless of what each one looks like individually.</p>
+  <p class="sub">// Wherever many small, independent forces add up, the same shape appears</p>
+  <p class="prose">Measure the heights of a thousand strangers. Plot them. A bell curve forms. Nobody designed it. Height is the sum of many small genetic and environmental nudges, each roughly independent and each roughly random. The Central Limit Theorem says this happens whenever you add up enough independent nudges, whatever each one looks like on its own, as long as no few of them outweigh all the rest.</p>
   <p class="prose">The bell appears in measurement error, in exam scores and roughly in the middle of daily stock-index returns. It does not hold in their tails, which are far fatter than a bell allows. It is not imposed from above; it <em>emerges</em> from below. That emergence is the pattern: complexity aggregating into simplicity.</p>
   <p class="prose">The next time you see a histogram clustering around a centre and fading at the edges, you are looking at the arithmetic of accumulation.</p>
   <div class="va">
@@ -159,10 +159,10 @@ function buildEssayMean() {
   <div class="topic-header">
     <div class="topic-meta"><div class="topic-num">Essay 2</div><h2>Regression to the <em>Mean</em></h2></div>
   </div>
-  <p class="sub">// Extreme outcomes are followed by less extreme ones, and the cause is arithmetic</p>
+  <p class="sub">// Extreme outcomes tend to be followed by less extreme ones, and the cause is arithmetic</p>
   <p class="prose">Francis Galton measured parents and children in the 1880s and noticed something odd. The tallest parents tended to have children who were tall, though not <em>quite</em> as tall. The shortest parents had children who were short, though not quite as short. He called it &ldquo;regression toward mediocrity.&rdquo;</p>
-  <p class="prose">This is not a biological force pulling everyone to average. It follows from the arithmetic. Any measurement is part signal, part luck. When luck runs extremely high, it is unlikely to run that high again. So the next measurement drifts back toward the centre. A fund manager\u2019s best quarter is followed by a more ordinary one. A student\u2019s worst exam is followed by a better one. Nothing changed except the luck component.</p>
-  <p class="prose">The pattern: whenever you select on an extreme, the follow-up will be less extreme. Understanding this prevents you from inventing explanations for what is simply reversion.</p>
+  <p class="prose">This is not a biological force pulling everyone to average. It follows from the arithmetic. Any measurement is part signal, part luck. When luck runs extremely high, it is unlikely to run that high again. So the next measurement usually lands closer to the centre. A fund manager\u2019s best quarter is usually followed by a more ordinary one, a student\u2019s worst exam by a better one. Nothing changed except the luck component.</p>
+  <p class="prose">The pattern: whenever you pick something out because it was extreme, the follow-up will on average be less extreme. Understanding this prevents you from inventing explanations for what is simply reversion.</p>
   <div class="va">
     <canvas id="meanCanvas" role="img" aria-label="Regression to the Mean — visualization" height="180"></canvas>
     <div class="viz-ctrl">
@@ -170,7 +170,7 @@ function buildEssayMean() {
       <input type="range" aria-label="Correlation" id="meanCorrSlider" min="0" max="100" value="55" oninput="document.getElementById('meanCorrVal').textContent=Math.round(this.value)+'%';DRAWS['essay-mean']()">
       <span class="viz-ctrl-val" id="meanCorrVal">55%</span>
     </div>
-    <div class="essay-label">First measurement against second, pulled toward the centre</div>
+    <div class="essay-label">First measurement against second. The lower the correlation, the harder the pull toward the centre</div>
   </div>
   <div class="essay-takeaway"><strong>What to remember</strong>After any extreme result, bet on something more ordinary next, and resist inventing a story for the change.</div>
   <div class="essay-refs">
@@ -193,16 +193,16 @@ function buildEssayTail() {
   </div>
   <p class="sub">// Most things are small, a few are enormous, and the pattern keeps repeating</p>
   <p class="prose">Rank cities by population and plot the result. A handful of megacities tower on the left; thousands of towns form a long, whispering tail stretching to the right. Now do the same with word frequencies, website traffic, the energy released by earthquakes, or personal wealth. The shape is the same: steep drop, then a tail that refuses to die.</p>
-  <p class="prose">These are power-law distributions, and they emerge wherever <em>success breeds success</em>. A city that grows attracts more people, which makes it grow further. A word used often becomes even more familiar, so it gets used again. The rich get richer through mechanics, and only sometimes through merit.</p>
-  <p class="prose">The tail matters more than it looks. In a bell curve, extremes are vanishingly rare. In a power law, the single largest event can dwarf the rest combined. This is why one earthquake, one pandemic, or one black swan trade can reshape everything.</p>
+  <p class="prose">These are power-law distributions, or close to it, and one common way to get them is that <em>success breeds success</em>. A city that grows attracts more people, which makes it grow further. A word used often becomes even more familiar, so it gets used again. The rich get richer through mechanics, and only sometimes through merit. Earthquakes are thought to get there another way: one slip can set off the next, and now and then the chain runs far.</p>
+  <p class="prose">The tail matters more than it looks. In a bell curve, extremes are vanishingly rare. In a power law with a heavy enough tail, the single largest event can outweigh the rest combined. This is why one earthquake, one pandemic, or one black swan trade can reshape everything.</p>
   <div class="va">
     <canvas id="tailCanvas" role="img" aria-label="The Long Tail — visualization" height="180"></canvas>
     <div class="viz-ctrl">
-      <span>Inequality</span>
-      <input type="range" aria-label="Inequality" id="tailAlphaSlider" min="10" max="50" value="18" oninput="document.getElementById('tailAlphaVal').textContent=(this.value/10).toFixed(1);DRAWS['essay-tail']()">
-      <span class="viz-ctrl-val" id="tailAlphaVal">1.8</span>
+      <span>Held by the top fifth</span>
+      <input type="range" aria-label="Share held by the top fifth" id="tailShareSlider" min="30" max="95" value="80" oninput="document.getElementById('tailShareVal').textContent=this.value+'%';DRAWS['essay-tail']()">
+      <span class="viz-ctrl-val" id="tailShareVal">80%</span>
     </div>
-    <div class="essay-label">The few and the many. Drag to steepen the tail</div>
+    <div class="essay-label">The few and the many: what each place in the ranking holds, largest first. Drag to give the top fifth more</div>
   </div>
   <div class="essay-takeaway"><strong>What to remember</strong>In a power-law world the average is misleading, and the single biggest event can outweigh all the rest combined.</div>
   <div class="essay-refs">
@@ -257,16 +257,16 @@ function buildEssayMap() {
   </div>
   <p class="sub">// A model is a deliberate simplification, and the danger is forgetting what was left out</p>
   <p class="prose">Jorge Luis Borges imagined an empire whose cartographers drew a map so detailed it was the same size as the empire itself. It was, of course, useless. A map’s value lies in what it <em>leaves out</em>. Drop the irrelevant streets and the unchanged fields, and what remains becomes visible.</p>
-  <p class="prose">Every model you build is a map. A linear regression draws one straight line through a cloud of points and declares, &ldquo;this is the relationship.&rdquo; The cloud disagrees at every point. That disagreement, the residuals, is the price of simplification. The danger arrives when you forget the residuals exist, when you treat the line as the territory.</p>
+  <p class="prose">Every model you build is a map. A linear regression draws one straight line through a cloud of points and declares, &ldquo;this is the relationship.&rdquo; The cloud disagrees at almost every point. That disagreement, the residuals, is the price of simplification. The danger arrives when you forget the residuals exist, when you treat the line as the territory.</p>
   <p class="prose">The best practitioners hold two truths at once: the model is useful <em>and</em> the model is wrong. The gap between the line and the dots is where humility lives.</p>
   <div class="va">
     <canvas id="mapCanvas" role="img" aria-label="The Map and the Territory — visualization" height="180"></canvas>
     <div class="viz-ctrl">
       <span>Model complexity</span>
-      <input type="range" aria-label="Model complexity" id="mapComplexSlider" min="1" max="5" value="1" oninput="document.getElementById('mapComplexVal').textContent=['Linear','Quadratic','Cubic','Degree 4','Overfit'][this.value-1];DRAWS['essay-map']()">
+      <input type="range" aria-label="Model complexity" id="mapComplexSlider" min="1" max="5" value="1" oninput="document.getElementById('mapComplexVal').textContent=['Linear','Quadratic','Cubic','Degree 6','Degree 9'][this.value-1];DRAWS['essay-map']()">
       <span class="viz-ctrl-val" id="mapComplexVal">Linear</span>
     </div>
-    <div class="essay-label">The line and the dots. Watch the model overfit</div>
+    <div class="essay-label">More complexity: closer to the dots, then further from the truth they came from</div>
   </div>
   <div class="essay-takeaway"><strong>What to remember</strong>Every model is wrong in some way. Keep the residuals in view and never mistake the line for the world.</div>
   <div class="essay-refs">
@@ -289,8 +289,8 @@ function buildEssayFeedback() {
   </div>
   <p class="sub">// When a system’s output feeds back into its input, small nudges can cascade into enormous change</p>
   <p class="prose">A savings account grows slowly at first. Interest earns interest, which earns more interest. After a few years the line barely looks bent. After a few decades it curves sharply upward. The rules never changed. Only time passed. This is compounding: the simplest and most powerful feedback loop.</p>
-  <p class="prose">But exponential growth always meets a wall: resources run out, competition arrives, the body builds immunity. The result is an S-curve: slow start, explosive middle, plateau at the top. Population growth, technology adoption and epidemics often follow this shape. The feedback loop is the engine; the ceiling is the brake.</p>
-  <p class="prose">Negative feedback works in reverse: the output damps the system back toward equilibrium. A thermostat. A predator-prey cycle. The price mechanism in a market. Without negative feedback, every small perturbation would spiral forever.</p>
+  <p class="prose">But exponential growth always meets a wall: resources run out, competition arrives, the body builds immunity. The result is an S-curve: slow start, explosive middle, plateau at the top. Population growth, the spread of a new technology and the total number of cases in an epidemic often follow this shape. The feedback loop is the engine; the ceiling is the brake.</p>
+  <p class="prose">Negative feedback works in reverse: the output pushes the system back toward equilibrium. A thermostat does it, and so does the price mechanism in a market. When the push comes late, the system overshoots and swings, as predators and their prey do.</p>
   <div class="va">
     <canvas id="feedbackCanvas" role="img" aria-label="The Feedback Loop — visualization" height="180"></canvas>
     <div class="viz-ctrl">
@@ -300,7 +300,7 @@ function buildEssayFeedback() {
     </div>
     <div class="essay-label">Exponential growth hitting a ceiling: the S-curve</div>
   </div>
-  <div class="essay-takeaway"><strong>What to remember</strong>Find the loop, meaning what feeds back into what. The loop decides where a system ends up, far more than the starting point does.</div>
+  <div class="essay-takeaway"><strong>What to remember</strong>Find the loop, meaning what feeds back into what. A reinforcing loop carries small differences far apart. A balancing one brings different starts back to the same place.</div>
   <div class="essay-refs">
     <div class="essay-refs-title">References</div>
     <div class="essay-ref">[1] Meadows, D. H. (2008). <em>Thinking in Systems: A Primer.</em> Chelsea Green Publishing.</div>
@@ -308,7 +308,7 @@ function buildEssayFeedback() {
     <div class="essay-ref">[3] Verhulst, P.-F. (1838). Notice sur la loi que la population suit dans son accroissement. <em>Correspondance Mathématique et Physique, 10</em>, 113–121.</div>
   </div>
   <p class="depth-note" style="margin:10px 0 0">Last reviewed ${reviewedOn('essay-feedback')} · <a href="../about/#checked">How this site checks its content</a> · ${reportLink('essay-feedback')}</p>
-  <div class="callout bridge">The <a href="../stats/index.html#distribution-shape">distribution shape</a> topic shows what happens when feedback loops generate extreme outcomes, and <a href="../sandbox/markets/index.html#indicator-playground">moving averages</a> are a practical negative-feedback tool. Where a loop runs into the slowest step in a system, see <a href="index.html#essay-bottleneck">The Bottleneck</a>.</div>
+  <div class="callout bridge">The <a href="../stats/index.html#distribution-shape">distribution shape</a> topic shows the heavy tails that reinforcing loops can leave behind, and <a href="../markets/risk/index.html#rebalancing">rebalancing</a> is negative feedback in practice: it sells what has risen and buys what has fallen. Where a loop runs into the slowest step in a system, see <a href="index.html#essay-bottleneck">The Bottleneck</a>.</div>
   <div class="topic-nav" id="nav-essay-feedback"></div>
 </div>`;
 }
@@ -320,9 +320,9 @@ function buildEssayWalk() {
     <div class="topic-meta"><div class="topic-num">Essay 7</div><h2>The Random <em>Walk</em></h2></div>
   </div>
   <p class="sub">// Each step is random, yet the path that emerges has structure</p>
-  <p class="prose">Imagine a drunkard leaving a lamp post, each step equally likely to go left or right. Where will they be after a thousand steps? Not where they started. The distance from the lamp post grows, though in no predictable direction. This is a random walk, and it describes stock prices, the diffusion of molecules, the path of a pollen grain in water.</p>
-  <p class="prose">The surprising thing is the square-root law: after <em>n</em> steps of size 1, the typical (root-mean-square) distance from the start is &radic;<em>n</em>, not <em>n</em>. Quadrupling your time only doubles your uncertainty. A four-year forecast is twice as uncertain as a one-year forecast, not four times as uncertain.</p>
-  <p class="prose">Random walks also explain why past prices carry almost no information about future prices in efficient markets. Each step erases the memory of the last. The path looks meaningful in hindsight. It was not.</p>
+  <p class="prose">Imagine a drunkard leaving a lamp post, each step equally likely to go left or right. Where will they be after a thousand steps? On average still at the lamp post, because left and right cancel out. But rarely exactly there: the typical distance grows, though in no predictable direction. This is a random walk, and it describes the diffusion of molecules, the path of a pollen grain in water and, roughly, stock prices.</p>
+  <p class="prose">The surprising thing is the square-root law: after <em>n</em> steps of size 1, the typical (root-mean-square) distance from the start is &radic;<em>n</em>, not <em>n</em>. Quadrupling the time only doubles the uncertainty: for something that moves like this, a four-year forecast is twice as uncertain as a one-year forecast, not four times.</p>
+  <p class="prose">It is also what prices should look like in an efficient market. What is already known is already in the price, so only surprises move it, and past prices say almost nothing about the next surprise. The walk adds each step to all the earlier ones, but the step itself pays them no attention. The path looks meaningful in hindsight. It was not.</p>
   <div class="va">
     <canvas id="walkCanvas" role="img" aria-label="The Random Walk — visualization" height="180"></canvas>
     <button class="viz-regen" onclick="DRAWS['essay-walk']()">&#8635; New walk</button>
@@ -348,9 +348,9 @@ function buildEssayThreshold() {
     <div class="topic-meta"><div class="topic-num">Essay 8</div><h2>The <em>Threshold</em></h2></div>
   </div>
   <p class="sub">// Many systems stay quiet for a long time, then change all at once</p>
-  <p class="prose">Add grains of sand to a pile, one at a time. For a long while, nothing dramatic happens. Then, at some unpredictable moment, a single grain triggers an avalanche. The pile was always close to collapse. The last grain gets the credit it did not deserve.</p>
+  <p class="prose">Add grains of sand to a pile, one at a time. For a long while, nothing dramatic happens. Then, at some unpredictable moment, a single grain triggers an avalanche. By then the pile was already close to collapse. The last grain gets credit it did not deserve.</p>
   <p class="prose">This is threshold behaviour, and it appears everywhere: a rumour that suddenly goes viral, ice that holds firm and then fractures, a neuron that fires only when input crosses a minimum. In each case, input and output are not proportional. Small changes accumulate invisibly until the threshold is crossed, and then the system snaps.</p>
-  <p class="prose">The sigmoid function is the mathematician’s version: nearly flat on both sides, steep in the middle. It describes the dose-response curve of a drug, the probability of a binary outcome in logistic regression, and the activation of a neuron. Nothing is special about the threshold. It is simply the midpoint of a curve that was always going to be steep somewhere.</p>
+  <p class="prose">The sigmoid function is a smooth version of the same idea: nearly flat on both sides, steep in the middle. It describes the dose-response curve of a drug, the probability of a binary outcome in logistic regression, and the activation of an artificial neuron. Here nothing snaps at the threshold. It is simply the midpoint, where the curve is steepest.</p>
   <div class="va">
     <canvas id="thresholdCanvas" role="img" aria-label="The Threshold — visualization" height="180"></canvas>
     <div class="viz-ctrl">
@@ -368,7 +368,7 @@ function buildEssayThreshold() {
     <div class="essay-ref">[3] Strogatz, S. H. (1994). <em>Nonlinear Dynamics and Chaos.</em> Addison-Wesley. Ch. 3: Bifurcations.</div>
   </div>
   <p class="depth-note" style="margin:10px 0 0">Last reviewed ${reviewedOn('essay-threshold')} · <a href="../about/#checked">How this site checks its content</a> · ${reportLink('essay-threshold')}</p>
-  <div class="callout bridge">Logistic regression in the <a href="../sandbox/ml/index.html#classification-boundary">ML Lab</a> is built on this very curve, and <a href="../stats/index.html#hypothesis-testing">hypothesis testing</a> uses a threshold (the p-value) to decide when evidence becomes belief. The quiet build-up before a market breaks is the theme of <a href="index.html#essay-spring">The Coiled Spring</a>.</div>
+  <div class="callout bridge">Logistic regression in the <a href="../sandbox/ml/index.html#classification-boundary">ML Lab</a> is built on this very curve, and <a href="../stats/index.html#hypothesis-testing">hypothesis testing</a> uses a threshold (the significance level, often 5%) to decide when a p-value counts as evidence. The quiet build-up before a market breaks is the theme of <a href="index.html#essay-spring">The Coiled Spring</a>.</div>
   <div class="topic-nav" id="nav-essay-threshold"></div>
 </div>`;
 }
@@ -380,7 +380,7 @@ function buildEssaySurvivor() {
     <div class="topic-meta"><div class="topic-num">Essay 9</div><h2>Survivorship <em>Bias</em></h2></div>
   </div>
   <p class="sub">// We study what survived and forget everything that did not</p>
-  <p class="prose">During the Second World War, the U.S. military studied bombers returning from missions and mapped where they were riddled with bullet holes: the wings, the fuselage, the tail. The instinct was to reinforce those areas. The statistician Abraham Wald saw it differently: the holes showed where a plane could be hit <em>and still come home</em>. The places with no holes, the engines and the cockpit, were where the lost planes had been struck. Reinforce the gaps, he argued, not the marks.</p>
+  <p class="prose">During the Second World War, the U.S. military studied bombers returning from missions and mapped where they were riddled with bullet holes: the wings, the fuselage, the tail. As the story is usually told, the instinct was to reinforce those areas. The statistician Abraham Wald saw it differently: the holes showed where a plane could be hit <em>and still come home</em>. The places with the fewest holes, above all the engines, were where the lost planes had been struck. Reinforce the gaps, he argued, not the marks.</p>
   <p class="prose">This is survivorship bias: we draw conclusions from the things that made it through the filter and never see the ones that did not. We study successful founders and copy their habits, ignoring the identical habits of thousands who failed. We admire old buildings and call past craftsmanship superior, forgetting the flimsy ones that already collapsed.</p>
   <p class="prose">The pattern is a hole in the data, not in the analysis. The missing observations are invisible by definition. That is exactly why they are so easy to forget and so dangerous to ignore.</p>
   <div class="va">
@@ -413,7 +413,7 @@ function buildEssayFractal() {
   </div>
   <p class="sub">// Zoom in and the pattern repeats, the same shape living inside itself</p>
   <p class="prose">How long is the coastline of Britain? It sounds like a question with an answer, until you try to measure it. Use a long ruler and you cut across the bays; use a shorter one and you trace into each inlet, finding more length. Shrink the ruler again and the coastline grows once more. The closer you look, the more detail appears, and the detail looks like the whole.</p>
-  <p class="prose">Beno\u00eet Mandelbrot called these shapes fractals: objects whose structure repeats across scales. A branch resembles the tree; a tributary resembles the river; a jagged minute of stock prices resembles a jagged year. Self-similarity is one of the most common signatures of how nature builds, from lungs and blood vessels to lightning and snowflakes.</p>
+  <p class="prose">Beno\u00eet Mandelbrot called these shapes fractals: objects whose structure repeats across scales. A branch resembles the tree; a tributary resembles the river; a jagged hour of stock prices looks roughly like a jagged year. Self-similarity is one of the most common signatures of how nature builds, from lungs and blood vessels to lightning and snowflakes. Nature’s copies are rough, though, and stop after a number of levels. Only the mathematical ones go on forever.</p>
   <p class="prose">The pattern is recursion made visible: a simple rule applied to itself, over and over, producing endless complexity from almost nothing. The whole is written into every part.</p>
   <div class="va">
     <canvas id="fractalCanvas" role="img" aria-label="The Fractal — visualization" height="180"></canvas>
@@ -432,7 +432,7 @@ function buildEssayFractal() {
     <div class="essay-ref">[3] Mandelbrot, B. &amp; Hudson, R. L. (2004). <em>The (Mis)Behavior of Markets: A Fractal View of Risk, Ruin, and Reward.</em> Basic Books.</div>
   </div>
   <p class="depth-note" style="margin:10px 0 0">Last reviewed ${reviewedOn('essay-fractal')} · <a href="../about/#checked">How this site checks its content</a> · ${reportLink('essay-fractal')}</p>
-  <div class="callout bridge">The fat tails of <a href="../stats/index.html#distribution-shape">distribution shape</a> are a fractal fingerprint, and <a href="../stats/index.html#monte-carlo">Monte Carlo simulation</a> generates the jagged, self-similar paths Mandelbrot described.</div>
+  <div class="callout bridge">Mandelbrot saw the fat tails of <a href="../stats/index.html#distribution-shape">distribution shape</a> as a fractal fingerprint. <a href="../stats/index.html#monte-carlo">Monte Carlo simulation</a> can draw jagged, self-similar paths too, but built on a bell curve they lack the wild jumps he insisted on.</div>
   <div class="topic-nav" id="nav-essay-fractal"></div>
 </div>`;
 }
@@ -446,7 +446,7 @@ function buildEssaySimpson() {
   <p class="sub">// A trend can point one way in every group and the opposite way once they are combined</p>
   <p class="prose">In 1973, Berkeley appeared to admit men at a higher rate than women, hinting at bias. But when admissions were broken down department by department, most departments showed no bias against women, and several slightly favoured them. The reversal was real, not a mistake. Women had applied in larger numbers to the most competitive departments, where everyone\u2019s odds were low. The aggregate hid the structure.</p>
   <p class="prose">This is Simpson\u2019s paradox: a relationship that holds within every subgroup can vanish or flip when the subgroups are pooled. A treatment can help both mild and severe patients yet look worse overall, simply because it was given more often to the sicker ones. The lurking variable, whether department, severity or the way cases were sorted, steers the total.</p>
-  <p class="prose">The pattern is a warning about aggregation: a single number summarising a mixed population can point in a direction that is true of <em>no one</em> inside it. The fix is to ask what was combined, and why.</p>
+  <p class="prose">The pattern is a warning about aggregation: a single number summarising a mixed population can point in a direction that is true of <em>no group</em> inside it. The fix is to ask what was combined, and why. Splitting is not always right either: if the treatment itself moves people from one group to the other, the combined figure is the fair one.</p>
   <div class="va">
     <canvas id="simpsonCanvas" role="img" aria-label="Simpson’s Paradox — visualization" height="180"></canvas>
     <div class="viz-ctrl">
@@ -456,7 +456,7 @@ function buildEssaySimpson() {
     </div>
     <div class="essay-label">Two rising groups, one falling total. Drag to separate them</div>
   </div>
-  <div class="essay-takeaway"><strong>What to remember</strong>Before trusting an overall trend, split the data by the obvious subgroups. The aggregate can point where no group does.</div>
+  <div class="essay-takeaway"><strong>What to remember</strong>Before trusting an overall trend, look inside the obvious subgroups, and ask which view fits the question. The aggregate can point where no group does.</div>
   <div class="essay-refs">
     <div class="essay-refs-title">References</div>
     <div class="essay-ref">[1] Simpson, E. H. (1951). The Interpretation of Interaction in Contingency Tables. <em>Journal of the Royal Statistical Society B, 13</em>(2), 238\u2013241. <a href="https://doi.org/10.1111/j.2517-6161.1951.tb00088.x" target="_blank" rel="noopener">doi:10.1111/j.2517-6161.1951.tb00088.x</a></div>
@@ -477,22 +477,22 @@ function buildEssayKalman() {
   </div>
   <p class="sub">// Estimating what you cannot measure: predict, then correct, then predict again</p>
   <p class="prose">Some of the most important numbers in the world cannot be measured directly. The temperature deep inside a spinning generator. The exact charge left in a battery. The true health of a patient between hospital visits. In each case the quantity that matters is <em>hidden</em>, whether wrapped in insulation, sealed in a cell or inside a body, and all we have are noisy, indirect signals from the outside.</p>
-  <p class="prose">In 1960, Rudolf K\u00e1lm\u00e1n described a way to estimate such hidden quantities. The idea is a rhythm of two steps. First <strong>predict</strong>: use a model of how the system behaves to guess where the hidden state should be a moment from now. Then <strong>correct</strong>: when a noisy measurement arrives, nudge the guess toward it, but only partway, in proportion to how much you trust the sensor over the model. Repeat forever. The amount of that nudge is the famous <em>Kalman gain</em>, and it automatically settles on the optimal blend of prediction and measurement.</p>
+  <p class="prose">In 1960, Rudolf K\u00e1lm\u00e1n described a way to estimate such hidden quantities. The idea is a rhythm of two steps. First <strong>predict</strong>: use a model of how the system behaves to guess where the hidden state should be a moment from now. Then <strong>correct</strong>: when a noisy measurement arrives, nudge the guess toward it, but only partway, in proportion to how much you trust the sensor over the model. Repeat forever. The size of that nudge is the famous <em>Kalman gain</em>. The filter works it out itself from how noisy the model and the sensor are said to be. If those figures are right and the system is linear, no other linear blend does better.</p>
   <p class="prose">The classic filter assumes you can write the system\u2019s physics down by hand as neat linear equations. Reality is rarely so polite. The <strong>Deep Kalman Filter</strong> keeps the same predict-then-correct rhythm but replaces the hand-written model with neural networks that <em>learn</em>, straight from data, how the hidden state evolves and how it shows up in the sensors. It is the same ancient pattern of disciplined guessing, now able to handle systems too tangled to derive on paper.</p>
 
   <div class="essay-case">
     <h4>Case 1 \u2014 The generator\u2019s hidden hotspot</h4>
-    <p>Inside a large generator or power transformer, the part that fails first is the hottest spot in the copper winding, buried under layers of insulation where no thermometer can sit. Run too hot for too long and the insulation ages and cracks. Engineers cannot read that hotspot directly \u2014 instead they measure load current, coolant and oil temperature, and ambient air, then let a thermal model infer the rest. A Kalman-style estimator fuses those noisy outside readings with a model of how heat builds and dissipates to track the unseen hotspot in real time. A deep version learns the messy, nonlinear thermal behaviour of a specific machine \u2014 something the textbook IEC loading curves only approximate \u2014 so operators can push the machine harder when it is safe and back off before insulation life is used up.</p>
+    <p>Inside a large generator or power transformer, the weak point is the insulation around the hottest spot in the copper winding, buried where few machines have a sensor. Run too hot for too long, it ages and cracks. Engineers usually cannot read that hotspot directly. Instead they measure load current, coolant and oil temperature, and ambient air, then let a thermal model infer the rest. A Kalman-style estimator fuses those noisy outside readings with a model of how heat builds and dissipates to track the unseen hotspot in real time. A deep version can learn the messy, nonlinear thermal behaviour of a specific machine \u2014 something the textbook IEC loading curves only approximate \u2014 so operators can push the machine harder when it is safe and back off before insulation life is used up.</p>
   </div>
 
   <div class="essay-case">
     <h4>Case 2 \u2014 How much charge is really left?</h4>
-    <p>The \u201cstate of charge\u201d on an electric car or laptop is not measured \u2014 it cannot be. There is no fuel gauge inside a lithium-ion cell. The battery management system only sees voltage, current, and temperature, and must <em>estimate</em> the charge from them. The relationship is nonlinear and drifts as the battery ages, so a raw reading jumps around with every change in load. Kalman filters have become the industry workhorse here: predict the charge from current drawn, correct using the measured voltage, and average out the noise. Deep Kalman variants learn the cell\u2019s aging chemistry, giving a steadier, more accurate percentage \u2014 the difference between a car that strands you and one you can trust.</p>
+    <p>The \u201cstate of charge\u201d on an electric car or laptop is not measured \u2014 it cannot be. There is no fuel gauge inside a lithium-ion cell. The battery management system only sees voltage, current, and temperature, and must <em>estimate</em> the charge from them. The relationship is nonlinear and drifts as the battery ages, and the voltage sags whenever current is drawn, so a raw reading jumps around with every change in load. Kalman filters are widely used here: predict the charge from current drawn, correct using the measured voltage, and average out the noise. Deep variants aim to learn from data how the cell ages, and so to give a steadier, more accurate percentage: the difference between a car that strands you and one you can trust.</p>
   </div>
 
   <div class="essay-case">
     <h4>Case 3 \u2014 A patient between visits</h4>
-    <p>A person\u2019s underlying health is a hidden state that moves continuously, yet we only glimpse it through scattered, irregular measurements \u2014 a blood test here, a blood-pressure reading there, a symptom noted weeks apart. Krishnan, Shalit and Sontag introduced the Deep Kalman Filter precisely for this setting: to estimate a latent patient state from sparse electronic health records and even reason about how a medication would change its trajectory. The filter fills the gaps between observations with a learned model of how the disease progresses, then snaps back to reality each time a real measurement arrives \u2014 the same predict-and-correct heartbeat, applied to a human being.</p>
+    <p>A person\u2019s underlying health is a hidden state that moves continuously, yet we only glimpse it through scattered, irregular measurements \u2014 a blood test here, a blood-pressure reading there, a symptom noted weeks apart. Krishnan, Shalit and Sontag introduced the Deep Kalman Filter with this setting in mind: to estimate a latent patient state from sparse electronic health records and even reason about how a medication would change its trajectory. The filter fills the gaps between observations with a learned model of how the disease progresses, then moves back toward reality each time a real measurement arrives \u2014 the same predict-and-correct heartbeat, applied to a human being.</p>
   </div>
 
   <p class="prose">A power plant, a battery pack and a hospital ward are very different worlds, yet they share one structure. Something essential is hidden, and the sensors are noisy and indirect. The way forward is to weigh the model and the measurement against each other, moment by moment. That weighing <em>is</em> the pattern.</p>
@@ -528,7 +528,7 @@ function buildEssaySpring() {
   </div>
   <p class="sub">// Quiet gathers before loud. A narrowing range warns about size, not direction</p>
   <p class="prose">In 1963 Benoît Mandelbrot noticed something about cotton prices that every trader already felt: large changes tend to be followed by large changes, of either sign, and small changes by small ones. Calm comes in stretches, and so do storms. Volatility has a memory even when direction does not.</p>
-  <p class="prose">That memory gives markets a rhythm. A range narrows day by day as buyers and sellers drift towards agreement, positions pile up on both sides of a level, and the news everyone is waiting for has not yet arrived. Then something resolves, and the stored-up disagreement is released at once. The quiet was not the absence of risk. It was risk being wound up.</p>
+  <p class="prose">That memory gives markets a rhythm. A range narrows day by day as buyers and sellers drift towards agreement, positions pile up on both sides of a level, and the news everyone is waiting for has not yet arrived. Then something resolves, and the range breaks open at once. The quiet was not the absence of risk, only the absence of movement.</p>
 
   <div class="essay-case">
     <h4>On the chart: the shapes of compression</h4>
@@ -542,11 +542,11 @@ function buildEssaySpring() {
 
   <div class="essay-case">
     <h4>In the model: calm that does not last</h4>
-    <p><a href="../markets/risk/index.html#volatility-modeling">Volatility models</a> such as <a href="../timeseries/index.html#garch">GARCH</a> write the rhythm down. Today’s variance is built from yesterday’s variance and yesterday’s shock, so calm predicts calm, but only for a while, because the model also pulls volatility back towards its long-run level. An unusually quiet market is, in this view, a market that is likely to get louder.</p>
+    <p><a href="../markets/risk/index.html#volatility-modeling">Volatility models</a> such as <a href="../timeseries/index.html#garch">GARCH</a> write the rhythm down. Today’s variance is built from yesterday’s variance and yesterday’s shock, so calm predicts calm, but only for a while, because the model also pulls volatility back towards its long-run level. An unusually quiet market is, in this view, a market that is likely to get louder. But the model stores nothing up: it expects the noise to climb back to normal, not to shoot past it.</p>
   </div>
 
-  <p class="prose">The same shape turns up far from markets. In 1910 the geologist Harry Fielding Reid explained earthquakes as elastic rebound: the ground on either side of a fault creeps past slowly for years while the fault stays locked, strain builds silently, and then it is released in one slip. Stillness on the surface was storage underneath. And like Mandelbrot’s prices, the pattern looks the same whether you watch minutes or months, which makes it a cousin of <a href="index.html#essay-fractal">the fractal</a> and of <a href="index.html#essay-threshold">the threshold</a>.</p>
-  <p class="prose">What compression does not tell you is which way the spring will jump. A tight triangle says a large move is more likely than usual; it says much less about its sign, and plenty of squeezes simply fizzle out into another quiet range.</p>
+  <p class="prose">The same shape turns up far from markets. In 1910 the geologist Harry Fielding Reid explained earthquakes as elastic rebound: the ground on either side of a fault creeps past slowly for years while the fault stays locked, strain builds silently, and then it is released in one slip. Stillness on the surface was storage underneath. And like Mandelbrot’s prices, the pattern looks much the same whether you watch minutes or months, which makes it a cousin of <a href="index.html#essay-fractal">the fractal</a> and of <a href="index.html#essay-threshold">the threshold</a>.</p>
+  <p class="prose">What compression does not tell you is which way the spring will jump. A tight triangle says the range will probably widen again. It says little about when and less about the direction, and plenty of squeezes simply fizzle out into another quiet range.</p>
 
   <div class="va">
     <canvas id="springCanvas" role="img" aria-label="The Coiled Spring — visualization" height="180"></canvas>
@@ -555,7 +555,7 @@ function buildEssaySpring() {
       <input type="range" aria-label="Compression" id="springSlider" min="0" max="90" value="60" oninput="document.getElementById('springVal').textContent=this.value+'%';DRAWS['essay-spring']()">
       <span class="viz-ctrl-val" id="springVal">60%</span>
     </div>
-    <div class="essay-label">Price and its 10-day range. Drag to squeeze the quiet phase harder and watch the release grow</div>
+    <div class="essay-label">Price and its 10-day range, drawn as an illustration: the harder the squeeze, the bigger the release we made it draw. Real markets make no such promise</div>
   </div>
   <div class="essay-takeaway"><strong>What to remember</strong>A narrowing range is a warning about size, not a forecast of direction. Size a position for the release, not for the calm that came before it.</div>
   <div class="essay-refs">
@@ -580,21 +580,21 @@ function buildEssayForking() {
   </div>
   <p class="sub">// Try enough paths and one of them will lead somewhere by luck alone</p>
   <p class="prose">In a 1941 story by Jorge Luis Borges, the labyrinth turns out to be a novel in which every choice is taken. At each fork the story splits, and all the branches go on. Seventy years later the statisticians Andrew Gelman and Eric Loken borrowed the title for a quieter problem. A researcher rarely runs twenty tests and reports the best. More often they run one, and the data decide which one: which outliers to drop, which window to use, which subgroup looked interesting. Each choice is a fork, and the path actually taken was chosen by the noise.</p>
-  <p class="prose">The arithmetic is unforgiving. A rule with no edge at all passes a test at the 5% level one time in twenty. Try twenty such rules and the chance that at least one passes is about 64%. Try two hundred and it is a near certainty. The best result of a search is the luckiest one, and luck does not repeat.</p>
+  <p class="prose">The arithmetic is unforgiving. A rule with no edge at all passes a test at the 5% level one time in twenty. Try twenty such rules, each independent of the others, and the chance that at least one passes is about 64%. Try two hundred and it is a near certainty. The best result of a search is the luckiest one, and luck does not repeat.</p>
 
   <div class="essay-case">
     <h4>The chart reader</h4>
-    <p>A <a href="../markets/charts/index.html#head-and-shoulders">head and shoulders</a>, an <a href="../markets/charts/index.html#inverse-head-and-shoulders">inverse one</a>, a <a href="../markets/charts/index.html#double-top">double top</a> or <a href="../markets/charts/index.html#double-bottom">bottom</a>, a <a href="../markets/charts/index.html#cup-and-handle">cup and handle</a>, a <a href="../markets/charts/index.html#rounding-bottom">rounding bottom</a>: each comes with choices — how equal is equal, how deep is deep, when the neckline counts as broken. Candlesticks multiply them. The <a href="../markets/charts/index.html#doji">doji</a>, the <a href="../markets/charts/index.html#hammer">hammer</a>, the <a href="../markets/charts/index.html#engulfing">engulfing</a> pair, the <a href="../markets/charts/index.html#morning-star">morning</a> and <a href="../markets/charts/index.html#evening-star">evening star</a> are a few of dozens of named shapes, and a chart of any length contains some of them. When the patterns were written as code and tested on Dow Jones stocks, they added no value (Marshall, Young &amp; Rose 2006). Writing the rule down before looking is what closes the forks.</p>
+    <p>A <a href="../markets/charts/index.html#head-and-shoulders">head and shoulders</a>, an <a href="../markets/charts/index.html#inverse-head-and-shoulders">inverse one</a>, a <a href="../markets/charts/index.html#double-top">double top</a> or <a href="../markets/charts/index.html#double-bottom">bottom</a>, a <a href="../markets/charts/index.html#cup-and-handle">cup and handle</a>, a <a href="../markets/charts/index.html#rounding-bottom">rounding bottom</a>: each comes with choices — how equal is equal, how deep is deep, when the neckline counts as broken. Candlesticks multiply them. The <a href="../markets/charts/index.html#doji">doji</a>, the <a href="../markets/charts/index.html#hammer">hammer</a>, the <a href="../markets/charts/index.html#engulfing">engulfing</a> pair, the <a href="../markets/charts/index.html#morning-star">morning</a> and <a href="../markets/charts/index.html#evening-star">evening star</a> are a few of dozens of named shapes, and a chart of any length contains some of them. When candlestick patterns were written as code and tested on Dow Jones stocks, they added no value (Marshall, Young &amp; Rose 2006). Writing the rule down before looking is what closes the forks.</p>
   </div>
 
   <div class="essay-case">
     <h4>The oscillator tinkerer</h4>
-    <p>The <a href="../markets/indicators/index.html#stochastic">stochastic oscillator</a>, <a href="../markets/indicators/index.html#williams-r">Williams %R</a>, the <a href="../markets/indicators/index.html#cci">CCI</a> and the <a href="../markets/indicators/index.html#mfi">money flow index</a> all ask much the same question, where is the price within its recent range?, each with a lookback and two thresholds to choose. Change 14 days to 9 and 80/20 to 70/30 until the backtest shines, and you have walked a dozen paths. Sullivan, Timmermann and White tested thousands of simple trading rules together and showed how much of the best rule’s performance disappears once the size of the search is taken into account.</p>
+    <p>The <a href="../markets/indicators/index.html#stochastic">stochastic oscillator</a>, <a href="../markets/indicators/index.html#williams-r">Williams %R</a>, the <a href="../markets/indicators/index.html#cci">CCI</a> and the <a href="../markets/indicators/index.html#mfi">money flow index</a> all ask much the same question (has the recent move gone too far?), each with a lookback and two thresholds to choose. Change 14 days to 9 and 80/20 to 70/30 until the backtest shines, and you have walked a dozen paths. Sullivan, Timmermann and White tested thousands of simple trading rules together on a century of Dow Jones prices. The best rule of the first ninety years did not repeat its success in the ten years that followed.</p>
   </div>
 
   <div class="essay-case">
     <h4>The model tuner</h4>
-    <p>Machine learning automates the garden. <a href="../stats/index.html#optuna">Optuna</a> can try hundreds of hyperparameter settings in an afternoon, and the best validation score among them is flattered for the same reason the best trading rule is. The <a href="../stats/index.html#sklearn-eval">scikit-learn evaluation suite</a> answers with nested cross-validation and a test set that is touched once; <a href="../stats/index.html#scipy-statsmodels">statsmodels</a> answers with corrections for multiple testing, such as Benjamini and Hochberg’s. Public leaderboards are the same garden walked by a whole field: every team tunes against the same test set, which is why <a href="../llm/index.html#evaluation">LLM evaluation</a> keeps needing fresh benchmarks.</p>
+    <p>Machine learning automates the garden. <a href="../stats/index.html#optuna">Optuna</a> can try hundreds of hyperparameter settings in an afternoon, and the best validation score among them is flattered for the same reason the best trading rule is. The <a href="../stats/index.html#sklearn-eval">scikit-learn evaluation suite</a> answers with nested cross-validation and a test set that is touched once; <a href="../stats/index.html#scipy-statsmodels">statsmodels</a> answers with corrections for multiple testing, such as Benjamini and Hochberg’s. Public leaderboards are the same garden walked by a whole field: every team tunes against the same test set, which is one reason <a href="../llm/index.html#evaluation">LLM evaluation</a> keeps needing fresh benchmarks.</p>
   </div>
 
   <p class="prose">None of this means patterns are illusions. It means a result has to be judged together with the search that found it. A model is a map drawn from one territory, and a map redrawn until it fits every bump of the old ground is the one most likely to mislead on the new. That is the warning of <a href="index.html#essay-map">The Map and the Territory</a> and of <a href="index.html#essay-signal">Signal in the Noise</a>.</p>
@@ -631,7 +631,7 @@ function buildEssayMemory() {
     <div class="topic-meta"><div class="topic-num">Essay 15</div><h2>How Long Is <em>Memory?</em></h2></div>
   </div>
   <p class="sub">// Every model decides how much the past matters, usually with a number nobody looks at</p>
-  <p class="prose">In 1885 Hermann Ebbinghaus learned lists of nonsense syllables and tested himself at intervals afterwards. What he retained fell quickly at first and then more slowly: a forgetting curve. Some sixty-five years later the hydrologist Harold Edwin Hurst, planning dams on the Nile, found the opposite surprise. Wet years clustered with wet years and dry with dry over spans far longer than anyone expected; the river remembered.</p>
+  <p class="prose">In experiments published in 1885, Hermann Ebbinghaus learned lists of nonsense syllables and tested himself at intervals afterwards. What he retained fell quickly at first and then more slowly: a forgetting curve. Some sixty-five years later the hydrologist Harold Edwin Hurst, planning dams on the Nile, found the opposite surprise. Wet years clustered with wet years and dry with dry over spans far longer than anyone expected; the river remembered.</p>
   <p class="prose">Between those two lies a question every model of a sequence has to answer: how far back does the past still matter, and how quickly should it fade? The answer is rarely argued for. It hides in a window length, a decay rate, a lag order or a context size, and it shapes everything the model can see.</p>
 
   <div class="essay-case">
@@ -646,12 +646,12 @@ function buildEssayMemory() {
 
   <div class="essay-case">
     <h4>Networks: memory as a state, or as a search</h4>
-    <p>A <a href="../timeseries/index.html#rnn-for-ts">recurrent network</a> carries a summary of the past forward step by step, and in its plain form the summary fades fast: gradients over long spans vanish. The <a href="../ml-math/index.html#lstm">LSTM</a> added gates that learn what to keep and what to erase. A <a href="../timeseries/index.html#temporal-cnn">temporal CNN</a> sees a fixed horizon set by how its dilations stack; <a href="../timeseries/index.html#nbeats">N-BEATS</a> simply takes a fixed window of history. Transformers changed the question: with <a href="../llm/index.html#multi-head-attention">attention</a>, every position in the context can look at every other, so memory becomes a search rather than a fading trace. The <a href="../llm/index.html#kv-cache">KV-cache</a> keeps that past so it need not be recomputed, <a href="../llm/index.html#kv-cache-opt">KV-cache optimisation</a> decides what to drop when it fills, and <a href="../llm/index.html#rag">retrieval</a> moves memory outside the model altogether.</p>
+    <p>A <a href="../timeseries/index.html#rnn-for-ts">recurrent network</a> carries a summary of the past forward step by step, and in its plain form the summary fades fast: gradients over long spans vanish. The <a href="../ml-math/index.html#lstm">LSTM</a> added gates that learn what to keep and what to erase. A <a href="../timeseries/index.html#temporal-cnn">temporal CNN</a> sees a fixed horizon set by how its dilations stack; <a href="../timeseries/index.html#nbeats">N-BEATS</a> simply takes a fixed window of history. Transformers changed the question: with <a href="../llm/index.html#multi-head-attention">attention</a>, each position can look straight at any earlier one in the context, so memory becomes a search rather than a fading trace. The <a href="../llm/index.html#kv-cache">KV-cache</a> keeps that past so it need not be recomputed, <a href="../llm/index.html#kv-cache-opt">KV-cache optimisation</a> decides what to share, compress or drop when it fills, and <a href="../llm/index.html#rag">retrieval</a> moves memory outside the model altogether.</p>
   </div>
 
   <div class="essay-case">
     <h4>People and products: memory as retention</h4>
-    <p>A <a href="../stats/index.html#cohort-retention">retention curve</a> is Ebbinghaus’s curve for a product: how many of the people who joined in a given month are still around one, three, twelve months later. It drops steeply and then flattens, and where it flattens is how long the product is remembered. The <a href="index.html#essay-kalman">Kalman filter</a> takes yet another route, keeping no history at all: only a running estimate and its uncertainty, which together carry everything the past has to say.</p>
+    <p>A <a href="../stats/index.html#cohort-retention">retention curve</a> is Ebbinghaus’s curve for a product: how many of the people who joined in a given month are still around one, three, twelve months later. It drops steeply and then, in a product that lasts, flattens. The height it flattens at is the share who never quite forget it. The <a href="index.html#essay-kalman">Kalman filter</a> takes yet another route, keeping no history at all: only a running estimate and its uncertainty, which together, if its model is right, carry everything the past has to say.</p>
   </div>
 
   <div class="va">
@@ -674,7 +674,7 @@ function buildEssayMemory() {
     <div class="essay-ref">[6] Vaswani, A. et al. (2017). Attention Is All You Need. <em>Advances in Neural Information Processing Systems 30.</em> <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">arXiv:1706.03762</a></div>
   </div>
   <p class="depth-note" style="margin:10px 0 0">Last reviewed ${reviewedOn('essay-memory')} · <a href="../about/#checked">How this site checks its content</a> · ${reportLink('essay-memory')}</p>
-  <div class="callout bridge">Where memory comes from in a price series is the subject of <a href="../timeseries/index.html#stationarity">stationarity</a>; how a network keeps it is the subject of <a href="../ml-math/index.html#attention">attention</a> in ML Math.</div>
+  <div class="callout bridge">Whether the past is a guide to the future at all is the question of <a href="../timeseries/index.html#stationarity">stationarity</a>; how a network looks back at it is the subject of <a href="../ml-math/index.html#attention">attention</a> in ML Math.</div>
   <div class="topic-nav" id="nav-essay-memory"></div>
 </div>`;
 }
@@ -686,8 +686,8 @@ function buildEssayBottleneck() {
     <div class="topic-meta"><div class="topic-num">Essay 16</div><h2>The <em>Bottleneck</em></h2></div>
   </div>
   <p class="sub">// A system goes no faster than its slowest step, and near full capacity the waiting explodes</p>
-  <p class="prose">In <em>The Goal</em>, a 1984 novel about a failing factory, Eliyahu Goldratt has his plant manager learn the lesson on a scout hike. The column of boys can only move as fast as the slowest one; hurrying the others just stretches the line. In the factory it is a single machine, and every improvement made anywhere else only grows the pile of parts waiting in front of it.</p>
-  <p class="prose">Two facts from queueing theory make this sharper. John Little showed in 1961 that, in any stable system, the number of things inside it equals the rate at which they arrive times how long each one stays. Queues and waiting times therefore rise and fall together. And waiting does not grow evenly with load. In the simplest queue, a server busy 50% of the time keeps each job waiting about as long as it takes to serve it; at 90% busy the time in the system is ten times the service time, at 95% twenty. The last few percent of utilisation are paid for in waiting.</p>
+  <p class="prose">In <em>The Goal</em>, a 1984 novel about a failing factory, Eliyahu Goldratt has his plant manager learn the lesson on a scout hike. The column of boys can only move as fast as the slowest one; hurrying the others just stretches the line. In the factory two machines set the pace. Speeding up the work before them only grows the pile of parts waiting there, and speeding up the work after them only leaves that part of the plant idle more of the time.</p>
+  <p class="prose">Two facts from queueing theory make this sharper. John Little showed in 1961 that, in any stable system, the average number of things inside it equals the rate at which they arrive times how long each one stays on average. Queues and waiting times therefore rise and fall together. And waiting does not grow evenly with load. In the simplest queue, a server busy 50% of the time keeps each job waiting about as long as it takes to serve it; at 90% busy the time in the system is ten times the service time, at 95% twenty. The last few percent of utilisation are paid for in waiting.</p>
 
   <div class="essay-case">
     <h4>Serving a model</h4>
@@ -701,7 +701,7 @@ function buildEssayBottleneck() {
 
   <div class="essay-case">
     <h4>Pipelines and funnels</h4>
-    <p>An <a href="../mlops/index.html#ml-pipelines">ML pipeline</a> finishes when its slowest chain of dependent steps finishes; <a href="../mlops/index.html#orchestration">orchestration</a> can run everything else in parallel, but not shorten that chain. A <a href="../mlops/index.html#feature-stores">feature store</a> exists largely so the same expensive features are not recomputed by every model that needs them. Outside engineering the shape is identical: in a <a href="../stats/index.html#funnel-analysis">conversion funnel</a> the narrowest step caps everything after it, and doubling the traffic at the top only doubles the crowd that drops out there.</p>
+    <p>An <a href="../mlops/index.html#ml-pipelines">ML pipeline</a> finishes when its slowest chain of dependent steps finishes; <a href="../mlops/index.html#orchestration">orchestration</a> can run everything else in parallel, but not shorten that chain. A <a href="../mlops/index.html#feature-stores">feature store</a> exists partly so the same expensive features are not recomputed by every model that needs them. Outside engineering the shape is similar, but the arithmetic is not. In a <a href="../stats/index.html#funnel-analysis">conversion funnel</a> every step passes on a share of those who reach it, so the shares multiply: a tenth better at any step is a tenth more sales, and twice the traffic is twice the sales as well as twice the crowd that drops out. The narrowest step is the first place to look, not a fixed limit.</p>
   </div>
 
   <p class="prose">Bottlenecks also move. Widen the slowest step and the second slowest becomes the constraint, often somewhere nobody was watching. That is the quiet logic behind <a href="index.html#essay-threshold">thresholds</a> and <a href="index.html#essay-feedback">feedback loops</a> in systems that seem to run smoothly right up until they do not.</p>
@@ -715,7 +715,7 @@ function buildEssayBottleneck() {
     </div>
     <div class="essay-label">Time in a simple queue, in multiples of the service time. Drag towards full capacity and watch the curve turn upward</div>
   </div>
-  <div class="essay-takeaway"><strong>What to remember</strong>Find the slowest step before optimising anything. Everywhere else, extra speed only lengthens the queue in front of it. Close to full capacity, the waiting grows far faster than the load.</div>
+  <div class="essay-takeaway"><strong>What to remember</strong>Find the slowest step before optimising anything. Extra speed before it only lengthens the queue in front of it, and extra speed after it goes unused. Close to full capacity, the waiting grows far faster than the load.</div>
   <div class="essay-refs">
     <div class="essay-refs-title">References</div>
     <div class="essay-ref">[1] Goldratt, E. M. &amp; Cox, J. (1984). <em>The Goal: A Process of Ongoing Improvement.</em> Great Barrington, MA: North River Press.</div>
@@ -725,7 +725,7 @@ function buildEssayBottleneck() {
     <div class="essay-ref">[5] Leviathan, Y., Kalman, M. &amp; Matias, Y. (2023). Fast Inference from Transformers via Speculative Decoding. <em>Proceedings of the 40th International Conference on Machine Learning.</em> <a href="https://arxiv.org/abs/2211.17192" target="_blank" rel="noopener">arXiv:2211.17192</a></div>
   </div>
   <p class="depth-note" style="margin:10px 0 0">Last reviewed ${reviewedOn('essay-bottleneck')} · <a href="../about/#checked">How this site checks its content</a> · ${reportLink('essay-bottleneck')}</p>
-  <div class="callout bridge">Queues are what <a href="../mlops/index.html#alerting-slos">latency SLOs</a> watch for, and the same arithmetic of narrow steps decides the drop-off in a <a href="../stats/index.html#cohort-retention">retention curve</a>.</div>
+  <div class="callout bridge">Queues are what <a href="../mlops/index.html#alerting-slos">latency SLOs</a> watch for, and a <a href="../stats/index.html#cohort-retention">retention curve</a> is a funnel over time: each month passes on a share of those who were left.</div>
   <div class="topic-nav" id="nav-essay-bottleneck"></div>
 </div>`;
 }
@@ -738,16 +738,16 @@ function buildEssayReversible() {
   </div>
   <p class="sub">// Make mistakes cheap to undo, and size the ones you cannot undo so that being wrong is survivable</p>
   <p class="prose">In his 2015 letter to shareholders, Jeff Bezos split decisions into two kinds. Some are one-way doors: once through, you cannot come back, and they deserve slow, careful thought. Most are two-way doors: if the room on the other side is wrong, you walk back out. The common mistake, he argued, is treating the second kind like the first: deliberating for weeks over choices that could have been tried, measured and reversed in days.</p>
-  <p class="prose">The same idea has a harder, mathematical edge. When gains and losses compound, the order of events matters and a large enough loss ends the game. A bet can have a positive expected value and still ruin almost everyone who takes it too often at too large a size. The physicist Ole Peters calls this the ergodicity problem: the average over many people is not what any one person experiences over time. Survival is the condition for having any other goal at all.</p>
+  <p class="prose">The same idea has a harder, mathematical edge. When gains and losses compound, they do not cancel out: a gain of 10% and a loss of 10% leave you 1% down, and a large enough loss ends the game. A bet can have a positive expected value and still ruin almost everyone who takes it too often at too large a size. The physicist Ole Peters calls this the ergodicity problem: the average over many people is not what a typical person experiences over time. Survival is the condition for having any other goal at all.</p>
 
   <div class="essay-case">
     <h4>Shipping a model: build the way back first</h4>
-    <p>Mature ML teams spend a surprising share of their effort on undo. <a href="../mlops/index.html#shadow-scoring">Shadow mode</a> lets a new model score live traffic without acting on it, and a champion/challenger setup gives it a small slice before the whole. <a href="../mlops/index.html#ci-cd-ml">CI/CD for ML</a> stops a bad model before it ships; a <a href="../mlops/index.html#model-registry">model registry</a> makes going back to yesterday’s version a one-line change; <a href="../mlops/index.html#model-packaging">packaging in containers</a> makes sure the old version still runs; <a href="../mlops/index.html#reproducibility">reproducibility</a> means it can be rebuilt at all. When something does break, good <a href="../mlops/index.html#incident-response">incident response</a> rolls back first and investigates second.</p>
+    <p>Mature ML teams spend a surprising share of their effort on undo. <a href="../mlops/index.html#shadow-scoring">Shadow mode</a> lets a new model score live traffic without acting on it, and a <a href="../mlops/index.html#ab-rollout">canary rollout</a> gives it a small slice before the whole. <a href="../mlops/index.html#ci-cd-ml">CI/CD for ML</a> stops a bad model before it ships; a <a href="../mlops/index.html#model-registry">model registry</a> makes going back to yesterday’s version a one-line change; <a href="../mlops/index.html#model-packaging">packaging in containers</a> makes sure the old version still runs; <a href="../mlops/index.html#reproducibility">reproducibility</a> means it can be rebuilt at all. When something does break, good <a href="../mlops/index.html#incident-response">incident response</a> rolls back first and investigates second.</p>
   </div>
 
   <div class="essay-case">
     <h4>Sizing a position: stay in the game</h4>
-    <p>The <a href="../markets/risk/index.html#kelly-criterion">Kelly criterion</a> gives the bet size that grows capital fastest, and shows that betting much more than that turns a winning edge into a losing strategy. <a href="../markets/risk/index.html#max-position">Position limits</a> cap what any one mistake can cost. <a href="../markets/risk/index.html#pyramiding">Pyramiding</a> starts small and adds only once the market has said yes. A protective put from <a href="../markets/risk/index.html#options-hedging">options hedging</a> buys a floor, paying a premium so that one outcome is ruled out in advance. <a href="../markets/risk/index.html#portfolio-insurance">Portfolio insurance</a> tried to make the floor dynamic, and in October 1987 showed that an exit everyone plans to use at once is not reversible at all.</p>
+    <p>The <a href="../markets/risk/index.html#kelly-criterion">Kelly criterion</a> gives the bet size that grows capital fastest, and shows that betting more than about twice that turns a winning edge into a losing strategy. <a href="../markets/risk/index.html#max-position">Position limits</a> cap what any one mistake can cost. <a href="../markets/risk/index.html#pyramiding">Pyramiding</a> starts with part of the position and adds only once the market has said yes. A protective put from <a href="../markets/risk/index.html#options-hedging">options hedging</a> buys a floor, paying a premium so that one outcome is ruled out in advance. <a href="../markets/risk/index.html#portfolio-insurance">Portfolio insurance</a> tried to make the floor dynamic, and in October 1987 showed that an exit everyone plans to use at once is not reversible at all.</p>
   </div>
 
   <div class="essay-case">
@@ -782,7 +782,7 @@ function buildEssayReversible() {
     <div class="essay-ref">[6] Arkes, H. R. &amp; Blumer, C. (1985). The Psychology of Sunk Cost. <em>Organizational Behavior and Human Decision Processes, 35</em>(1), 124–140. <a href="https://doi.org/10.1016/0749-5978(85)90049-4" target="_blank" rel="noopener">doi:10.1016/0749-5978(85)90049-4</a></div>
   </div>
   <p class="depth-note" style="margin:10px 0 0">Last reviewed ${reviewedOn('essay-reversible')} · <a href="../about/#checked">How this site checks its content</a> · ${reportLink('essay-reversible')}</p>
-  <div class="callout bridge">The arithmetic of ruin is in <a href="../markets/risk/index.html#drawdown-analysis">drawdown analysis</a>, a 50% loss needs a 100% gain to recover, and the cost of waiting too long to reverse is in <a href="../markets/risk/index.html#stop-losses">stop-loss strategies</a>.</div>
+  <div class="callout bridge">The arithmetic of ruin is in <a href="../markets/risk/index.html#drawdown-analysis">drawdown analysis</a> (a 50% loss needs a 100% gain to recover), and the cost of waiting too long to reverse is in <a href="../markets/risk/index.html#stop-losses">stop-loss strategies</a>.</div>
   <div class="topic-nav" id="nav-essay-reversible"></div>
 </div>`;
 }

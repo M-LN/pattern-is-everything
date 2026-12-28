@@ -6,11 +6,11 @@
       "title": "The bell curve, everywhere",
       "intro": "Add up enough small, independent nudges and the same curve appears: in sample averages, in price bands, in risk models. Follow it across four fields, then see where it stops being true.",
       "stops": [
-        { "key": "/essays/#essay-bell", "note": "Start with the shape itself: when many small, independent forces add up, the bell appears whatever they are." },
+        { "key": "/essays/#essay-bell", "note": "Start with the shape itself: when many small, independent forces add up, the bell appears, whatever each of them looks like." },
         { "key": "/stats/#clt-sampling", "note": "The Central Limit Theorem is the reason: averages of almost anything drift toward normal as samples grow." },
         { "key": "/stats/#distribution-shape", "note": "Before trusting the bell, check it. Skew, kurtosis and QQ plots show where real data departs from it." },
         { "key": "/markets/indicators/#bollinger-bands", "note": "Traders draw it onto prices: bands two standard deviations around a moving average read volatility the way a bell would." },
-        { "key": "/markets/risk/#value-at-risk", "note": "Risk models lean on it as well: parametric VaR turns volatility into \"the most we expect to lose\" by assuming the bell." },
+        { "key": "/markets/risk/#value-at-risk", "note": "Risk models lean on it as well: parametric VaR turns volatility into a loss to stay within on 95 days out of 100 by assuming the bell." },
         { "key": "/markets/risk/#tail-risk", "note": "Where it fails: market returns have fat tails, and the extreme days arrive far more often than the bell allows." },
         { "key": "/essays/#essay-tail", "note": "The other shape. When forces multiply instead of add, you get long tails: a few enormous outcomes, not a tidy middle." }
       ],
@@ -24,7 +24,7 @@
         { "key": "/essays/#essay-mean", "note": "The core idea: an extreme outcome is partly luck, and luck does not repeat on demand, so the next result lands closer to the middle." },
         { "key": "/markets/psychology/#mean-reversion-psychology", "note": "Traders feel it as \"what goes up must come down\", and easily mistake arithmetic for a promise." },
         { "key": "/markets/indicators/#rsi", "note": "RSI turns the idea into a signal: overbought and oversold readings are bets on a move back toward the middle." },
-        { "key": "/markets/risk/#rebalancing", "note": "Rebalancing leans on it by design, trimming what ran ahead and topping up what fell behind." },
+        { "key": "/markets/risk/#rebalancing", "note": "Rebalancing trims what ran ahead and tops up what fell behind. Its job is to hold the risk steady; it earns extra only if prices do swing back." },
         { "key": "/timeseries/#stationarity", "note": "It only works if there is a stable mean to return to. Stationarity is the check that one exists." },
         { "key": "/ml-math/#regularization", "note": "Models get the same pull on purpose: regularization shrinks extreme weights toward zero so noise can't stretch them." }
       ],
@@ -36,7 +36,7 @@
       "intro": "Every field has the same problem: real structure mixed with randomness. These stops are the tools for pulling them apart, and for checking you have not invented a pattern that was never there.",
       "stops": [
         { "key": "/essays/#essay-signal", "note": "The hard part is rarely finding a pattern. It is resisting the ones that are only noise." },
-        { "key": "/timeseries/#decomposition", "note": "Split a series into trend, season and residual. What is left after the explained parts is your noise." },
+        { "key": "/timeseries/#decomposition", "note": "Split a series into trend, season and residual. What is left after the explained parts is noise, or structure you have not found yet." },
         { "key": "/markets/indicators/#sma", "note": "The simplest filter there is: average the last N points and the random wiggles partly cancel out." },
         { "key": "/timeseries/#exponential-smoothing", "note": "Fade the past instead of cutting it off: the forecaster's version of the EMA traders use." },
         { "key": "/essays/#essay-kalman", "note": "Predict, then correct with each new measurement, weighting each by how noisy you know it to be." },
