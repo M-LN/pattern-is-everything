@@ -775,8 +775,8 @@ function buildAutocorrelation() {
   </div>
   <p class="sub">// How much does today depend on yesterday, last week or last year?</p>
   <div class="va">
-    <div class="vl">Interactive: ACF and PACF plots</div>
-    <canvas id="acfCanvas" role="img" aria-label="Autocorrelation (ACF/PACF): Interactive: ACF and PACF plots" height="260"></canvas>
+    <div class="vl">Interactive: the ACF and PACF of an ARMA(p,q)</div>
+    <canvas id="acfCanvas" role="img" aria-label="Autocorrelation (ACF/PACF): Interactive: the ACF and PACF of an ARMA(p,q)" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">AR Order (p)</span><input type="range" aria-label="AR Order (p)" id="acfP" min="0" max="5" step="1" value="1"><span class="vd" id="acfPV">1</span></div>
       <div class="cg"><span class="cl">MA Order (q)</span><input type="range" aria-label="MA Order (q)" id="acfQ" min="0" max="5" step="1" value="0"><span class="vd" id="acfQV">0</span></div>
@@ -815,7 +815,7 @@ function buildDecomposition() {
   </div>
   <p class="sub">// Split a series into its trend, its repeating season and what is left over</p>
   <div class="va">
-    <div class="vl">Interactive &mdash; STL decomposition</div>
+    <div class="vl">Interactive: STL decomposition</div>
     <canvas id="decompCanvas" role="img" aria-label="Decomposition: Interactive: STL decomposition" height="320"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Seasonal Period</span><input type="range" aria-label="Seasonal Period" id="decompPeriod" min="4" max="52" step="1" value="12"><span class="vd" id="decompPeriodV">12</span></div>
@@ -846,7 +846,7 @@ function buildDifferencing() {
   </div>
   <p class="sub">// Look at the change from one step to the next, and the trend goes away</p>
   <div class="va">
-    <div class="vl">Interactive &mdash; differencing levels</div>
+    <div class="vl">Interactive: differencing levels</div>
     <canvas id="diffCanvas" role="img" aria-label="Differencing: Interactive: differencing levels" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Differences (d)</span><input type="range" aria-label="Differences (d)" id="diffD" min="0" max="2" step="1" value="0"><span class="vd" id="diffDV">0</span></div>
@@ -876,7 +876,7 @@ function buildResampling() {
   </div>
   <p class="sub">// Go from hourly to daily or back, and know what is lost or made up on the way</p>
   <div class="va">
-    <div class="vl">Interactive &mdash; resampling effects</div>
+    <div class="vl">Interactive: resampling effects</div>
     <canvas id="resampleCanvas" role="img" aria-label="Resampling &amp; Frequency: Interactive: resampling effects" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Target Frequency</span><input type="range" aria-label="Target Frequency" id="resampleFreq" min="1" max="5" step="1" value="1"><span class="vd" id="resampleFreqV">1x</span></div>
@@ -907,8 +907,8 @@ function buildARModels() {
   </div>
   <p class="sub">// Predict the next value from the last few values</p>
   <div class="va">
-    <div class="vl">Interactive: AR(p) process simulation</div>
-    <canvas id="arCanvas" role="img" aria-label="AR Models: Interactive: AR(p) process simulation" height="260"></canvas>
+    <div class="vl">Interactive: an AR(p) series and its response to a shock</div>
+    <canvas id="arCanvas" role="img" aria-label="AR Models: Interactive: an AR(p) series and its response to a shock" height="290"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">&phi;<sub>1</sub></span><input type="range" aria-label="AR coefficient phi 1" id="arPhi1" min="-95" max="95" step="5" value="70"><span class="vd" id="arPhi1V">0.70</span></div>
       <div class="cg"><span class="cl">Order (p)</span><input type="range" aria-label="Order (p)" id="arOrder" min="1" max="3" step="1" value="1"><span class="vd" id="arOrderV">1</span></div>
@@ -938,8 +938,8 @@ function buildMAModels() {
   </div>
   <p class="sub">// Predict the next value from the last few surprises</p>
   <div class="va">
-    <div class="vl">Interactive: MA(q) impulse response</div>
-    <canvas id="maCanvas" role="img" aria-label="MA Models: Interactive: MA(q) impulse response" height="260"></canvas>
+    <div class="vl">Interactive: an MA(q) series and its response to a shock</div>
+    <canvas id="maCanvas" role="img" aria-label="MA Models: Interactive: an MA(q) series and its response to a shock" height="290"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">&theta;<sub>1</sub></span><input type="range" aria-label="MA coefficient theta 1" id="maTheta1" min="-95" max="95" step="5" value="60"><span class="vd" id="maTheta1V">0.60</span></div>
       <div class="cg"><span class="cl">Order (q)</span><input type="range" aria-label="Order (q)" id="maOrder" min="1" max="3" step="1" value="1"><span class="vd" id="maOrderV">1</span></div>
@@ -1070,7 +1070,7 @@ function buildExponentialSmoothing() {
   </div>
   <p class="sub">// Average the past, and let the newest values count the most</p>
   <div class="va">
-    <div class="vl">Interactive &mdash; exponential smoothing</div>
+    <div class="vl">Interactive: exponential smoothing</div>
     <canvas id="etsCanvas" role="img" aria-label="Exponential Smoothing: Interactive: exponential smoothing" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Alpha (&alpha;)</span><input type="range" aria-label="Alpha (α)" id="etsAlpha" min="1" max="99" step="1" value="30"><span class="vd" id="etsAlphaV">0.30</span></div>
@@ -1102,8 +1102,8 @@ function buildProphet() {
   </div>
   <p class="sub">// Add up a trend, the seasons and the holidays: a forecast that is easy to read and adjust</p>
   <div class="va">
-    <div class="vl">Interactive: Prophet component decomposition</div>
-    <canvas id="prophetCanvas" role="img" aria-label="Prophet: Interactive: Prophet component decomposition" height="300"></canvas>
+    <div class="vl">Prophet: the parts it adds together</div>
+    <canvas id="prophetCanvas" role="img" aria-label="Prophet: Prophet: the parts it adds together" height="300"></canvas>
   </div>
   <p class="prose">Say you must forecast the visitors to a website and explain the forecast to others. Prophet builds it from parts that you can look at one by one: a <strong>trend</strong> that may bend at certain points, <strong>seasons</strong> for the week and the year, and a bump for each <strong>holiday</strong> you list. Added up, they are the forecast. If one part looks wrong, you can change that part. It was made at Facebook for people who know their own field well and forecasting models less well.</p>
   <p class="prose">The trend is a chain of straight lines, or a curve that levels off. The bends, called changepoints, are found automatically, and the seasons are built from sine and cosine waves (Fourier series).</p>
@@ -1134,8 +1134,8 @@ function buildStateSpace() {
   </div>
   <p class="sub">// Something hidden moves and you see only noisy measurements of it: follow it step by step</p>
   <div class="va">
-    <div class="vl">Interactive: Kalman filter tracking</div>
-    <canvas id="kalmanCanvas" role="img" aria-label="State-Space Models: Interactive: Kalman filter tracking" height="260"></canvas>
+    <div class="vl">Interactive: a Kalman filter following a hidden state</div>
+    <canvas id="kalmanCanvas" role="img" aria-label="State-Space Models: Interactive: a Kalman filter following a hidden state" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Process Noise</span><input type="range" aria-label="Process Noise" id="kalmanQ" min="1" max="100" step="1" value="20"><span class="vd" id="kalmanQV">20</span></div>
       <div class="cg"><span class="cl">Observation Noise</span><input type="range" aria-label="Observation Noise" id="kalmanR" min="1" max="100" step="1" value="50"><span class="vd" id="kalmanRV">50</span></div>
@@ -1199,8 +1199,8 @@ function buildVARModels() {
   </div>
   <p class="sub">// Forecast several series together, each helped by the past of the others</p>
   <div class="va">
-    <div class="vl">Interactive: VAR impulse response</div>
-    <canvas id="varCanvas" role="img" aria-label="VAR Models: Interactive: VAR impulse response" height="260"></canvas>
+    <div class="vl">Impulse response: one jump, and what follows in both series</div>
+    <canvas id="varCanvas" role="img" aria-label="VAR Models: Impulse response: one jump, and what follows in both series" height="260"></canvas>
   </div>
   <p class="prose">The price of petrol depends on what it was last week, and also on last week’s price of oil. A <strong>vector autoregression</strong> (VAR) gives each series an equation of its own, and lets the past of all the series take part in every one. So you need not decide beforehand which of them drives the others. Afterwards you can ask two things. Does the past of one help to predict another? That is <strong>Granger causality</strong>. If one jumps today, what do the others do in the days after? That is the <strong>impulse response</strong>.</p>
   <div class="fb"><div class="fm">Y<sub>t</sub> = c + A<sub>1</sub>Y<sub>t&minus;1</sub> + A<sub>2</sub>Y<sub>t&minus;2</sub> + &hellip; + A<sub>p</sub>Y<sub>t&minus;p</sub> + &epsilon;<sub>t</sub></div><div class="fd"><span>Y</span> is a vector of all variables. Each <span>A</span> is a coefficient matrix capturing cross-series dependencies at that lag.</div></div>
@@ -1229,8 +1229,8 @@ function buildChangepointDetection() {
   </div>
   <p class="sub">// Find the moment when the series began to behave differently</p>
   <div class="va">
-    <div class="vl">Interactive &mdash; changepoint detection</div>
-    <canvas id="cpCanvas" role="img" aria-label="Changepoint Detection: Interactive: changepoint detection" height="260"></canvas>
+    <div class="vl">Interactive: which cuts are worth the penalty</div>
+    <canvas id="cpCanvas" role="img" aria-label="Changepoint Detection: Interactive: which cuts are worth the penalty" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Sensitivity</span><input type="range" aria-label="Sensitivity" id="cpSens" min="1" max="100" step="1" value="50"><span class="vd" id="cpSensV">50</span></div>
     </div>
@@ -1258,8 +1258,8 @@ function buildRNNForTS() {
   </div>
   <p class="sub">// A network that reads the series in order and carries a memory along</p>
   <div class="va">
-    <div class="vl">Interactive: RNN unrolled through time</div>
-    <canvas id="rnnCanvas" role="img" aria-label="RNNs for Time Series: Interactive: RNN unrolled through time" height="260"></canvas>
+    <div class="vl">An RNN unrolled through time</div>
+    <canvas id="rnnCanvas" role="img" aria-label="RNNs for Time Series: An RNN unrolled through time" height="260"></canvas>
   </div>
   <p class="prose">An RNN reads the series one step at a time, as you read a sentence. It keeps a short summary of what it has seen so far, the <strong>hidden state</strong>, and updates it with each new value. The forecast is made from the summary. Nobody has to tell it which past days matter, since it learns that from examples. The price is that it needs many of them, and that the plain version forgets: what happened fifty steps ago has mostly been written over.</p>
   <p class="prose">The network is trained by sending the error back through every step, known as backpropagation through time (BPTT). The signal tends to shrink on the way, so the early steps teach it little.</p>
@@ -1290,8 +1290,8 @@ function buildLSTMForTS() {
   </div>
   <p class="sub">// Networks that choose what to remember, for effects that show up long after their cause</p>
   <div class="va">
-    <div class="vl">Interactive: LSTM gate activations</div>
-    <canvas id="lstmCanvas" role="img" aria-label="LSTM &amp; GRU: Interactive: LSTM gate activations" height="260"></canvas>
+    <div class="vl">The gates of an LSTM</div>
+    <canvas id="lstmCanvas" role="img" aria-label="LSTM &amp; GRU: The gates of an LSTM" height="260"></canvas>
   </div>
   <p class="prose">A campaign in March may show up in the sales in May. A plain RNN, fed day by day, has written over March long before that. An LSTM has a separate memory that is left alone unless there is a reason to change it, and three <strong>gates</strong> that decide what to forget, what to write down and what to use now. The gates are learned, so the network finds out for itself what is worth keeping. A <strong>GRU</strong> does nearly the same with two gates and fewer numbers to learn.</p>
   <p class="prose">This eases the vanishing gradient, the main weakness of the plain RNN.</p>
@@ -1355,8 +1355,8 @@ function buildTransformersForTS() {
   </div>
   <p class="sub">// Attention across the whole history, and why to test it against something simpler</p>
   <div class="va">
-    <div class="vl">Interactive: patched attention for time series</div>
-    <canvas id="tsfmCanvas" role="img" aria-label="Transformers for Time Series: Interactive: patched attention for time series" height="260"></canvas>
+    <div class="vl">Attention between patches of a series</div>
+    <canvas id="tsfmCanvas" role="img" aria-label="Transformers for Time Series: Attention between patches of a series" height="260"></canvas>
   </div>
   <p class="prose">In an RNN, last Monday can only reach today through all the days in between. With <strong>attention</strong> the model looks straight at every past step and decides which of them matter now: last Monday, or the same day last year. The price is that every step is compared with every other, so a long history gets expensive. And a single value, 17.3 say, tells far less than a word does in a sentence. Newer models therefore group the values into <strong>patches</strong>, a day at a time for example, and compare those.</p>
   <table class="mt">
@@ -1392,8 +1392,8 @@ function buildNBEATS() {
   </div>
   <p class="sub">// Plain stacked layers, with no memory and no attention, that still forecast well</p>
   <div class="va">
-    <div class="vl">Interactive: N-BEATS block architecture</div>
-    <canvas id="nbeatsCanvas" role="img" aria-label="N-BEATS &amp; N-HiTS: Interactive: N-BEATS block architecture" height="260"></canvas>
+    <div class="vl">The blocks of N-BEATS</div>
+    <canvas id="nbeatsCanvas" role="img" aria-label="N-BEATS &amp; N-HiTS: The blocks of N-BEATS" height="260"></canvas>
   </div>
   <p class="prose">N-BEATS is a tall stack of simple blocks. The first block looks at the recent past and makes two things: a piece of the forecast, and its own redrawing of that past. The redrawing is subtracted, so the next block sees only what the first could not explain, and adds a piece of its own. So it goes on through the stack, and the forecast is the sum of all the pieces. It is a bit like painting a landscape: first the broad shapes, then the hills, then the trees.</p>
   <p class="prose">One version limits the blocks to trends and seasons, so that a person can read the parts. <strong>N-HiTS</strong> lets some blocks work on a coarser time scale, which makes long forecasts cheaper.</p>
@@ -1424,8 +1424,8 @@ function buildFeatureEngineering() {
   </div>
   <p class="sub">// Turn dates and past values into columns, so that any model can forecast</p>
   <div class="va">
-    <div class="vl">Interactive &mdash; feature construction</div>
-    <canvas id="feCanvas" role="img" aria-label="Feature Engineering: Interactive: feature construction" height="260"></canvas>
+    <div class="vl">Two columns built from the past of a series</div>
+    <canvas id="feCanvas" role="img" aria-label="Feature Engineering: Two columns built from the past of a series" height="260"></canvas>
   </div>
   <p class="prose">Most models want a table: a row for each case and a column for each fact. A series is only values in order, so you build the table yourself. For each day, ask what you knew the day before: yesterday’s value, the value a week ago, the average of the last seven days, which weekday it is, whether it is a holiday. Each answer becomes a column, and what happened that day is what the model must predict. One rule stands above the rest: no column may hold something you could not have known yet.</p>
   <p class="prose">For a smooth yearly rhythm, a pair of sine and cosine columns, <strong>Fourier features</strong>, avoids the jump from 31 December to 1 January.</p>
@@ -1520,8 +1520,8 @@ function buildBacktestingForecasts() {
   </div>
   <p class="sub">// How good would the forecast have been, had you used it all along?</p>
   <div class="va">
-    <div class="vl">Interactive: forecast accuracy metrics</div>
-    <canvas id="btCanvas" role="img" aria-label="Backtesting Forecasts: Interactive: forecast accuracy metrics" height="260"></canvas>
+    <div class="vl">Four forecasts of a year, each from what was known then</div>
+    <canvas id="btCanvas" role="img" aria-label="Backtesting Forecasts: Four forecasts of a year, each from what was known then" height="260"></canvas>
   </div>
   <p class="prose">Go back to 1 January, hide everything after it, and make the forecast you would have made then. Compare it with what happened. Move to 1 February and do it again, and so on. Many starting points show how good the method is, and not how it did in one lucky month. Then choose how to count the misses. <strong>MAE</strong> is the average miss. <strong>RMSE</strong> lets a few large misses weigh more. <strong>MAPE</strong> gives a percentage, and breaks down when the true value is near zero.</p>
   <p class="prose">Moving the starting point is called a <strong>rolling origin</strong>. Test every distance ahead that you need, since next week is easier than next year. SMAPE divides by the average of the forecast and the true value, but in spite of its name it is not quite symmetric.</p>
@@ -1583,8 +1583,8 @@ function buildForecastEnsembles() {
   </div>
   <p class="sub">// Average several forecasts, and their errors partly cancel out</p>
   <div class="va">
-    <div class="vl">Interactive: ensemble vs individual forecasts</div>
-    <canvas id="ensembleCanvas" role="img" aria-label="Forecast Ensembles: Interactive: ensemble vs individual forecasts" height="260"></canvas>
+    <div class="vl">Three simple forecasts and their average</div>
+    <canvas id="ensembleCanvas" role="img" aria-label="Forecast Ensembles: Three simple forecasts and their average" height="260"></canvas>
   </div>
   <p class="prose">Ask one person to guess the weight of an ox, and the guess may be far off. Ask a hundred and take the average, and it is often close, because some guess too high and others too low. The same goes for forecasts: when the models are wrong in different ways, part of the errors cancel out. A plain average is surprisingly hard to beat. To give the better models more weight sounds wiser, but the weights must be learned from few forecasts, and often do more harm than good.</p>
   <p class="prose">If the models all err in the same way, the average helps little. Good ensembles mix different kinds, such as ARIMA, exponential smoothing and a neural network.</p>

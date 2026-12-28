@@ -106,62 +106,24 @@ DRAWS['confirmation-bias'] = () => {
 DRAWS['anchoring'] = () => {
   const r = setupCanvas('anchoringCanvas'); if (!r) return;
   const { ctx, w, h } = r;
-  const accent = getColor('--accent');
-  const fg = getColor('--text');
-  const muted = getColor('--muted');
-
-  // Anchor shape at bottom
-  const ax = w * 0.3, ay = h * 0.7;
-  ctx.strokeStyle = fg;
-  ctx.lineWidth = 3;
-  // anchor ring
-  ctx.beginPath();
-  ctx.arc(ax, ay - 20, 8, 0, Math.PI * 2);
-  ctx.stroke();
-  // anchor shaft
-  ctx.beginPath();
-  ctx.moveTo(ax, ay - 12);
-  ctx.lineTo(ax, ay + 15);
-  ctx.stroke();
-  // anchor arms
-  ctx.beginPath();
-  ctx.moveTo(ax - 15, ay + 5);
-  ctx.quadraticCurveTo(ax - 15, ay + 18, ax, ay + 15);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(ax + 15, ay + 5);
-  ctx.quadraticCurveTo(ax + 15, ay + 18, ax, ay + 15);
-  ctx.stroke();
-
-  // Chain from anchor to price
-  const px = w * 0.65, py = h * 0.25;
-  ctx.strokeStyle = muted;
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([3, 5]);
-  ctx.beginPath();
-  ctx.moveTo(ax, ay - 20);
-  ctx.lineTo(px, py);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // Current price dot
-  ctx.fillStyle = accent;
-  ctx.beginPath();
-  ctx.arc(px, py, 8, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Labels
-  ctx.font = 'bold 11px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillStyle = fg;
-  ctx.fillText('$50 Buy Price', ax, ay + 35);
-  ctx.fillStyle = accent;
-  ctx.fillText('$30 Current', px, py - 15);
-
-  // "Cheap?" perception
-  ctx.fillStyle = muted;
-  ctx.font = 'italic 10px sans-serif';
-  textOver(ctx, '"Still cheap vs my anchor"', w * 0.5, h * 0.5);
+  const accent = getColor('--accent'), fg = getColor('--text'), muted = getColor('--muted');
+  // the price falls from 50 to 30; the 50 stays in the mind as a line
+  const x = t => w * 0.12 + t * w * 0.7, y = p => h * 0.2 + (50 - p) / 24 * h * 0.62;
+  const prices = [50, 48.5, 49.5, 47.5, 46, 47, 43.5, 44.5, 40, 41, 36.5, 38, 33.5, 34, 31, 32, 30];
+  ctx.beginPath(); prices.forEach((p, i) => i ? ctx.lineTo(x(i / 16), y(p)) : ctx.moveTo(x(0), y(p)));
+  ctx.strokeStyle = fg; ctx.lineWidth = 2; ctx.stroke();
+  ctx.setLineDash([5, 4]); ctx.strokeStyle = accent; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(x(0), y(50)); ctx.lineTo(w * 0.95, y(50)); ctx.stroke(); ctx.setLineDash([]);
+  // the distance that makes it look cheap
+  ctx.beginPath(); ctx.moveTo(x(1), y(49)); ctx.lineTo(x(1), y(31.5)); ctx.moveTo(x(1) - 4, y(31.5) - 6); ctx.lineTo(x(1), y(31.5)); ctx.lineTo(x(1) + 4, y(31.5) - 6);
+  ctx.lineWidth = 1; ctx.stroke();
+  const dot = (t, p, c) => { ctx.beginPath(); ctx.arc(x(t), y(p), 5, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill(); };
+  dot(0, 50, accent); dot(1, 30, fg);
+  ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = accent;
+  textOver(ctx, 'You bought at $50: the anchor', x(0) - 4, y(50) - 14);
+  ctx.textAlign = 'right'; ctx.fillStyle = fg; textOver(ctx, 'Now $30', x(1) - 12, y(30) + 5);
+  ctx.font = 'italic 11px sans-serif'; ctx.fillStyle = muted; textOver(ctx, '“It looks cheap”', x(1) - 8, y(42));
+  ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Neither number says what the share is worth', w / 2, h - 10);
 };
 
 /* 03 — Recency Bias: timeline with magnified recent section */
@@ -480,54 +442,23 @@ DRAWS['regret-aversion'] = () => {
 DRAWS['overconfidence'] = () => {
   const r = setupCanvas('overconfidenceCanvas'); if (!r) return;
   const { ctx, w, h } = r;
-  const accent = getColor('--accent');
-  const accent2 = getColor('--accent2');
-  const fg = getColor('--text');
-  const muted = getColor('--muted');
-
-  // Bar chart: confidence vs actual accuracy
-  const bars = [
-    { label: '50%', conf: 0.5, actual: 0.45 },
-    { label: '70%', conf: 0.7, actual: 0.55 },
-    { label: '80%', conf: 0.8, actual: 0.6 },
-    { label: '90%', conf: 0.9, actual: 0.65 },
-    { label: '99%', conf: 0.99, actual: 0.75 },
-  ];
-
-  const bw = w * 0.07, gap = w * 0.045; // five pairs across the width
-  const baseY = h * 0.85, topY = h * 0.14;
-  const maxH = baseY - topY;
-  const startX = w * 0.06;
-
-  bars.forEach((b, i) => {
-    const x = startX + i * (bw * 2 + gap);
-    // Confidence bar
-    ctx.fillStyle = accent;
-    const ch = b.conf * maxH;
-    ctx.fillRect(x, baseY - ch, bw, ch);
-    // Actual bar
-    ctx.fillStyle = accent2;
-    const ah = b.actual * maxH;
-    ctx.fillRect(x + bw + 2, baseY - ah, bw, ah);
-    // Label
-    ctx.fillStyle = fg;
-    ctx.font = '9px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(b.label, x + bw, baseY + 12);
+  const muted = getColor('--muted'), hit = getColor('--c-green'), miss = getColor('--c-red');
+  // the ten ranges of the worked example: low, high, and what it turned out to be
+  const ranges = [[95, 105, 108], [40, 48, 44], [1.8, 2.2, 2.5], [210, 240, 236], [70, 80, 64], [12, 15, 13], [3.1, 3.5, 3.4], [150, 170, 181], [88, 96, 90], [25, 30, 31]];
+  const left = w * 0.34, right = w * 0.62, top = 30, row = (h - top - 34) / ranges.length;
+  let hits = 0;
+  ranges.forEach(([lo, hi, actual], i) => {
+    // every range drawn equally wide, so that only inside or outside shows
+    const y = top + (i + 0.5) * row, x = left + (actual - lo) / (hi - lo) * (right - left), ok = actual >= lo && actual <= hi;
+    if (ok) hits++;
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.moveTo(left, y - 4); ctx.lineTo(left, y + 4); ctx.moveTo(right, y - 4); ctx.lineTo(right, y + 4);
+    ctx.strokeStyle = muted; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fillStyle = ok ? hit : miss; ctx.fill();
   });
-
-  // Legend
-  ctx.fillStyle = accent;
-  ctx.fillRect(w * 0.15, h * 0.03, 10, 10);
-  ctx.fillStyle = fg;
-  ctx.font = '10px sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText('Confidence', w * 0.17 + 10, h * 0.03 + 9);
-
-  ctx.fillStyle = accent2;
-  ctx.fillRect(w * 0.5, h * 0.03, 10, 10);
-  ctx.fillStyle = fg;
-  ctx.fillText('Actual Accuracy', w * 0.52 + 10, h * 0.03 + 9);
+  ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = muted;
+  ctx.fillText(w < 440 ? 'Ten “90% sure” ranges' : 'Ten ranges you were “90% sure” of', w / 2, 18);
+  ctx.fillText(`The answer was inside ${hits} of 10. Being 90% sure means about 9`, w / 2, h - 12, w - 20);
+  ctx.textAlign = 'left'; ctx.fillStyle = hit; ctx.fillText('● inside', 12, 18); ctx.textAlign = 'right'; ctx.fillStyle = miss; ctx.fillText('● outside', w - 12, 18);
 };
 
 /* 10 — Disposition Effect: sell winners / hold losers arrows */

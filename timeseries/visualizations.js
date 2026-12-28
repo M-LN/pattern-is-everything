@@ -57,6 +57,40 @@ function drawAxes(ctx, w, h, pad, col) {
   ctx.beginPath(); ctx.moveTo(pad, pad); ctx.lineTo(pad, h - pad); ctx.lineTo(w - pad, h - pad); ctx.stroke();
 }
 
+function line(ctx, pts, color, width = 1.5, dash = []) {
+  ctx.beginPath(); pts.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]);
+}
+/* Names in the colour of what they name, in a row */
+function legend(ctx, x, y, items) {
+  ctx.font = '10px monospace'; ctx.textAlign = 'left';
+  // on a phone the letters shrink until the row fits
+  const room = ctx.canvas.width / DPR - x - 6, wide = items.reduce((a, [text]) => a + ctx.measureText(text).width + 16, -16);
+  if(wide > room) ctx.font = Math.max(7.5, 10 * room / wide) + 'px monospace';
+  items.forEach(([text, color]) => { ctx.fillStyle = color; ctx.fillText(text, x, y); x += ctx.measureText(text).width + 16; });
+}
+/* AR and MA side by side: the series a model makes from random shocks, and
+   what one single shock of 10 leaves behind in the steps after it. */
+function seriesAndShock(ctx, w, h, seed, model, title, ending) {
+  const col = colors(), pad = 30, n = 200, split = h*0.6;
+  ctx.clearRect(0, 0, w, h);
+  srand(seed);
+  const y = model(Array.from({length: n}, () => randN()*10)), top = Math.max(30, ...y.map(Math.abs)), mid = (pad + split)/2;
+  line(ctx, [[pad, mid], [w - pad, mid]], col.br, 1);
+  line(ctx, y.map((v,i) => [pad + i*(w - 2*pad)/n, mid - v/top*(split - pad)/2]), col.ac, 1.5);
+  const STEPS = 12, after = model([10, ...Array(STEPS).fill(0)]), down = after.some(v => v < -0.05), zero = split + (h - split)*(down ? 0.47 : 0.68), unit = (h - split)*(down ? 0.025 : 0.045), step = (w - 2*pad)/(STEPS + 1);
+  line(ctx, [[pad, zero], [w - pad, zero]], col.br, 1);
+  ctx.textAlign = 'center'; ctx.font = (step < 26 ? 8 : 10) + 'px monospace';
+  after.forEach((v,i) => {
+    const x = pad + (i + 0.5)*step;
+    ctx.fillStyle = i ? col.ac : getCSS('--c-orange'); ctx.fillRect(x - step*0.3, Math.min(zero, zero - v*unit), step*0.6, Math.max(Math.abs(v*unit), 0.5));
+    if(Math.abs(v) >= 0.05){ ctx.fillStyle = col.mt; ctx.fillText((v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.0', ''), x, v < 0 ? zero - v*unit + 11 : zero - v*unit - 4); }
+  });
+  ctx.textAlign = 'left'; ctx.fillStyle = col.mt; ctx.font = '11px monospace';
+  ctx.fillText(title, pad, pad - 10);
+  ctx.font = '10px monospace'; ctx.fillText('A single shock of 10: ' + ending, pad, h - 6, w - 2*pad);
+}
+
 /* ── DRAWS object ── */
 const DRAWS = {
 
@@ -72,22 +106,18 @@ const DRAWS = {
     ctx.clearRect(0,0,w,h);
     drawAxes(ctx, w, h, pad, col);
     srand(7);
-    const n = 200, dx = (w - 2*pad) / n;
-    // stationary
-    ctx.beginPath(); ctx.strokeStyle = col.ac; ctx.lineWidth = 1.5;
-    for(let i=0;i<n;i++){
-      const x = pad + i*dx, y = h/2 + randN()*30 + trend * i * 0.5;
-      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
-    }
-    ctx.stroke();
-    // mean line
-    ctx.setLineDash([4,4]); ctx.strokeStyle = col.mt; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(pad, h/2); ctx.lineTo(w-pad, h/2 + trend*(n)*0.5); ctx.stroke();
-    ctx.setLineDash([]);
-    // labels
+    const n = 200, dx = (w - 2*pad) / n, noise = Array.from({length: n}, randN);
+    // the level climbs from the bottom of the picture to the top at full strength
+    const level = i => h/2 - trend * (i/n - 0.5) * (h - 2*pad) * 0.75, y = i => level(i) - noise[i] * 17;
+    line(ctx, noise.map((_,i) => [pad + i*dx, y(i)]), col.ac, 1.5);
+    line(ctx, [[pad, level(0)], [w - pad, level(n)]], col.mt, 1, [4,4]);
+    // the average of each half: the same in a stationary series
+    const half = [0,1].map(k => { const v = noise.slice(k*100, k*100+100).map((_,i) => y(k*100+i)); return v.reduce((a,b) => a+b, 0) / 100; });
+    half.forEach((m,k) => line(ctx, [[pad + k*100*dx + 4, m], [pad + (k+1)*100*dx - 4, m]], getCSS('--c-orange'), 2.5));
     ctx.fillStyle = col.mt; ctx.font = '11px monospace';
     ctx.fillText('t', w - pad + 6, h - pad + 4);
-    ctx.fillText(trend > 0.3 ? 'Non-stationary (trending)' : 'Stationary', pad + 4, pad - 8);
+    ctx.fillText(trend > 0 ? 'Not stationary: the level climbs' : 'Stationary', pad + 4, pad - 8);
+    ctx.fillStyle = getCSS('--c-orange'); ctx.fillText('Average of each half', pad + 4, h - 10);
   }
   draw();
   if(slider) slider.oninput = draw;
@@ -97,51 +127,42 @@ const DRAWS = {
 'autocorrelation': function(){
   const s = setupCanvas('acfCanvas'); if(!s) return;
   const {ctx,w,h} = s, col = colors(), pad = 30;
-  const pSlider = document.getElementById('acfP');
-  const qSlider = document.getElementById('acfQ');
-  const pDisp = document.getElementById('acfPV');
-  const qDisp = document.getElementById('acfQV');
+  const pSlider = document.getElementById('acfP'), qSlider = document.getElementById('acfQ');
+  const pDisp = document.getElementById('acfPV'), qDisp = document.getElementById('acfQV');
   function draw(){
-    const p = pSlider ? +pSlider.value : 1;
-    const q = qSlider ? +qSlider.value : 0;
+    const p = pSlider ? +pSlider.value : 1, q = qSlider ? +qSlider.value : 0;
     if(pDisp) pDisp.textContent = p;
     if(qDisp) qDisp.textContent = q;
     ctx.clearRect(0,0,w,h);
-    const mid = h/2, barW = 12, maxLag = 20;
-    const acfX = pad, acfW = w/2 - pad*1.5;
-    const pacfX = w/2 + pad*0.5, pacfW = w/2 - pad*1.5;
-    // ACF section
-    ctx.fillStyle = col.mt; ctx.font = '10px monospace';
-    ctx.fillText('ACF', acfX, pad - 6);
-    ctx.strokeStyle = col.br; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(acfX, mid); ctx.lineTo(acfX + acfW, mid); ctx.stroke();
-    // confidence bands
-    ctx.setLineDash([3,3]); ctx.strokeStyle = col.ac2 + '55';
-    const cb = mid * 0.3;
-    ctx.beginPath(); ctx.moveTo(acfX, mid - cb); ctx.lineTo(acfX + acfW, mid - cb); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(acfX, mid + cb); ctx.lineTo(acfX + acfW, mid + cb); ctx.stroke();
-    ctx.setLineDash([]);
+    // AR weights built from partial autocorrelations (Durbin–Levinson), so the series is always stationary
+    let phi = [];
+    [0.7, 0.35, -0.4, 0.35, 0.3].slice(0, p).forEach(r => { phi = phi.map((f,i) => f - r * phi[phi.length-1-i]).concat(r); });
+    const theta = [0.6, 0.5, 0.45, 0.4, 0.4].slice(0, q);
+    // weights of past shocks, and from them the exact autocorrelation
+    const psi = [1], maxLag = 15;
+    for(let j=1;j<600;j++) psi.push((theta[j-1] || 0) + phi.reduce((a,f,k) => a + f * (psi[j-1-k] || 0), 0));
+    const cov = k => { let a = 0; for(let j=0;j+k<600;j++) a += psi[j]*psi[j+k]; return a; };
+    const acf = Array.from({length: maxLag+1}, (_,k) => cov(k) / cov(0));
+    // partial autocorrelation: what lag k adds when the nearer lags are known
+    const pacf = [1]; let a = [];
     for(let k=1;k<=maxLag;k++){
-      const x = acfX + k * (acfW/maxLag);
-      let val = Math.pow(0.7, k) * (k <= p ? 1 : 0.3);
-      if(q > 0 && k <= q) val = Math.max(val, 0.8 - 0.15*k);
-      if(k > Math.max(p+2,q)) val *= 0.15;
-      const bh = val * (mid - pad - 10);
-      ctx.fillStyle = col.ac; ctx.fillRect(x - barW/2, mid - bh, barW, bh);
+      const top = acf[k] - a.reduce((s,f,i) => s + f*acf[k-1-i], 0), bot = 1 - a.reduce((s,f,i) => s + f*acf[i+1], 0), r = top / bot;
+      a = a.map((f,i) => f - r * a[a.length-1-i]).concat(r); pacf.push(r);
     }
-    // PACF section
-    ctx.fillStyle = col.mt; ctx.fillText('PACF', pacfX, pad - 6);
-    ctx.strokeStyle = col.br; ctx.beginPath(); ctx.moveTo(pacfX, mid); ctx.lineTo(pacfX + pacfW, mid); ctx.stroke();
-    ctx.setLineDash([3,3]); ctx.strokeStyle = col.ac2 + '55';
-    ctx.beginPath(); ctx.moveTo(pacfX, mid - cb); ctx.lineTo(pacfX + pacfW, mid - cb); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(pacfX, mid + cb); ctx.lineTo(pacfX + pacfW, mid + cb); ctx.stroke();
-    ctx.setLineDash([]);
-    for(let k=1;k<=maxLag;k++){
-      const x = pacfX + k * (pacfW/maxLag);
-      let val = k <= p ? 0.8 / k : 0.05 * rand();
-      const bh = val * (mid - pad - 10);
-      ctx.fillStyle = col.ac2; ctx.fillRect(x - barW/2, mid - bh, barW, bh);
-    }
+    const mid = h/2 + 4, H = mid - pad - 8, band = 1.96 / Math.sqrt(200);
+    [[pad, acf, col.ac, 'ACF', q && !p ? q : 0], [w/2 + pad*0.5, pacf, col.ac2, 'PACF', p && !q ? p : 0]].forEach(([x0, vals, color, name, cut]) => {
+      const W = w/2 - pad*1.5, step = W / maxLag, bw = Math.min(12, step*0.6);
+      ctx.fillStyle = col.br; ctx.globalAlpha = 0.45; ctx.fillRect(x0, mid - band*H, W, 2*band*H); ctx.globalAlpha = 1;
+      line(ctx, [[x0, mid], [x0 + W, mid]], col.mt, 1);
+      ctx.fillStyle = color;
+      for(let k=1;k<=maxLag;k++) ctx.fillRect(x0 + (k-0.5)*step - bw/2, Math.min(mid, mid - vals[k]*H), bw, Math.max(0.5, Math.abs(vals[k]*H)));
+      ctx.fillStyle = col.mt; ctx.font = '11px monospace'; ctx.textAlign = 'left';
+      ctx.fillText(name + (cut ? `: stops after lag ${cut}` : ''), x0, pad - 8, W);
+      ctx.font = '9px monospace'; ctx.textAlign = 'center';
+      [1,5,10,15].forEach(k => ctx.fillText(k, x0 + (k-0.5)*step, h - 22));
+    });
+    ctx.textAlign = 'left'; ctx.font = '10px monospace'; ctx.fillStyle = col.mt;
+    ctx.fillText(p || q ? `ARMA(${p},${q}). Grey: the noise band for 200 points` : 'Pure noise: nothing at any lag', pad, h - 6, w - 2*pad);
   }
   draw();
   if(pSlider) pSlider.oninput = draw;
@@ -286,36 +307,17 @@ const DRAWS = {
 /* 06 — AR Models */
 'ar-models': function(){
   const s = setupCanvas('arCanvas'); if(!s) return;
-  const {ctx,w,h} = s, col = colors(), pad = 30;
-  const phiSlider = document.getElementById('arPhi1');
-  const ordSlider = document.getElementById('arOrder');
-  const phiDisp = document.getElementById('arPhi1V');
-  const ordDisp = document.getElementById('arOrderV');
+  const {ctx,w,h} = s;
+  const phiSlider = document.getElementById('arPhi1'), ordSlider = document.getElementById('arOrder');
+  const phiDisp = document.getElementById('arPhi1V'), ordDisp = document.getElementById('arOrderV');
   function draw(){
-    const phi = (phiSlider ? +phiSlider.value : 70) / 100;
-    const order = ordSlider ? +ordSlider.value : 1;
-    if(phiDisp) phiDisp.textContent = phi.toFixed(2);
+    const phi1 = (phiSlider ? +phiSlider.value : 70) / 100, order = ordSlider ? +ordSlider.value : 1;
+    if(phiDisp) phiDisp.textContent = phi1.toFixed(2);
     if(ordDisp) ordDisp.textContent = order;
-    ctx.clearRect(0,0,w,h);
-    drawAxes(ctx, w, h, pad, col);
-    srand(3);
-    const n = 200, buf = [];
-    for(let i=0;i<order;i++) buf.push(0);
-    for(let i=order;i<n;i++){
-      let val = randN() * 8;
-      for(let p=1;p<=order;p++) val += (phi / p) * buf[i-p];
-      buf.push(val);
-    }
-    const mn = Math.min(...buf), mx = Math.max(...buf), range = mx - mn || 1;
-    const dx = (w - 2*pad) / n;
-    ctx.beginPath(); ctx.strokeStyle = col.ac; ctx.lineWidth = 1.5;
-    for(let i=0;i<n;i++){
-      const x = pad + i*dx, y = pad + (1 - (buf[i]-mn)/range) * (h - 2*pad);
-      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
-    }
-    ctx.stroke();
-    ctx.fillStyle = col.mt; ctx.font = '11px monospace';
-    ctx.fillText(`AR(${order}), φ₁=${phi.toFixed(2)}`, pad+4, pad-6);
+    // φ₂ and φ₃ are small enough to keep the series stationary wherever φ₁ stands
+    const phi = [phi1, -0.3, 0.2].slice(0, order), names = ['φ₁','φ₂','φ₃'];
+    seriesAndShock(ctx, w, h, 3, shocks => { const y = []; shocks.forEach((e,i) => y.push(e + phi.reduce((a,f,k) => a + f*(y[i-1-k] || 0), 0))); return y; },
+      `AR(${order}): ` + phi.map((f,i) => names[i] + '=' + f.toFixed(2)).join(' '), 'it fades and never quite stops');
   }
   draw();
   if(phiSlider) phiSlider.oninput = draw;
@@ -325,36 +327,16 @@ const DRAWS = {
 /* 07 — MA Models */
 'ma-models': function(){
   const s = setupCanvas('maCanvas'); if(!s) return;
-  const {ctx,w,h} = s, col = colors(), pad = 30;
-  const thetaSlider = document.getElementById('maTheta1');
-  const ordSlider = document.getElementById('maOrder');
-  const thetaDisp = document.getElementById('maTheta1V');
-  const ordDisp = document.getElementById('maOrderV');
+  const {ctx,w,h} = s;
+  const thetaSlider = document.getElementById('maTheta1'), ordSlider = document.getElementById('maOrder');
+  const thetaDisp = document.getElementById('maTheta1V'), ordDisp = document.getElementById('maOrderV');
   function draw(){
-    const theta = (thetaSlider ? +thetaSlider.value : 60) / 100;
-    const order = ordSlider ? +ordSlider.value : 1;
-    if(thetaDisp) thetaDisp.textContent = theta.toFixed(2);
+    const theta1 = (thetaSlider ? +thetaSlider.value : 60) / 100, order = ordSlider ? +ordSlider.value : 1;
+    if(thetaDisp) thetaDisp.textContent = theta1.toFixed(2);
     if(ordDisp) ordDisp.textContent = order;
-    ctx.clearRect(0,0,w,h);
-    drawAxes(ctx, w, h, pad, col);
-    srand(5);
-    const n = 200, eps = [], vals = [];
-    for(let i=0;i<n;i++) eps.push(randN() * 10);
-    for(let i=0;i<n;i++){
-      let val = eps[i];
-      for(let q=1;q<=order;q++) if(i-q>=0) val += (theta / q) * eps[i-q];
-      vals.push(val);
-    }
-    const mn = Math.min(...vals), mx = Math.max(...vals), range = mx - mn || 1;
-    const dx = (w - 2*pad) / n;
-    ctx.beginPath(); ctx.strokeStyle = col.ac2; ctx.lineWidth = 1.5;
-    for(let i=0;i<n;i++){
-      const x = pad + i*dx, y = pad + (1 - (vals[i]-mn)/range) * (h - 2*pad);
-      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
-    }
-    ctx.stroke();
-    ctx.fillStyle = col.mt; ctx.font = '11px monospace';
-    ctx.fillText(`MA(${order}), θ₁=${theta.toFixed(2)}`, pad+4, pad-6);
+    const theta = [theta1, 0.4, 0.3].slice(0, order), names = ['θ₁','θ₂','θ₃'];
+    seriesAndShock(ctx, w, h, 5, shocks => shocks.map((e,i) => e + theta.reduce((a,t,k) => a + t*(shocks[i-1-k] || 0), 0)),
+      `MA(${order}): ` + theta.map((t,i) => names[i] + '=' + t.toFixed(2)).join(' '), `gone after ${order} step${order > 1 ? 's' : ''}`);
   }
   draw();
   if(thetaSlider) thetaSlider.oninput = draw;
@@ -516,55 +498,34 @@ const DRAWS = {
 'state-space': function(){
   const s = setupCanvas('kalmanCanvas'); if(!s) return;
   const {ctx,w,h} = s, col = colors(), pad = 30;
-  const qSlider = document.getElementById('kalmanQ');
-  const rSlider = document.getElementById('kalmanR');
-  const qDisp = document.getElementById('kalmanQV');
-  const rDisp = document.getElementById('kalmanRV');
+  const qSlider = document.getElementById('kalmanQ'), rSlider = document.getElementById('kalmanR');
+  const qDisp = document.getElementById('kalmanQV'), rDisp = document.getElementById('kalmanRV');
   function draw(){
-    const Q = (qSlider ? +qSlider.value : 20) / 100;
-    const R = (rSlider ? +rSlider.value : 50) / 100;
-    if(qDisp) qDisp.textContent = qSlider ? qSlider.value : 20;
-    if(rDisp) rDisp.textContent = rSlider ? rSlider.value : 50;
+    const q = qSlider ? +qSlider.value : 20, r = rSlider ? +rSlider.value : 50;
+    if(qDisp) qDisp.textContent = q;
+    if(rDisp) rDisp.textContent = r;
     ctx.clearRect(0,0,w,h);
     drawAxes(ctx, w, h, pad, col);
+    // Local level: the hidden state takes a random step of size q, each reading misses it by about r
     srand(13);
-    const n = 150, dx = (w - 2*pad) / n;
-    // True state
-    const truth = []; let st = 0;
-    for(let i=0;i<n;i++){ st += Math.sin(i*0.05)*0.5 + randN()*Q*2; truth.push(st); }
-    // Observations
+    const n = 150, dx = (w - 2*pad) / n, truth = []; let state = 0;
+    for(let i=0;i<n;i++) truth.push(state += randN()*q);
     srand(77);
-    const obs = truth.map(v => v + randN() * R * 30);
-    // Kalman filter
-    let xhat = 0, P = 1;
-    const filtered = [];
-    for(let i=0;i<n;i++){
-      // predict
-      const xpred = xhat, Ppred = P + Q*5;
-      // update
-      const K = Ppred / (Ppred + R*20);
-      xhat = xpred + K * (obs[i] - xpred);
-      P = (1 - K) * Ppred;
-      filtered.push(xhat);
-    }
-    const all = [...obs, ...truth, ...filtered];
-    const mn = Math.min(...all), mx = Math.max(...all), rng = mx - mn || 1;
-    const toY = v => pad + (1 - (v-mn)/rng) * (h - 2*pad);
-    // observations
-    ctx.fillStyle = col.fg + '33';
-    obs.forEach((v,i) => { ctx.beginPath(); ctx.arc(pad+i*dx, toY(v), 2, 0, Math.PI*2); ctx.fill(); });
-    // truth
-    ctx.beginPath(); ctx.strokeStyle = col.mt; ctx.lineWidth = 1; ctx.setLineDash([3,3]);
-    truth.forEach((v,i) => { const x=pad+i*dx; i===0?ctx.moveTo(x,toY(v)):ctx.lineTo(x,toY(v)); });
-    ctx.stroke(); ctx.setLineDash([]);
-    // filtered
-    ctx.beginPath(); ctx.strokeStyle = col.ac; ctx.lineWidth = 2;
-    filtered.forEach((v,i) => { const x=pad+i*dx; i===0?ctx.moveTo(x,toY(v)):ctx.lineTo(x,toY(v)); });
-    ctx.stroke();
+    const obs = truth.map(v => v + randN()*r);
+    // The Kalman filter, told those same two variances
+    let x = obs[0], P = r*r, K = 0;
+    const filtered = obs.map((y,i) => { if(i){ P += q*q; K = P / (P + r*r); x += K*(y - x); P *= 1 - K; } return x; });
+    const all = [...obs, ...truth], mn = Math.min(...all), mx = Math.max(...all);
+    const X = i => pad + i*dx, Y = v => pad + 6 + (1 - (v-mn)/(mx-mn)) * (h - 2*pad - 10);
+    ctx.fillStyle = col.mt; ctx.globalAlpha = 0.6;
+    obs.forEach((v,i) => { ctx.beginPath(); ctx.arc(X(i), Y(v), 2, 0, Math.PI*2); ctx.fill(); });
+    ctx.globalAlpha = 1;
+    line(ctx, truth.map((v,i) => [X(i), Y(v)]), getCSS('--c-orange'), 1.5, [4,3]);
+    line(ctx, filtered.map((v,i) => [X(i), Y(v)]), col.ac, 2);
+    const miss = a => Math.sqrt(a.reduce((t,v,i) => t + (v - truth[i])**2, 0) / n).toFixed(0);
+    legend(ctx, pad, pad - 10, [['Readings', col.mt], ['True state', getCSS('--c-orange')], ['Filter', col.ac]]);
     ctx.fillStyle = col.mt; ctx.font = '10px monospace';
-    ctx.fillText('— filtered', w - 120, pad + 12);
-    ctx.fillText('... true state', w - 120, pad + 24);
-    ctx.fillText('· observations', w - 120, pad + 36);
+    ctx.fillText(w < 480 ? `Error: readings ${miss(obs)}, filter ${miss(filtered)}` : `Moves ${Math.round(K*100)}% of the way to each reading. Typical error: readings ${miss(obs)}, filter ${miss(filtered)}`, pad, h - 10, w - 2*pad);
   }
   draw();
   if(qSlider) qSlider.oninput = draw;
@@ -575,47 +536,29 @@ const DRAWS = {
 'garch': function(){
   const s = setupCanvas('garchCanvas'); if(!s) return;
   const {ctx,w,h} = s, col = colors(), pad = 30;
-  const aSlider = document.getElementById('garchA');
-  const bSlider = document.getElementById('garchB');
-  const aDisp = document.getElementById('garchAV');
-  const bDisp = document.getElementById('garchBV');
+  const aSlider = document.getElementById('garchA'), bSlider = document.getElementById('garchB');
+  const aDisp = document.getElementById('garchAV'), bDisp = document.getElementById('garchBV');
   function draw(){
-    const alpha = (aSlider ? +aSlider.value : 10) / 100;
-    const beta = (bSlider ? +bSlider.value : 85) / 100;
+    const alpha = (aSlider ? +aSlider.value : 10) / 100, beta = (bSlider ? +bSlider.value : 85) / 100, sum = alpha + beta;
     if(aDisp) aDisp.textContent = alpha.toFixed(2);
     if(bDisp) bDisp.textContent = beta.toFixed(2);
     ctx.clearRect(0,0,w,h);
     srand(7);
-    const n = 200, dx = (w - 2*pad) / n;
-    const omega = 0.01;
-    let sigma2 = 1, eps;
-    const returns = [], vols = [];
-    for(let i=0;i<n;i++){
-      eps = randN() * Math.sqrt(sigma2);
-      returns.push(eps);
-      vols.push(Math.sqrt(sigma2));
-      sigma2 = omega + alpha * eps * eps + beta * sigma2;
-    }
-    // Returns
-    const mid = h / 2;
-    ctx.strokeStyle = col.br; ctx.lineWidth = 0.5;
-    ctx.beginPath(); ctx.moveTo(pad, mid); ctx.lineTo(w-pad, mid); ctx.stroke();
-    ctx.beginPath(); ctx.strokeStyle = col.fg + '88'; ctx.lineWidth = 1;
-    for(let i=0;i<n;i++){
-      const x = pad+i*dx, y = mid - returns[i]*15;
-      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
-    }
-    ctx.stroke();
-    // Volatility envelope
-    ctx.beginPath(); ctx.strokeStyle = col.ac; ctx.lineWidth = 1.5;
-    for(let i=0;i<n;i++){ const x=pad+i*dx, y=mid-vols[i]*15; i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }
-    ctx.stroke();
-    ctx.beginPath(); ctx.strokeStyle = col.ac; ctx.lineWidth = 1.5;
-    for(let i=0;i<n;i++){ const x=pad+i*dx, y=mid+vols[i]*15; i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }
-    ctx.stroke();
-    ctx.fillStyle = col.mt; ctx.font = '11px monospace';
-    ctx.fillText(`GARCH(1,1) α=${alpha.toFixed(2)} β=${beta.toFixed(2)}`, pad+4, pad-6);
-    ctx.fillText('— σ envelope', w - 120, pad + 4);
+    const n = 300, dx = (w - 2*pad) / n;
+    // ω is set so that the long-run variance is 1. With α + β at 1 or more there is no long-run level to return to
+    const settles = sum < 0.9999, omega = settles ? 1 - sum : 0.01;
+    let v = 1; const returns = [], vols = [];
+    for(let i=0;i<n;i++){ const e = randN() * Math.sqrt(v); returns.push(e); vols.push(Math.sqrt(v)); v = omega + alpha*e*e + beta*v; }
+    const top = Math.max(3.5, ...returns.map(Math.abs)) * 1.05, mid = h/2, Y = r => mid - r / top * (h/2 - pad);
+    ctx.save(); ctx.beginPath(); ctx.rect(pad, pad, w - 2*pad, h - 2*pad); ctx.clip();
+    line(ctx, [[pad, mid], [w - pad, mid]], col.br, 0.5);
+    ctx.strokeStyle = col.mt; ctx.lineWidth = 1;
+    returns.forEach((r,i) => { ctx.beginPath(); ctx.moveTo(pad+i*dx, mid); ctx.lineTo(pad+i*dx, Y(r)); ctx.stroke(); });
+    [1,-1].forEach(k => line(ctx, vols.map((q,i) => [pad+i*dx, Y(2*k*q)]), col.ac, 1.5));
+    ctx.restore();
+    legend(ctx, pad, pad - 10, [['Daily move', col.mt], ['±2σ expected that morning', col.ac]]);
+    ctx.fillStyle = col.mt; ctx.font = '10px monospace';
+    ctx.fillText(settles ? `α + β = ${sum.toFixed(2)}: half of a shock is gone after ${(Math.log(0.5)/Math.log(sum)).toFixed(1)} days` : `α + β = ${sum.toFixed(2)}: no long-run level to return to (scale: ±${Math.round(top).toLocaleString('en-US')})`, pad, h - 10, w - 2*pad);
   }
   draw();
   if(aSlider) aSlider.oninput = draw;
@@ -625,80 +568,59 @@ const DRAWS = {
 /* 14 — VAR Models */
 'var-models': function(){
   const s = setupCanvas('varCanvas'); if(!s) return;
-  const {ctx,w,h} = s, col = colors(), pad = 30;
-  drawAxes(ctx, w, h, pad, col);
-  srand(19);
-  const n = 150, dx = (w - 2*pad) / n;
-  // Two coupled series
-  let x1 = 0, x2 = 0;
-  const s1 = [], s2 = [];
-  for(let i=0;i<n;i++){
-    const nx1 = 0.6*x1 + 0.3*x2 + randN()*5;
-    const nx2 = 0.2*x1 + 0.5*x2 + randN()*5;
-    x1 = nx1; x2 = nx2;
-    s1.push(x1); s2.push(x2);
-  }
-  const all = [...s1,...s2];
-  const mn = Math.min(...all), mx = Math.max(...all), rng = mx - mn || 1;
-  const toY = v => pad + (1-(v-mn)/rng)*(h-2*pad);
-  ctx.beginPath(); ctx.strokeStyle = col.ac; ctx.lineWidth = 1.5;
-  s1.forEach((v,i) => { i===0?ctx.moveTo(pad+i*dx,toY(v)):ctx.lineTo(pad+i*dx,toY(v)); });
-  ctx.stroke();
-  ctx.beginPath(); ctx.strokeStyle = col.ac2; ctx.lineWidth = 1.5;
-  s2.forEach((v,i) => { i===0?ctx.moveTo(pad+i*dx,toY(v)):ctx.lineTo(pad+i*dx,toY(v)); });
-  ctx.stroke();
-  ctx.fillStyle = col.ac; ctx.font = '10px monospace'; ctx.fillText('Series 1 (GDP)', pad+4, pad-6);
-  ctx.fillStyle = col.ac2; ctx.fillText('Series 2 (Inflation)', pad+120, pad-6);
+  const {ctx,w,h} = s, col = colors(), pad = 30, STEPS = 12;
+  // A made-up VAR(1): oil follows its own past, petrol its own and that of oil
+  const next = ([oil, petrol]) => [0.7*oil, 0.4*oil + 0.4*petrol];
+  const colors2 = [col.ac, getCSS('--c-orange')];
+  [['Oil jumps by 10', [10,0]], ['Petrol jumps by 10', [0,10]]].forEach(([title, start], k) => {
+    const x0 = k*w/2 + pad, W = w/2 - pad*1.4, X = i => x0 + i/STEPS*W, Y = v => h - 46 - v/10*(h - 46 - 44);
+    const path = [start]; for(let i=0;i<STEPS;i++) path.push(next(path[i]));
+    ctx.font = '9px monospace'; ctx.fillStyle = col.mt; ctx.textAlign = 'right';
+    [0,5,10].forEach(v => { line(ctx, [[x0, Y(v)], [x0+W, Y(v)]], col.br, v ? 0.5 : 1); ctx.fillText(v, x0 - 5, Y(v) + 3); });
+    ctx.textAlign = 'center'; [0,4,8,12].forEach(i => ctx.fillText(i, X(i), h - 32));
+    [0,1].forEach(j => {
+      line(ctx, path.map((p,i) => [X(i), Y(p[j])]), colors2[j], 1.8);
+      ctx.fillStyle = colors2[j]; path.forEach((p,i) => { ctx.beginPath(); ctx.arc(X(i), Y(p[j]), 2.2, 0, Math.PI*2); ctx.fill(); });
+    });
+    ctx.fillStyle = col.fg; ctx.font = '11px monospace'; ctx.textAlign = 'left'; ctx.fillText(title, x0, 18);
+  });
+  legend(ctx, pad, h - 10, [['Oil', colors2[0]], ['Petrol', colors2[1]]]);
+  ctx.fillStyle = col.mt; ctx.font = '10px monospace'; ctx.textAlign = 'right'; ctx.fillText('weeks after the jump', w - pad*0.4, h - 10); ctx.textAlign = 'left';
 },
 
 /* 15 — Changepoint Detection */
 'changepoint-detection': function(){
   const s = setupCanvas('cpCanvas'); if(!s) return;
   const {ctx,w,h} = s, col = colors(), pad = 30;
-  const slider = document.getElementById('cpSens');
-  const disp = document.getElementById('cpSensV');
+  const slider = document.getElementById('cpSens'), disp = document.getElementById('cpSensV');
+  srand(31);
+  const n = 200, real = [60, 120, 160], means = [0, 25, -10, 30];
+  const vals = Array.from({length: n}, (_,i) => means[real.filter(c => i >= c).length] + randN()*12);
+  // squared error of one average over i … j−1, from running sums
+  const S = [0], Q = [0]; vals.forEach((v,i) => { S.push(S[i] + v); Q.push(Q[i] + v*v); });
+  const cost = (i,j) => Q[j] - Q[i] - (S[j] - S[i])**2 / (j - i);
+  const diffs = vals.slice(1).map((v,i) => Math.abs(v - vals[i])).sort((a,b) => a-b), noise = (diffs[diffs.length >> 1] / 0.954)**2; // variance, from the day-to-day changes
+  // the best set of cuts for this penalty: try every place for the last cut before each day
+  function segment(penalty){
+    const best = [-penalty], from = [0];
+    for(let j=1;j<=n;j++){ best[j] = Infinity; for(let i=0;i<j;i++){ const c = best[i] + cost(i,j) + penalty; if(c < best[j]){ best[j] = c; from[j] = i; } } }
+    const cuts = []; for(let j=n;j>0;j=from[j]) if(from[j]) cuts.unshift(from[j]);
+    return cuts;
+  }
   function draw(){
-    const sens = slider ? +slider.value : 50;
+    const sens = slider ? +slider.value : 50, times = 400 * Math.pow(400, -(sens-1)/99);
     if(disp) disp.textContent = sens;
     ctx.clearRect(0,0,w,h);
     drawAxes(ctx, w, h, pad, col);
-    srand(31);
-    const n = 200, dx = (w - 2*pad) / n;
-    // Piecewise series with mean shifts
-    const cps = [60, 120, 160];
-    const means = [0, 25, -10, 30];
-    const vals = [];
-    for(let i=0;i<n;i++){
-      let seg = 0;
-      for(const cp of cps) if(i >= cp) seg++;
-      vals.push(means[seg] + randN() * 12);
-    }
-    const mn = Math.min(...vals), mx = Math.max(...vals), rng = mx-mn||1;
-    const toY = v => pad + (1-(v-mn)/rng)*(h-2*pad);
-    ctx.beginPath(); ctx.strokeStyle = col.fg + '88'; ctx.lineWidth = 1.2;
-    vals.forEach((v,i) => { i===0?ctx.moveTo(pad+i*dx,toY(v)):ctx.lineTo(pad+i*dx,toY(v)); });
-    ctx.stroke();
-    // detected changepoints (sensitivity affects which ones show)
-    const threshold = 110 - sens;
-    for(const cp of cps){
-      const diff = Math.abs(means[cps.indexOf(cp)+1] - means[cps.indexOf(cp)]);
-      if(diff * 4 > threshold){
-        const x = pad + cp * dx;
-        ctx.setLineDash([4,3]); ctx.strokeStyle = getCSS('--c-red'); ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, h-pad); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = getCSS('--c-red'); ctx.font = '9px monospace';
-        ctx.fillText('CP', x + 3, pad + 12);
-      }
-    }
-    // segment means
-    let prev = 0;
-    ctx.setLineDash([6,3]); ctx.strokeStyle = col.ac; ctx.lineWidth = 1;
-    [...cps, n].forEach((cp,i) => {
-      ctx.beginPath(); ctx.moveTo(pad+prev*dx, toY(means[i])); ctx.lineTo(pad+cp*dx, toY(means[i])); ctx.stroke();
-      prev = cp;
-    });
-    ctx.setLineDash([]);
+    const cuts = segment(times * noise), dx = (w - 2*pad) / n, mn = Math.min(...vals), mx = Math.max(...vals);
+    const X = i => pad + i*dx, Y = v => pad + 4 + (1 - (v-mn)/(mx-mn)) * (h - 2*pad - 8), red = getCSS('--c-red');
+    line(ctx, vals.map((v,i) => [X(i), Y(v)]), col.mt, 1);
+    cuts.forEach(c => line(ctx, [[X(c), pad], [X(c), h - pad]], red, 1.5, [4,3]));
+    [0, ...cuts].forEach((a,k) => { const b = cuts[k] || n, m = (S[b] - S[a]) / (b - a); line(ctx, [[X(a), Y(m)], [X(b), Y(m)]], col.ac, 2.5); });
+    ctx.fillStyle = getCSS('--c-orange'); real.forEach(c => { ctx.beginPath(); ctx.moveTo(X(c), h - pad + 2); ctx.lineTo(X(c) - 4, h - pad + 9); ctx.lineTo(X(c) + 4, h - pad + 9); ctx.fill(); });
+    legend(ctx, pad, pad - 10, [[`${cuts.length} change${cuts.length === 1 ? '' : 's'} found`, red], ['▲ the 3 real ones', getCSS('--c-orange')]]);
+    ctx.fillStyle = col.mt; ctx.font = '10px monospace';
+    ctx.fillText(`A cut must remove ${times < 10 ? times.toFixed(1) : Math.round(times)} × the noise variance to count`, pad, h - 6, w - 2*pad);
   }
   draw();
   if(slider) slider.oninput = draw;
@@ -786,50 +708,33 @@ const DRAWS = {
 'temporal-cnn': function(){
   const s = setupCanvas('tcnCanvas'); if(!s) return;
   const {ctx,w,h} = s, col = colors(), pad = 30;
-  const lSlider = document.getElementById('tcnLayers');
-  const kSlider = document.getElementById('tcnKernel');
-  const lDisp = document.getElementById('tcnLayersV');
-  const kDisp = document.getElementById('tcnKernelV');
+  const lSlider = document.getElementById('tcnLayers'), kSlider = document.getElementById('tcnKernel');
+  const lDisp = document.getElementById('tcnLayersV'), kDisp = document.getElementById('tcnKernelV');
   function draw(){
-    const layers = lSlider ? +lSlider.value : 4;
-    const kernel = kSlider ? +kSlider.value : 3;
+    const layers = lSlider ? +lSlider.value : 4, kernel = kSlider ? +kSlider.value : 3;
     if(lDisp) lDisp.textContent = layers;
     if(kDisp) kDisp.textContent = kernel;
     ctx.clearRect(0,0,w,h);
-    const nodeR = 6, layerH = (h - 2*pad) / (layers + 1);
-    const nInputs = 16;
-    const nodeW = (w - 2*pad) / nInputs;
-    // Draw layers bottom-up
-    for(let l=0;l<=layers;l++){
-      const y = h - pad - l * layerH;
-      const dilation = Math.pow(2, l);
-      const rf = 1 + (kernel - 1) * dilation;
-      for(let n=0;n<nInputs;n++){
-        const x = pad + n * nodeW + nodeW/2;
-        ctx.fillStyle = l === 0 ? col.ac + '66' : l === layers ? col.ac2 + '66' : col.mt + '44';
-        ctx.beginPath(); ctx.arc(x, y, nodeR, 0, Math.PI*2); ctx.fill();
-        // connections to lower layer
-        if(l > 0){
-          const prevDil = Math.pow(2, l-1);
-          ctx.strokeStyle = col.ac + '33'; ctx.lineWidth = 0.8;
-          for(let k=0;k<kernel;k++){
-            const srcIdx = n - k * prevDil;
-            if(srcIdx >= 0 && srcIdx < nInputs){
-              const sx = pad + srcIdx * nodeW + nodeW/2;
-              const sy = h - pad - (l-1) * layerH;
-              ctx.beginPath(); ctx.moveTo(sx, sy - nodeR); ctx.lineTo(x, y + nodeR); ctx.stroke();
-            }
-          }
-        }
-      }
-      ctx.fillStyle = col.mt; ctx.font = '9px monospace'; ctx.textAlign = 'right';
-      if(l === 0) ctx.fillText('input', Math.max(pad - 6, ctx.measureText('input').width + 2), y + 4);
-      else ctx.fillText(`d=${dilation}`, pad - 6, y + 4);
+    const N = w < 480 ? 16 : 24, left = 40, nodeW = (w - left - 14) / N, layerH = (h - 2*pad - 6) / layers, R = Math.min(5, nodeW*0.32);
+    const X = i => left + (i + 0.5)*nodeW, Y = l => h - pad - 4 - l*layerH;
+    // layer l reads the layer below at steps of 2^(l−1); lit is what the newest output can see
+    const lit = Array.from({length: layers+1}, () => new Set()); lit[layers].add(N-1);
+    const edges = [];
+    for(let l=layers;l>0;l--) for(let i=0;i<N;i++) for(let k=0;k<kernel;k++){
+      const j = i - k * 2**(l-1); if(j < 0) continue;
+      const on = lit[l].has(i); if(on) lit[l-1].add(j);
+      edges.push([l, i, j, on]);
     }
-    ctx.textAlign = 'left';
-    const totalRF = 1 + (kernel - 1) * (Math.pow(2, layers) - 1);
-    ctx.fillStyle = col.mt; ctx.font = '11px monospace';
-    ctx.fillText(`Receptive field: ${totalRF}`, pad + 4, pad - 6);
+    edges.sort((a,b) => a[3] - b[3]).forEach(([l,i,j,on]) => { ctx.globalAlpha = on ? 0.9 : 0.12; line(ctx, [[X(j), Y(l-1)], [X(i), Y(l)]], on ? col.ac : col.mt, on ? 1.3 : 0.8); });
+    ctx.globalAlpha = 1;
+    for(let l=0;l<=layers;l++){
+      for(let i=0;i<N;i++){ ctx.beginPath(); ctx.arc(X(i), Y(l), R, 0, Math.PI*2); ctx.fillStyle = lit[l].has(i) ? (l === layers ? getCSS('--c-orange') : col.ac) : col.br; ctx.fill(); }
+      ctx.fillStyle = col.mt; ctx.font = '9px monospace'; ctx.textAlign = 'left';
+      ctx.fillText(l ? 'd=' + 2**(l-1) : 'input', 4, Y(l) + 3);
+    }
+    const field = 1 + (kernel-1) * (2**layers - 1);
+    ctx.font = '11px monospace'; ctx.fillText(`The newest output sees the last ${field} steps` + (field > N ? `, more than the ${N} drawn` : ''), left, pad - 12, w - left - 8);
+    ctx.font = '9px monospace'; ctx.textAlign = 'right'; ctx.fillText('now', X(N-1) + R, h - 8); ctx.textAlign = 'left'; ctx.fillText('← earlier', left, h - 8);
   }
   draw();
   if(lSlider) lSlider.oninput = draw;
@@ -924,78 +829,42 @@ const DRAWS = {
   const {ctx,w,h} = s, col = colors(), pad = 30;
   drawAxes(ctx, w, h, pad, col);
   srand(41);
-  const n = 100, dx = (w - 2*pad) / n;
-  const orig = [];
-  for(let i=0;i<n;i++) orig.push(Math.sin(i*0.15)*25 + randN()*8 + i*0.1);
-  // Original
-  ctx.beginPath(); ctx.strokeStyle = col.fg + '66'; ctx.lineWidth = 1;
-  orig.forEach((v,i) => { const x=pad+i*dx, y=h/2-v; i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
-  ctx.stroke();
-  // Rolling mean (7)
-  ctx.beginPath(); ctx.strokeStyle = col.ac; ctx.lineWidth = 2;
-  for(let i=6;i<n;i++){
-    let sum = 0; for(let j=i-6;j<=i;j++) sum += orig[j]; sum /= 7;
-    const x = pad+i*dx, y = h/2-sum;
-    i===6 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
-  }
-  ctx.stroke();
-  // Rolling std (7)
-  ctx.beginPath(); ctx.strokeStyle = col.ac2; ctx.lineWidth = 1.5; ctx.setLineDash([4,3]);
-  for(let i=6;i<n;i++){
-    let sum=0, sum2=0;
-    for(let j=i-6;j<=i;j++){ sum+=orig[j]; sum2+=orig[j]*orig[j]; }
-    const std = Math.sqrt(sum2/7 - (sum/7)**2);
-    const x = pad+i*dx, y = h - pad - std*4;
-    i===6 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
-  }
-  ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = col.ac; ctx.font = '10px monospace';
-  ctx.fillText('— rolling mean(7)', w - 180, pad + 4);
-  ctx.fillStyle = col.ac2;
-  ctx.fillText('--- rolling std(7)', w - 180, pad + 18);
+  const n = 100, dx = (w - 2*pad) / n, y = Array.from({length: n}, (_,i) => Math.sin(i*0.15)*25 + randN()*8 + i*0.1);
+  // the seven days before each day, today left out: only what was known when the forecast is made
+  const before = i => y.slice(i-7, i), mean = a => a.reduce((p,q) => p+q, 0) / a.length, sd = a => Math.sqrt(mean(a.map(v => (v - mean(a))**2)));
+  const X = i => pad + i*dx, days = [...y.keys()].filter(i => i >= 7), Y = v => h*0.42 - v*(h/240);
+  line(ctx, y.map((v,i) => [X(i), Y(v)]), col.mt, 1);
+  line(ctx, days.map(i => [X(i), Y(mean(before(i)))]), col.ac, 2);
+  line(ctx, days.map(i => [X(i), h - pad - sd(before(i))*2.4]), col.ac2, 1.5, [4,3]);
+  legend(ctx, pad, pad - 10, [['Series', col.mt], ['Mean of the 7 days before', col.ac], ['Their spread', col.ac2]]);
+  ctx.fillStyle = col.mt; ctx.font = '10px monospace'; ctx.fillText('Each becomes a column in the table', pad, h - 10);
 },
 
 /* 22 — Cross-Validation for TS */
 'cross-validation-ts': function(){
   const s = setupCanvas('tscvCanvas'); if(!s) return;
   const {ctx,w,h} = s, col = colors(), pad = 30;
-  const fSlider = document.getElementById('tscvFolds');
-  const mSlider = document.getElementById('tscvMode');
-  const fDisp = document.getElementById('tscvFoldsV');
-  const mDisp = document.getElementById('tscvModeV');
+  const fSlider = document.getElementById('tscvFolds'), mSlider = document.getElementById('tscvMode');
+  const fDisp = document.getElementById('tscvFoldsV'), mDisp = document.getElementById('tscvModeV');
   function draw(){
-    const folds = fSlider ? +fSlider.value : 5;
-    const mode = mSlider ? +mSlider.value : 1;
+    const folds = fSlider ? +fSlider.value : 5, expanding = !mSlider || +mSlider.value === 1;
     if(fDisp) fDisp.textContent = folds;
-    if(mDisp) mDisp.textContent = mode === 1 ? 'Expanding' : 'Sliding';
+    if(mDisp) mDisp.textContent = expanding ? 'Expanding' : 'Sliding';
     ctx.clearRect(0,0,w,h);
-    const rowH = (h - 2*pad) / folds;
-    const barH = rowH * 0.6;
-    const totalW = w - 2*pad;
+    // the series in equal blocks: two to begin with, and one to test on in each fold
+    const START = 2, blocks = folds + START, left = 58, W = w - left - 12, bw = W / blocks, rowH = (h - 2*pad) / folds, barH = Math.min(24, rowH*0.65);
     for(let f=0;f<folds;f++){
-      const y = pad + f * rowH;
-      const testEnd = (f + 1) / folds;
-      const testStart = testEnd - 1 / (folds + 1);
-      const trainStart = mode === 1 ? 0 : Math.max(0, testStart - 2 / folds);
-      // Train
-      ctx.fillStyle = col.ac + '55';
-      const tx = pad + trainStart * totalW;
-      const tw = (testStart - trainStart) * totalW;
-      ctx.fillRect(tx, y + (rowH-barH)/2, tw, barH);
-      // Test
-      ctx.fillStyle = col.ac2 + '77';
-      const testX = pad + testStart * totalW;
-      const testW = (testEnd - testStart) * totalW;
-      ctx.fillRect(testX, y + (rowH-barH)/2, testW, barH);
-      // Label
-      ctx.fillStyle = col.mt; ctx.font = '9px monospace';
-      ctx.fillText(`Fold ${f+1}`, pad + 5, y + rowH/2 + 3);
+      const y = pad + f*rowH + (rowH - barH)/2;
+      for(let b=0;b<blocks;b++){
+        const test = b === f + START, train = b < f + START && (expanding || b >= f);
+        ctx.fillStyle = test ? getCSS('--c-orange') : train ? col.ac : col.br;
+        ctx.globalAlpha = test || train ? 0.75 : 0.35;
+        ctx.fillRect(left + b*bw, y, bw - 2, barH);
+      }
+      ctx.globalAlpha = 1; ctx.fillStyle = col.mt; ctx.font = '10px monospace'; ctx.fillText(`Fold ${f+1}`, 8, y + barH/2 + 3);
     }
-    // Legend
-    ctx.fillStyle = col.ac + '55'; ctx.fillRect(w - 160, pad - 16, 20, 10);
-    ctx.fillStyle = col.mt; ctx.font = '10px monospace'; ctx.fillText('Train', w - 134, pad - 7);
-    ctx.fillStyle = col.ac2 + '77'; ctx.fillRect(w - 80, pad - 16, 20, 10);
-    ctx.fillStyle = col.mt; ctx.fillText('Test', w - 54, pad - 7);
+    legend(ctx, left, pad - 12, [['Train', col.ac], ['Test', getCSS('--c-orange')], ['Not used', col.mt]]);
+    ctx.fillStyle = col.mt; ctx.font = '10px monospace'; ctx.fillText('Time →', left, h - 10);
   }
   draw();
   if(fSlider) fSlider.oninput = draw;
@@ -1006,35 +875,26 @@ const DRAWS = {
 'backtesting-forecasts': function(){
   const s = setupCanvas('btCanvas'); if(!s) return;
   const {ctx,w,h} = s, col = colors(), pad = 30;
-  drawAxes(ctx, w, h, pad, col);
+  // seven years of made-up monthly sales: growth, a season and noise
   srand(77);
-  const n = 120, fh = 20, dx = (w - 2*pad) / (n + fh);
-  const vals = [];
-  let v = 50;
-  for(let i=0;i<n+fh;i++){ v += Math.sin(i*0.1)*2 + randN()*3; vals.push(v); }
-  const mn = Math.min(...vals)-5, mx = Math.max(...vals)+5, rng = mx-mn;
-  const toY = v => pad + (1-(v-mn)/rng)*(h-2*pad);
-  // Actual
-  ctx.beginPath(); ctx.strokeStyle = col.fg; ctx.lineWidth = 1.5;
-  vals.forEach((v,i) => { const x=pad+i*dx; i===0?ctx.moveTo(x,toY(v)):ctx.lineTo(x,toY(v)); });
-  ctx.stroke();
-  // Forecast
-  srand(88);
-  ctx.beginPath(); ctx.strokeStyle = col.ac; ctx.lineWidth = 2; ctx.setLineDash([6,3]);
-  for(let i=n;i<n+fh;i++){
-    const x = pad+i*dx;
-    const fv = vals[n-1] + (i-n)*0.5 + randN()*4;
-    i===n ? ctx.moveTo(x,toY(fv)) : ctx.lineTo(x,toY(fv));
-  }
-  ctx.stroke(); ctx.setLineDash([]);
-  // Split line
-  const splitX = pad + n*dx;
-  ctx.strokeStyle = col.mt; ctx.lineWidth = 1; ctx.setLineDash([3,3]);
-  ctx.beginPath(); ctx.moveTo(splitX, pad); ctx.lineTo(splitX, h-pad); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillStyle = col.mt; ctx.font = '10px monospace';
-  ctx.fillText('← History', pad + 4, pad - 6);
-  ctx.fillStyle = col.ac; ctx.fillText('Forecast →', splitX + 4, pad - 6);
+  const n = 84, y = Array.from({length: n}, (_,i) => 60 + i*0.5 + 12*Math.sin(i/12*2*Math.PI) + randN()*4), avg = a => a.reduce((p,q) => p+q, 0) / a.length;
+  const X = i => pad + i/(n-1)*(w - 2*pad), mn = Math.min(...y) - 4, mx = Math.max(...y) + 4, Y = v => 28 + (1 - (v-mn)/(mx-mn))*(h - 28 - 58);
+  line(ctx, y.map((v,i) => [X(i), Y(v)]), col.mt, 1.3);
+  const miss = [];
+  // stand at four year ends, know only what came before, and forecast the next twelve months:
+  // the same month last year plus the growth over the year
+  [36,48,60,72].forEach((t,k) => {
+    const grow = avg(y.slice(t-12, t)) - avg(y.slice(t-24, t-12)), f = y.slice(t-12, t).map(v => v + grow), e = f.map((v,i) => v - y[t+i]);
+    miss.push(...e.map((v,i) => [v, y[t+i]]));
+    line(ctx, [[X(t-0.5), 26], [X(t-0.5), h - 46]], col.br, 1, [3,3]);
+    line(ctx, f.map((v,i) => [X(t+i), Y(v)]), k % 2 ? getCSS('--c-orange') : col.ac, 2);
+    ctx.fillStyle = col.mt; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+    ctx.fillText((w < 480 ? '' : 'MAE ') + avg(e.map(Math.abs)).toFixed(1), X(t+5.5), h - 34);
+  });
+  ctx.textAlign = 'left'; if(w >= 480) ctx.fillText('Miss, year by year:', pad, h - 34); else ctx.fillText('MAE:', pad, h - 34);
+  legend(ctx, pad, 14, [['Sales', col.mt], [w < 480 ? 'Forecasts, each made at a dashed line' : 'Forecasts, each from what was known at the dashed line', col.ac]]);
+  ctx.fillStyle = col.fg; ctx.font = '11px monospace';
+  ctx.fillText(`All 48 months: MAE ${avg(miss.map(m => Math.abs(m[0]))).toFixed(1)}   RMSE ${Math.sqrt(avg(miss.map(m => m[0]**2))).toFixed(1)}   MAPE ${(100*avg(miss.map(m => Math.abs(m[0]/m[1])))).toFixed(1)}%`, pad, h - 12, w - 2*pad);
 },
 
 /* 24 — Anomaly Detection */
@@ -1085,46 +945,29 @@ const DRAWS = {
 /* 25 — Forecast Ensembles */
 'forecast-ensembles': function(){
   const s = setupCanvas('ensembleCanvas'); if(!s) return;
-  const {ctx,w,h} = s, col = colors(), pad = 30;
-  drawAxes(ctx, w, h, pad, col);
+  const {ctx,w,h} = s, col = colors(), pad = 30, H = 12;
   srand(99);
-  const n = 100, fh = 30, dx = (w - 2*pad) / (n + fh);
-  const base = []; let v = 0;
-  for(let i=0;i<n+fh;i++){ v += Math.sin(i*0.08)*1.5 + randN()*2; base.push(v); }
-  const mn = Math.min(...base)-10, mx = Math.max(...base)+10, rng = mx-mn;
-  const toY = v => pad + (1-(v-mn)/rng)*(h-2*pad);
-  // Actual
-  ctx.beginPath(); ctx.strokeStyle = col.fg + '66'; ctx.lineWidth = 1;
-  base.forEach((v,i) => { if(i<=n){ const x=pad+i*dx; i===0?ctx.moveTo(x,toY(v)):ctx.lineTo(x,toY(v)); }});
-  ctx.stroke();
-  // Individual forecasts
-  const modelColors = [getCSS('--c-red'), getCSS('--c-blue'), getCSS('--c-green')];
-  const modelNames = ['ARIMA','ETS','LSTM'];
-  const forecasts = [];
-  for(let m=0;m<3;m++){
-    srand(m*17+1);
-    const f = [];
-    for(let i=0;i<fh;i++){ f.push(base[n] + (i+1)*0.3*(m-1) + randN()*5*(1+m*0.3)); }
-    forecasts.push(f);
-    ctx.beginPath(); ctx.strokeStyle = modelColors[m] + '88'; ctx.lineWidth = 1; ctx.setLineDash([4,3]);
-    for(let i=0;i<fh;i++){ const x=pad+(n+i)*dx; i===0?ctx.moveTo(x,toY(f[i])):ctx.lineTo(x,toY(f[i])); }
-    ctx.stroke(); ctx.setLineDash([]);
-  }
-  // Ensemble (average)
-  ctx.beginPath(); ctx.strokeStyle = col.ac; ctx.lineWidth = 2.5;
-  for(let i=0;i<fh;i++){
-    const avg = (forecasts[0][i] + forecasts[1][i] + forecasts[2][i]) / 3;
-    const x = pad+(n+i)*dx;
-    i===0 ? ctx.moveTo(x,toY(avg)) : ctx.lineTo(x,toY(avg));
-  }
-  ctx.stroke();
-  // Legend
-  const lx = w - 140, ly = pad;
-  modelNames.forEach((name, i) => {
-    ctx.fillStyle = modelColors[i]; ctx.font = '9px monospace';
-    ctx.fillRect(lx, ly + i*14, 10, 8); ctx.fillText(name, lx + 14, ly + i*14 + 8);
+  const y = []; let level = 100, wave = 0;
+  for(let i=0;i<170;i++){ level += 0.25 + randN()*0.8; wave = 0.6*wave + randN()*2.2; y.push(level + wave); }
+  // three simple forecasts of the next twelve steps, from what is known at t
+  const steps = [...Array(H).keys()], K = 30;
+  const trend = t => { const v = y.slice(t-K, t), mid = (K-1)/2, m = v.reduce((a,b) => a+b, 0)/K, b = v.reduce((a,q,i) => a + (i-mid)*(q-m), 0) / v.reduce((a,_,i) => a + (i-mid)**2, 0); return steps.map(k => m + b*(K + k - mid)); };
+  const smooth = t => { let l = y[0]; for(let i=1;i<t;i++) l += 0.3*(y[i] - l); return steps.map(() => l); };
+  const models = [['Last value', t => steps.map(() => y[t-1]), getCSS('--c-red')], ['Trend line', trend, getCSS('--c-green')], ['Smoothing', smooth, getCSS('--c-purple')]];
+  models.push(['Average of the three', t => { const f = models.slice(0,3).map(m => m[1](t)); return steps.map(k => (f[0][k] + f[1][k] + f[2][k]) / 3); }, col.ac]);
+  // the average miss of each, from every starting point there is room for
+  const starts = []; for(let t=60;t+H<=y.length;t++) starts.push(t);
+  const mae = models.map(m => starts.reduce((a,t) => a + m[1](t).reduce((p,v,k) => p + Math.abs(v - y[t+k]), 0) / H, 0) / starts.length);
+  const T = 120, from = T - 60, right = w < 480 ? 150 : 210, X = i => pad*0.5 + (i - from)/(60 + H - 1)*(w - pad*0.5 - right), shown = y.slice(from, T + H);
+  const all = [...shown, ...models.flatMap(m => m[1](T))], mn = Math.min(...all), mx = Math.max(...all), Y = v => 22 + (1 - (v-mn)/(mx-mn))*(h - 22 - 34);
+  line(ctx, shown.map((v,i) => [X(from+i), Y(v)]), col.mt, 1.2);
+  line(ctx, [[X(T-0.5), 16], [X(T-0.5), h - 28]], col.br, 1, [3,3]);
+  models.forEach(([name, f, color], k) => {
+    line(ctx, f(T).map((v,i) => [X(T+i), Y(v)]), color, k === 3 ? 3 : 1.5);
+    ctx.fillStyle = color; ctx.font = (k === 3 ? 'bold ' : '') + '10px monospace'; ctx.textAlign = 'left';
+    ctx.fillText(name, w - right + 12, 46 + k*30); ctx.fillText('misses by ' + mae[k].toFixed(2), w - right + 12, 58 + k*30);
   });
-  ctx.fillStyle = col.ac; ctx.fillRect(lx, ly + 42, 10, 8); ctx.fillText('Ensemble', lx + 14, ly + 50);
+  ctx.fillStyle = col.mt; ctx.font = '10px monospace'; ctx.fillText(`One forecast drawn; the misses are averages from ${starts.length} starting points`, pad*0.5, h - 10, w - pad);
 },
 
 }; /* end DRAWS */

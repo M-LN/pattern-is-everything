@@ -62,61 +62,37 @@ function caption(ctx, text, x, y, color, size) {
   ctx.fillText(text, x, y);
 }
 
+/* Three tops, the middle one highest, over a neckline through the two lows
+   between them; upside down for the inverse. The measured move is the height of
+   the head over the neckline, laid off again from the neckline. */
+function headAndShoulders(id, inverse) {
+  const s = setupCanvas(id); if (!s) return;
+  const { ctx, w, h } = s, y = v => h * (inverse ? 1 - v : v), side = inverse ? 1 : -1;
+  const fg = getColor('--text'), muted = getColor('--muted'), color = getColor(inverse ? '--c-green' : '--c-red');
+  const head = 0.13, neck = 0.49, target = 2 * neck - head;
+  const pts = [[0.04, 0.7], [0.15, 0.31], [0.26, neck], [0.38, head], [0.5, neck], [0.61, 0.33], [0.705, neck], [0.76, 0.62], [0.79, 0.55], [0.88, target]];
+  ctx.beginPath(); pts.forEach(([a, b], i) => i ? ctx.lineTo(w * a, y(b)) : ctx.moveTo(w * a, y(b)));
+  ctx.strokeStyle = fg; ctx.lineWidth = 2; ctx.stroke();
+  const dash = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+  ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+  dash(w * 0.2, y(neck), w * 0.94, y(neck));
+  ctx.lineWidth = 1; dash(w * 0.38, y(head), w * 0.38, y(neck)); dash(w * 0.94, y(neck), w * 0.94, y(target)); dash(w * 0.84, y(target), w * 0.96, y(target));
+  ctx.setLineDash([]);
+  ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.fillStyle = muted; ctx.textAlign = 'center';
+  const tip = (t, a, b) => textOver(ctx, t, w * a, y(b) + (inverse ? 16 : -8));
+  tip(w < 480 ? 'Shoulder' : 'Left shoulder', 0.15, 0.31); tip('Head', 0.38, head); tip(w < 480 ? 'Shoulder' : 'Right shoulder', 0.61, 0.33);
+  ctx.fillStyle = color; textOver(ctx, 'Neckline', w * 0.5, y(neck) + (inverse ? -8 : 16));
+  ctx.beginPath(); ctx.arc(w * 0.705, y(neck), 4, 0, Math.PI * 2); ctx.fill();
+  ctx.textAlign = 'left'; textOver(ctx, 'The break', w * 0.725, y(neck) + (inverse ? 14 : -7));
+  ctx.textAlign = 'right'; textOver(ctx, 'Target: as far again', w * 0.83, y(target) + 4);
+}
+
 const DRAWS = {
 /* ─────────── 01 Head & Shoulders ─────────── */
-'head-and-shoulders'(canvas) {
-  const s = setupCanvas('headAndShouldersCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-  const green = getColor('--accent2') || '#2a7d5f';
-  const red = getColor('--accent') || '#2a44b8';
-  const fg = getColor('--text') || '#c9c9c9';
-  const muted = getColor('--muted') || '#666';
-  const pts = [
-    [w*0.05,h*0.7],[w*0.15,h*0.4],[w*0.25,h*0.6],[w*0.38,h*0.15],[w*0.5,h*0.55],
-    [w*0.62,h*0.35],[w*0.72,h*0.6],[w*0.85,h*0.9]
-  ];
-  // Price line
-  ctx.beginPath(); pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
-  ctx.strokeStyle = fg; ctx.lineWidth = 2; ctx.stroke();
-  // Neckline
-  ctx.setLineDash([5,4]);
-  ctx.beginPath(); ctx.moveTo(w*0.25,h*0.6); ctx.lineTo(w*0.72,h*0.6);
-  ctx.strokeStyle = red; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.setLineDash([]);
-  // Labels
-  ctx.fillStyle = muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Left Shoulder', w*0.15, h*0.33);
-  ctx.fillText('Head', w*0.38, h*0.08);
-  ctx.fillText('Right Shoulder', w*0.62, h*0.28);
-  ctx.fillStyle = red; textOver(ctx, 'Neckline', w*0.48, h*0.6+16);
-  ctx.fillStyle = muted; ctx.textAlign = 'right'; textOver(ctx, '↓ Breakdown target', w*0.78, h*0.85);
-},
+'head-and-shoulders'(canvas) { headAndShoulders('headAndShouldersCanvas', false); },
 
 /* ─────────── 02 Inverse H&S ─────────── */
-'inverse-head-and-shoulders'(canvas) {
-  const s = setupCanvas('inverseHeadAndShouldersCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-  const green = getColor('--accent2') || '#2a7d5f';
-  const fg = getColor('--text') || '#c9c9c9';
-  const muted = getColor('--muted') || '#666';
-  const pts = [
-    [w*0.05,h*0.3],[w*0.15,h*0.6],[w*0.25,h*0.4],[w*0.38,h*0.85],[w*0.5,h*0.45],
-    [w*0.62,h*0.65],[w*0.72,h*0.4],[w*0.85,h*0.1]
-  ];
-  ctx.beginPath(); pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
-  ctx.strokeStyle = fg; ctx.lineWidth = 2; ctx.stroke();
-  // Neckline
-  ctx.setLineDash([5,4]);
-  ctx.beginPath(); ctx.moveTo(w*0.25,h*0.4); ctx.lineTo(w*0.72,h*0.4);
-  ctx.strokeStyle = green; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillStyle = muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('L Shoulder', w*0.15, h*0.68);
-  ctx.fillText('Head', w*0.38, h*0.93);
-  ctx.fillText('R Shoulder', w*0.62, h*0.73);
-  ctx.fillStyle = green; ctx.fillText('Neckline', w*0.48, h*0.37);
-  ctx.fillStyle = muted; textOver(ctx, '↑ Breakout target', w*0.85, h*0.08);
-},
+'inverse-head-and-shoulders'(canvas) { headAndShoulders('inverseHeadAndShouldersCanvas', true); },
 
 /* ─────────── 03 Double Top ─────────── */
 'double-top'(canvas) {
@@ -571,28 +547,21 @@ trendlines(canvas) {
 /* ─────────── 23 Channels ─────────── */
 channels(canvas) {
   const s = setupCanvas('channelsCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-  const green = getColor('--accent2') || '#2a7d5f';
-  const fg = getColor('--text') || '#c9c9c9';
-  const muted = getColor('--muted') || '#666';
-  // Ascending channel
-  const offsetY = h*0.25;
-  ctx.beginPath(); ctx.moveTo(w*0.05,h*0.85); ctx.lineTo(w*0.95,h*0.25);
-  ctx.strokeStyle = green; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(w*0.05,h*0.85-offsetY); ctx.lineTo(w*0.95,h*0.25-offsetY);
-  ctx.strokeStyle = green; ctx.stroke();
-  // Fill channel
-  ctx.fillStyle = green+'10';
-  ctx.beginPath();
-  ctx.moveTo(w*0.05,h*0.85); ctx.lineTo(w*0.95,h*0.25);
-  ctx.lineTo(w*0.95,h*0.25-offsetY); ctx.lineTo(w*0.05,h*0.85-offsetY);
-  ctx.closePath(); ctx.fill();
-  // Price bouncing inside
-  const pts = [[w*0.1,h*0.8],[w*0.22,h*0.56],[w*0.32,h*0.72],[w*0.45,h*0.42],[w*0.55,h*0.58],[w*0.68,h*0.32],[w*0.78,h*0.48],[w*0.88,h*0.22]];
-  ctx.beginPath(); pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
-  ctx.strokeStyle = fg; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.fillStyle = muted; ctx.font = '10px \"IBM Plex Sans\", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Ascending channel — parallel trendlines', w*0.5, h-6);
+  const { ctx, w, h } = s, pw = (w - 40) / 3;
+  const fg = getColor('--text'), muted = getColor('--muted');
+  // the same waves between two parallel lines, tilted three ways
+  [['Ascending', 0.3, getColor('--c-green')], ['Descending', -0.3, getColor('--c-red')], ['Horizontal', 0, getColor('--c-blue')]].forEach(([name, tilt, color], k) => {
+    const x = t => 10 + k * (pw + 10) + t * pw, width = h * 0.24;
+    const low = t => h * 0.6 - (t - 0.5) * 2 * tilt * h * 0.45, high = t => low(t) - width;
+    ctx.beginPath(); ctx.moveTo(x(0), low(0)); ctx.lineTo(x(1), low(1)); ctx.lineTo(x(1), high(1)); ctx.lineTo(x(0), high(0)); ctx.closePath();
+    ctx.save(); ctx.globalAlpha = 0.08; ctx.fillStyle = color; ctx.fill(); ctx.restore();
+    ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+    [low, high].forEach(f => { ctx.beginPath(); ctx.moveTo(x(0), f(0)); ctx.lineTo(x(1), f(1)); ctx.stroke(); });
+    const turns = [[0.02, 0.45], [0.12, 0], [0.27, 1], [0.42, 0.04], [0.56, 0.97], [0.7, 0], [0.85, 1], [0.97, 0.5]];
+    ctx.beginPath(); turns.forEach(([t, up], i) => i ? ctx.lineTo(x(t), low(t) - up * width) : ctx.moveTo(x(t), low(t) - up * width));
+    ctx.strokeStyle = fg; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = color; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(name, x(0.5), h - 14);
+  });
 },
 
 /* ─────────── 24 Gaps ─────────── */
