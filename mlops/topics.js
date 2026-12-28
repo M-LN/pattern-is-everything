@@ -704,8 +704,8 @@ function buildModelPackaging() {
   </div>
   <p class="sub">// Put a model and everything it needs in one box that runs the same anywhere</p>
   <div class="va">
-    <div class="vl">Interactive: packaging pipeline flow</div>
-    <canvas class="fit" id="packCanvas" role="img" aria-label="Model Packaging &amp; Containers: Interactive: packaging pipeline flow"></canvas>
+    <div class="vl">From trained model to running container</div>
+    <canvas class="fit" id="packCanvas" role="img" aria-label="Model Packaging &amp; Containers: From trained model to running container"></canvas>
   </div>
   <p class="prose">A model works on the laptop of the person who trained it, and fails on the server. Often nothing is wrong with the model: a library has another version there, or a step of the preparation is missing. The cure is to pack everything together: the weights, the code that runs them, the exact versions of the libraries and the settings. The box, often a <strong>Docker image</strong>, then runs the same way wherever you put it. Change any one thing in it, and it is a new version and should have a new name.</p>
   <div class="fb"><div class="fm">Artifact = Model + Dependencies + Inference Code + Config</div><div class="fd"><span>Packaging</span> ensures every deployment gets the exact same model, libraries, and preprocessing: no "works on my machine" surprises.</div></div>
@@ -749,8 +749,8 @@ function buildServingPatterns() {
   </div>
   <p class="sub">// At once, overnight or as the data streams in: three ways to deliver predictions</p>
   <div class="va">
-    <div class="vl">Interactive: compare serving patterns</div>
-    <canvas class="fit" id="serveCanvas" role="img" aria-label="Serving Patterns: Interactive: compare serving patterns"></canvas>
+    <div class="vl">Interactive: how old the answer is, and how much is worked out</div>
+    <canvas class="fit" id="serveCanvas" role="img" aria-label="Serving Patterns: Interactive: how old the answer is, and how much is worked out"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Request Volume</span><input type="range" aria-label="Request Volume" id="serveVol" min="1" max="100" step="1" value="50"><span class="vd" id="serveVolV">50k/day</span></div>
     </div>
@@ -828,8 +828,8 @@ function buildLatencyThroughput() {
   </div>
   <p class="sub">// How long one user waits, how many can be served, and why the two pull against each other</p>
   <div class="va">
-    <div class="vl">Interactive: latency distribution with batch size</div>
-    <canvas class="fit" id="latencyCanvas" role="img" aria-label="Latency &amp; Throughput: Interactive: latency distribution with batch size"></canvas>
+    <div class="vl">Interactive: batch size, throughput and waiting time</div>
+    <canvas class="fit" id="latencyCanvas" role="img" aria-label="Latency &amp; Throughput: Interactive: batch size, throughput and waiting time"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Batch Size</span><input type="range" aria-label="Batch Size" id="latBatch" min="1" max="64" step="1" value="16"><span class="vd" id="latBatchV">16</span></div>
       <div class="cg"><span class="cl">p50</span><span class="vd" id="latP50" style="color:var(--accent)">—</span></div>
@@ -853,10 +853,10 @@ function buildGPUInference() {
   </div>
   <p class="sub">// When does a graphics card pay off, and when will an ordinary processor do?</p>
   <div class="va">
-    <div class="vl">Interactive: GPU vs CPU throughput comparison</div>
-    <canvas class="fit" id="gpuCanvas" role="img" aria-label="GPU Inference: Interactive: GPU vs CPU throughput comparison"></canvas>
+    <div class="vl">Interactive: the ceiling set by memory, on a CPU and a GPU</div>
+    <canvas class="fit" id="gpuCanvas" role="img" aria-label="GPU Inference: Interactive: the ceiling set by memory, on a CPU and a GPU"></canvas>
     <div class="ctrl">
-      <div class="cg"><span class="cl">Model Size (M params)</span><input type="range" aria-label="Model Size (M params)" id="gpuSize" min="1" max="1000" step="10" value="100"><span class="vd" id="gpuSizeV">100M</span></div>
+      <div class="cg"><span class="cl">Model Size (M params)</span><input type="range" aria-label="Model Size (M params)" id="gpuSize" min="1" max="1000" step="1" value="100"><span class="vd" id="gpuSizeV">100M</span></div>
     </div>
   </div>
   <p class="prose">An ordinary processor has a few strong workers, and a graphics card has thousands of simple ones. Most of a model’s work is the same small calculation done millions of times, which can be split between them, so a large model runs many times faster on the card. But the card is expensive, and it costs the same when it stands idle. A small model on tabular data may do just as well without one. For a large model the limit is often not the arithmetic but how fast the weights can be fetched from memory. So measure before you rent.</p>
@@ -919,8 +919,8 @@ function buildModelMonitoring() {
   </div>
   <p class="sub">// What to watch once a model is live: its answers, its inputs and the system around it</p>
   <div class="va">
-    <div class="vl">Interactive: monitoring dashboard simulation</div>
-    <canvas class="fit" id="monitorCanvas" role="img" aria-label="Model Monitoring Dashboards: Interactive: monitoring dashboard simulation"></canvas>
+    <div class="vl">A made-up dashboard</div>
+    <canvas class="fit" id="monitorCanvas" role="img" aria-label="Model Monitoring Dashboards: A made-up dashboard"></canvas>
   </div>
   <p class="prose">A website that breaks is noticed at once. A model that is wrong goes on answering, and someone finds out months later. So watch three layers. The <strong>system</strong>: does it answer, and fast enough? The <strong>data</strong>: do the inputs look as they used to, or is a field suddenly empty? The <strong>model</strong>: does it give about the same mix of answers as before? The true outcomes often arrive weeks later, so a change in the mix of answers may be the earliest sign you get.</p>
   <p class="prose">A common pair of tools is Prometheus, which collects the numbers, and Grafana, which shows them.</p>
@@ -947,8 +947,8 @@ function buildAlertingSLOs() {
   </div>
   <p class="sub">// Decide how good is good enough, and wake people only when that is at risk</p>
   <div class="va">
-    <div class="vl">Interactive: error budget burn rate</div>
-    <canvas class="fit" id="sloCanvas" role="img" aria-label="Alerting &amp; SLOs: Interactive: error budget burn rate"></canvas>
+    <div class="vl">Interactive: one made-up month against your target</div>
+    <canvas class="fit" id="sloCanvas" role="img" aria-label="Alerting &amp; SLOs: Interactive: one made-up month against your target"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">SLO Target %</span><input type="range" aria-label="SLO Target %" id="sloTarget" min="90" max="100" step="0.1" value="99.5"><span class="vd" id="sloTargetV">99.5%</span></div>
     </div>
@@ -970,8 +970,8 @@ function buildShadowScoring() {
   </div>
   <p class="sub">// Run the new model beside the old one on real traffic, without anyone seeing its answers</p>
   <div class="va">
-    <div class="vl">Interactive: champion vs challenger comparison</div>
-    <canvas class="fit" id="shadowCanvas" role="img" aria-label="Shadow Mode &amp; Champion/Challenger: Interactive: champion vs challenger comparison"></canvas>
+    <div class="vl">The way of a request with a challenger in the shadow</div>
+    <canvas class="fit" id="shadowCanvas" role="img" aria-label="Shadow Mode &amp; Champion/Challenger: The way of a request with a challenger in the shadow"></canvas>
   </div>
   <p class="prose">You think your new model is better, but you do not want to try it out on customers. Let it run in the <strong>shadow</strong>. Every real request goes to both models, the old one answers, and what the new one would have said is only written down. When you learn the true outcomes, you can see which of them was right more often. The old one is called the <strong>champion</strong>, the new one the <strong>challenger</strong>. It is safe, but one thing you cannot see this way: how people would have reacted to the new answers.</p>
   <div class="callout bridge">Shadow scoring is <a href="../stats/#walk-forward">walk-forward validation</a> running live. In markets, <a href="../sandbox/markets/index.html#paper-trading">paper trading</a> serves the same purpose: test with real data without real consequences.</div>
@@ -989,8 +989,8 @@ function buildDataQuality() {
   </div>
   <p class="sub">// Stop bad data at the door, before it reaches the model</p>
   <div class="va">
-    <div class="vl">Interactive: data quality pipeline flow</div>
-    <canvas class="fit" id="dqCanvas" role="img" aria-label="Data Quality Gates: Interactive: data quality pipeline flow"></canvas>
+    <div class="vl">The gates of a data pipeline</div>
+    <canvas class="fit" id="dqCanvas" role="img" aria-label="Data Quality Gates: The gates of a data pipeline"></canvas>
   </div>
   <p class="prose">A supplier renames a column, and from that day the income is empty for every customer. Nothing crashes, and the model answers as confidently as ever, only wrongly. A <strong>data quality gate</strong> is a check between the data and the model. Are all the columns there? Are the values within reason? Is anything missing? Is the data from today? If not, it is stopped, or someone is told. The check belongs in two places, before training and before each prediction. A late result is a nuisance, but a wrong one that nobody notices can cost far more.</p>
   <div class="code-block"><pre><span class="cm"># Python: Great Expectations data quality check</span>
@@ -1020,8 +1020,8 @@ function buildMLPipelines() {
   </div>
   <p class="sub">// Turn the road from raw data to a running model into steps that can be repeated</p>
   <div class="va">
-    <div class="vl">Interactive: ML pipeline DAG</div>
-    <canvas class="fit" id="pipeCanvas" role="img" aria-label="ML Pipelines: Interactive: ML pipeline DAG"></canvas>
+    <div class="vl">The steps of an ML pipeline</div>
+    <canvas class="fit" id="pipeCanvas" role="img" aria-label="ML Pipelines: The steps of an ML pipeline"></canvas>
   </div>
   <p class="prose">Fetch the data, clean it, train, test, put the model into use. Done by hand, each step depends on someone remembering how it was done last time. A <strong>pipeline</strong> writes the steps down as code, and says which of them must wait for which. The computer can then run the whole chain the same way every time. It can run steps side by side when they do not depend on each other, skip those where nothing has changed, and start again from the step that failed instead of from the beginning.</p>
   <p class="prose">A chart of such steps is called a <strong>DAG</strong>, a directed acyclic graph: arrows from step to step, and no way to go round in a circle.</p>
@@ -1049,8 +1049,8 @@ function buildFeatureStores() {
   </div>
   <p class="sub">// Work out each input once, and use the same value in training and in production</p>
   <div class="va">
-    <div class="vl">Interactive: feature store architecture</div>
-    <canvas class="fit" id="featCanvas" role="img" aria-label="Feature Stores: Interactive: feature store architecture"></canvas>
+    <div class="vl">One set of features, two stores</div>
+    <canvas class="fit" id="featCanvas" role="img" aria-label="Feature Stores: One set of features, two stores"></canvas>
   </div>
   <p class="prose">A model was trained on “orders in the last 30 days”, worked out by one piece of code. In production another piece of code works it out a little differently, and the model does worse without anyone seeing why. That is <strong>training–serving skew</strong>. A feature store works out each input in one place and hands it to both sides: the history for training, the newest value for live predictions. It can also tell what the value was on a given day, so that the training does not get to see what only happened later.</p>
   <p class="prose">The store for training is called <strong>offline</strong> and the one for live use <strong>online</strong>. To look up values as they were at the time is a <strong>point-in-time join</strong>.</p>
@@ -1086,8 +1086,8 @@ function buildExperimentTracking() {
   </div>
   <p class="sub">// Write down every run, so that you can find the good one again and explain it</p>
   <div class="va">
-    <div class="vl">Interactive: experiment comparison table</div>
-    <canvas class="fit" id="expCanvas" role="img" aria-label="Experiment Tracking: Interactive: experiment comparison table"></canvas>
+    <div class="vl">Ten runs of two settings, made up</div>
+    <canvas class="fit" id="expCanvas" role="img" aria-label="Experiment Tracking: Ten runs of two settings, made up"></canvas>
   </div>
   <p class="prose">You have trained forty versions over three weeks. One of them was good, but which one, and what did you do differently? Experiment tracking writes each run down as it happens: the settings, the results, the version of the code and of the data, and the model that came out. You can then compare the runs side by side and repeat the good one. It also keeps you honest. When all forty are on the list, it is easier to see that the best of them may simply have been the lucky one.</p>
   <p class="prose">MLflow and Weights &amp; Biases are two widely used tools.</p>
@@ -1116,8 +1116,8 @@ function buildCICDML() {
   </div>
   <p class="sub">// Test data, model and code automatically, every time something changes</p>
   <div class="va">
-    <div class="vl">Interactive: CI/CD pipeline stages</div>
-    <canvas class="fit" id="cicdCanvas" role="img" aria-label="CI/CD for ML: Interactive: CI/CD pipeline stages"></canvas>
+    <div class="vl">The stages of CI/CD for a model</div>
+    <canvas class="fit" id="cicdCanvas" role="img" aria-label="CI/CD for ML: The stages of CI/CD for a model"></canvas>
   </div>
   <p class="prose">In ordinary software, every change to the code is tested by a machine before it goes out. A model can change even when the code does not, because the data did, so there is more to test. Is the <strong>data</strong> as it should be? Is the new <strong>model</strong> at least as good as the one in use, for the small groups too? Does the finished <strong>service</strong> answer correctly and fast enough? Only when every answer is yes does the new version go out, and at first only to a few users.</p>
   <p class="prose">The name is short for <strong>continuous integration</strong>, where every change is tested at once, and <strong>continuous delivery</strong>, where a tested version is always ready to go out.</p>
@@ -1145,8 +1145,8 @@ function buildOrchestration() {
   </div>
   <p class="sub">// Run jobs in the right order, at the right time, and again when they fail</p>
   <div class="va">
-    <div class="vl">Interactive: DAG dependency graph</div>
-    <canvas class="fit" id="orchCanvas" role="img" aria-label="Orchestration &amp; Scheduling: Interactive: DAG dependency graph"></canvas>
+    <div class="vl">What must be done before what</div>
+    <canvas class="fit" id="orchCanvas" role="img" aria-label="Orchestration &amp; Scheduling: What must be done before what"></canvas>
   </div>
   <p class="prose">Every night at two the data must be fetched, cleaned and scored, in that order. One night the database does not answer. With a simple timer the next step runs anyway, on yesterday’s data. An <strong>orchestrator</strong> knows which jobs depend on which. It waits, tries again a little later, goes on when it works, and sends a message if it never does. When you have corrected an error in the code, it can also run the past 90 days again, a <strong>backfill</strong>. For that, every job must be safe to run twice.</p>
   <p class="prose">Airflow, Prefect and Dagster are three widely used ones.</p>
@@ -1180,11 +1180,11 @@ function buildModelCompression() {
   </div>
   <p class="sub">// Make a model smaller: cut weights away, or let a small model learn from the large one</p>
   <div class="va">
-    <div class="vl">Interactive: pruning vs accuracy tradeoff</div>
-    <canvas class="fit" id="compressCanvas" role="img" aria-label="Model Compression: Interactive: pruning vs accuracy tradeoff"></canvas>
+    <div class="vl">Interactive: what pruning does to a layer’s output</div>
+    <canvas class="fit" id="compressCanvas" role="img" aria-label="Model Compression: Interactive: what pruning does to a layer’s output"></canvas>
     <div class="ctrl">
-      <div class="cg"><span class="cl">Sparsity %</span><input type="range" aria-label="Sparsity %" id="compSparsity" min="0" max="99" step="1" value="50"><span class="vd" id="compSparsityV">50%</span></div>
-      <div class="cg"><span class="cl">Accuracy</span><span class="vd" id="compAcc" style="color:var(--accent)">—</span></div>
+      <div class="cg"><span class="cl">Sparsity %</span><input type="range" aria-label="Sparsity %" id="compSparsity" min="0" max="99" step="1" value="80"><span class="vd" id="compSparsityV">80%</span></div>
+      <div class="cg"><span class="cl">Output error</span><span class="vd" id="compAcc" style="color:var(--accent)">—</span></div>
     </div>
   </div>
   <p class="prose">A trained model is often larger than it needs to be, and there are two main ways to shrink it. <strong>Pruning</strong> removes the weights that do the least, usually those closest to zero. <strong>Distillation</strong> trains a small model, the student, to give the same answers as the large one, the teacher. That often works better than training the small one on its own, because the teacher’s answers say more than right or wrong: this is a cat, but it looks a little like a fox.</p>
@@ -1205,8 +1205,8 @@ function buildQuantization() {
   </div>
   <p class="sub">// Swap exact numbers for rougher ones: a smaller, faster model for a little lost accuracy</p>
   <div class="va">
-    <div class="vl">Interactive: precision vs accuracy vs speed</div>
-    <canvas class="fit" id="quantCanvas" role="img" aria-label="Quantization: Interactive: precision vs accuracy vs speed"></canvas>
+    <div class="vl">Rounding to 8 bits, and what one outlier does</div>
+    <canvas class="fit" id="quantCanvas" role="img" aria-label="Quantization: Rounding to 8 bits, and what one outlier does"></canvas>
   </div>
   <p class="prose">A weight such as 0.73918264 takes up 32 bits. Written as 0.74 it says nearly the same. Quantization rounds all the weights to a coarse scale, often the whole numbers from −128 to 127, which take 8 bits. The model then fills a quarter as much, and usually runs faster. The quick way is to round a finished model: <strong>post-training quantization</strong> (PTQ). If that costs too much accuracy, the rounding can be made part of the training, so that the model learns to live with it: <strong>quantization-aware training</strong> (QAT).</p>
   <div class="fb"><div class="fm">Memory &prop; bits &times; parameters</div><div class="fd">INT8 uses 4× less memory than FP32, enabling larger batch sizes and faster inference.</div></div>
@@ -1234,8 +1234,8 @@ function buildCachingLayers() {
   </div>
   <p class="sub">// Save the answers you have already worked out, and decide how long they stay good</p>
   <div class="va">
-    <div class="vl">Interactive: cache hit rate vs latency</div>
-    <canvas class="fit" id="cacheCanvas" role="img" aria-label="Caching &amp; Prediction Stores: Interactive: cache hit rate vs latency"></canvas>
+    <div class="vl">Interactive: cache hits against the average wait</div>
+    <canvas class="fit" id="cacheCanvas" role="img" aria-label="Caching &amp; Prediction Stores: Interactive: cache hits against the average wait"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Cache Hit Rate %</span><input type="range" aria-label="Cache Hit Rate %" id="cacheHit" min="0" max="100" step="1" value="70"><span class="vd" id="cacheHitV">70%</span></div>
       <div class="cg"><span class="cl">Avg Latency</span><span class="vd" id="cacheLatV" style="color:var(--accent)">—</span></div>
@@ -1282,8 +1282,8 @@ function buildCostGovernance() {
   </div>
   <p class="sub">// What does one prediction cost, and where is money being wasted?</p>
   <div class="va">
-    <div class="vl">Interactive: cost breakdown by category</div>
-    <canvas class="fit" id="costCanvas" role="img" aria-label="Cost Governance: Interactive: cost breakdown by category"></canvas>
+    <div class="vl">A made-up monthly bill</div>
+    <canvas class="fit" id="costCanvas" role="img" aria-label="Cost Governance: A made-up monthly bill"></canvas>
   </div>
   <p class="prose">A graphics card costs the same per hour whether it answers one question or a million, so the price of a prediction depends mostly on how busy the machine is. Work out that number first, the <strong>cost per prediction</strong>. Then see where the rest of the money goes: machines that stand idle, copies of data that nobody uses, training that is run for no reason. Take the largest first. Often nothing about the model has to change. And compare the cost with what a prediction is worth, because the cheapest model is not always the best buy.</p>
   <table class="mt">
@@ -1310,8 +1310,8 @@ function buildModelRegistry() {
   </div>
   <p class="sub">// One place that knows every version of a model, and which one is live</p>
   <div class="va">
-    <div class="vl">Interactive: model lifecycle states</div>
-    <canvas class="fit" id="regCanvas" role="img" aria-label="Model Registry &amp; Versioning: Interactive: model lifecycle states"></canvas>
+    <div class="vl">The states of a model version</div>
+    <canvas class="fit" id="regCanvas" role="img" aria-label="Model Registry &amp; Versioning: The states of a model version"></canvas>
   </div>
   <p class="prose">Which model is running right now, who trained it, and on what data? If the best answer is a file called final_v2_new, you have a problem. A <strong>model registry</strong> is a list of all versions with their history, and it says which one is being tested, which is in use and which is retired. To put a new one into use is to move a marker in the list. That makes it quick to go back too, as long as the old version has been kept. And you can require that a second person agrees before the marker is moved.</p>
   <p class="prose">The stages are usually called <strong>staging</strong>, <strong>production</strong> and <strong>archived</strong>.</p>
@@ -1346,8 +1346,8 @@ function buildLineageTracking() {
   </div>
   <p class="sub">// Follow a prediction back to the model, the code and the data behind it</p>
   <div class="va">
-    <div class="vl">Interactive: lineage graph</div>
-    <canvas class="fit" id="lineageCanvas" role="img" aria-label="Lineage Tracking: Interactive: lineage graph"></canvas>
+    <div class="vl">From raw data to a prediction, and back</div>
+    <canvas class="fit" id="lineageCanvas" role="img" aria-label="Lineage Tracking: From raw data to a prediction, and back"></canvas>
   </div>
   <p class="prose">A customer asks why a loan was refused. Or a file turns out to be wrong, and you need to know what it has touched. <strong>Lineage</strong> keeps the whole chain: this prediction came from that model, which was trained with this code, on those features, built from that data. You can follow it backwards to find a cause, and forwards to find everything that an error has spread to. It works only if the tools write it down as they run, because nobody keeps it up by hand.</p>
   <p class="prose">In some fields, such as finance, the rules ask for a record of this kind.</p>
@@ -1366,8 +1366,8 @@ function buildFairnessAudits() {
   </div>
   <p class="sub">// Does the model work equally well for everyone? Measure it group by group</p>
   <div class="va">
-    <div class="vl">Interactive: fairness metrics across groups</div>
-    <canvas class="fit" id="fairCanvas" role="img" aria-label="Fairness Audits: Interactive: fairness metrics across groups"></canvas>
+    <div class="vl">Two made-up groups, three measures</div>
+    <canvas class="fit" id="fairCanvas" role="img" aria-label="Fairness Audits: Two made-up groups, three measures"></canvas>
   </div>
   <p class="prose">A model can be right 90% of the time on the whole and still be much worse for one group, and the average hides it. An audit measures each group by itself. But what is fair? One answer is that the same share of each group should get a yes: <strong>demographic parity</strong>. Another looks at the two kinds of mistake one by one, a wrong yes and a wrong no, and asks that each is equally common in all groups: <strong>equalized odds</strong>. Both sound reasonable, but when the groups differ to begin with, they cannot normally both be met. So the choice has to be made openly, by people and not by the model.</p>
   <div class="fb"><div class="fm">Disparate Impact = P(ŷ=1|G=b) / P(ŷ=1|G=a)</div><div class="fd">A ratio below 0.8 (the "four-fifths rule") suggests adverse impact against group b.</div></div>
@@ -1398,8 +1398,8 @@ function buildReproducibility() {
   </div>
   <p class="sub">// Run it again and get the same result: hold the data, the code and the randomness fixed</p>
   <div class="va">
-    <div class="vl">Interactive: reproducibility checklist</div>
-    <canvas class="fit" id="reproCanvas" role="img" aria-label="Reproducibility: Interactive: reproducibility checklist"></canvas>
+    <div class="vl">A checklist for reproducible runs</div>
+    <canvas class="fit" id="reproCanvas" role="img" aria-label="Reproducibility: A checklist for reproducible runs"></canvas>
   </div>
   <p class="prose">You run the same training twice and get two different results. Which one do you trust, and was last week’s improvement real? Some of the difference is chance: random starting weights, random order of the data. Fix the <strong>seed</strong>, and the random numbers are the same each time. The rest comes from things that change without your noticing, such as a library, the data or the machine, so write down the version of each. Even then the last decimals may differ, because a computer’s sums depend a little on the order they are done in.</p>
   <p class="prose"><strong>Containers</strong> fix the software, and tools such as DVC keep versions of the data.</p>
@@ -1432,8 +1432,8 @@ function buildIncidentResponse() {
   </div>
   <p class="sub">// When a live model fails: stop the harm, go back to what worked, then find out why</p>
   <div class="va">
-    <div class="vl">Interactive: incident response decision tree</div>
-    <canvas class="fit" id="incidentCanvas" role="img" aria-label="Incident Response for ML: Interactive: incident response decision tree"></canvas>
+    <div class="vl">What to do when the model misbehaves</div>
+    <canvas class="fit" id="incidentCanvas" role="img" aria-label="Incident Response for ML: What to do when the model misbehaves"></canvas>
   </div>
   <p class="prose">When ordinary software fails, it usually says so. When a model fails, everything can look fine while the answers are wrong. First stop the harm: go back to the version that worked, a <strong>rollback</strong>, or use a simple backup, a <strong>fallback</strong>, such as a fixed rule or the last good answer. Only then look for the cause. The switch can also happen by itself when the errors pass a limit: a <strong>circuit breaker</strong>. Most of the damage is done before anyone notices, so the best investment is often to find out sooner.</p>
   <table class="mt">

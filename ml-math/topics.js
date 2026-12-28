@@ -1331,8 +1331,8 @@ function buildRegularization() {
   </div>
   <p class="sub">// Make the model pay for being complicated, so that it learns the pattern and not the noise</p>
   <div class="va">
-    <div class="vl">L1 vs L2 penalty contours: see how they constrain weights differently</div>
-    <canvas id="regCanvas" role="img" aria-label="Regularization: L1 vs L2 penalty contours — see how they constrain weights differently" height="240"></canvas>
+    <div class="vl">Interactive: the best weights with a penalty, for L1 and L2</div>
+    <canvas id="regCanvas" role="img" aria-label="Regularization: Interactive: the best weights with a penalty, for L1 and L2" height="240"></canvas>
     <div class="ctrl">
       <button class="btn" onclick="drawReg('l2')">L2 (ridge)</button>
       <button class="btn b2" onclick="drawReg('l1')">L1 (lasso)</button>
@@ -1461,8 +1461,8 @@ function buildWeightInit() {
   </div>
   <p class="sub">// The random numbers a network starts from can decide whether it learns at all</p>
   <div class="va">
-    <div class="vl">Activation variance through 10 layers with different initializations</div>
-    <canvas id="initCanvas" role="img" aria-label="Weight Initialization: Activation variance through 10 layers with different initializations" height="240"></canvas>
+    <div class="vl">The size of the signal through ten ReLU layers, for three ways to start</div>
+    <canvas id="initCanvas" role="img" aria-label="Weight Initialization: The size of the signal through ten ReLU layers, for three ways to start" height="240"></canvas>
     <div class="ctrl">
       <button class="btn" onclick="drawInit('random')">Random N(0,1)</button>
       <button class="btn b2" onclick="drawInit('xavier')">Xavier</button>
@@ -1474,7 +1474,7 @@ function buildWeightInit() {
   <div class="fb c2"><div class="fm">He/Kaiming: W ~ N(0, 2/fan_in)</div><div class="fd">Designed for <span>ReLU</span>: compensates for ReLU killing half the activations</div></div>
   <div class="code-block"><pre><span class="cm"># PyTorch initialization</span>
 nn.init.xavier_uniform_(layer.weight)     <span class="cm"># for tanh/sigmoid</span>
-nn.init.kaiming_normal_(layer.weight)     <span class="cm"># for ReLU (default)</span>
+nn.init.kaiming_normal_(layer.weight)     <span class="cm"># for ReLU</span>
 nn.init.zeros_(layer.bias)                <span class="cm"># biases → 0</span></pre></div>
   <div class="callout info"><strong>Modern practice:</strong> PyTorch's nn.Linear uses Kaiming uniform by default, but with a setting (a = √5) that makes the weights smaller than He’s rule: a variance of 1/(3·fan_in), not 2/fan_in. For a deep ReLU network, set it yourself. Transformers typically use small normal init (std ≈ 0.02) + special scaling for residual paths.</div>
   <div class="callout bridge">Xavier initialization sets variance to 1/fan_in — the same principle behind <a href="../markets/risk/#volatility-sizing">variance scaling</a>.</div>
@@ -1544,11 +1544,11 @@ function buildMLE() {
   </div>
   <p class="sub">// Choose the settings that make the data you saw most likely. The usual loss functions follow</p>
   <div class="va">
-    <div class="vl">Gaussian distribution: adjust mean and variance</div>
-    <canvas id="gaussCanvas" role="img" aria-label="MLE &amp; Gaussian: Gaussian distribution — adjust mean and variance" height="220"></canvas>
+    <div class="vl">Interactive: move the bell curve until five values are most likely</div>
+    <canvas id="gaussCanvas" role="img" aria-label="MLE &amp; Gaussian: Interactive: move the bell curve until five values are most likely" height="220"></canvas>
     <div class="ctrl">
-      <div class="cg"><span class="cl">Mean μ</span><input type="range" aria-label="Mean μ" id="gaussMu" min="-3" max="3" step="0.1" value="0" oninput="drawGauss()"><span class="vd" id="gaussMuV">0.0</span></div>
-      <div class="cg"><span class="cl">Std σ</span><input type="range" aria-label="Std σ" id="gaussSig" min="0.2" max="2.5" step="0.1" value="1" oninput="drawGauss()"><span class="vd" id="gaussSigV">1.0</span></div>
+      <div class="cg"><span class="cl">Mean μ</span><input type="range" aria-label="Mean μ" id="gaussMu" min="2" max="10" step="0.1" value="4.5" oninput="drawGauss()"><span class="vd" id="gaussMuV">4.5</span></div>
+      <div class="cg"><span class="cl">Std σ</span><input type="range" aria-label="Std σ" id="gaussSig" min="0.8" max="4" step="0.1" value="1.2" oninput="drawGauss()"><span class="vd" id="gaussSigV">1.2</span></div>
     </div>
   </div>
   <p class="prose">You toss a coin ten times and get seven heads. A coin that lands heads 70% of the time makes that result more likely than any other coin would, so 0.7 is the <strong>maximum likelihood</strong> estimate. The same idea works for any model: of all possible settings, pick the ones that make the data you saw most likely. The usual losses follow from it. Assume bell-shaped errors and you get squared error; assume a choice between classes and you get cross-entropy.</p>
@@ -1622,8 +1622,8 @@ function buildBayes() {
   </div>
   <p class="sub">// How much should new evidence change your mind? Start from what you knew, then update</p>
   <div class="va">
-    <div class="vl">Medical test: posterior probability after positive result</div>
-    <canvas id="bayesCanvas" role="img" aria-label="Bayes' Theorem: Medical test — posterior probability after positive result" height="220"></canvas>
+    <div class="vl">Interactive: 10,000 people take a test that flags 5% of the healthy</div>
+    <canvas id="bayesCanvas" role="img" aria-label="Bayes' Theorem: Interactive: 10,000 people take a test that flags 5% of the healthy" height="220"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Prior P(disease) %</span><input type="range" aria-label="Prior P(disease) %" id="priorS" min="0.1" max="50" step="0.1" value="1" oninput="onBayes()"><span class="vd" id="priorV">1.0%</span></div>
       <div class="cg"><span class="cl">Sensitivity %</span><input type="range" aria-label="Sensitivity %" id="sensS" min="50" max="99" step="1" value="95" oninput="onBayes()"><span class="vd" id="sensV">95%</span></div>
@@ -2048,10 +2048,10 @@ function buildDiffusion() {
   </div>
   <p class="sub">// Learn to remove noise, then start from pure noise and end with a picture</p>
   <div class="va">
-    <div class="vl">Forward diffusion: noise being added over timesteps</div>
-    <canvas id="diffCanvas" role="img" aria-label="Diffusion Models: Forward diffusion — noise being added over timesteps" height="240"></canvas>
+    <div class="vl">Interactive: noise added to a picture, as in DDPM</div>
+    <canvas id="diffCanvas" role="img" aria-label="Diffusion Models: Interactive: noise added to a picture, as in DDPM" height="240"></canvas>
     <div class="ctrl">
-      <div class="cg"><span class="cl">Timestep t</span><input type="range" aria-label="Timestep t" id="diffT" min="0" max="100" step="1" value="0" oninput="drawDiffusion(this.value)"><span class="vd" id="diffTV">0</span></div>
+      <div class="cg"><span class="cl">Timestep t</span><input type="range" aria-label="Timestep t" id="diffT" min="0" max="100" step="1" value="20" oninput="drawDiffusion(this.value)"><span class="vd" id="diffTV">200</span></div>
       <button class="btn" onclick="animDiff()">▶ Forward process</button>
     </div>
   </div>
@@ -2075,8 +2075,8 @@ function buildGAN() {
   </div>
   <p class="sub">// A forger and a detective train against each other until the fakes are hard to tell apart</p>
   <div class="va">
-    <div class="vl">GAN training dynamics</div>
-    <canvas id="ganCanvas" role="img" aria-label="GANs: GAN training dynamics" height="240"></canvas>
+    <div class="vl">How it should go: the fakes move onto the real data</div>
+    <canvas id="ganCanvas" role="img" aria-label="GANs: How it should go: the fakes move onto the real data" height="240"></canvas>
     <div class="ctrl">
       <button class="btn" onclick="animGAN()">▶ Simulate training</button>
       <button class="btn" onclick="resetGAN()">↺ Reset</button>
@@ -2101,8 +2101,8 @@ function buildTokenization() {
   </div>
   <p class="sub">// How text is cut into pieces: common words stay whole, rare ones are built from parts</p>
   <div class="va">
-    <div class="vl">BPE merge process: watch vocabulary build up</div>
-    <canvas id="bpeCanvas" role="img" aria-label="Tokenization (BPE): BPE merge process — watch vocabulary build up" height="220"></canvas>
+    <div class="vl">BPE on four words: the most common pair is joined, again and again</div>
+    <canvas id="bpeCanvas" role="img" aria-label="Tokenization (BPE): BPE on four words: the most common pair is joined, again and again" height="220"></canvas>
     <div class="ctrl">
       <button class="btn" onclick="animBPE()">▶ Run merges</button>
       <button class="btn" onclick="resetBPE()">↺ Reset</button>

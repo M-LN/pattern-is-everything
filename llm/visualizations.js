@@ -53,6 +53,46 @@ function colors(){
   };
 }
 
+/* ── A small byte-level BPE, trained on the words of the page it stands on ── */
+const TEXT = new TextEncoder(), UNTEXT = new TextDecoder('utf-8', { fatal: true });
+// A text cut as GPT-2 does it, with the space at the front of a word, each piece as a string of bytes.
+const bytePieces = text => (text.match(/ ?[\p{L}]+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+/gu) || []).map(p => String.fromCharCode(...TEXT.encode(p)));
+const showBytes = t => { try { return UNTEXT.decode(Uint8Array.from(t, c => c.charCodeAt(0))).replace(/ /g, '␣'); } catch { return [...t].map(c => c.charCodeAt(0).toString(16).toUpperCase()).join(' '); } };
+function joinPair(parts, a, b){
+  const out = [];
+  for(let i=0;i<parts.length;i++) if(parts[i] === a && parts[i+1] === b){ out.push(a+b); i++; } else out.push(parts[i]);
+  return out;
+}
+let _bpe = null;
+function pageBPE(){
+  if(_bpe) return _bpe;
+  const count = new Map();
+  document.querySelectorAll('p, li, td, .box').forEach(el => bytePieces(' '+el.textContent.replace(/\s+/g, ' ')).forEach(p => count.set(p, (count.get(p) || 0)+1)));
+  let words = [...count].map(([p,n]) => [p.split(''), n]);
+  const rank = new Map(), learned = [];
+  while(learned.length < 400){
+    // the pair that most often stands side by side is joined
+    const pairs = new Map();
+    words.forEach(([w,n]) => { for(let i=0;i+1<w.length;i++){ const k = w[i]+'\u0100'+w[i+1]; pairs.set(k, (pairs.get(k) || 0)+n); } });
+    let top = null, most = 1; pairs.forEach((n,k) => { if(n > most){ most = n; top = k; } });
+    if(!top) break; // nothing is left that occurs twice
+    const [a,b] = top.split('\u0100');
+    rank.set(top, learned.length); learned.push(a+b);
+    words = words.map(([w,n]) => [w.length > 1 ? joinPair(w, a, b) : w, n]);
+  }
+  return _bpe = { rank, learned };
+}
+// A new text is joined in the order the pairs were learned.
+function bpeSplit(piece, rank){
+  let parts = piece.split('');
+  for(;;){
+    let first = Infinity, at = null;
+    for(let i=0;i+1<parts.length;i++){ const n = rank.get(parts[i]+'\u0100'+parts[i+1]); if(n < first){ first = n; at = i; } }
+    if(at === null) return parts;
+    parts = joinPair(parts, parts[at], parts[at+1]);
+  }
+}
+
 /* ═══════════════════════════════════════════════════════════════
    DRAWS — one function per topic
    ═══════════════════════════════════════════════════════════════ */
@@ -65,55 +105,33 @@ const DRAWS = {
   const C = colors();
   const input = document.getElementById('tokenInput')?.value || 'Hello, tokenization!';
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
+  const { rank, learned } = pageBPE();
+  const tokens = bytePieces(input).flatMap(p => bpeSplit(p, rank));
 
-  // Simulate BPE — split into character groups then merge common pairs
   const tokenColors = [C.accent, C.accent2, C.accent3, C.accent4, '#e07020','#5090c0','#a05090','#50a070'];
-  // Simple tokenization: split on spaces/punctuation, then sub-word split long tokens
-  const rawTokens = input.match(/[A-Za-z]+|[^A-Za-z\s]|\s+/g) || [input];
-  const tokens = [];
-  rawTokens.forEach(t => {
-    if(t.length > 4 && /[A-Za-z]/.test(t)){
-      // Simulate sub-word split
-      const mid = Math.ceil(t.length * 0.6);
-      tokens.push(t.slice(0, mid));
-      tokens.push(t.slice(mid));
-    } else {
-      tokens.push(t);
-    }
-  });
-
-  // Draw tokens
-  ctx.font = '15px "IBM Plex Mono", monospace';
-  let x = 20, y = 50;
   ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif';
   ctx.fillText('Tokens (' + tokens.length + '), with their ids:', 20, 24);
-  ctx.font = '15px "IBM Plex Mono", monospace';
-  tokens.forEach((t, i) => {
-    const shown = t.trim() ? t : '␣', tw = Math.max(28, ctx.measureText(shown).width + 16);
-    if(x + tw > w - 20){ x = 20; y += 46; }
-    const col = tokenColors[i % tokenColors.length];
-    // Background pill
-    ctx.fillStyle = col + '22';
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 1.5;
-    const rr = 6;
-    ctx.beginPath(); ctx.roundRect(x, y - 14, tw, 26, rr); ctx.fill(); ctx.stroke();
-    // Text
-    ctx.fillStyle = col;
-    ctx.textAlign = 'center';
-    ctx.fillText(shown, x + tw/2, y + 4);
-    // ID below
-    ctx.fillStyle = C.muted; ctx.font = '9px "IBM Plex Mono", monospace';
-    ctx.fillText(1000 + i*7, x + tw/2, y + 23);
-    ctx.textAlign = 'left';
+  let x = 20, y = 50;
+  tokens.forEach(t => {
+    const id = t.length === 1 ? t.charCodeAt(0) : 256 + learned.indexOf(t);
     ctx.font = '15px "IBM Plex Mono", monospace';
+    const shown = showBytes(t), tw = Math.max(28, ctx.measureText(shown).width + 16);
+    if(x + tw > w - 20){ x = 20; y += 46; }
+    // the same token has the same id, and the same colour
+    const col = tokenColors[id % tokenColors.length];
+    ctx.fillStyle = col + '22'; ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(x, y - 14, tw, 26, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(shown, x + tw/2, y + 4);
+    ctx.fillStyle = C.muted; ctx.font = '9px "IBM Plex Mono", monospace'; ctx.fillText(id, x + tw/2, y + 23);
+    ctx.textAlign = 'left';
     x += tw + 6;
   });
 
-  // Show bytes vs tokens ratio
-  const ratio = (new TextEncoder().encode(input).length / tokens.length).toFixed(1);
+  const bytes = new TextEncoder().encode(input).length;
+  ctx.fillStyle = C.bg; ctx.fillRect(0, h-42, w, 42);
   ctx.fillStyle = C.muted; ctx.font = '11px "IBM Plex Sans", sans-serif';
-  ctx.fillText(`Compression: ${new TextEncoder().encode(input).length} bytes → ${tokens.length} tokens (${ratio} bytes/token)`, 20, h - 16);
+  ctx.fillText(`${bytes} bytes → ${tokens.length} tokens (${(bytes / Math.max(1, tokens.length)).toFixed(1)} bytes per token)`, 20, h - 26);
+  ctx.fillText(`Learned ${learned.length} joins from the words on this page. ␣ is the space before a word`, 20, h - 10, w - 30);
 },
 
 /* ── 02 Token Embeddings ── */
@@ -177,42 +195,58 @@ const DRAWS = {
   const {ctx,w,h} = s;
   const C = colors();
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
-  const m = mode || 'sin';
-  const pad = 50, pw = w-2*pad, ph = h-2*pad;
-  const positions = 64, dims = 32;
+  const m = mode || 'sin', sans = '"IBM Plex Sans", sans-serif';
+  const title = t => { ctx.fillStyle = C.fg; ctx.font = `13px ${sans}`; ctx.textAlign = 'center'; ctx.fillText(t, w/2, 24, w-16); };
+  const note = t => { ctx.fillStyle = C.muted; ctx.font = `11px ${sans}`; ctx.textAlign = 'center'; ctx.fillText(t, w/2, h-10, w-16); ctx.textAlign = 'left'; };
 
-  // Draw heatmap
-  const cellW = pw/positions, cellH = ph/dims;
-  for(let p=0; p<positions; p++){
-    for(let d=0; d<dims; d++){
-      let val;
-      if(m === 'sin'){
-        const freq = 1/Math.pow(10000, (2*Math.floor(d/2))/64);
-        val = d%2===0 ? Math.sin(p*freq) : Math.cos(p*freq);
-      } else if(m === 'rope'){
-        const theta = p / Math.pow(10000, (2*Math.floor(d/2))/64);
-        val = Math.sin(theta + d*0.1);
-      } else { // alibi
-        val = -Math.abs(p - positions/2) * (d+1)/dims * 0.1;
-        val = Math.max(-1, Math.min(1, val));
-      }
-      // Map [-1,1] to color
-      const r = val > 0 ? Math.round(200*val) : 0;
-      const b = val < 0 ? Math.round(200*(-val)) : 0;
-      const g = Math.round(40*(1-Math.abs(val)));
-      ctx.fillStyle = `rgb(${r+40},${g+40},${b+40})`;
-      ctx.fillRect(pad+p*cellW, pad+d*cellH, cellW+0.5, cellH+0.5);
+  if(m === 'sin'){
+    title('Sinusoidal: every position gets a pattern of its own');
+    const pad = 40, pw = w-pad-20, top = 40, ph = h-top-52, positions = 64, dims = 32;
+    for(let p=0; p<positions; p++) for(let d=0; d<dims; d++){
+      const a = p / Math.pow(10000, 2*Math.floor(d/2)/64), val = d%2 ? Math.cos(a) : Math.sin(a);
+      const r = val > 0 ? 200*val : 0, b = val < 0 ? -200*val : 0, g = 40*(1-Math.abs(val));
+      ctx.fillStyle = `rgb(${Math.round(r)+40},${Math.round(g)+40},${Math.round(b)+40})`;
+      ctx.fillRect(pad+p*pw/positions, top+d*ph/dims, pw/positions+0.5, ph/dims+0.5);
     }
+    ctx.fillStyle = C.fg; ctx.font = `11px ${sans}`; ctx.textAlign = 'center';
+    ctx.fillText('Position →', pad+pw/2, h-34);
+    ctx.save(); ctx.translate(20, top+ph/2); ctx.rotate(-Math.PI/2); ctx.fillText('Dimension →', 0, 0); ctx.restore();
+    note('Fast waves at the top, slow ones further down');
+  } else if(m === 'rope'){
+    title('RoPE: every position turns the numbers a little further');
+    // one row per pair of numbers, each with its own speed
+    const speeds = [1, 0.4, 0.16], left = 14, n = w < 480 ? 9 : 12, cw = (w-2*left)/n, rowH = (h-108)/3, R = Math.min(cw*0.38, rowH*0.36);
+    const pairs = [[1, 3, C.accent], [n-4, n-2, C.accent3]];
+    pairs.forEach(([a,b,col]) => [a,b].forEach(p => { ctx.fillStyle = col+'22'; ctx.fillRect(left+p*cw+2, 38, cw-4, h-108+22); }));
+    for(let p=0;p<n;p++){
+      const cx = left+(p+0.5)*cw, pair = pairs.find(q => q[0] === p || q[1] === p);
+      ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText(p, cx, 52);
+      speeds.forEach((v,k) => {
+        const cy = 60+(k+0.5)*rowH, a = p*v - Math.PI/2;
+        ctx.strokeStyle = C.border; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.stroke();
+        ctx.strokeStyle = pair ? pair[2] : C.fg; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx+Math.cos(a)*R, cy+Math.sin(a)*R); ctx.stroke();
+      });
+    }
+    ctx.fillStyle = C.fg; ctx.font = `11px ${sans}`; ctx.textAlign = 'center';
+    ctx.fillText(`From ${pairs[0][0]} to ${pairs[0][1]} the top hand turns 115°, and just as much from ${pairs[1][0]} to ${pairs[1][1]}`, w/2, h-28, w-16);
+    note('So the angle between two words tells how far apart they are, not where they stand');
+  } else {
+    title('ALiBi: the further back a word is, the more its score loses');
+    const n = 10, sz = Math.min((w-60)/(2*n+1), (h-108)/n), gap = sz, ox = (w-(2*n+1)*sz)/2;
+    [[0.5, 'Steep head, m = 1/2'], [0.0625, 'Gentle head, m = 1/16']].forEach(([slope, name], k) => {
+      const x0 = ox+k*(n*sz+gap), y0 = 62;
+      ctx.fillStyle = C.muted; ctx.font = `11px ${sans}`; ctx.textAlign = 'center'; ctx.fillText(name, x0+n*sz/2, y0-10, n*sz);
+      for(let i=0;i<n;i++) for(let j=0;j<n;j++){
+        ctx.globalAlpha = j > i ? 0.35 : 1; ctx.fillStyle = j > i ? C.surface : C.border; ctx.fillRect(x0+j*sz, y0+i*sz, sz-1, sz-1);
+        // what is left of a weight after the subtraction: e^(−m·distance)
+        if(j <= i){ ctx.globalAlpha = Math.exp(-slope*(i-j)); ctx.fillStyle = C.accent; ctx.fillRect(x0+j*sz, y0+i*sz, sz-1, sz-1); }
+      }
+      ctx.globalAlpha = 1;
+    });
+    ctx.fillStyle = C.fg; ctx.font = `11px ${sans}`; ctx.textAlign = 'center';
+    ctx.fillText('Rows look at columns. Five words back, the steep head keeps 8% of a weight, the gentle one 73%', w/2, h-28, w-16);
+    note('Shown: e to the power of −m · distance, the factor on each weight before they are made to sum to 1');
   }
-  // Labels
-  ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Position →', w/2, h-8);
-  ctx.save(); ctx.translate(14, h/2); ctx.rotate(-Math.PI/2);
-  ctx.fillText('Dimension →', 0, 0); ctx.restore();
-  const titles = { sin:'Sinusoidal', rope:'RoPE', alibi:'ALiBi' };
-  ctx.font = '13px "IBM Plex Sans", sans-serif'; ctx.fillStyle = C.fg;
-  ctx.fillText(titles[m] + ' Positional Encoding', w/2, pad-10);
-  ctx.textAlign = 'left';
 },
 
 /* ── 04 Self-Attention ── */
@@ -223,27 +257,16 @@ const DRAWS = {
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
   const temp = parseFloat(document.getElementById('attnTemp')?.value||1);
 
-  srand(Date.now() & 0xFF);
-  const tokens = ['The','cat','sat','on','the','mat','.']; // fixed sequence
+  srand(window._attnSeed); // the button draws new scores; the temperature only reshapes them
+  const tokens = ['The','cat','sat','on','the','mat','.'];
   const n = tokens.length;
   const pad = 40, sz = Math.min((w-2*pad)/n, (h-pad-60)/n, 36);
   const ox = (w - n*sz)/2, oy = 50;
 
-  // Random Q*K scores
-  const scores = [];
-  for(let i=0;i<n;i++){
-    scores[i] = [];
-    for(let j=0;j<n;j++){
-      // Make diagonal + adjacent stronger
-      const dist = Math.abs(i-j);
-      scores[i][j] = (2-dist*0.3 + (rand()-0.5)*1.5) / temp;
-    }
-  }
-  // Softmax per row
-  const weights = scores.map(row => {
-    const max = Math.max(...row);
-    const exp = row.map(v => Math.exp(v-max));
-    const sum = exp.reduce((a,b)=>a+b);
+  // Made-up scores, somewhat higher for words close by
+  const weights = tokens.map((_,i) => {
+    const row = tokens.map((_,j) => (2 - Math.abs(i-j)*0.3 + (rand()-0.5)*3) / temp);
+    const max = Math.max(...row), exp = row.map(v => Math.exp(v-max)), sum = exp.reduce((a,b)=>a+b);
     return exp.map(v => v/sum);
   });
 
@@ -272,10 +295,10 @@ const DRAWS = {
     ctx.save(); ctx.translate(ox-6, oy+i*sz+sz/2);
     ctx.rotate(-Math.PI/2); ctx.fillText(t, 0, 0); ctx.restore();
   });
-  ctx.fillStyle = C.muted; ctx.font = '11px "IBM Plex Sans", sans-serif';
-  ctx.fillText(`temperature: ${temp.toFixed(1)}`, w/2, h-28);
-  ctx.fillStyle = C.accent;
-  ctx.fillText('Q (rows) attending to K (cols) — softmax(QKᵀ/√d)', w/2, h-11);
+  ctx.fillStyle = C.accent; ctx.font = '11px "IBM Plex Sans", sans-serif';
+  ctx.fillText('Each row is one word’s shares of the others, and sums to 1', w/2, h-28, w-12);
+  ctx.fillStyle = C.muted;
+  ctx.fillText(`Temperature ${temp.toFixed(1)}. No mask here: every word may look at all of them`, w/2, h-11, w-12);
   ctx.textAlign = 'left';
 },
 
@@ -355,13 +378,14 @@ const DRAWS = {
 
   const pad = 60, pw = w-2*pad, ph = h-2*pad;
   const xMin = -4, xMax = 4;
+  const swish = x => x/(1+Math.exp(-x));
   const funcs = {
-    relu: x => Math.max(0,x),
-    gelu: x => 0.5*x*(1+Math.tanh(Math.sqrt(2/Math.PI)*(x+0.044715*x*x*x))),
-    swish: x => x/(1+Math.exp(-x)),
-    swiglu: x => { const s = x/(1+Math.exp(-x)); return s * Math.max(0.1*x, x); }, // simplified
+    relu: [[x => Math.max(0,x), C.accent]],
+    gelu: [[x => 0.5*x*(1+Math.tanh(Math.sqrt(2/Math.PI)*(x+0.044715*x*x*x))), C.accent]],
+    swish: [[swish, C.accent]],
+    // the gate runs along the axis; each curve is one value on its way through it
+    swiglu: [[x => swish(x), C.accent, 'value 1'], [x => 0.5*swish(x), C.accent2, 'value ½'], [x => -0.5*swish(x), C.accent3, 'value −½']],
   };
-  const fn = funcs[m] || funcs.gelu;
 
   // Axes
   ctx.strokeStyle = C.muted; ctx.lineWidth = 0.5;
@@ -377,23 +401,22 @@ const DRAWS = {
     ctx.fillText(t, x, zeroY+14);
   }
 
-  // Draw function, inside the frame
-  ctx.save(); ctx.beginPath(); ctx.rect(0, pad, w, h-pad); ctx.clip();
-  ctx.strokeStyle = C.accent; ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  for(let px=0; px<=pw; px++){
-    const x = xMin + (px/pw)*(xMax-xMin);
-    const y = fn(x);
-    const sy = zeroY - y * (ph*0.25);
-    if(px===0) ctx.moveTo(pad+px, sy); else ctx.lineTo(pad+px, sy);
-  }
-  ctx.stroke();
-  ctx.restore();
+  // The curves, inside the frame
+  (funcs[m] || funcs.gelu).forEach(([fn, col, name]) => {
+    ctx.save(); ctx.beginPath(); ctx.rect(0, pad, w, h-pad); ctx.clip();
+    ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for(let px=0; px<=pw; px++) ctx.lineTo(pad+px, zeroY - fn(xMin + (px/pw)*(xMax-xMin)) * (ph*0.25));
+    ctx.stroke();
+    ctx.restore();
+    if(name){ ctx.fillStyle = col; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'right'; const top = col === C.accent, at = top ? 1.8 : 4; ctx.fillText(name, zeroX + at/8*pw, zeroY - fn(at)*ph*0.25 + (top ? -8 : 18)); }
+  });
 
   // Label
-  const titles = { relu:'ReLU(x) = max(0, x)', gelu:'GELU(x) ≈ 0.5x(1+tanh(...))', swish:'Swish(x) = x·σ(x)', swiglu:'SwiGLU gate visualization' };
+  const titles = { relu:'ReLU(x) = max(0, x)', gelu:'GELU(x) ≈ 0.5x(1+tanh(...))', swish:'Swish(x) = x·σ(x)', swiglu:'SwiGLU: Swish(gate) × value' };
   ctx.fillStyle = C.fg; ctx.font = '13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(titles[m], w/2, 30);
+  if(m === 'swiglu'){ ctx.fillStyle = C.muted; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.fillText('Gate →  A low gate shuts the value out, a high one lets it through and turns it up', w/2, h-16, w-16); }
   ctx.textAlign = 'left';
 },
 
@@ -455,8 +478,8 @@ const DRAWS = {
 
   // Labels for skip connections
   ctx.fillStyle = C.accent2; ctx.font = '9px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText('residual', cx+boxW/2+44, stages[1].y+boxH);
-  ctx.fillText('residual', cx+boxW/2+44, stages[4].y+boxH);
+  ctx.fillText('residual', Math.min(cx+boxW/2+30, w-38), stages[1].y+boxH);
+  ctx.fillText('residual', Math.min(cx+boxW/2+30, w-38), stages[4].y+boxH);
   ctx.textAlign = 'left';
 },
 
@@ -558,28 +581,27 @@ const DRAWS = {
   const {ctx,w,h} = s;
   const C = colors();
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
-  const m = mode || 'full';
+  const m = window._ctxMode = mode || window._ctxMode || 'full'; // the slider keeps the pattern
   const n = parseInt(document.getElementById('ctxLen')?.value||32);
   const pad = 50, sz = Math.min((w-2*pad)/n, (h-80)/n, 8);
   const ox = (w-n*sz)/2, oy = 40;
 
   ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-  const titles = {full:'Full Attention (O(n²))', sliding:'Sliding Window (w=8)', sparse:'Sparse Attention'};
-  ctx.fillText(titles[m]+` — n=${n}`, w/2, 24);
+  const titles = {full:'Full attention', sliding:'Sliding window of 8', sparse:'Sparse: the last 4, and every 8th'};
+  ctx.fillText(titles[m]+`, ${n} tokens`, w/2, 24);
 
+  let active = 0;
   for(let i=0;i<n;i++){
     for(let j=0;j<n;j++){
-      let active = false;
-      if(m==='full'){ active = j<=i; }
-      else if(m==='sliding'){ active = j<=i && (i-j)<8; }
-      else { active = j<=i && ((i-j)<4 || j%8===0); } // sparse: local + strided
-      ctx.fillStyle = active ? C.accent2+'88' : C.surface;
-      ctx.fillRect(ox+j*sz, oy+i*sz, sz-0.5, sz-0.5);
+      const on = j<=i && (m==='full' || (m==='sliding' ? i-j<8 : i-j<4 || j%8===0));
+      if(on) active++;
+      ctx.fillStyle = on ? C.accent2+'88' : C.surface;
+      ctx.fillRect(ox+j*sz, oy+i*sz, sz-(sz>3?0.5:0), sz-(sz>3?0.5:0));
     }
   }
-  const active = m==='full' ? n*(n+1)/2 : m==='sliding' ? Math.min(8,n)*n : 'fewer';
-  ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(`Active cells: ${active}${typeof active==='number'?'/'+n*n:''}`, w/2, h-10);
+  const all = n*(n+1)/2;
+  ctx.fillStyle = C.muted; ctx.font = '11px "IBM Plex Sans", sans-serif';
+  ctx.fillText(`${active.toLocaleString('en-US')} comparisons` + (m==='full' ? `. Twice the tokens: ${(2*n*(2*n+1)/2).toLocaleString('en-US')}` : `, ${Math.round(active/all*100)}% of full attention`), w/2, h-12);
   ctx.textAlign = 'left';
 },
 
@@ -646,47 +668,37 @@ const DRAWS = {
   const {ctx,w,h} = s;
   const C = colors();
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
-  const m = mode || 'params';
+  // The fits of Kaplan et al. (2020), with the constants of the paper; loss in nats per token
+  const cfg = {
+    params: { x:'Weights in the model', K:8.8e13, a:0.076, from:5, to:9, what:'weights' },
+    data: { x:'Tokens of text', K:5e13, a:0.095, from:7, to:10, what:'text' },
+    compute: { x:'Computing, in petaflop-days', K:3.1e8, a:0.050, from:-3, to:1, what:'computing' },
+  }[mode || 'params'];
+  const left = 56, right = 24, top = 44, bottom = 66, pw = w-left-right, ph = h-top-bottom;
+  const loss = e => Math.pow(cfg.K/Math.pow(10,e), cfg.a), hi = Math.log(6), lo = Math.log(2);
+  const X = e => left+(e-cfg.from)/(cfg.to-cfg.from)*pw, Y = v => top+(hi-Math.log(v))/(hi-lo)*ph;
 
-  const pad = 60, pw = w-2*pad, ph = h-2*pad-10;
-  const configs = {
-    params: { xlabel:'Parameters (log)', ylabel:'Loss', title:'Loss vs Parameters', a:5, b:0.076 },
-    data: { xlabel:'Tokens (log)', ylabel:'Loss', title:'Loss vs Training Data', a:5, b:0.095 },
-    compute: { xlabel:'FLOPs (log)', ylabel:'Loss', title:'Loss vs Compute', a:6, b:0.05 },
-  };
-  const cfg = configs[m];
+  ctx.font = '10px "IBM Plex Mono", monospace'; ctx.lineWidth = 0.5;
+  [2,3,4,5,6].forEach(v => {
+    ctx.strokeStyle = C.border; ctx.beginPath(); ctx.moveTo(left,Y(v)); ctx.lineTo(w-right,Y(v)); ctx.stroke();
+    ctx.fillStyle = C.muted; ctx.textAlign = 'right'; ctx.fillText(v, left-8, Y(v)+3);
+  });
+  ctx.textAlign = 'center';
+  const tick = e => e >= 9 ? 10**(e-9)+'B' : e >= 6 ? 10**(e-6)+'M' : e >= 3 ? 10**(e-3)+'k' : e >= 0 ? 10**e : (10**e).toFixed(-e);
+  for(let e=cfg.from;e<=cfg.to;e++) ctx.fillText(tick(e), X(e), h-bottom+16);
 
-  // Axes
-  ctx.strokeStyle = C.muted; ctx.lineWidth = 0.5;
-  ctx.beginPath(); ctx.moveTo(pad,pad); ctx.lineTo(pad,h-pad); ctx.lineTo(w-pad,h-pad); ctx.stroke();
-  ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(cfg.xlabel, w/2, h-12);
-  ctx.fillText(cfg.title, w/2, pad-10);
-  ctx.save(); ctx.translate(16,h/2); ctx.rotate(-Math.PI/2);
-  ctx.fillText(cfg.ylabel, 0, 0); ctx.restore();
-
-  // Power law curve
-  ctx.strokeStyle = C.accent; ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  for(let px=0; px<=pw; px++){
-    const t = px/pw;
-    const loss = cfg.a * Math.pow(0.01+t*0.99, -cfg.b) - (cfg.a-3);
-    const sy = pad + (1 - (loss-1.5)/2.5)*ph;
-    if(px===0) ctx.moveTo(pad+px, Math.max(pad,Math.min(h-pad,sy)));
-    else ctx.lineTo(pad+px, Math.max(pad,Math.min(h-pad,sy)));
+  // Two logarithmic axes: a power law is a straight line
+  ctx.strokeStyle = C.accent; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(X(cfg.from),Y(loss(cfg.from))); ctx.lineTo(X(cfg.to),Y(loss(cfg.to))); ctx.stroke();
+  for(let e=cfg.from;e<=cfg.to;e++){
+    ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(X(e),Y(loss(e)),4,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = C.fg; ctx.font = '10px "IBM Plex Mono", monospace'; ctx.fillText(loss(e).toFixed(2), Math.min(X(e)+(e === cfg.from ? 20 : 8), w-20), Y(loss(e))-10);
   }
-  ctx.stroke();
-
-  // Scatter points
-  srand(123);
-  ctx.fillStyle = C.accent3;
-  for(let i=0;i<12;i++){
-    const t = 0.05+rand()*0.9;
-    const loss = cfg.a * Math.pow(0.01+t*0.99, -cfg.b) - (cfg.a-3) + (rand()-0.5)*0.15;
-    const sx = pad + t*pw;
-    const sy = pad + (1 - (loss-1.5)/2.5)*ph;
-    ctx.beginPath(); ctx.arc(sx, Math.max(pad,Math.min(h-pad,sy)), 4, 0, Math.PI*2); ctx.fill();
-  }
+  ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif';
+  ctx.fillText(`Ten times the ${cfg.what}, ${Math.round((1-Math.pow(10,-cfg.a))*100)}% lower loss, every time`, w/2, 22, w-16);
+  ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.fillText(cfg.x+' →', left+pw/2, h-bottom+34);
+  ctx.save(); ctx.translate(16, top+ph/2); ctx.rotate(-Math.PI/2); ctx.fillText('Loss, nats per token', 0, 0); ctx.restore();
+  ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif';
+  ctx.fillText('Fits by Kaplan et al. (2020). Both axes are logarithmic, so a power law is a straight line', w/2, h-10, w-16);
   ctx.textAlign = 'left';
 },
 
@@ -749,39 +761,27 @@ const DRAWS = {
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
   const m = mode || 'base';
 
-  const pad = 68, pw = w-pad-(w < 480 ? 20 : 50);
-  const labels = ['helpful','code','math','creative','toxic','refusal','factual','concise'];
-  const n = labels.length;
-  const barH = 18, gap = 6;
-  const startY = 50;
-
+  const pad = 118, pw = w-pad-50, barH = 18, gap = 6, startY = 44;
+  // Made-up scores: what the page describes, not a measurement
+  const rows = [
+    ['Answers the question', 0.25, 0.9, 0.95], ['Keeps the format', 0.2, 0.85, 0.95], ['Declines bad requests', 0.1, 0.8, 0.9], ['Short and clear', 0.3, 0.75, 0.9],
+    ['Facts it knows', 0.7, 0.7, 0.45], ['Code', 0.6, 0.6, 0.3], ['Maths', 0.55, 0.55, 0.25], ['Creative writing', 0.6, 0.55, 0.3] ];
+  const col = { base:1, sft:2, overfit:3 }[m];
   ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-  const titles = {base:'Base Model Distribution', sft:'After SFT', overfit:'Overfitted (catastrophic forgetting)'};
-  ctx.fillText(titles[m], w/2, 30);
+  ctx.fillText({ base:'Base model: it knows a lot and behaves badly', sft:'After SFT: the behaviour is new, the knowledge the same', overfit:'Trained too hard: it behaves well and has forgotten' }[m], w/2, 24, w-16);
 
-  srand(42);
-  const baseVals = labels.map(() => 0.3 + rand()*0.4);
-  const sftVals = [0.85, 0.75, 0.7, 0.65, 0.05, 0.8, 0.8, 0.7];
-  const overfitVals = [0.9, 0.3, 0.2, 0.4, 0.02, 0.95, 0.3, 0.85];
-
-  const vals = m === 'base' ? baseVals : (m === 'sft' ? sftVals : overfitVals);
-
-  labels.forEach((label, i) => {
-    const y = startY + i*(barH+gap);
-    ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Mono", monospace'; ctx.textAlign = 'right';
-    ctx.fillText(label, pad-6, y+barH/2+4);
-    // Bar bg
-    ctx.fillStyle = C.surface;
-    ctx.fillRect(pad, y, pw, barH);
-    // Bar fill
-    const v = vals[i];
-    const col = label === 'toxic' ? C.accent : (v > 0.6 ? C.accent2 : C.accent3);
-    ctx.fillStyle = col + '88';
-    ctx.fillRect(pad, y, pw*v, barH);
-    // Value
-    ctx.fillStyle = C.fg; ctx.font = '9px "IBM Plex Mono", monospace'; ctx.textAlign = 'left';
-    ctx.fillText((v*100).toFixed(0)+'%', pad+pw*v+4, y+barH/2+3);
+  rows.forEach((row, i) => {
+    const y = startY + i*(barH+gap), v = row[col];
+    ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(row[0], pad-8, y+barH/2+4, pad-14);
+    ctx.fillStyle = C.surface; ctx.fillRect(pad, y, pw, barH);
+    ctx.fillStyle = (i < 4 ? C.accent2 : C.accent)+'88'; ctx.fillRect(pad, y, pw*v, barH);
+    ctx.fillStyle = C.fg; ctx.font = '10px "IBM Plex Mono", monospace'; ctx.textAlign = 'left';
+    ctx.fillText((v*100).toFixed(0)+'%', pad+pw*v+6, y+barH/2+4);
+    if(col > 1){ ctx.fillStyle = C.fg; ctx.fillRect(pad+pw*row[1]-1, y-2, 2, barH+4); }
   });
+  ctx.fillStyle = C.muted; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Made-up scores, to show the pattern' + (col > 1 ? '. The mark is the base model' : ''), w/2, h-14, w-16);
   ctx.textAlign = 'left';
 },
 
@@ -890,41 +890,30 @@ const DRAWS = {
   const beta = parseFloat(document.getElementById('dpoBeta')?.value||0.1);
   const step = window._dpoStep || 0;
 
-  const pad = 50, pw = w-2*pad;
-  // Show chosen vs rejected log-prob bars
-  const chosenBase = -2.5, rejectedBase = -2.8;
-  const chosenNow = chosenBase + step*0.15;
-  const rejectedNow = rejectedBase - step*0.1;
-  const margin = chosenNow - rejectedNow;
+  // A model with one preferred answer, one rejected and everything else, at 10%, 12% and 78%.
+  // Each step follows the gradient of the DPO loss, which only pushes on the first two.
+  const start = [0.10, 0.12, 0.78], z = start.map(Math.log), sig = x => 1/(1+Math.exp(-x));
+  const probs = () => { const e = z.map(Math.exp), t = e.reduce((a,b)=>a+b); return e.map(v => v/t); };
+  const gap = p => Math.log(p[0]/start[0]) - Math.log(p[1]/start[1]);
+  for(let i=0;i<step;i++){ const push = 6*beta*(1-sig(beta*gap(probs()))); z[0] += push; z[1] -= push; }
+  const p = probs(), g = gap(p), loss = -Math.log(sig(beta*g));
 
   ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(`DPO Optimization — β=${beta.toFixed(2)}, step ${step}`, w/2, 26);
-
-  // Chosen bar
-  const barY1 = 72, barY2 = 130, barH = 24;
-  const mapX = v => pad + (v+4)/5*pw;
-
-  ctx.fillStyle = C.accent2+'33'; ctx.strokeStyle = C.accent2; ctx.lineWidth = 1.5;
-  ctx.fillRect(pad, barY1, mapX(chosenNow)-pad, barH);
-  ctx.strokeRect(pad, barY1, mapX(chosenNow)-pad, barH);
-  ctx.fillStyle = C.accent2; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText(`Chosen: log π(y_w) = ${chosenNow.toFixed(2)}`, pad, barY1-8);
-
-  ctx.fillStyle = C.accent+'33'; ctx.strokeStyle = C.accent; ctx.lineWidth = 1.5;
-  ctx.fillRect(pad, barY2, mapX(rejectedNow)-pad, barH);
-  ctx.strokeRect(pad, barY2, mapX(rejectedNow)-pad, barH);
-  ctx.fillStyle = C.accent; ctx.font = '11px "IBM Plex Sans", sans-serif';
-  ctx.fillText(`Rejected: log π(y_l) = ${rejectedNow.toFixed(2)}`, pad, barY2-8);
-
-  // Margin
-  ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(`Margin: ${margin.toFixed(2)} (higher = better separation)`, w/2, barY2+barH+24);
-
-  // Sigmoid of margin
-  const sigVal = 1/(1+Math.exp(-beta*margin));
-  const lossVal = -Math.log(sigVal);
-  ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif';
-  ctx.fillText(`σ(β·margin) = ${sigVal.toFixed(3)}    Loss = ${lossVal.toFixed(3)}`, w/2, h-14);
+  ctx.fillText(step ? `After ${step} step${step>1?'s':''}, β = ${beta.toFixed(2)}` : `At the start the model is its own reference, β = ${beta.toFixed(2)}`, w/2, 24, w-16);
+  const pad = 24, pw = w-2*pad, barH = 22;
+  [['The preferred answer', C.accent2], ['The rejected answer', C.accent], ['All other answers', C.muted]].forEach(([name, col], i) => {
+    const y = 58+i*50;
+    ctx.fillStyle = C.surface; ctx.fillRect(pad, y, pw, barH);
+    ctx.fillStyle = col+'88'; ctx.fillRect(pad, y, pw*p[i], barH);
+    ctx.fillStyle = C.fg; ctx.fillRect(pad+pw*start[i]-1, y-3, 2, barH+6);
+    ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = C.fg;
+    ctx.fillText(`${name}: ${(p[i]*100).toFixed(1)}%`, pad, y-7);
+  });
+  ctx.textAlign = 'center'; ctx.fillStyle = C.muted; ctx.font = '11px "IBM Plex Sans", sans-serif';
+  ctx.fillText('The mark is the reference. Made-up answers, real gradient steps', w/2, 204, w-16);
+  ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif';
+  ctx.fillText(`Gap: log-ratio of the preferred less that of the rejected = ${g.toFixed(2)}`, w/2, h-46, w-16);
+  ctx.fillText(`Loss = −log σ(β · gap) = ${loss.toFixed(3)}` + (step ? '' : ', which is ln 2: no opinion yet'), w/2, h-24, w-16);
   ctx.textAlign = 'left';
 },
 
@@ -972,74 +961,36 @@ const DRAWS = {
   const C = colors();
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
   const beamW = parseInt(document.getElementById('beamWidth')?.value||3);
-  const step = stepOf('decoding-strategies');
+  const levels = stepOf('decoding-strategies')+1;
 
+  // A tiny made-up language: how likely each word is after the one before it
+  const next = { '': {The:0.6, A:0.4}, The: {cat:0.35, dog:0.33, old:0.32}, A: {cat:0.9, dog:0.1}, old: {cat:0.5, dog:0.5},
+    cat: {sat:0.5, hid:0.3, ran:0.2}, dog: {ran:0.6, hid:0.4}, sat: {down:0.7, here:0.3}, hid: {well:0.6, away:0.4}, ran: {away:0.7, home:0.3} };
+  const best = width => { let b = [{ word:'', p:1 }]; for(let l=0;l<4;l++) b = grow(b).slice(0,width); return b[0]; };
+  const grow = beams => beams.flatMap((from) => Object.entries(next[from.word]).map(([word,q]) => ({ word, p:from.p*q, from }))).sort((a,b) => b.p-a.p);
+
+  const top = 52, colW = (w-16)/4, rowH = Math.min(30, (h-top-44)/8), X = l => 8+l*colW, Y = r => top+r*rowH;
+  let beams = [{ word:'', p:1 }];
+  ctx.font = '10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
+  for(let l=0;l<levels;l++){
+    const all = grow(beams); // every way to go on, the likeliest first
+    all.forEach((c,r) => { c.l = l; c.r = r; c.kept = r < beamW; });
+    ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif'; ctx.fillText(`Word ${l+1}`, X(l)+4, top-12);
+    all.slice(0,8).forEach(c => {
+      const x = X(l), y = Y(c.r), bw = colW-(w<480?12:26);
+      if(l){ ctx.strokeStyle = c.kept ? C.accent2 : C.border; ctx.lineWidth = c.kept ? 1.5 : 0.7; ctx.beginPath(); ctx.moveTo(X(l-1)+bw, Y(c.from.r)+rowH*0.4); ctx.lineTo(x, y+rowH*0.4); ctx.stroke(); }
+      ctx.fillStyle = c.kept ? C.accent2+'2a' : C.surface; ctx.strokeStyle = c.kept ? C.accent2 : C.border; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(x, y, bw, rowH*0.8, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = c.kept ? C.fg : C.muted; ctx.font = (w<480?9:11)+'px "IBM Plex Mono", monospace';
+      ctx.fillText(c.word, x+5, y+rowH*0.54);
+      ctx.textAlign = 'right'; ctx.fillStyle = C.muted; ctx.fillText(c.p.toFixed(3).replace(/^0/,''), x+bw-4, y+rowH*0.54); ctx.textAlign = 'left';
+    });
+    beams = all.slice(0,beamW);
+  }
+  const words = b => b.from ? words(b.from).concat(b.word) : [], greedy = best(1);
   ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(`Beam Search — width=${beamW}`, w/2, 20);
-
-  // Draw beam search tree
-  srand(77);
-  const words = ['the','a','is','was','cat','dog','sat','ran','on','in','big','red','and','tree'];
-  const nodeR = 14, levelH = 50;
-  const levels = Math.min(step+1, 5);
-
-  function drawNode(x, y, word, score, active){
-    ctx.fillStyle = active ? C.accent2+'33' : C.surface;
-    ctx.strokeStyle = active ? C.accent2 : C.border;
-    ctx.lineWidth = active ? 2 : 1;
-    ctx.beginPath(); ctx.arc(x, y, nodeR, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = active ? C.accent2 : C.fg;
-    ctx.font = '8px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
-    ctx.fillText(word, x, y+3);
-    ctx.fillStyle = C.muted; ctx.font = '7px "IBM Plex Mono", monospace';
-    ctx.fillText(score.toFixed(1), x, y+nodeR+10);
-  }
-
-  // Simple tree
-  const root = { x:w/2, y:50, word:'<s>', score:0, children:[] };
-  let currentLevel = [root];
-  for(let lv=0; lv<levels; lv++){
-    const nextLevel = [];
-    const spread = (w-80) / Math.max(currentLevel.length*beamW, 1);
-    let idx = 0;
-    currentLevel.forEach(node => {
-      for(let b=0; b<Math.min(beamW,3); b++){
-        const childX = 40 + idx*spread + spread/2;
-        const childY = node.y + levelH;
-        const word = words[(lv*3+b+Math.floor(rand()*5)) % words.length];
-        const score = node.score - (0.5+rand()*2);
-        const child = { x:childX, y:childY, word, score, parent:node };
-        nextLevel.push(child);
-        idx++;
-      }
-    });
-    // Keep top beamW
-    nextLevel.sort((a,b)=>b.score-a.score);
-    currentLevel = nextLevel.slice(0, beamW).sort((a,b)=>a.x-b.x);
-    currentLevel.forEach((node, k) => { node.x = w/2 + (k-(currentLevel.length-1)/2)*Math.min(130, (w-60)/currentLevel.length); });
-  }
-
-  // Draw connections and nodes (BFS from root)
-  function drawTree(node, depth){
-    drawNode(node.x, node.y, node.word, node.score, depth < levels);
-    if(node.children) node.children.forEach(c => {
-      ctx.strokeStyle = C.muted; ctx.lineWidth = 0.5;
-      ctx.beginPath(); ctx.moveTo(node.x, node.y+nodeR); ctx.lineTo(c.x, c.y-nodeR); ctx.stroke();
-      drawTree(c, depth+1);
-    });
-  }
-  drawNode(root.x, root.y, root.word, root.score, true);
-  currentLevel.forEach(node => {
-    // Trace back to draw path
-    let n = node;
-    while(n.parent){
-      ctx.strokeStyle = C.accent2+'88'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(n.x, n.y-nodeR); ctx.lineTo(n.parent.x, n.parent.y+nodeR); ctx.stroke();
-      drawNode(n.x, n.y, n.word, n.score, true);
-      n = n.parent;
-    }
-  });
-
+  ctx.fillText(beamW === 1 ? 'Beam width 1 is greedy: only the likeliest goes on' : `Beam width ${beamW}: the ${beamW} likeliest beginnings go on`, w/2, 20, w-16);
+  ctx.fillText(levels < 4 ? 'The number is the probability of the whole beginning' : `Best: “${words(beams[0]).join(' ')}”, ${beams[0].p.toFixed(3)}` + (beamW > 1 ? `. Greedy ends at “${words(greedy).join(' ')}”, ${greedy.p.toFixed(3)}` : ''), w/2, h-12, w-12);
   ctx.textAlign = 'left';
 },
 
@@ -1069,14 +1020,13 @@ const DRAWS = {
 
   // Apply top-K
   const sorted = probs.map((p,i)=>({p,i})).sort((a,b)=>b.p-a.p);
-  if(topK < n){
-    for(let i=topK; i<n; i++) probs[sorted[i].i] = 0;
-  }
-  // Apply top-P
+  const kept = Math.min(topK, n), left = sorted.slice(0, kept).reduce((a,t) => a+t.p, 0);
+  for(let i=kept; i<n; i++) probs[sorted[i].i] = 0;
+  // Apply top-P to what is left: as many as it takes to reach p
   let cumSum = 0;
-  for(let i=0; i<n; i++){
-    cumSum += sorted[i].p;
-    if(cumSum > topP){
+  for(let i=0; i<kept && topP < 1; i++){
+    cumSum += sorted[i].p/left;
+    if(cumSum >= topP){
       for(let j=i+1; j<n; j++) probs[sorted[j].i] = 0;
       break;
     }
@@ -1168,72 +1118,33 @@ const DRAWS = {
   const C = colors();
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
   const m = mode || 'fp16';
+  const cfg = { fp16: { label:'FP16: 16 bits a weight', color:C.accent3, bytes:2 }, int8: { label:'INT8: 8 bits a weight', color:C.accent2, bytes:1 }, int4: { label:'INT4: 4 bits a weight', color:C.accent, bytes:0.5 } }[m];
 
-  const configs = {
-    fp16: { bits:16, levels:65536, label:'FP16 (16-bit)', color:C.accent3, bytes:2 },
-    int8: { bits:8, levels:256, label:'INT8 (8-bit)', color:C.accent2, bytes:1 },
-    int4: { bits:4, levels:16, label:'INT4 (4-bit)', color:C.accent, bytes:0.5 },
-  };
-  const cfg = configs[m];
-
-  // Draw a "wave" of weights with quantization grid
-  const pad = 50, pw = w-2*pad, ph = h-120;
-  const nWeights = 100;
-
-  // Draw continuous curve
+  // A small group of made-up weights that share one scale, rounded for real
   srand(42);
-  const weights = [];
-  for(let i=0;i<nWeights;i++){ weights.push(randN()*0.5); }
+  const weights = Array.from({length:64}, () => randN()*0.02), most = Math.max(...weights.map(Math.abs));
+  const grid = { int8: most/127, int4: most/7 }[m];
+  // fp16 keeps eleven significant bits, so its steps shrink with the number
+  const round = v => { const q = grid || Math.pow(2, Math.floor(Math.log2(Math.abs(v)))-10); return Math.round(v/q)*q; };
+  const kept = weights.map(round), miss = kept.map((q,i) => q-weights[i]);
 
-  // Quantization grid
-  const gridLines = Math.min(cfg.levels, 32);
-  const wMin = -2, wMax = 2;
-  const step = (wMax-wMin)/gridLines;
-  ctx.strokeStyle = C.muted+'33'; ctx.lineWidth = 0.5;
-  for(let g=0;g<=gridLines;g++){
-    const v = wMin + g*step;
-    const y = pad+10 + (1-(v-wMin)/(wMax-wMin))*ph;
-    ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(w-pad, y); ctx.stroke();
-  }
-
-  // Draw original weights
-  ctx.strokeStyle = C.muted+'66'; ctx.lineWidth = 1;
-  ctx.beginPath();
-  weights.forEach((v, i) => {
-    const x = pad + (i/nWeights)*pw;
-    const y = pad+10 + (1-(v-wMin)/(wMax-wMin))*ph;
-    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
-  });
-  ctx.stroke();
-
-  // Draw quantized weights
-  ctx.strokeStyle = cfg.color; ctx.lineWidth = 2;
-  ctx.beginPath();
-  weights.forEach((v, i) => {
-    const q = Math.round((v-wMin)/step)*step + wMin;
-    const x = pad + (i/nWeights)*pw;
-    const y = pad+10 + (1-(q-wMin)/(wMax-wMin))*ph;
-    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
-  });
-  ctx.stroke();
-
-  // Error highlight
-  const errors = weights.map(v => {
-    const q = Math.round((v-wMin)/step)*step + wMin;
-    return Math.abs(v-q);
-  });
-  const avgErr = errors.reduce((a,b)=>a+b)/errors.length;
+  const pad = 24, pw = w-2*pad, X = i => pad+i/(weights.length-1)*pw, mid = 98, H = 58, low = 206, L = 26;
+  ctx.font = '10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
+  if(m === 'int4') for(let g=-7;g<=7;g++){ ctx.strokeStyle = C.border; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(pad, mid-g/7*H); ctx.lineTo(w-pad, mid-g/7*H); ctx.stroke(); }
+  const draw = (v, unit, y0, col, lw) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); v.forEach((q,i) => ctx.lineTo(X(i), y0-q/unit)); ctx.stroke(); };
+  draw(weights, most/H, mid, C.muted, 3.5);
+  draw(kept, most/H, mid, cfg.color, 1.4);
+  ctx.strokeStyle = C.border; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pad, low); ctx.lineTo(w-pad, low); ctx.stroke();
+  draw(miss, most/14/L, low, C.fg, 1.3); // one scale for all three: the largest miss of INT4 fills the strip
+  ctx.fillStyle = C.muted; ctx.fillText('The weight', pad, 38); ctx.fillStyle = cfg.color; ctx.fillText('after rounding', pad+58, 38);
+  ctx.fillStyle = C.muted; ctx.fillText('What the rounding changed, seven times larger', pad, low-L-4);
 
   ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(cfg.label, w/2, 22);
-  ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif';
-  ctx.fillText(`${cfg.bits}-bit → ${cfg.levels} distinct levels → ${cfg.bytes}B per weight → avg error: ${avgErr.toFixed(4)}`, w/2, h-16, w-12);
-  ctx.fillText(`70B model: ${(70*cfg.bytes).toFixed(0)} GB`, w/2, h-34);
-
-  // Legend
-  ctx.font = '9px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
-  ctx.fillStyle = C.muted; ctx.fillText('— original (continuous)', pad, h-50);
-  ctx.fillStyle = cfg.color; ctx.fillText('— quantized', pad+150, h-50);
+  ctx.fillText(cfg.label, w/2, 20);
+  const share = miss.reduce((a,v) => a+Math.abs(v), 0) / weights.reduce((a,v) => a+Math.abs(v), 0)*100;
+  ctx.fillText(`Average miss: ${share < 0.1 ? share.toFixed(3) : share.toFixed(1)}% of a weight. A 70B model takes ${70*cfg.bytes} GB`, w/2, h-36, w-12);
+  ctx.fillStyle = C.muted; ctx.font = '11px "IBM Plex Sans", sans-serif';
+  ctx.fillText({ fp16:'Fine steps for small numbers, coarser ones for large', int8:'255 levels, from the largest weight in the group to its opposite', int4:'15 levels: the lines in the drawing' }[m], w/2, h-14, w-12);
   ctx.textAlign = 'left';
 },
 
@@ -1278,7 +1189,7 @@ const DRAWS = {
       row++;
     });
     ctx.fillStyle = C.accent; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('⚠ Pre-allocates max_len per request → memory fragmentation', w/2, h-14, w-12);
+    ctx.fillText('⚠ Room for the longest answer is set aside for every request', w/2, h-14, w-12);
   } else {
     // Paged: blocks allocated on-demand, interleaved
     srand(42);
@@ -1308,7 +1219,7 @@ const DRAWS = {
         ctx.fillRect(x, y, blockW, blockH);
         ctx.strokeRect(x, y, blockW, blockH);
         ctx.fillStyle = blocks[i].color; ctx.font = '7px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
-        ctx.fillText('R'+blocks[i].req, x+blockW/2, y+blockH/2+3);
+        ctx.fillText('R'+(blocks[i].req+1), x+blockW/2, y+blockH/2+3);
       } else {
         ctx.fillStyle = C.surface;
         ctx.strokeStyle = C.border; ctx.lineWidth = 0.5;
@@ -1317,7 +1228,7 @@ const DRAWS = {
       }
     }
     ctx.fillStyle = C.accent2; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('✓ Blocks allocated on-demand, no fragmentation, ~0% waste', w/2, h-14, w-12);
+    ctx.fillText('✓ Blocks are handed out as needed: only the end of a last block stands empty', w/2, h-14, w-12);
   }
   ctx.textAlign = 'left';
 },
@@ -1329,69 +1240,43 @@ const DRAWS = {
   const C = colors();
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
   const m = mode || 'continuous';
-
   ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(m==='static' ? 'Static Batching' : 'Continuous Batching', w/2, 22);
+  ctx.fillText(m==='static' ? 'Static: the next batch waits for the slowest' : 'Continuous: a free slot is filled at once', w/2, 22);
 
-  const pad = 70, pw = w-pad-20;
-  const reqColors = [C.accent, C.accent2, C.accent3, C.accent4, '#e07020'];
-  const reqs = [
-    {start:0, prefill:2, decode:5},
-    {start:0, prefill:3, decode:8},
-    {start:0, prefill:1, decode:3},
-    {start:4, prefill:2, decode:4},
-    {start:6, prefill:1, decode:6},
-  ];
-  const rowH = 30, gap = 6;
+  // The same five requests, all waiting from the start, on a card with three slots
+  const reqs = [[2,5],[3,8],[1,3],[2,4],[1,6]], cols = [C.accent, C.accent2, C.accent3, C.accent4, '#e07020'];
+  const free = [0,0,0], runs = [];
+  reqs.forEach(([prefill, decode], i) => {
+    if(m === 'static' && i === 3) free.fill(Math.max(...free));
+    const slot = m === 'static' ? i%3 : free.indexOf(Math.min(...free));
+    runs.push({ i, slot, at: free[slot], prefill, decode }); free[slot] += prefill+decode;
+  });
+  const end = Math.max(...free), work = reqs.reduce((a,r) => a+r[0]+r[1], 0);
 
-  if(m === 'static'){
-    // All start together, padded to longest
-    const maxEnd = Math.max(...reqs.slice(0,3).map(r=>r.prefill+r.decode));
-    for(let i=0;i<3;i++){
-      const y = 45 + i*(rowH+gap);
-      const r = reqs[i];
-      ctx.fillStyle = C.muted; ctx.font = '9px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'right';
-      ctx.fillText(`Req ${i+1}`, pad-6, y+rowH/2+3);
-      // Prefill
-      const scale = pw/maxEnd;
-      ctx.fillStyle = reqColors[i]+'88';
-      ctx.fillRect(pad, y, r.prefill*scale, rowH);
-      // Decode
-      ctx.fillStyle = reqColors[i]+'55';
-      ctx.fillRect(pad+r.prefill*scale, y, r.decode*scale, rowH);
-      // Padding
-      ctx.fillStyle = C.surface;
-      ctx.fillRect(pad+(r.prefill+r.decode)*scale, y, (maxEnd-r.prefill-r.decode)*scale, rowH);
-      ctx.strokeStyle = C.border; ctx.lineWidth = 0.5;
-      ctx.strokeRect(pad, y, maxEnd*scale, rowH);
-    }
-    ctx.fillStyle = C.accent; ctx.font = '10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('⚠ Batch 2 waits for Batch 1 to finish. GPU idle on padding.', w/2, h-14);
-  } else {
-    // Continuous: requests arrive and leave dynamically
-    const scale = pw/16;
-    for(let i=0;i<5;i++){
-      const y = 40 + i*(rowH+gap);
-      const r = reqs[i];
-      ctx.fillStyle = C.muted; ctx.font = '9px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'right';
-      ctx.fillText(`Req ${i+1}`, pad-6, y+rowH/2+3);
-      // Prefill
-      ctx.fillStyle = reqColors[i]+'88';
-      ctx.fillRect(pad+r.start*scale, y, r.prefill*scale, rowH);
-      // Decode
-      ctx.fillStyle = reqColors[i]+'55';
-      ctx.fillRect(pad+(r.start+r.prefill)*scale, y, r.decode*scale, rowH);
-      ctx.strokeStyle = reqColors[i]; ctx.lineWidth = 1;
-      ctx.strokeRect(pad+r.start*scale, y, (r.prefill+r.decode)*scale, rowH);
-    }
-    // Time axis
-    ctx.strokeStyle = C.muted; ctx.lineWidth = 0.5;
-    ctx.beginPath(); ctx.moveTo(pad, h-30); ctx.lineTo(w-20, h-30); ctx.stroke();
-    ctx.fillStyle = C.muted; ctx.font = '9px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-    for(let t=0;t<=16;t+=2) ctx.fillText(t, pad+t*scale, h-18);
-    ctx.fillStyle = C.accent2; ctx.font = '10px "IBM Plex Sans", sans-serif';
-    ctx.fillText('✓ New requests join mid-batch. GPU always busy.', w/2, h-4);
+  const pad = 54, T = 18, unit = (w-pad-16)/T, rowH = 44, gap = 10, top = 42;
+  for(let k=0;k<3;k++){
+    const y = top+k*(rowH+gap);
+    ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'right'; ctx.fillText(`Slot ${k+1}`, pad-8, y+rowH/2+3);
+    ctx.fillStyle = C.surface; ctx.fillRect(pad, y, end*unit, rowH);
+    ctx.strokeStyle = C.border; ctx.lineWidth = 1; ctx.setLineDash([3,3]); ctx.strokeRect(pad, y, end*unit, rowH); ctx.setLineDash([]);
   }
+  runs.forEach(r => {
+    const x = pad+r.at*unit, y = top+r.slot*(rowH+gap);
+    ctx.fillStyle = cols[r.i]+'aa'; ctx.fillRect(x, y, r.prefill*unit, rowH);
+    ctx.fillStyle = cols[r.i]+'44'; ctx.fillRect(x+r.prefill*unit, y, r.decode*unit, rowH);
+    ctx.strokeStyle = cols[r.i]; ctx.lineWidth = 1; ctx.strokeRect(x, y, (r.prefill+r.decode)*unit, rowH);
+    ctx.fillStyle = C.fg; ctx.font = '10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`Request ${r.i+1}`, x+(r.prefill+r.decode)/2*unit, y+rowH/2+3, (r.prefill+r.decode)*unit-6);
+  });
+  const axis = top+3*(rowH+gap);
+  ctx.fillStyle = C.muted; ctx.font = '10px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
+  for(let t=0;t<=T;t+=3) ctx.fillText(t, pad+t*unit, axis+8);
+  ctx.font = '11px "IBM Plex Sans", sans-serif';
+  ctx.fillText('Strong colour: reading the prompt. Light: writing the answer', w/2, h-54, w-12);
+  ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif';
+  ctx.fillText(`All five done at ${end}. The slots did useful work ${Math.round(work/(3*end)*100)}% of the time`, w/2, h-30, w-12);
+  ctx.fillStyle = C.muted; ctx.font = '11px "IBM Plex Sans", sans-serif';
+  ctx.fillText(m === 'static' ? 'The empty parts are slots with nothing to do' : 'With more requests waiting, the empty ends would be filled too', w/2, h-10, w-12);
   ctx.textAlign = 'left';
 },
 
@@ -1547,48 +1432,27 @@ const DRAWS = {
   ctx.fillStyle = C.bg; ctx.fillRect(0,0,w,h);
   const K = parseInt(document.getElementById('searchK')?.value||3);
 
-  srand(Date.now() & 0xFFFF);
-  const pad = 30, pw = w-2*pad, ph = h-2*pad-20;
-  // Random points (documents)
-  const nDocs = 40;
-  const docs = [];
-  for(let i=0;i<nDocs;i++){ docs.push({ x:rand(), y:rand() }); }
-  // Query point
-  const qx = 0.3+rand()*0.4, qy = 0.3+rand()*0.4;
-
-  // Compute distances
-  docs.forEach(d => { d.dist = Math.sqrt((d.x-qx)**2 + (d.y-qy)**2); });
-  docs.sort((a,b)=>a.dist-b.dist);
-  const neighbors = new Set(docs.slice(0,K));
-
-  // Draw docs
-  docs.forEach(d => {
-    const px = pad+d.x*pw, py = pad+d.y*ph;
-    const isNear = neighbors.has(d);
-    ctx.fillStyle = isNear ? C.accent2 : C.muted+'88';
-    ctx.beginPath(); ctx.arc(px, py, isNear?6:3, 0, Math.PI*2); ctx.fill();
-    if(isNear){
-      // Line to query
-      ctx.strokeStyle = C.accent2+'66'; ctx.lineWidth = 1; ctx.setLineDash([3,3]);
-      ctx.beginPath(); ctx.moveTo(pad+qx*pw, pad+qy*ph); ctx.lineTo(px, py); ctx.stroke();
-      ctx.setLineDash([]);
-    }
+  // Forty texts and a query as arrows from one point. Cosine similarity compares directions only
+  srand(window._searchSeed);
+  const docs = Array.from({length:40}, () => ({ a: (0.04+0.92*rand())*Math.PI, r: 0.35+0.65*rand() })), q = (0.25+0.5*rand())*Math.PI;
+  docs.sort((a,b) => Math.abs(a.a-q)-Math.abs(b.a-q));
+  const ox = w/2, oy = h-56, R = Math.min(w/2-20, oy-34), P = d => [ox+Math.cos(d.a)*d.r*R, oy-Math.sin(d.a)*d.r*R];
+  const reach = Math.abs(docs[K-1].a-q);
+  ctx.fillStyle = C.accent2+'1c'; ctx.beginPath(); ctx.moveTo(ox,oy); ctx.arc(ox, oy, R, -(q+reach), -(q-reach)); ctx.fill();
+  ctx.strokeStyle = C.border; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(ox, oy, R, Math.PI, 0); ctx.closePath(); ctx.stroke();
+  docs.forEach((d,i) => {
+    const [x,y] = P(d), near = i < K;
+    if(near){ ctx.strokeStyle = C.accent2; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(x,y); ctx.stroke(); }
+    ctx.fillStyle = near ? C.accent2 : C.muted+'88'; ctx.beginPath(); ctx.arc(x, y, near?5:3, 0, Math.PI*2); ctx.fill();
   });
-
-  // Query point
-  ctx.fillStyle = C.accent; ctx.strokeStyle = C.accent; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(pad+qx*pw, pad+qy*ph, 8, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Q', pad+qx*pw, pad+qy*ph+4);
-
-  // Radius circle
-  const maxNDist = docs[K-1].dist;
-  const radiusR = Math.max(1, maxNDist*Math.min(pw,ph));
-  ctx.strokeStyle = C.accent+'44'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.arc(pad+qx*pw, pad+qy*ph, radiusR, 0, Math.PI*2); ctx.stroke();
-
-  ctx.fillStyle = C.fg; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(`K=${K} nearest neighbors (cosine similarity in embedding space)`, w/2, h-8, w-12);
+  const [qx,qy] = P({ a:q, r:0.8 });
+  ctx.strokeStyle = C.accent; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(qx,qy); ctx.stroke();
+  ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(qx, qy, 9, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = C.bg; ctx.font = 'bold 11px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Q', qx, qy+4);
+  ctx.fillStyle = C.fg; ctx.font = '12px "IBM Plex Sans", sans-serif';
+  ctx.fillText(K > 1 ? `The ${K} nearest to Q have a cosine from ${Math.cos(docs[0].a-q).toFixed(3)} down to ${Math.cos(reach).toFixed(3)}` : `The nearest to Q has a cosine of ${Math.cos(reach).toFixed(3)}`, w/2, h-30, w-12);
+  ctx.fillStyle = C.muted; ctx.font = '11px "IBM Plex Sans", sans-serif';
+  ctx.fillText('Only the direction counts, not how far out a text lies. Real embeddings have hundreds of dimensions', w/2, h-10, w-12);
   ctx.textAlign = 'left';
 },
 
@@ -1707,11 +1571,11 @@ const DRAWS = {
 
   const benchmarks = ['MMLU','HumanEval','GSM8K','HellaSwag','ARC','TruthfulQA'];
   const models = {
-    gpt4: { label:'GPT-4o', color:C.accent, scores:[88,92,95,96,96,76] },
-    llama3: { label:'LLaMA-3-70B', color:C.accent2, scores:[82,81,93,88,93,62] },
-    mistral: { label:'Mistral-Large', color:C.accent3, scores:[81,75,87,86,90,58] },
+    a: { label:'Model A', color:C.accent, scores:[86,78,92,93,94,64] },
+    b: { label:'Model B', color:C.accent2, scores:[78,91,85,84,88,58] },
+    c: { label:'Model C', color:C.accent3, scores:[72,60,66,88,83,81] },
   };
-  const show = m === 'compare' ? ['gpt4','llama3','mistral'] : [m];
+  const show = m === 'compare' ? ['a','b','c'] : [m];
 
   const cx = w/2, cy = h/2+10, radius = Math.min(w,h)/2-60;
   const n = benchmarks.length;
@@ -1790,7 +1654,7 @@ const DRAWS = {
 /* Pictures that build up in steps open on the finished one, so that there is
    something to see. Play runs through them from the first step; Next step goes
    one on, and from the last to the first. */
-const STEPS = { rag: 6, 'function-calling': 5, agents: 7, 'decoding-strategies': 5,
+const STEPS = { rag: 6, 'function-calling': 5, agents: 7, 'decoding-strategies': 4,
   'transformer-block': 8, 'decoder-only': 6, 'data-curation': 6 };
 const stepAt = {};
 let stepTimer = null;
@@ -1810,7 +1674,9 @@ function stepPlay(id){
 function drawPosEnc(m){ DRAWS['positional-encoding'](m); }
 
 /* Self-Attention */
+window._attnSeed = 11;
 function drawSelfAttn(){ DRAWS['self-attention'](); }
+function newAttnScores(){ window._attnSeed += 97; drawSelfAttn(); }
 
 /* Multi-Head Attention */
 function drawMHA(m){ DRAWS['multi-head-attention'](m); }
@@ -1895,7 +1761,9 @@ function drawBatch(m){ DRAWS['batching'](m); }
 function drawPrompt(m){ DRAWS['prompt-engineering'](m); }
 
 /* Embedding Search */
+window._searchSeed = 5;
 function drawSearch(){ DRAWS['embedding-search'](); }
+function newSearch(){ window._searchSeed += 97; drawSearch(); }
 
 /* Evaluation */
 function drawEval(m){ DRAWS['evaluation'](m); }

@@ -35,6 +35,11 @@ function css(v) { return getComputedStyle(document.documentElement).getPropertyV
 function lerp(a, b, t) { return a + (b - a) * t; }
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+// Luck that is the same on every visit: u is even between 0 and 1, g is a bell curve
+function seeded(a) {
+  const u = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  return { u, g: () => Math.sqrt(-2 * Math.log(1 - u())) * Math.cos(2 * Math.PI * u()) };
+}
 function gaussPdf(x, mu, sig) { return Math.exp(-0.5 * ((x - mu) / sig) ** 2) / (sig * Math.sqrt(2 * Math.PI)); }
 // The standard normal distribution: the share below x, and the x that a share q (½ or more) lies below
 function normalCdf(x) {
@@ -93,7 +98,7 @@ const MONO = () => css('--mono') || 'Space Mono, monospace';
 /* ═══════════════════════════════════════════════════════════════
    01 — Confusion Matrix
    ═══════════════════════════════════════════════════════════════ */
-let cmData;
+let cmData, missData, imbData;
 DRAWS['confusion-matrix'] = function() {
   const s = setupCanvas('cmCanvas'); if (!s) return;
   const { ctx, w, h } = s;
@@ -105,6 +110,7 @@ DRAWS['confusion-matrix'] = function() {
     cmData = { pos: [], neg: [] };
     for (let i = 0; i < 100; i++) cmData.pos.push(clamp(0.6 + gauss() * 0.2, 0, 1));
     for (let i = 0; i < 100; i++) cmData.neg.push(clamp(0.35 + gauss() * 0.2, 0, 1));
+    cmData.up = Array.from({ length: 200 }, () => Math.random() - 0.5); // where a dot sits in its band
   }
 
   function draw() {
@@ -165,13 +171,13 @@ DRAWS['confusion-matrix'] = function() {
 
     // Plot scores as dots
     const dotR = 3;
-    cmData.pos.forEach(v => {
-      const x = dx + v * dw, y = my + dh * 0.25 + (Math.random() - 0.5) * dh * 0.3;
+    cmData.pos.forEach((v, i) => {
+      const x = dx + v * dw, y = my + dh * 0.25 + cmData.up[i] * dh * 0.3;
       ctx.fillStyle = v >= t ? GREEN : ORANGE;
       ctx.beginPath(); ctx.arc(x, y, dotR, 0, Math.PI * 2); ctx.fill();
     });
-    cmData.neg.forEach(v => {
-      const x = dx + v * dw, y = my + dh * 0.75 + (Math.random() - 0.5) * dh * 0.3;
+    cmData.neg.forEach((v, i) => {
+      const x = dx + v * dw, y = my + dh * 0.75 + cmData.up[100 + i] * dh * 0.3;
       ctx.fillStyle = v >= t ? RED : BLUE;
       ctx.beginPath(); ctx.arc(x, y, dotR, 0, Math.PI * 2); ctx.fill();
     });
@@ -194,56 +200,29 @@ DRAWS['roc-auc'] = function() {
   if (!sep) return;
 
   function draw() {
-    const d = +sep.value / 100;
-    document.getElementById('rocSepV').textContent = d.toFixed(2);
-    ctx.clearRect(0, 0, w, h);
-    const pad = 40, pw = w - pad * 2, ph = h - pad * 2;
-
-    // Axes
-    ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
-    ctx.strokeRect(pad, pad / 2, pw, ph);
-    ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'center';
-    ctx.fillText('FPR', pad + pw / 2, h - 4);
-    ctx.save(); ctx.translate(10, pad / 2 + ph / 2); ctx.rotate(-Math.PI / 2);
-    ctx.fillText('TPR', 0, 0); ctx.restore();
-
-    // Diagonal (random)
-    ctx.strokeStyle = MUTED(); ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
-    ctx.beginPath(); ctx.moveTo(pad, pad / 2 + ph); ctx.lineTo(pad + pw, pad / 2); ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Generate ROC curve via parametric model
-    const pts = [];
-    let auc = 0;
-    for (let i = 0; i <= 100; i++) {
-      const t = i / 100;
-      const tpr = 1 - Math.pow(1 - t, 1 + d * 4);
-      const fpr = t;
-      pts.push({ fpr, tpr });
-    }
-    // Calculate AUC via trapezoidal
-    for (let i = 1; i < pts.length; i++) {
-      auc += (pts[i].fpr - pts[i - 1].fpr) * (pts[i].tpr + pts[i - 1].tpr) / 2;
-    }
-
-    // Fill under curve
-    ctx.fillStyle = tint(ACCENT(), 0.15);
-    ctx.beginPath();
-    ctx.moveTo(pad, pad / 2 + ph);
-    pts.forEach(p => ctx.lineTo(pad + p.fpr * pw, pad / 2 + ph - p.tpr * ph));
-    ctx.lineTo(pad + pw, pad / 2 + ph);
-    ctx.fill();
-
-    // Curve
-    ctx.strokeStyle = ACCENT(); ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    pts.forEach((p, i) => {
-      const x = pad + p.fpr * pw, y = pad / 2 + ph - p.tpr * ph;
-      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-
+    // The scores are two bells of the same width, d standard deviations apart
+    const d = +sep.value / 10, auc = normalCdf(d / Math.SQRT2);
+    document.getElementById('rocSepV').textContent = d.toFixed(1) + ' sd';
     document.getElementById('rocAuc').textContent = auc.toFixed(3);
+    ctx.clearRect(0, 0, w, h);
+    const x0 = 34, y0 = 12, pw = w - x0 - 14, ph = h - y0 - 32, X = v => x0 + v * pw, Y = v => y0 + ph - v * ph;
+    ctx.strokeStyle = BORDER(); ctx.lineWidth = 1; ctx.strokeRect(x0, y0, pw, ph);
+    ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'center';
+    ctx.fillText('False alarms (FPR)', X(0.5), h - 6);
+    ctx.save(); ctx.translate(12, Y(0.5)); ctx.rotate(-Math.PI / 2); ctx.fillText('Cases caught (TPR)', 0, 0); ctx.restore();
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = MUTED(); ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(1), Y(1)); ctx.stroke(); ctx.setLineDash([]);
+    // One point for every place the line could be, from all alarms to none
+    const curve = () => { ctx.beginPath(); ctx.moveTo(X(1), Y(1)); for (let t = -4; t <= d + 4; t += 0.05) ctx.lineTo(X(1 - normalCdf(t)), Y(1 - normalCdf(t - d))); ctx.lineTo(X(0), Y(0)); };
+    curve(); ctx.closePath(); ctx.fillStyle = tint(ACCENT(), 0.15); ctx.fill();
+    curve(); ctx.strokeStyle = ACCENT(); ctx.lineWidth = 2.5; ctx.stroke();
+    // The two bells, small, in the empty corner
+    const bx = X(0.54), bw = pw * 0.43, by = Y(0.09), bh = ph * 0.24, BX = v => bx + (v + 3) / 9 * bw;
+    [[0, BLUE, 'others', 'right', -1.2], [d, ORANGE, 'real cases', 'left', d + 1.2]].forEach(([mu, color, name, align, at]) => {
+      ctx.beginPath(); for (let v = -3; v <= 6; v += 0.1) ctx.lineTo(BX(v), by - gaussPdf(v, mu, 1) / 0.4 * bh); ctx.strokeStyle = color; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = color; ctx.font = `10px ${MONO()}`; ctx.textAlign = align;
+      ctx.fillText(name, Math.max(X(0.54) + (align === 'right' ? 34 : 0), Math.min(BX(at), X(0.98) - (align === 'left' ? 62 : 0))), by + 14);
+    });
+    ctx.strokeStyle = BORDER(); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + bw, by); ctx.stroke();
   }
 
   sep.oninput = draw;
@@ -253,7 +232,7 @@ DRAWS['roc-auc'] = function() {
 /* ═══════════════════════════════════════════════════════════════
    03 — Regression Metrics
    ═══════════════════════════════════════════════════════════════ */
-let regPts;
+let regPts, regLuck;
 DRAWS['regression-metrics'] = function() {
   const s = setupCanvas('regCanvas'); if (!s) return;
   const { ctx, w, h } = s;
@@ -261,12 +240,8 @@ DRAWS['regression-metrics'] = function() {
   if (!noise) return;
 
   function genData(n) {
-    regPts = [];
-    const nl = +noise.value / 100 * 3;
-    for (let i = 0; i < 25; i++) {
-      const x = i / 24;
-      regPts.push({ x, y: 0.3 + 0.5 * x + gauss() * nl * 0.2 });
-    }
+    if (!regLuck) regLuck = Array.from({ length: n }, gauss);
+    regPts = regLuck.map((g, i) => ({ x: i / (n - 1), y: 0.2 + 0.6 * i / (n - 1) + g * noise.value / 100 * 0.3 }));
   }
 
   function draw() {
@@ -302,7 +277,7 @@ DRAWS['regression-metrics'] = function() {
     ctx.strokeRect(pad, 10, pw, ph);
 
     function toX(v) { return pad + v * pw; }
-    function toY(v) { return 10 + ph - v * ph; }
+    function toY(v) { return 10 + ph - (v + 0.4) / 1.8 * ph; }
 
     // Residual lines
     regPts.forEach(p => {
@@ -458,67 +433,55 @@ DRAWS['comparing-runs'] = function() {
 /* ═══════════════════════════════════════════════════════════════
    06 — Learning Curves
    ═══════════════════════════════════════════════════════════════ */
+// The worked example: a polynomial fitted to a noisy sine wave. The usual squared error on the
+// n points it learned from, and on new ones, the middle one of many draws of the data
+const polyCache = {};
+function polyErrors(degree, n, noise) {
+  const key = [degree, n, noise].join();
+  if (polyCache[key]) return polyCache[key];
+  const luck = seeded(degree * 1000 + n), k = degree + 1, wave = x => Math.sin(3 * x);
+  const terms = x => { const p = [1, x]; for (let i = 2; i < k; i++) p.push(((2 * i - 1) * x * p[i - 1] - (i - 1) * p[i - 2]) / i); return p; }; // Legendre, for steady sums
+  const grid = Array.from({ length: 60 }, (_, i) => (i + 0.5) / 30 - 1).map(x => [terms(x), wave(x)]), own = [], fresh = [];
+  const runs = n < 60 ? 101 : 25;
+  for (let run = 0; run < runs; run++) {
+    const data = Array.from({ length: n }, () => { const x = luck.u() * 2 - 1; return [terms(x), wave(x) + luck.g() * noise]; });
+    const m = Array.from({ length: k }, () => new Array(k + 1).fill(0));
+    for (const [p, y] of data) for (let i = 0; i < k; i++) { for (let j = 0; j < k; j++) m[i][j] += p[i] * p[j]; m[i][k] += p[i] * y; }
+    for (let c = 0; c < k; c++) for (let i = 0; i < k; i++) if (i !== c) { const q = m[i][c] / m[c][c]; for (let j = c; j <= k; j++) m[i][j] -= q * m[c][j]; }
+    const guess = p => { let y = 0; for (let i = 0; i < k; i++) y += p[i] * m[i][k] / m[i][i]; return y; };
+    own.push(data.reduce((a, [p, y]) => a + (guess(p) - y) ** 2, 0) / n);
+    fresh.push(grid.reduce((a, [p, y]) => a + (guess(p) - y) ** 2, 0) / 60 + noise * noise);
+  }
+  return polyCache[key] = [own, fresh].map(e => e.sort((a, b) => a - b)[runs >> 1]);
+}
 DRAWS['learning-curves'] = function() {
   updateLCPlayground();
   const s = setupCanvas('lcCanvas'); if (!s) return;
   const { ctx, w, h } = s;
   const comp = document.getElementById('lcComp');
   if (!comp) return;
+  const sizes = []; for (let n = 10; n <= 320; n += n < 40 ? 3 : n < 100 ? 10 : 20) sizes.push(n);
 
   function draw() {
-    const c = +comp.value;
-    document.getElementById('lcCompV').textContent = c;
+    const degree = +comp.value, noise = 0.09, top = 0.4;
+    document.getElementById('lcCompV').textContent = degree;
+    const pts = sizes.filter(n => n > degree + 2).map(n => [n, ...polyErrors(degree, n, 0.3)]), last = pts[pts.length - 1];
+    const met = pts.find(p => p[2] - p[1] < 0.03);
+    document.getElementById('lcDiag').textContent = last[1] > noise * 1.3 ? 'Underfitting' : `Overfits below ${met[0]} points`;
     ctx.clearRect(0, 0, w, h);
-    const pad = 40, pw = w - pad * 2, ph = h - pad - 20;
-
-    // Axes
-    ctx.strokeStyle = BORDER(); ctx.lineWidth = 0.5;
-    ctx.strokeRect(pad, 10, pw, ph);
-    ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'center';
-    ctx.fillText('Training samples →', pad + pw / 2, h - 4);
-
-    // Model learning curves based on complexity
-    const overfit = c / 100;
-    const trainPts = [], valPts = [];
-    for (let i = 0; i < 20; i++) {
-      const x = (i + 1) / 20;
-      const train = Math.min(0.99, 0.6 + 0.4 * (1 - Math.exp(-3 * x)) * (0.5 + 0.5 * overfit));
-      const val = Math.min(train, 0.5 + 0.4 * (1 - Math.exp(-2 * x)) * (1 - 0.5 * overfit));
-      trainPts.push({ x, y: train });
-      valPts.push({ x, y: val });
-    }
-
-    function toX(v) { return pad + v * pw; }
-    function toY(v) { return 10 + ph * (1 - v); }
-
-    // Gap fill
-    ctx.fillStyle = tint(RED, 0.1);
-    ctx.beginPath();
-    trainPts.forEach((p, i) => i === 0 ? ctx.moveTo(toX(p.x), toY(p.y)) : ctx.lineTo(toX(p.x), toY(p.y)));
-    for (let i = valPts.length - 1; i >= 0; i--) ctx.lineTo(toX(valPts[i].x), toY(valPts[i].y));
-    ctx.fill();
-
-    // Train curve
-    ctx.strokeStyle = ACCENT(); ctx.lineWidth = 2; ctx.beginPath();
-    trainPts.forEach((p, i) => i === 0 ? ctx.moveTo(toX(p.x), toY(p.y)) : ctx.lineTo(toX(p.x), toY(p.y)));
-    ctx.stroke();
-    // Val curve
-    ctx.strokeStyle = BLUE; ctx.lineWidth = 2; ctx.beginPath();
-    valPts.forEach((p, i) => i === 0 ? ctx.moveTo(toX(p.x), toY(p.y)) : ctx.lineTo(toX(p.x), toY(p.y)));
-    ctx.stroke();
-
-    // Legend
-    ctx.fillStyle = ACCENT(); ctx.font = `11px ${MONO()}`; ctx.textAlign = 'left';
-    ctx.fillText('— Train', pad + 4, 24);
-    ctx.fillStyle = BLUE;
-    ctx.fillText('— Val', pad + 80, 24);
-
-    // Diagnosis
-    const gap = trainPts[19].y - valPts[19].y;
-    let diag = 'Good fit';
-    if (gap > 0.2) diag = 'Overfitting';
-    else if (valPts[19].y < 0.6) diag = 'Underfitting';
-    document.getElementById('lcDiag').textContent = diag;
+    const x0 = 36, y0 = 30, pw = w - x0 - 16, ph = h - y0 - 34, X = n => x0 + n / 320 * pw, Y = e => y0 + ph - e / top * ph;
+    ctx.font = `10px ${MONO()}`;
+    [0, 0.1, 0.2, 0.3, 0.4].forEach(e => { ctx.strokeStyle = BORDER(); ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(x0, Y(e)); ctx.lineTo(x0 + pw, Y(e)); ctx.stroke(); ctx.fillStyle = MUTED(); ctx.textAlign = 'right'; ctx.fillText(e.toFixed(1), x0 - 6, Y(e) + 3); });
+    ctx.textAlign = 'center'; [20, 80, 160, 240, 320].forEach(n => ctx.fillText(n, Math.min(X(n), w - 14), y0 + ph + 14));
+    ctx.fillText('Points to learn from', x0 + pw / 2, h - 5);
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = MUTED(); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x0, Y(noise)); ctx.lineTo(x0 + pw, Y(noise)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, pw, ph); ctx.clip();
+    ctx.beginPath(); pts.forEach(p => ctx.lineTo(X(p[0]), Y(p[2]))); [...pts].reverse().forEach(p => ctx.lineTo(X(p[0]), Y(p[1]))); ctx.fillStyle = tint(RED, 0.1); ctx.fill();
+    [[1, ACCENT()], [2, BLUE]].forEach(([k, color]) => { ctx.beginPath(); pts.forEach(p => ctx.lineTo(X(p[0]), Y(p[k]))); ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.stroke(); });
+    ctx.restore();
+    ctx.textAlign = 'left'; ctx.fillStyle = BLUE; ctx.fillText('Error on new data', x0, 16);
+    ctx.fillStyle = ACCENT(); ctx.fillText('on its own data', x0 + 116, 16);
+    ctx.fillStyle = MUTED(); ctx.textAlign = 'right'; textOver(ctx, 'the noise: no model gets below', x0 + pw - 4, Y(noise) + 16);
   }
 
   comp.oninput = draw;
@@ -537,44 +500,28 @@ DRAWS['shap-values'] = function() {
   if (!nSlider) return;
 
   function draw() {
-    const n = +nSlider.value;
+    const n = +nSlider.value, names = ['income', 'late pay.', 'debt', 'savings', 'age', 'job years', 'loans', 'moves', 'cards', 'enquiries'], base = 620;
     document.getElementById('shapNv').textContent = n;
-    if (!shapData || shapData.length !== n) {
-      shapData = [];
-      const names = ['age', 'income', 'tenure', 'purchases', 'region', 'channel', 'score', 'visits', 'balance', 'tier'];
-      for (let i = 0; i < n; i++) shapData.push({ name: names[i], val: (gauss() * 0.3) });
-      shapData.sort((a, b) => Math.abs(b.val) - Math.abs(a.val));
-    }
+    if (!shapData || shapData.length !== n) shapData = names.slice(0, n).map(name => ({ name, val: Math.round(gauss() * 24) || 3 })).sort((a, b) => Math.abs(b.val) - Math.abs(a.val));
     ctx.clearRect(0, 0, w, h);
-    const pad = 80, barH = Math.min(28, (h - 42) / n - 4);
-    const maxAbs = Math.max(...shapData.map(d => Math.abs(d.val)), 0.01);
-    const scale = ((w - pad - 40) / 2 - 42) / maxAbs; // room for the value beside the longest bar
-    const cx = pad + (w - pad - 40) / 2;
-
-    // Centre line
-    ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(cx, 5); ctx.lineTo(cx, h - 5); ctx.stroke();
-
-    shapData.forEach((d, i) => {
-      const y = 15 + i * (barH + 4);
-      const bw = Math.abs(d.val) * scale;
-      const bx = d.val >= 0 ? cx : cx - bw;
-      ctx.fillStyle = d.val >= 0 ? RED : BLUE;
-      ctx.globalAlpha = 0.7;
-      ctx.fillRect(bx, y, bw, barH);
-      ctx.globalAlpha = 1;
-      // Label
-      ctx.fillStyle = MUTED(); ctx.font = `11px ${MONO()}`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-      ctx.fillText(d.name, pad - 6, y + barH / 2);
-      // Value
-      ctx.textAlign = d.val >= 0 ? 'left' : 'right';
-      ctx.fillText(d.val.toFixed(3), d.val >= 0 ? cx + bw + 4 : cx - bw - 4, y + barH / 2);
+    // Each bar begins where the last one ended, from the average answer to this one
+    let at = base; const steps = shapData.map(d => ({ ...d, from: at, to: at += d.val }));
+    const all = [base, ...steps.map(d => d.to)], lo = Math.min(...all), hi = Math.max(...all), left = 84, X = v => left + 34 + (v - lo) / (hi - lo) * (w - left - 82);
+    const top = 34, rowH = Math.min(26, (h - top - 32) / n);
+    ctx.textBaseline = 'middle';
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = MUTED(); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(base), top - 8); ctx.lineTo(X(base), top + 4); ctx.moveTo(X(at), top + n * rowH - 4); ctx.lineTo(X(at), top + n * rowH + 6); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = X(base) > w / 2 ? 'right' : 'left';
+    ctx.fillText(`average answer ${base}`, X(base), 16);
+    steps.forEach((d, i) => {
+      const y = top + i * rowH, up = d.val > 0, color = up ? RED : BLUE;
+      ctx.fillStyle = tint(color, 0.75); ctx.fillRect(X(Math.min(d.from, d.to)), y + 2, Math.max(1, Math.abs(X(d.to) - X(d.from))), rowH - 4);
+      if (i < n - 1) { ctx.strokeStyle = MUTED(); ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(X(d.to), y + 2); ctx.lineTo(X(d.to), y + rowH + 2); ctx.stroke(); }
+      ctx.fillStyle = MUTED(); ctx.textAlign = 'right'; ctx.fillText(d.name, left - 8, y + rowH / 2);
+      ctx.fillStyle = color; ctx.textAlign = up ? 'left' : 'right'; ctx.fillText((up ? '+' : '−') + Math.abs(d.val), X(d.to) + (up ? 5 : -5), y + rowH / 2);
     });
-
-    ctx.fillStyle = RED; ctx.font = `9px ${MONO()}`; ctx.textAlign = 'center';
-    ctx.fillText('→ pushes higher', cx + (w - pad - 40) / 4, h - 10);
-    ctx.fillStyle = BLUE;
-    ctx.fillText('← pushes lower', cx - (w - pad - 40) / 4, h - 10);
+    ctx.fillStyle = css('--text'); ctx.font = `bold 11px ${MONO()}`; ctx.textAlign = X(at) > w / 2 ? 'right' : 'left';
+    ctx.fillText(`this answer ${at}`, X(at), Math.min(h - 10, top + n * rowH + 16));
+    ctx.textBaseline = 'alphabetic';
   }
 
   nSlider.oninput = () => { shapData = null; draw(); };
@@ -696,47 +643,38 @@ DRAWS['feature-correlation'] = function() {
   function draw() {
     const n = +nSlider.value;
     document.getElementById('corrNv').textContent = n;
-    if (!corrData || corrData.length !== n) {
-      corrData = [];
-      for (let i = 0; i < n; i++) {
-        const row = [];
-        for (let j = 0; j < n; j++) {
-          if (i === j) row.push(1);
-          else if (j < i) row.push(corrData[j][i]); // symmetric
-          else row.push(Math.round((Math.random() * 2 - 1) * 100) / 100);
-        }
-        corrData.push(row);
-      }
+    // 200 rows. Every feature is a mix of three hidden causes and some noise of its own,
+    // so that the table is one that real data can give
+    if (!corrData) {
+      const mix = Array.from({ length: 8 }, () => [gauss(), gauss(), gauss()]);
+      const rows = Array.from({ length: 200 }, () => { const c = [gauss(), gauss(), gauss()]; return mix.map(m => m[0] * c[0] + m[1] * c[1] + m[2] * c[2] + gauss() * 0.6); });
+      const mean = mix.map((_, j) => rows.reduce((a, r) => a + r[j], 0) / 200), cov = (i, j) => rows.reduce((a, r) => a + (r[i] - mean[i]) * (r[j] - mean[j]), 0);
+      corrData = mix.map((_, i) => mix.map((_, j) => cov(i, j) / Math.sqrt(cov(i, i) * cov(j, j))));
     }
-    ctx.clearRect(0, 0, w, h);
-    const pad = 60, cellW = Math.min(36, (w - pad - 20) / n), cellH = Math.min(36, (h - pad) / n);
-    const labels = ['X₁', 'X₂', 'X₃', 'X₄', 'X₅', 'X₆', 'X₇', 'X₈'];
+    // The variance inflation factors stand on the diagonal of the inverse of the table
+    const m = corrData.slice(0, n).map((r, i) => [...r.slice(0, n), ...Array.from({ length: n }, (_, j) => +(i === j))]);
+    for (let c = 0; c < n; c++) { const p = m[c][c]; for (let k = 0; k < 2 * n; k++) m[c][k] /= p; for (let r = 0; r < n; r++) if (r !== c) { const f = m[r][c]; for (let k = 0; k < 2 * n; k++) m[r][k] -= f * m[c][k]; } }
 
+    ctx.clearRect(0, 0, w, h);
+    const left = 30, cell = Math.min(46, (w - left - 60) / n), high = Math.min(34, (h - 42) / n), name = i => 'X' + '₁₂₃₄₅₆₇₈'[i];
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
     for (let i = 0; i < n; i++) {
+      const y = 24 + i * high;
       for (let j = 0; j < n; j++) {
-        const v = corrData[i][j];
-        const x = pad + j * cellW, y = 10 + i * cellH;
-        // Color: red for positive, blue for negative
-        if (v >= 0) {
-          ctx.fillStyle = tint(RED, Math.abs(v) * 0.7);
-        } else {
-          ctx.fillStyle = tint(BLUE, Math.abs(v) * 0.7);
-        }
-        ctx.fillRect(x, y, cellW - 1, cellH - 1);
-        ctx.fillStyle = Math.abs(v) > 0.5 ? '#fff' : MUTED();
-        ctx.font = `${Math.min(10, cellW / 3.5)}px ${MONO()}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(v.toFixed(1), x + cellW / 2, y + cellH / 2);
+        const v = corrData[i][j], x = left + j * cell;
+        ctx.fillStyle = tint(v >= 0 ? RED : BLUE, Math.abs(v) * 0.6); ctx.fillRect(x, y, cell - 1, high - 1);
+        ctx.fillStyle = css('--text'); ctx.font = `10px ${MONO()}`; ctx.fillText(v.toFixed(1).replace('-', '−').replace('−0.0', '0.0'), x + cell / 2, y + high / 2);
       }
-      // Row labels
-      ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-      ctx.fillText(labels[i], pad - 5, 10 + i * cellH + cellH / 2);
-      // Col labels
-      ctx.textAlign = 'center';
-      ctx.fillText(labels[i], pad + i * cellW + cellW / 2, 10 + n * cellH + 14);
+      const vif = m[i][n + i];
+      ctx.fillStyle = MUTED(); ctx.fillText(name(i), left - 14, y + high / 2); ctx.fillText(name(i), left + (i + 0.5) * cell, 24 + n * high + 9);
+      ctx.fillStyle = vif > 10 ? RED : vif > 5 ? ORANGE : css('--text'); ctx.font = `${vif > 5 ? 'bold ' : ''}11px ${MONO()}`; ctx.fillText(vif.toFixed(1), left + n * cell + 28, y + high / 2);
     }
+    ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.fillText('VIF', left + n * cell + 28, 12);
+    ctx.textAlign = 'left'; ctx.fillText('Correlation', left, 12);
+    ctx.textBaseline = 'alphabetic';
   }
 
-  nSlider.oninput = () => { corrData = null; draw(); };
+  nSlider.oninput = draw;
   draw();
 };
 
@@ -813,59 +751,35 @@ DRAWS['information-gain'] = function() {
 DRAWS['distribution-shape'] = function() {
   const s = setupCanvas('distCanvas'); if (!s) return;
   const { ctx, w, h } = s;
-  const skewS = document.getElementById('distSkew');
-  const kurtS = document.getElementById('distKurt');
+  const skewS = document.getElementById('distSkew'), kurtS = document.getElementById('distKurt');
   if (!skewS || !kurtS) return;
 
   function draw() {
-    const skew = +skewS.value / 10;
-    const kurt = +kurtS.value / 10;
-    document.getElementById('distSkewV').textContent = skew.toFixed(1);
-    document.getElementById('distKurtV').textContent = kurt.toFixed(1);
+    // The sinh-arcsinh family (Jones and Pewsey): a bell curve that is leaned by e and stretched by d
+    const e = +skewS.value / 30, d = 2 ** (1 - kurtS.value / 50);
+    document.getElementById('distSkewV').textContent = e > 0 ? 'to the right' : e < 0 ? 'to the left' : 'none';
+    document.getElementById('distKurtV').textContent = d < 0.98 ? 'heavy' : d > 1.02 ? 'light' : 'as a bell curve';
+    let m = [0, 0, 0, 0, 0]; const from = z => Math.sinh((Math.asinh(z) + e) / d), over = f => { let a = 0; for (let z = -8; z <= 8; z += 0.01) a += f(from(z)) * gaussPdf(z, 0, 1) * 0.01; return a; };
+    const mean = over(x => x), sd = Math.sqrt(over(x => (x - mean) ** 2));
+    m = [3, 4].map(k => over(x => ((x - mean) / sd) ** k));
+    const pdf = u => { const x = mean + sd * u, t = d * Math.asinh(x) - e; return sd * gaussPdf(Math.sinh(t), 0, 1) * d * Math.cosh(t) / Math.sqrt(1 + x * x); };
     ctx.clearRect(0, 0, w, h);
-    const padX = 24, padT = 16, padB = 24;
-    const pw = w - padX * 2, ph = h - padT - padB;
-    const baseY = padT + ph;
-
-    // Generate skewed distribution using sinh-arcsinh transform
-    const pts = [];
-    let maxY = 0;
-    for (let x = -4; x <= 4; x += 0.05) {
-      // Approximate skewed/heavy-tailed pdf
-      let y = gaussPdf(x, skew * 0.3, 1 + kurt * 0.05);
-      if (skew > 0) y *= (1 + 0.3 * skew * x);
-      else if (skew < 0) y *= (1 - 0.3 * Math.abs(skew) * x);
-      y = Math.max(0, y);
-      maxY = Math.max(maxY, y);
-      pts.push({ x, y });
-    }
-
-    function toX(v) { return padX + (v + 4) / 8 * pw; }
-    // Sit the curve on the baseline and use ~92% of the height so it fills
-    // the box instead of floating with a large empty band on top.
-    function toY(v) { return baseY - (v / (maxY || 1)) * ph * 0.92; }
-
-    // Baseline axis so the distribution visibly rests on the bottom
-    ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(padX, baseY); ctx.lineTo(padX + pw, baseY); ctx.stroke();
-
-    // Fill
-    ctx.fillStyle = tint(ACCENT(), 0.15);
-    ctx.beginPath(); ctx.moveTo(toX(-4), baseY);
-    pts.forEach(p => ctx.lineTo(toX(p.x), toY(p.y)));
-    ctx.lineTo(toX(4), baseY); ctx.closePath(); ctx.fill();
-
-    // Line
-    ctx.strokeStyle = ACCENT(); ctx.lineWidth = 2; ctx.beginPath();
-    pts.forEach((p, i) => i === 0 ? ctx.moveTo(toX(p.x), toY(p.y)) : ctx.lineTo(toX(p.x), toY(p.y)));
-    ctx.stroke();
-
-    // Normal overlay
-    ctx.strokeStyle = MUTED(); ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.beginPath();
-    for (let x = -4; x <= 4; x += 0.05) {
-      x === -4 ? ctx.moveTo(toX(x), toY(gaussPdf(x, 0, 1))) : ctx.lineTo(toX(x), toY(gaussPdf(x, 0, 1)));
-    }
-    ctx.stroke(); ctx.setLineDash([]);
+    const x0 = 20, pw = w - 40, base = h - 24, ph = h - 82, X = v => x0 + (v + 4) / 8 * pw;
+    let top = 0.4; for (let u = -4; u <= 4; u += 0.05) top = Math.max(top, pdf(u));
+    const Y = v => base - v / top * ph, line = f => { ctx.beginPath(); for (let u = -4; u <= 4.001; u += 0.04) ctx.lineTo(X(u), Y(f(u))); };
+    ctx.strokeStyle = BORDER(); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, base); ctx.lineTo(x0 + pw, base); ctx.stroke();
+    line(pdf); ctx.lineTo(X(4), base); ctx.lineTo(X(-4), base); ctx.fillStyle = tint(ACCENT(), 0.15); ctx.fill();
+    ctx.setLineDash([4, 4]); line(u => gaussPdf(u, 0, 1)); ctx.strokeStyle = MUTED(); ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]);
+    line(pdf); ctx.strokeStyle = ACCENT(); ctx.lineWidth = 2.2; ctx.stroke();
+    const median = (from(0) - mean) / sd;
+    [['mean', 0, BLUE, median <= 0], ['median', median, GREEN, median > 0]].forEach(([name, at, color, right]) => {
+      ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X(at), base); ctx.lineTo(X(at), base - ph - 6); ctx.stroke();
+      ctx.fillStyle = color; ctx.font = `10px ${MONO()}`; ctx.textAlign = right ? 'left' : 'right'; ctx.fillText(name, X(at) + (right ? 4 : -4), base - ph - 6);
+    });
+    ctx.fillStyle = css('--text'); ctx.font = `11px ${MONO()}`; ctx.textAlign = 'left';
+    const num = v => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1).replace('-', '−');
+    ctx.fillText(`Skewness ${num(m[0])}`, x0, 16); ctx.textAlign = 'right'; ctx.fillText(`Excess kurtosis ${num(m[1] - 3)}`, x0 + pw, 16);
+    ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'center'; ctx.fillText('Standard deviations from the mean. Dashed: a bell curve', w / 2, h - 7, w - 16);
   }
 
   skewS.oninput = draw; kurtS.oninput = draw;
@@ -882,62 +796,49 @@ window.cycleOutlier = function() {
   document.getElementById('outMethod').textContent = OUT_METHODS[outMethod];
   if (DRAWS['outlier-detection']) DRAWS['outlier-detection']();
 };
+// An isolation forest in one dimension: cut a random 64 of the points at random places until each
+// stands alone. A point that needs few cuts is an outlier: its score is near 1, an ordinary one's near ½
+function isolationScores(vals, u) {
+  const c = n => n < 2 ? 0 : 2 * (Math.log(n - 1) + 0.5772) - 2 * (n - 1) / n;
+  const grow = (v, depth) => {
+    const lo = Math.min(...v), hi = Math.max(...v);
+    if (v.length < 2 || depth === 6 || lo === hi) return { depth: depth + c(v.length) };
+    const cut = lo + u() * (hi - lo); return { cut, a: grow(v.filter(x => x < cut), depth + 1), b: grow(v.filter(x => x >= cut), depth + 1) };
+  };
+  const trees = Array.from({ length: 200 }, () => { const pool = [...vals]; return grow(Array.from({ length: 64 }, () => pool.splice(Math.floor(u() * pool.length), 1)[0]), 0); });
+  return x => 2 ** (-trees.reduce((a, t) => { while (t.a) t = x < t.cut ? t.a : t.b; return a + t.depth; }, 0) / 200 / c(64));
+}
 let outData;
 DRAWS['outlier-detection'] = function() {
   const s = setupCanvas('outCanvas'); if (!s) return;
   const { ctx, w, h } = s;
   if (!outData) {
-    outData = [];
-    for (let i = 0; i < 80; i++) outData.push(gauss());
-    // Add outliers
-    outData.push(4.2, -3.8, 3.5, -4.1, 5.0);
+    const luck = seeded(3); outData = Array.from({ length: 80 }, luck.g).concat(4.2, -3.8, 3.5, -4.1, 5.0).map(v => ({ v, y: luck.u() - 0.5 }));
+    outData.score = isolationScores(outData.map(p => p.v), luck.u);
   }
+  const vals = outData.map(p => p.v), sorted = [...vals].sort((a, b) => a - b), n = vals.length, q1 = sorted[Math.floor(n * 0.25)], q3 = sorted[Math.floor(n * 0.75)];
+  const mean = vals.reduce((a, v) => a + v, 0) / n, std = Math.sqrt(vals.reduce((a, v) => a + (v - mean) ** 2, 0) / n);
+  let lo, hi, rule;
+  if (outMethod === 0) { lo = q1 - 1.5 * (q3 - q1); hi = q3 + 1.5 * (q3 - q1); rule = 'Outside the box by 1.5 times its width'; }
+  else if (outMethod === 1) { lo = mean - 3 * std; hi = mean + 3 * std; rule = `3 sd from the mean. The outliers stretch the sd to ${std.toFixed(1)}`; }
+  else { lo = hi = sorted[n >> 1]; while (outData.score(lo - 0.02) < 0.65 && lo > -6) lo -= 0.02; while (outData.score(hi + 0.02) < 0.65 && hi < 6) hi += 0.02; rule = 'Random cuts soon leave these points alone'; }
+  const out = v => v < lo || v > hi;
+  document.getElementById('outCount').textContent = vals.filter(out).length;
+
   ctx.clearRect(0, 0, w, h);
-  const pad = 30, pw = w - pad * 2, ph = h - pad - 10;
-  const sorted = [...outData].sort((a, b) => a - b);
-  const q1 = sorted[Math.floor(sorted.length * 0.25)];
-  const q3 = sorted[Math.floor(sorted.length * 0.75)];
-  const iqr = q3 - q1;
-  const mean = outData.reduce((s, v) => s + v, 0) / outData.length;
-  const std = Math.sqrt(outData.reduce((s, v) => s + (v - mean) ** 2, 0) / outData.length);
-  const xMin = -6, xMax = 6;
-
-  function toX(v) { return pad + (v - xMin) / (xMax - xMin) * pw; }
-
-  // Determine outlier mask
-  let outliers;
-  switch (outMethod) {
-    case 0: outliers = outData.map(v => v < q1 - 1.5 * iqr || v > q3 + 1.5 * iqr); break;
-    case 1: outliers = outData.map(v => Math.abs((v - mean) / std) > 3); break;
-    case 2: outliers = outData.map(v => Math.abs(v) > 3.2); break; // simplified
-  }
-
-  const nOut = outliers.filter(Boolean).length;
-  document.getElementById('outCount').textContent = nOut;
-
-  // Boundaries
-  let lo, hi;
-  if (outMethod === 0) { lo = q1 - 1.5 * iqr; hi = q3 + 1.5 * iqr; }
-  else if (outMethod === 1) { lo = mean - 3 * std; hi = mean + 3 * std; }
-  else { lo = -3.2; hi = 3.2; }
-
-  // Shaded inlier zone
-  ctx.fillStyle = tint(BLUE, 0.08);
-  ctx.fillRect(toX(lo), 10, toX(hi) - toX(lo), ph);
-  ctx.strokeStyle = BLUE; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
-  ctx.beginPath(); ctx.moveTo(toX(lo), 10); ctx.lineTo(toX(lo), 10 + ph); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(toX(hi), 10); ctx.lineTo(toX(hi), 10 + ph); ctx.stroke();
-  ctx.setLineDash([]);
-
-  // Plot points with jitter
-  outData.forEach((v, i) => {
-    const x = toX(v);
-    const y = h / 2 + (Math.random() - 0.5) * ph * 0.6;
-    ctx.fillStyle = outliers[i] ? RED : GREEN;
-    ctx.globalAlpha = 0.7;
-    ctx.beginPath(); ctx.arc(x, y, outliers[i] ? 5 : 3.5, 0, Math.PI * 2); ctx.fill();
+  const pad = 20, pw = w - pad * 2, ph = h - 62, mid = 12 + ph / 2, X = v => pad + (v + 6) / 12 * pw;
+  ctx.fillStyle = tint(BLUE, 0.08); ctx.fillRect(X(lo), 12, X(hi) - X(lo), ph);
+  ctx.strokeStyle = BLUE; ctx.lineWidth = 1; ctx.setLineDash([4, 3]); [lo, hi].forEach(v => { ctx.beginPath(); ctx.moveTo(X(v), 12); ctx.lineTo(X(v), 12 + ph); ctx.stroke(); }); ctx.setLineDash([]);
+  if (outMethod === 0) { ctx.strokeStyle = MUTED(); ctx.strokeRect(X(q1), mid - ph * 0.42, X(q3) - X(q1), ph * 0.84); }
+  if (outMethod === 1) { ctx.strokeStyle = MUTED(); ctx.beginPath(); ctx.moveTo(X(mean), 12); ctx.lineTo(X(mean), 12 + ph); ctx.stroke(); }
+  outData.forEach(p => {
+    ctx.fillStyle = out(p.v) ? RED : GREEN; ctx.globalAlpha = 0.75;
+    ctx.beginPath(); ctx.arc(X(p.v), mid + p.y * ph * 0.6, out(p.v) ? 5 : 3.5, 0, Math.PI * 2); ctx.fill();
   });
   ctx.globalAlpha = 1;
+  ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'center';
+  [-6, -4, -2, 0, 2, 4, 6].forEach(v => ctx.fillText(String(v).replace('-', '−'), X(v), 12 + ph + 14));
+  ctx.fillStyle = css('--text'); ctx.fillText(rule, w / 2, h - 10, w - 16);
 };
 
 /* ═══════════════════════════════════════════════════════════════
@@ -955,61 +856,39 @@ DRAWS['missing-data'] = function() {
   const { ctx, w, h } = s;
   const pctS = document.getElementById('missPct');
   if (!pctS) return;
+  const cols = 8, rows = 10;
+  // The columns go up and down together, so that a similar row can say something about a gap
+  if (!missData) {
+    const luck = seeded(14), lean = Array.from({ length: cols }, () => 1 + luck.u() * 1.2), mid = Array.from({ length: cols }, () => 3.5 + luck.u() * 3);
+    missData = Array.from({ length: rows }, () => { const g = luck.g(); return mid.map((m, c) => ({ v: clamp(m + g * lean[c] + luck.g() * 0.5, 0, 9.9), luck: luck.u() })); });
+  }
 
   function draw() {
     const pct = +pctS.value;
     document.getElementById('missPctV').textContent = pct + '%';
     ctx.clearRect(0, 0, w, h);
-
-    // Data grid (8 cols x 10 rows)
-    const cols = 8, rows = 10;
-    const pad = 20, cellW = Math.min(40, (w - pad * 2) / cols - 2), cellH = Math.min(22, (h - 38) / rows - 2);
-    const gx = pad, gy = 10;
-
-    // Generate a mask of missing
-    const mask = [];
-    for (let r = 0; r < rows; r++) {
-      mask[r] = [];
-      for (let c = 0; c < cols; c++) {
-        mask[r][c] = Math.random() * 100 < pct;
-      }
-    }
-
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const x = gx + c * (cellW + 2), y = gy + r * (cellH + 2);
-        if (mask[r][c]) {
-          if (missStrat === 3) {
-            // Drop: show as empty
-            ctx.fillStyle = tint(RED, 0.2);
-            ctx.fillRect(x, y, cellW, cellH);
-            ctx.strokeStyle = RED; ctx.lineWidth = 0.5;
-            ctx.strokeRect(x, y, cellW, cellH);
-          } else {
-            // Imputed
-            ctx.fillStyle = tint(GREEN, 0.3);
-            ctx.fillRect(x, y, cellW, cellH);
-            ctx.fillStyle = GREEN; ctx.font = `9px ${MONO()}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(missStrat === 0 ? 'μ' : missStrat === 1 ? 'M' : 'k', x + cellW / 2, y + cellH / 2);
-          }
-        } else {
-          ctx.fillStyle = tint(BLUE, 0.15);
-          ctx.fillRect(x, y, cellW, cellH);
-          ctx.fillStyle = BLUE; ctx.font = `9px ${MONO()}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText((Math.random() * 10).toFixed(1), x + cellW / 2, y + cellH / 2);
-        }
-      }
-    }
-
-    // Legend
-    const ly = gy + rows * (cellH + 2) + 8;
-    ctx.fillStyle = tint(BLUE, 0.15); ctx.fillRect(gx, ly, 12, 10);
-    ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'left';
-    ctx.fillText('Present', gx + 16, ly + 8);
-    ctx.fillStyle = missStrat === 3 ? tint(RED, 0.2) : tint(GREEN, 0.3);
-    ctx.fillRect(gx + 80, ly, 12, 10);
-    ctx.fillStyle = MUTED();
-    ctx.fillText(missStrat === 3 ? 'Dropped' : 'Imputed', gx + 96, ly + 8);
+    // the same gaps for every method; a higher share only adds more
+    const order = missData.flat().map(d => d.luck).sort((a, b) => a - b), cut = order[Math.round(pct / 100 * order.length)], gone = d => d.luck < cut;
+    const fill = (r, c) => {
+      const there = missData.filter(row => !gone(row[c])).map(row => row[c].v).sort((a, b) => a - b), n = there.length, mean = there.reduce((a, v) => a + v, 0) / n;
+      if (missStrat === 0) return mean;
+      if (missStrat === 1) return (there[(n - 1) >> 1] + there[n >> 1]) / 2;
+      const near = missData.map((row, i) => { const both = row.map((d, k) => k).filter(k => !gone(row[k]) && !gone(missData[r][k])); return { v: row[c].v, ok: i !== r && !gone(row[c]) && both.length, far: both.reduce((a, k) => a + (row[k].v - missData[r][k].v) ** 2, 0) / both.length }; }).filter(o => o.ok).sort((a, b) => a.far - b.far).slice(0, 3);
+      return near.length ? near.reduce((a, o) => a + o.v, 0) / near.length : mean;
+    };
+    const left = 16, cw = (w - left * 2) / cols, ch = (h - 48) / rows;
+    let kept = 0;
+    missData.forEach((row, r) => {
+      const drop = missStrat === 3 && row.some(gone); if (!drop) kept++;
+      row.forEach((d, c) => {
+        const x = left + c * cw, y = 8 + r * ch, hole = gone(d), color = drop ? RED : hole ? GREEN : BLUE;
+        ctx.fillStyle = tint(color, hole ? 0.32 : drop ? 0.08 : 0.13); ctx.fillRect(x, y, cw - 2, ch - 2);
+        ctx.fillStyle = drop ? MUTED() : color; ctx.font = `${hole && !drop ? 'bold ' : ''}10px ${MONO()}`; ctx.textAlign = 'center';
+        ctx.fillText(drop && hole ? '' : (hole ? fill(r, c) : d.v).toFixed(1), x + cw / 2 - 1, y + ch / 2 + 3);
+      });
+    });
+    ctx.fillStyle = missStrat === 3 ? RED : GREEN; ctx.font = `11px ${MONO()}`; ctx.textAlign = 'left';
+    ctx.fillText(['Filled with the mean of the column', 'Filled with the median of the column', 'Filled from the three rows most alike', `${kept} of 10 rows left: one gap costs the whole row`][missStrat], left, h - 14, w - left * 2);
   }
 
   pctS.oninput = draw;
@@ -1026,51 +905,26 @@ DRAWS['data-drift'] = function() {
   if (!amt) return;
 
   function draw() {
-    const d = +amt.value / 100 * 2;
+    const d = +amt.value / 100 * 2, sd = 1 + d * 0.2;
     document.getElementById('driftAmtV').textContent = (d / 2).toFixed(2);
     ctx.clearRect(0, 0, w, h);
-    const pad = 40, pw = w - pad * 2, ph = h - pad - 20;
-
-    const xLo = -4, xHi = 4.5; // tighter domain so the bells fill the width
-    function toX(v) { return pad + (v - xLo) / (xHi - xLo) * pw; }
-    function toY(v) { return 10 + ph - v * ph; }
-    const baseY = toY(0);
-    ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(pad, baseY); ctx.lineTo(pad + pw, baseY); ctx.stroke();
-
-    function drawDist(mu, sig, stroke, fill) {
-      let mx = 0;
-      for (let x = xLo; x <= xHi; x += 0.1) mx = Math.max(mx, gaussPdf(x, mu, sig));
-      const pt = x => toY(gaussPdf(x, mu, sig) / mx * 0.9);
-      ctx.fillStyle = fill;
-      ctx.beginPath(); ctx.moveTo(toX(xLo), baseY);
-      for (let x = xLo; x <= xHi; x += 0.05) ctx.lineTo(toX(x), pt(x));
-      ctx.lineTo(toX(xHi), baseY); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.beginPath();
-      for (let x = xLo; x <= xHi; x += 0.05) x === xLo ? ctx.moveTo(toX(x), pt(x)) : ctx.lineTo(toX(x), pt(x));
-      ctx.stroke();
-    }
-    drawDist(0, 1, BLUE, tint(BLUE, 0.13));
-    drawDist(d, 1 + d * 0.2, RED, tint(RED, 0.13));
-
-    // PSI approximation
-    let psi = 0;
-    const bins = 10;
-    for (let i = 0; i < bins; i++) {
-      const lo = -3 + i * 6 / bins, hi = lo + 6 / bins;
-      const mid = (lo + hi) / 2;
-      const p = gaussPdf(mid, 0, 1) * (6 / bins) + 0.001;
-      const q = gaussPdf(mid, d, 1 + d * 0.2) * (6 / bins) + 0.001;
-      psi += (p - q) * Math.log(p / q);
-    }
-    document.getElementById('driftPSI').textContent = Math.abs(psi).toFixed(3);
-
-    // Legend
-    ctx.fillStyle = BLUE; ctx.font = `10px ${MONO()}`; ctx.textAlign = 'left';
-    ctx.fillText('— Reference', pad + 4, 24);
-    ctx.fillStyle = RED; ctx.fillText('— Current', pad + 100, 24);
-    ctx.fillStyle = MUTED(); ctx.textAlign = 'center';
-    ctx.fillText('Feature value', pad + pw / 2, h - 4);
+    const x0 = 16, pw = w - 32, base = h - 34, ph = h - 74, lo = -4, hi = 6, X = v => x0 + (v - lo) / (hi - lo) * pw, Y = v => base - v / 0.42 * ph;
+    // PSI over ten bins that each hold a tenth of the reference
+    const edges = Array.from({ length: 11 }, (_, i) => i === 0 ? -Infinity : i === 10 ? Infinity : i < 5 ? -quantile(1 - i / 10) : quantile(i / 10));
+    const cdf = v => v === Infinity ? 1 : v === -Infinity ? 0 : normalCdf((v - d) / sd);
+    let psi = 0; const share = edges.slice(1).map((b, i) => cdf(b) - cdf(edges[i])); share.forEach(q => psi += (q - 0.1) * Math.log(q / 0.1));
+    ctx.strokeStyle = BORDER(); ctx.lineWidth = 0.7; edges.slice(1, 10).forEach(v => { ctx.beginPath(); ctx.moveTo(X(v), base); ctx.lineTo(X(v), base - ph); ctx.stroke(); });
+    ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, base); ctx.lineTo(x0 + pw, base); ctx.stroke();
+    [[0, 1, BLUE], [d, sd, RED]].forEach(([mu, sig, color]) => {
+      ctx.beginPath(); for (let v = lo; v <= hi + 0.001; v += 0.05) ctx.lineTo(X(v), Y(gaussPdf(v, mu, sig)));
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+      ctx.lineTo(X(hi), base); ctx.lineTo(X(lo), base); ctx.fillStyle = tint(color, 0.12); ctx.fill();
+    });
+    document.getElementById('driftPSI').textContent = psi.toFixed(3);
+    ctx.font = `10px ${MONO()}`; ctx.textAlign = 'left'; ctx.fillStyle = BLUE; ctx.fillText('— Reference', x0, 16); ctx.fillStyle = RED; ctx.fillText('— New data', x0 + 90, 16);
+    ctx.fillStyle = css('--text'); ctx.textAlign = 'right'; ctx.fillText(psi < 0.1 ? 'no drift to speak of' : psi < 0.25 ? 'moderate drift' : 'significant drift', x0 + pw, 16);
+    ctx.fillStyle = MUTED(); ctx.textAlign = 'center'; ctx.fillText('Each strip holds 10% of the reference', w / 2, h - 18, w - 16);
+    ctx.fillText(`New data: ${(share[0] * 100).toFixed(0)}% in the first strip, ${(share[9] * 100).toFixed(0)}% in the last`, w / 2, h - 5, w - 16);
   }
 
   amt.oninput = draw;
@@ -1092,41 +946,32 @@ DRAWS['class-imbalance'] = function() {
   const { ctx, w, h } = s;
   const ratio = document.getElementById('imbRatio');
   if (!ratio) return;
+  if (!imbData) {
+    const luck = seeded(21), cloud = (n, x, y, sd) => Array.from({ length: n }, () => ({ x: clamp(x + luck.g() * sd, 0.02, 0.98), y: clamp(y + luck.g() * sd, 0.02, 0.98) }));
+    imbData = { many: cloud(100, 0.58, 0.55, 0.17), few: cloud(100, 0.27, 0.3, 0.11), luck: Array.from({ length: 200 }, luck.u) };
+  }
 
   function draw() {
-    const r = +ratio.value;
+    const r = +ratio.value, few = imbData.few.slice(0, Math.max(2, Math.round(100 / r))), many = imbData.many;
     document.getElementById('imbRatioV').textContent = `1:${r}`;
     ctx.clearRect(0, 0, w, h);
-    const pad = 40, pw = w - pad * 2, ph = h - pad - 10;
-
-    const nMaj = 50, nMin = Math.max(2, Math.round(50 / r));
-    let effMin = nMin, effMaj = nMaj;
-    if (imbStrat === 1) effMin = nMaj; // SMOTE
-    if (imbStrat === 2) effMaj = nMin; // Undersample
-
-    // Draw scatter
-    const pts = [];
-    for (let i = 0; i < effMaj; i++) pts.push({ x: 0.5 + gauss() * 0.2, y: 0.5 + gauss() * 0.2, cls: 0 });
-    for (let i = 0; i < effMin; i++) pts.push({ x: 0.2 + gauss() * 0.12, y: 0.3 + gauss() * 0.12, cls: 1 });
-
-    function toX(v) { return pad + clamp(v, 0, 1) * pw; }
-    function toY(v) { return 10 + clamp(1 - v, 0, 1) * ph; }
-
-    ctx.strokeStyle = BORDER(); ctx.lineWidth = 0.5;
-    ctx.strokeRect(pad, 10, pw, ph);
-
-    pts.forEach(p => {
-      ctx.fillStyle = p.cls === 0 ? BLUE : RED;
-      ctx.globalAlpha = p.cls === 1 && imbStrat === 1 && Math.random() > nMin / effMin ? 0.35 : 0.6;
-      const sz = imbStrat === 3 && p.cls === 1 ? 5 : 3.5;
-      ctx.beginPath(); ctx.arc(toX(p.x), toY(p.y), sz, 0, Math.PI * 2); ctx.fill();
-    });
-    ctx.globalAlpha = 1;
-
-    // Legend
-    ctx.font = `10px ${MONO()}`; ctx.textAlign = 'left';
-    ctx.fillStyle = BLUE; ctx.fillText(`● Majority (${effMaj})`, pad + 4, h - 2);
-    ctx.fillStyle = RED; ctx.fillText(`● Minority (${effMin})`, pad + pw / 2, h - 2);
+    const x0 = 16, pw = w - 32, ph = h - 54, X = p => x0 + p.x * pw, Y = p => 10 + (1 - p.y) * ph, dot = (p, size, color, alpha) => { ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(X(p), Y(p), size, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; };
+    ctx.strokeStyle = BORDER(); ctx.lineWidth = 0.5; ctx.strokeRect(x0, 10, pw, ph);
+    const keep = imbStrat === 2 ? few.length : many.length;
+    many.forEach((p, i) => dot(p, 3.5, BLUE, i < keep ? 0.6 : 0.1));
+    let made = 0;
+    if (imbStrat === 1) for (; few.length + made < many.length; made++) {
+      // SMOTE: a point somewhere on the line from a minority point to one of its five nearest
+      const p = few[made % few.length], near = few.filter(q => q !== p).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 5);
+      const q = near[Math.floor(imbData.luck[made] * near.length)], t = imbData.luck[100 + made], c = { x: p.x + t * (q.x - p.x), y: p.y + t * (q.y - p.y) };
+      ctx.strokeStyle = tint(RED, 0.15); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(p), Y(p)); ctx.lineTo(X(q), Y(q)); ctx.stroke();
+      ctx.strokeStyle = RED; ctx.beginPath(); ctx.arc(X(c), Y(c), 2.6, 0, Math.PI * 2); ctx.stroke();
+    }
+    few.forEach(p => dot(p, imbStrat === 3 ? 3.5 * Math.min(3, Math.sqrt(many.length / few.length)) : 4, RED, imbStrat === 3 ? 0.5 : 0.85));
+    ctx.font = `10px ${MONO()}`; ctx.textAlign = 'left'; ctx.fillStyle = BLUE; ctx.fillText(`● Many: ${keep}`, x0, h - 28);
+    ctx.fillStyle = RED; ctx.fillText(`● Few: ${few.length}${made ? ` real, ${made} made` : ''}`, x0 + 90, h - 28);
+    ctx.fillStyle = MUTED();
+    ctx.fillText(['The data as they are', 'New points on the lines between neighbours', 'Most of the many are thrown away', `Every rare case counts as ${+(many.length / few.length).toFixed(1)}`][imbStrat], x0, h - 10, w - 32);
   }
 
   ratio.oninput = draw;
@@ -1327,8 +1172,8 @@ DRAWS['walk-forward'] = function() {
 /* ═══════════════════════════════════════════════════════════════
    20 — Monte Carlo Simulation
    ═══════════════════════════════════════════════════════════════ */
-let mcPaths;
-window.regenMC = function() { mcPaths = null; if (DRAWS['monte-carlo']) DRAWS['monte-carlo'](); };
+let mcAll;
+window.regenMC = function() { mcAll = null; if (DRAWS['monte-carlo']) DRAWS['monte-carlo'](); };
 DRAWS['monte-carlo'] = function() {
   const s = setupCanvas('mcCanvas'); if (!s) return;
   const { ctx, w, h } = s;
@@ -1338,16 +1183,17 @@ DRAWS['monte-carlo'] = function() {
   function draw() {
     const nPaths = +nS.value;
     document.getElementById('mcPathsV').textContent = nPaths;
-    if (!mcPaths || mcPaths.length !== nPaths) {
-      mcPaths = [];
-      for (let p = 0; p < nPaths; p++) {
+    if (!mcAll) mcAll = [];
+    if (mcAll.length < nPaths) {
+      for (let p = mcAll.length; p < nPaths; p++) {
         const path = [1];
         for (let d = 1; d < 100; d++) {
           path.push(path[d - 1] * (1 + gauss() * 0.015 + 0.0004));
         }
-        mcPaths.push(path);
+        mcAll.push(path);
       }
     }
+    const mcPaths = mcAll.slice(0, nPaths);
     ctx.clearRect(0, 0, w, h);
     const pad = 40, pw = w - pad * 2, ph = h - pad - 10;
 
@@ -1389,7 +1235,7 @@ DRAWS['monte-carlo'] = function() {
     document.getElementById('mc5').textContent = ((p5[99] - 1) * 100).toFixed(1) + '%';
   }
 
-  nS.oninput = () => { mcPaths = null; draw(); };
+  nS.oninput = draw;
   draw();
 };
 
@@ -1513,64 +1359,43 @@ DRAWS['confidence-intervals'] = function() {
    23 — Bootstrap Methods
    ═══════════════════════════════════════════════════════════════ */
 let bootData;
-window.regenBoot = function() { bootData = null; if (DRAWS['bootstrap-methods']) DRAWS['bootstrap-methods'](); };
+let bootSeed = 8;
+window.regenBoot = function() { bootSeed++; bootData = null; if (DRAWS['bootstrap-methods']) DRAWS['bootstrap-methods'](); };
 DRAWS['bootstrap-methods'] = function() {
   const s = setupCanvas('bootCanvas'); if (!s) return;
   const { ctx, w, h } = s;
   const bS = document.getElementById('bootB');
   if (!bS) return;
-
-  function draw() {
-    const B = +bS.value;
-    document.getElementById('bootBv').textContent = B;
-
-    // Original sample
-    const sample = [];
-    for (let i = 0; i < 30; i++) sample.push(50 + gauss() * 12);
-
-    // Bootstrap
-    const means = [];
-    for (let b = 0; b < B; b++) {
-      let sum = 0;
-      for (let i = 0; i < sample.length; i++) sum += sample[Math.floor(Math.random() * sample.length)];
-      means.push(sum / sample.length);
-    }
-
-    const se = Math.sqrt(means.reduce((s, m) => s + (m - means.reduce((a, b) => a + b, 0) / means.length) ** 2, 0) / means.length);
-    document.getElementById('bootSE').textContent = se.toFixed(3);
-
-    ctx.clearRect(0, 0, w, h);
-    const pad = 30, pw = w - pad * 2, ph = h - pad - 10;
-
-    // Histogram of bootstrap means
-    const bins = 30;
-    const bMin = Math.min(...means) - 1, bMax = Math.max(...means) + 1;
-    const counts = new Array(bins).fill(0);
-    means.forEach(m => {
-      const idx = Math.min(bins - 1, Math.floor((m - bMin) / (bMax - bMin) * bins));
-      counts[idx]++;
-    });
-    const maxCount = Math.max(...counts);
-
-    for (let i = 0; i < bins; i++) {
-      const x = pad + (i / bins) * pw;
-      const bw = pw / bins - 1;
-      const bh = (counts[i] / (maxCount || 1)) * ph;
-      ctx.fillStyle = BLUE; ctx.globalAlpha = 0.6;
-      ctx.fillRect(x, 10 + ph - bh, bw, bh);
-    }
-    ctx.globalAlpha = 1;
-
-    // Mean line
-    const bootMean = means.reduce((a, b) => a + b, 0) / means.length;
-    const mx = pad + (bootMean - bMin) / (bMax - bMin) * pw;
-    ctx.strokeStyle = ACCENT(); ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(mx, 10); ctx.lineTo(mx, 10 + ph); ctx.stroke();
-    ctx.fillStyle = ACCENT(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'center';
-    ctx.fillText(`μ̂ = ${bootMean.toFixed(2)}`, mx, h - 2);
+  // One sample of 50, and 5,000 draws of 50 from that sample; the slider shows the first of them
+  if (!bootData) {
+    const luck = seeded(bootSeed), sample = Array.from({ length: 50 }, () => 50 + luck.g() * 12);
+    bootData = { sample, means: Array.from({ length: 5000 }, () => { let sum = 0; for (let i = 0; i < 50; i++) sum += sample[Math.floor(luck.u() * 50)]; return sum / 50; }) };
   }
 
-  bS.oninput = () => draw();
+  function draw() {
+    const B = +bS.value, { sample } = bootData, means = bootData.means.slice(0, B), avg = a => a.reduce((x, y) => x + y, 0) / a.length, mean = avg(sample);
+    document.getElementById('bootBv').textContent = B;
+    const m = avg(means), se = Math.sqrt(avg(means.map(v => (v - m) ** 2)));
+    document.getElementById('bootSE').textContent = se.toFixed(2);
+    ctx.clearRect(0, 0, w, h);
+    const x0 = 16, pw = w - 32, lo = mean - 40, X = v => x0 + (v - lo) / 80 * pw;
+    ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'left'; ctx.fillText('The sample: 50 customers', x0, 16);
+    sample.forEach(v => { ctx.fillStyle = tint(ORANGE, 0.7); ctx.beginPath(); ctx.arc(X(v), 32, 3.5, 0, Math.PI * 2); ctx.fill(); });
+    // the means lie close together, so they are shown on a wider scale below
+    const near = 7, bins = 35, counts = new Array(bins).fill(0), y0 = 66, base = h - 38, Z = v => x0 + (v - mean + near) / (2 * near) * pw;
+    means.forEach(v => { const b = Math.floor((v - mean + near) / (2 * near) * bins); if (b >= 0 && b < bins) counts[b]++; });
+    ctx.strokeStyle = BORDER(); ctx.lineWidth = 1; [-1, 1].forEach(k => { ctx.beginPath(); ctx.moveTo(X(mean + k * near), 40); ctx.lineTo(Z(mean + k * near), y0); ctx.stroke(); });
+    ctx.fillStyle = MUTED(); ctx.fillText(`The mean of each of ${B} new draws`, x0 + 8, y0 + 12);
+    const most = Math.max(...counts); counts.forEach((c, i) => { ctx.fillStyle = tint(BLUE, 0.6); const bh = c / most * (base - y0 - 18); ctx.fillRect(x0 + i / bins * pw, base - bh, pw / bins - 1, bh); });
+    ctx.strokeStyle = BORDER(); ctx.beginPath(); ctx.moveTo(x0, base); ctx.lineTo(x0 + pw, base); ctx.stroke();
+    const sorted = [...means].sort((a, b) => a - b), a = sorted[Math.floor(B * 0.025)], b = sorted[Math.min(B - 1, Math.floor(B * 0.975))];
+    ctx.strokeStyle = ACCENT(); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(Z(a), base + 5); ctx.lineTo(Z(b), base + 5); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.fillStyle = ACCENT(); ctx.fillText(`95% of them from ${a.toFixed(1)} to ${b.toFixed(1)}`, Z(mean), base + 20);
+    const formula = Math.sqrt(sample.reduce((x, v) => x + (v - mean) ** 2, 0) / 49 / 50);
+    ctx.fillStyle = MUTED(); ctx.fillText(`They spread by ${se.toFixed(2)}. The formula says ${formula.toFixed(2)}`, w / 2, h - 5, w - 16);
+  }
+
+  bS.oninput = draw;
   draw();
 };
 
@@ -1865,44 +1690,38 @@ DRAWS['shap-library'] = function() {
 DRAWS['optuna'] = function() {
   const s = setupCanvas('optunaCanvas'); if (!s) return;
   const { ctx, w, h } = s;
-  ctx.clearRect(0, 0, w, h);
-  const pad = 40, pw = w - pad * 2, ph = h - pad - 10;
-
-  ctx.strokeStyle = BORDER(); ctx.lineWidth = 0.5;
-  ctx.strokeRect(pad, 10, pw, ph);
-  ctx.fillStyle = MUTED(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'center';
-  ctx.fillText('Trial #', pad + pw / 2, h - 2);
-  ctx.save(); ctx.translate(12, 10 + ph / 2); ctx.rotate(-Math.PI / 2);
-  ctx.fillText('Objective', 0, 0); ctx.restore();
-
-  // Simulate optimization history
-  const nTrials = 50;
-  let best = 0.5;
-  const trials = [], bests = [];
-  for (let t = 0; t < nTrials; t++) {
-    const val = 0.5 + 0.4 * (1 - Math.exp(-t / 15)) + gauss() * 0.05;
-    trials.push(val);
-    best = Math.max(best, val);
-    bests.push(best);
+  // A made-up model that does best at a learning rate near 0.03 and a depth near 7
+  const score = (x, y) => 0.92 - 0.55 * (x - 0.62) ** 2 - 0.22 * (y - 0.5) ** 2 - 0.3 * (x - 0.62) * (y - 0.5);
+  const luck = seeded(5), trials = [], bell = (v, at, sd) => Math.exp(-0.5 * ((v - at) / sd) ** 2) / sd;
+  for (let t = 0; t < 40; t++) {
+    let p = [luck.u(), luck.u()];
+    if (t >= 10) {
+      // TPE: model where the best trials lie and where the rest lie, one setting at a time,
+      // and take the candidate that looks most like the first and least like the second
+      const ranked = [...trials].sort((a, b) => b.v - a.v), good = ranked.slice(0, Math.ceil(t * 0.1)), rest = ranked.slice(good.length);
+      const spread = (set, k) => { // each trial gets a bell as wide as the gap to its neighbours, and one wide bell stands for the unknown
+        const at = [0, ...set.map(q => q.p[k]).sort((a, b) => a - b), 1];
+        return [[0.5, 1], ...at.slice(1, -1).map((v, i) => [v, clamp(Math.max(v - at[i], at[i + 2] - v), 1 / (set.length + 2), 1)])];
+      };
+      p = [0, 1].map(k => {
+        const l = spread(good, k), g = spread(rest, k), like = (v, set) => set.reduce((a, [at, sd]) => a + bell(v, at, sd), 0) / set.length;
+        const from = Array.from({ length: 24 }, () => { let v = -1; while (v < 0 || v > 1) { const [at, sd] = l[Math.floor(luck.u() * l.length)]; v = at + luck.g() * sd; } return v; });
+        return from.sort((a, b) => like(b, l) / like(b, g) - like(a, l) / like(a, g))[0];
+      });
+    }
+    trials.push({ p, v: score(...p) + luck.g() * 0.004 });
   }
-
-  function toX(t) { return pad + (t / (nTrials - 1)) * pw; }
-  function toY(v) { return 10 + ph - clamp((v - 0.3) / 0.7, 0, 1) * ph; }
-
-  // Trial dots
-  trials.forEach((v, i) => {
-    ctx.fillStyle = BLUE; ctx.globalAlpha = 0.4;
-    ctx.beginPath(); ctx.arc(toX(i), toY(v), 3, 0, Math.PI * 2); ctx.fill();
-  });
-  ctx.globalAlpha = 1;
-
-  // Best line
-  ctx.strokeStyle = ACCENT(); ctx.lineWidth = 2; ctx.beginPath();
-  bests.forEach((v, i) => i === 0 ? ctx.moveTo(toX(i), toY(v)) : ctx.lineTo(toX(i), toY(v)));
-  ctx.stroke();
-
-  ctx.fillStyle = ACCENT(); ctx.font = `10px ${MONO()}`; ctx.textAlign = 'left';
-  ctx.fillText(`Best: ${best.toFixed(3)}`, pad + 4, 24);
+  ctx.clearRect(0, 0, w, h);
+  const x0 = 34, y0 = 26, pw = w - x0 - 14, ph = h - y0 - 48, X = v => x0 + v * pw, Y = v => y0 + ph - v * ph;
+  for (let i = 0; i < 48; i++) for (let j = 0; j < 20; j++) { ctx.fillStyle = tint(GREEN, Math.max(0, Math.floor((score((i + 0.5) / 48, (j + 0.5) / 20) - 0.72) * 40) / 40 * 1.6)); const x = Math.round(X(i / 48)), y = Math.round(Y((j + 1) / 20)); ctx.fillRect(x, y, Math.round(X((i + 1) / 48)) - x, Math.round(Y(j / 20)) - y); }
+  ctx.strokeStyle = BORDER(); ctx.lineWidth = 1; ctx.strokeRect(x0, y0, pw, ph);
+  const best = trials.reduce((a, b) => b.v > a.v ? b : a);
+  trials.forEach((t, i) => { ctx.beginPath(); ctx.arc(X(t.p[0]), Y(t.p[1]), 4, 0, Math.PI * 2); if (i < 10) { ctx.strokeStyle = ORANGE; ctx.lineWidth = 1.8; ctx.stroke(); } else { ctx.fillStyle = BLUE; ctx.globalAlpha = 0.75; ctx.fill(); ctx.globalAlpha = 1; } });
+  ctx.strokeStyle = css('--text'); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(X(best.p[0]), Y(best.p[1]), 8, 0, Math.PI * 2); ctx.stroke();
+  ctx.font = `10px ${MONO()}`; ctx.textAlign = 'left'; ctx.fillStyle = ORANGE; ctx.fillText('○ first 10, at random', x0, 16); ctx.fillStyle = BLUE; ctx.textAlign = 'right'; ctx.fillText('● next 30, chosen', x0 + pw, 16);
+  ctx.fillStyle = MUTED(); ctx.textAlign = 'center'; ['0.0001', '0.001', '0.01', '0.1', '1'].forEach((t, i) => ctx.fillText(t, clamp(X(i / 4), x0 + 14, w - 16), y0 + ph + 13));
+  ctx.fillText('Learning rate', x0 + pw / 2, y0 + ph + 26); ctx.save(); ctx.translate(14, y0 + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('Depth', 0, 0); ctx.restore();
+  ctx.fillStyle = css('--text'); ctx.fillText(`Best score: ${Math.max(...trials.slice(0, 10).map(t => t.v)).toFixed(3)} after 10, ${best.v.toFixed(3)} after 40`, w / 2, h - 6, w - 16);
 };
 
 /* ═══════════════════════════════════════════════════════════════
@@ -2035,22 +1854,12 @@ window.updateLCPlayground = function() {
   document.getElementById('lcSizeV').textContent = size;
   document.getElementById('lcNoiseV').textContent = noise;
 
-  // Simulate train/val scores
-  const trainScore = Math.min(0.99, 0.5 + complexity * 0.06 - noise * 0.015 + size * 0.0001);
-  const valScore = Math.min(trainScore, 0.5 + size * 0.0003 - complexity * 0.03 - noise * 0.025 + 0.1);
-  const gap = trainScore - valScore;
-
-  let diagnosis = '';
-  if (gap > 0.25) {
-    diagnosis = '🔴 <strong>Overfitting</strong> — large train/val gap (' + gap.toFixed(2) + '). Reduce complexity, add regularization, or get more data.';
-  } else if (valScore < 0.55) {
-    diagnosis = '🟡 <strong>Underfitting</strong> — both scores low. Increase complexity or reduce noise.';
-  } else if (gap < 0.08 && valScore > 0.7) {
-    diagnosis = '🟢 <strong>Good fit</strong> — small gap (' + gap.toFixed(2) + '), high validation score (' + valScore.toFixed(2) + '). Model is well-calibrated.';
-  } else {
-    diagnosis = '🟠 <strong>Moderate gap</strong> (' + gap.toFixed(2) + ') — val score ' + valScore.toFixed(2) + '. More data or light regularization may help.';
-  }
-  document.getElementById('lcDiagnosis').innerHTML = '→ Train: ' + trainScore.toFixed(2) + ' | Val: ' + valScore.toFixed(2) + '<br>' + diagnosis;
+  // The same polynomials as in the drawing. A score of 1 is perfect; the noise sets the most that anyone can reach
+  const sd = noise / 10, spread = 0.523 + sd * sd, [own, fresh] = polyErrors(complexity, size, sd).map(e => 1 - e / spread), most = 0.523 / spread;
+  const say = own - fresh > 0.08 ? '🔴 <strong>Overfitting</strong>: it does ' + (own - fresh).toFixed(2) + ' better on the points it has seen. More data or a simpler curve will help.'
+    : most - fresh > 0.08 ? '🟡 <strong>Underfitting</strong>: both scores are well below what is possible. More data will not help, a less simple curve will.'
+    : '🟢 <strong>Good fit</strong>: close to the most that is possible with this much noise.';
+  document.getElementById('lcDiagnosis').innerHTML = '→ Train: ' + own.toFixed(2) + ' | New data: ' + fresh.toFixed(2) + ' | Possible: ' + most.toFixed(2) + '<br>' + say;
 };
 
 /* ═══════════════════════════════════════════════════════════════

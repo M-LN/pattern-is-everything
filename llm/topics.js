@@ -819,7 +819,7 @@ function buildTokenization() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Cut text into the pieces a model reads: larger than letters, often smaller than words</p>
-  <div class="va"><div class="vl">Interactive: type text to see BPE tokenization</div><canvas id="tokenCanvas" role="img" aria-label="Tokenization: Interactive: type text to see BPE tokenization" style="height:242px"></canvas>
+  <div class="va"><div class="vl">Interactive: a small BPE that learned from the text on this page</div><canvas id="tokenCanvas" role="img" aria-label="Tokenization: Interactive: a small BPE that learned from the text on this page" style="height:242px"></canvas>
   <div class="ctrl"><label>Input: <input type="text" id="tokenInput" value="Hello, tokenization is fascinating!" style="width:260px;font-family:var(--mono);font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text)"></label></div></div>
   <p class="prose">Ask a model how many r’s there are in “strawberry”, and it may get it wrong, because it never saw the letters. Before a text reaches the model it is cut into <strong>tokens</strong>. A common word is one piece, a rare one several, and each piece is replaced by its number in a fixed list. The cutting is learned once, from a large pile of text, by joining the pieces that most often stand side by side. What you pay for, and what the model has room for, is counted in tokens and not in words.</p>
   <p class="prose">The usual method is <strong>Byte Pair Encoding</strong> (BPE). It starts from single bytes and goes on joining until the list, the <strong>vocabulary</strong>, has the chosen size, typically 32,000 to 200,000.</p>
@@ -939,8 +939,8 @@ function buildSelfAttention() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Every word looks at the words around it and takes what it needs from them</p>
-  <div class="va"><div class="vl">Interactive: attention weight heatmap</div><canvas id="selfAttnCanvas" role="img" aria-label="Self-Attention: Interactive: attention weight heatmap" style="height:352px"></canvas>
-  <div class="ctrl"><button class="btn" onclick="drawSelfAttn()">New random sequence</button> <label>Temperature: <input type="range" id="attnTemp" min="0.1" max="3" step="0.1" value="1" oninput="drawSelfAttn()"></label></div></div>
+  <div class="va"><div class="vl">Interactive: from made-up scores to attention weights</div><canvas id="selfAttnCanvas" role="img" aria-label="Self-Attention: Interactive: from made-up scores to attention weights" style="height:352px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="newAttnScores()">New random scores</button> <label>Temperature: <input type="range" id="attnTemp" min="0.1" max="3" step="0.1" value="1" oninput="drawSelfAttn()"></label></div></div>
   <p class="prose">“Bank” means one thing near “river” and another near “loan”. In self-attention each word looks at the others and adjusts what it stands for. Every word makes three lists of numbers: a <strong>query</strong>, what it is looking for; a <strong>key</strong>, what it can be found by; and a <strong>value</strong>, what it has to give. Its query is compared with every key. The scores are turned into shares that add up to 1, and the word takes in that share of each value.</p>
   <p class="prose">The shares are the <strong>attention weights</strong>. In a model that writes text, a word looks only at itself and those before it.</p>
   <div class="fb"><div class="fm">Attention(Q, K, V) = softmax(QKᵀ / √d_k) · V</div><div class="fd">Scale by √d_k to prevent softmax saturation as dimension grows. Output is a weighted mix of value vectors.</div></div>
@@ -1334,7 +1334,7 @@ function buildFineTuning() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Take a model that already knows language, and teach it your task</p>
-  <div class="va"><div class="vl">Interactive: fine-tuning effect on output distribution</div><canvas id="finetuneCanvas" role="img" aria-label="Fine-Tuning: Interactive: fine-tuning effect on output distribution" style="height:286px"></canvas>
+  <div class="va"><div class="vl">Interactive: a made-up model before and after fine-tuning</div><canvas id="finetuneCanvas" role="img" aria-label="Fine-Tuning: Interactive: a made-up model before and after fine-tuning" style="height:286px"></canvas>
   <div class="ctrl"><button class="btn" onclick="drawFinetune('base')">Base model</button> <button class="btn b2" onclick="drawFinetune('sft')">After SFT</button> <button class="btn b3" onclick="drawFinetune('overfit')">Overfit</button></div></div>
   <p class="prose">Ask a model that has only been pre-trained “What is the capital of France?”, and it may go on with “What is the capital of Spain?”, because the web is full of lists of questions. <strong>Supervised fine-tuning</strong> (SFT) shows it examples of a task together with a good answer, and trains it a little further on those. There need not be many: a few thousand good ones can be enough. What it mostly learns is how to behave. What it knows comes from the pre-training, so this is a poor way to teach it new facts.</p>
   <div class="fb"><div class="fm">L_SFT = −Σ log P(response_t | instruction, response_{&lt;t})</div><div class="fd">Only compute loss on the response tokens: the instruction tokens are context, not targets.</div></div>
@@ -1368,7 +1368,7 @@ def sft_loss(model, input_ids, response_start_idx):
   </div>
   <div class="why-matters">
     <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
-    <div class="use-when">✓ <strong>Use when:</strong> You need a model to follow specific output formats. Domain-specific knowledge that the base model doesn't have. Consistent style/tone requirements. Reducing prompt length (teach the model once instead of repeating instructions).</div>
+    <div class="use-when">✓ <strong>Use when:</strong> You need a model to follow specific output formats. A field has its own terms and ways of answering. Consistent style/tone requirements. Reducing prompt length (teach the model once instead of repeating instructions).</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> Prompt engineering with examples (few-shot) already works well enough. Your data is small (<100 examples): few-shot is better. You need to switch between many tasks dynamically: keep the generalist model.</div>
   </div>
   <div class="dev-export">
@@ -1476,7 +1476,7 @@ function buildDPO() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Learn directly from pairs of better and worse answers, without training a judge first</p>
-  <div class="va"><div class="vl">Interactive: DPO preference optimization</div><canvas id="dpoCanvas" role="img" aria-label="DPO: Interactive: DPO preference optimization" style="height:286px"></canvas>
+  <div class="va"><div class="vl">Interactive: what the DPO loss does to two answers</div><canvas id="dpoCanvas" role="img" aria-label="DPO: Interactive: what the DPO loss does to two answers" style="height:286px"></canvas>
   <div class="ctrl"><button class="btn" onclick="animDPO()">Optimization step</button> <button class="btn b2" onclick="resetDPO()">Reset</button> <label>β: <input type="range" id="dpoBeta" min="0.05" max="0.5" step="0.05" value="0.1" oninput="resetDPO()"></label></div></div>
   <p class="prose">RLHF first trains a judge and then trains the model to please it. DPO leaves out the judge. It takes the same pairs, one answer that people preferred and one that they turned down, and adjusts the model directly: the first should become more likely and the second less, compared with how the model was at the start. That is ordinary training on examples, so it is simpler and more stable. Only the gap between the two counts, which has an odd effect: both can become less likely, as long as the bad one falls further.</p>
   <p class="prose">It works because the best solution to the RLHF problem can be written as a formula that links the reward to the model’s own probabilities, so the reward need not be learned separately.</p>
@@ -1547,7 +1547,7 @@ function buildDecodingStrategies() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Choosing the next word: always the likeliest, or several candidate sentences at once</p>
-  <div class="va"><div class="vl">Interactive: beam search tree</div><canvas id="decodingCanvas" role="img" aria-label="Decoding Strategies: Interactive: beam search tree" style="height:330px"></canvas>
+  <div class="va"><div class="vl">Interactive: beam search in a tiny made-up language</div><canvas id="decodingCanvas" role="img" aria-label="Decoding Strategies: Interactive: beam search in a tiny made-up language" style="height:330px"></canvas>
   <div class="ctrl"><button class="btn" onclick="stepPlay('decoding-strategies')">▶ Play</button> <button class="btn b2" onclick="stepNext('decoding-strategies')">Next step</button> <label>Beam width: <input type="range" id="beamWidth" min="1" max="5" step="1" value="3" oninput="drawDecoding()"></label></div></div>
   <p class="prose">At each step the model gives a probability for every possible next word, and something has to choose. <strong>Greedy decoding</strong> always takes the likeliest. That is fast, but a good first word can lead into a poor sentence, and there is no way back. <strong>Beam search</strong> keeps a few of the best beginnings alive at the same time, extends them all and drops the weakest as it goes. So it often finds a sentence that is more likely as a whole. More likely is not always better, though: such text tends to be safe and repetitive.</p>
   <div class="fb"><div class="fm">Greedy: token_t = argmax P(token | context)</div><div class="fd">Fastest, but prone to repetitive or locally-trapped outputs.</div></div>
@@ -1671,7 +1671,7 @@ function buildQuantization() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Store each weight with fewer digits, so that a large model fits on smaller hardware</p>
-  <div class="va"><div class="vl">Interactive: precision comparison</div><canvas id="quantCanvas" role="img" aria-label="Quantization: Interactive: precision comparison" style="height:308px"></canvas>
+  <div class="va"><div class="vl">Interactive: the same weights at three precisions</div><canvas id="quantCanvas" role="img" aria-label="Quantization: Interactive: the same weights at three precisions" style="height:308px"></canvas>
   <div class="ctrl"><button class="btn" onclick="drawQuant('fp16')">FP16</button> <button class="btn b2" onclick="drawQuant('int8')">INT8</button> <button class="btn b3" onclick="drawQuant('int4')">INT4</button></div></div>
   <p class="prose">Each weight in a model is a number, normally stored with 16 bits. Does it need that many? Round them off to 8 bits, or even 4, and the model takes up a half or a quarter of the space. It also runs faster, because there is less to fetch from memory. At 8 bits you can hardly tell the difference, and at 4 it is usually small. What matters is how you round. A few unusually large weights would spoil the scale for all the rest, so the weights are split into small groups, each with a scale of its own.</p>
   <div class="fb"><div class="fm">Linear quantization: q = round((x − zero) / scale)    x ≈ q · scale + zero</div><div class="fd">Map continuous weights to discrete integer grid. Scale and zero-point define the mapping.</div></div>
@@ -1882,8 +1882,8 @@ function buildEmbeddingSearch() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Find texts that mean the same, even when they share no words</p>
-  <div class="va"><div class="vl">Interactive: vector space nearest neighbor search</div><canvas id="searchCanvas" role="img" aria-label="Embedding Search: Interactive: vector space nearest neighbor search" style="height:330px"></canvas>
-  <div class="ctrl"><button class="btn" onclick="drawSearch()">New query</button> <label>K neighbors: <input type="range" id="searchK" min="1" max="10" step="1" value="3" oninput="drawSearch()"></label></div></div>
+  <div class="va"><div class="vl">Interactive: the nearest neighbours by cosine similarity</div><canvas id="searchCanvas" role="img" aria-label="Embedding Search: Interactive: the nearest neighbours by cosine similarity" style="height:330px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="newSearch()">New query</button> <label>K neighbors: <input type="range" id="searchK" min="1" max="10" step="1" value="3" oninput="drawSearch()"></label></div></div>
   <p class="prose">Search for “cheap flights”, and a search that matches words misses a page about “low-cost air travel”. Here each text is turned into a list of numbers instead, an <strong>embedding</strong>, made so that texts about the same thing end up close together. To search is to find the nearest neighbours of the question. With millions of texts it takes too long to compare it with every one, so an <strong>index</strong> leads the search quickly to the right neighbourhood. It may miss a hit now and then, which is why this is called <strong>approximate</strong> nearest neighbour search (ANN).</p>
   <p class="prose">Closeness is measured with cosine similarity or a dot product. A text typically gets a few hundred to a few thousand numbers.</p>
   <div class="fb"><div class="fm">cosine_sim(a, b) = (a · b) / (‖a‖ · ‖b‖) ∈ [−1, 1]</div><div class="fd">1 = identical direction, 0 = orthogonal, −1 = opposite. Most embedding models are L2-normalized.</div></div>
@@ -2025,8 +2025,8 @@ function buildEvaluation() {
     <span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span>
   </div>
   <p class="sub">// Is the model good at your task? How to find out, and when a test score misleads</p>
-  <div class="va"><div class="vl">Interactive: benchmark comparison radar chart</div><canvas id="evalCanvas" role="img" aria-label="Evaluation &amp; Benchmarks: Interactive: benchmark comparison radar chart" style="height:352px"></canvas>
-  <div class="ctrl"><button class="btn" onclick="drawEval('gpt4')">GPT-4</button> <button class="btn b2" onclick="drawEval('llama3')">LLaMA-3-70B</button> <button class="btn b3" onclick="drawEval('mistral')">Mistral-Large</button> <button class="btn b4" onclick="drawEval('compare')">Compare all</button></div></div>
+  <div class="va"><div class="vl">Interactive: three made-up models on six benchmarks</div><canvas id="evalCanvas" role="img" aria-label="Evaluation &amp; Benchmarks: Interactive: three made-up models on six benchmarks" style="height:352px"></canvas>
+  <div class="ctrl"><button class="btn" onclick="drawEval('a')">Model A</button> <button class="btn b2" onclick="drawEval('b')">Model B</button> <button class="btn b3" onclick="drawEval('c')">Model C</button> <button class="btn b4" onclick="drawEval('compare')">Compare all</button></div></div>
   <p class="prose">A model can be fluent and wrong, so a good impression is not enough. There are three common ways to test one. You can measure how well it predicts text, its <strong>perplexity</strong>. You can give it an exam with known answers, a <strong>benchmark</strong>. Or you can let people compare two answers without knowing who wrote them. Each misses something: the first says little about usefulness, the second may have been in the training data, and the third favours answers that sound good. The most useful test is a set of your own tasks that the model has not seen.</p>
   <div class="fb"><div class="fm">Perplexity = e^(−1/T · Σ log P(token_t))</div><div class="fd">e raised to the average surprise per token: roughly, how many tokens the model wavers between. Lower = better at predicting text. Only measures language modeling, not task ability.</div></div>
   <div class="fb"><div class="fm">MMLU: 57 subjects, multiple choice (humanities, STEM, social sciences)</div><div class="fd">Knowledge breadth. GPT-4: ~86%, LLaMA-3-70B: ~82%. But multiple-choice ≠ open-ended ability.</div></div>
