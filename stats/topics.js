@@ -729,7 +729,7 @@ const TOPIC_DEPTH = {
   "example": "One year of 250 trade returns has a maximum drawdown of <strong>12.5%</strong>. Shuffle the same trades into 5,000 other orders: the final result is identical (<strong>True</strong>), but the maximum drawdown ranges from <strong>12.6%</strong> to <strong>26.8%</strong> (5th to 95th percentile). The order you happened to get was among the luckiest; plan for the distribution, not the history.",
   "fails": [
    "Shuffling assumes trades are independent; strategies with streaks or regimes need block resampling.",
-   "Simulated paths can only recombine what happened; they cannot produce a crash larger than any in the data.",
+   "Simulated paths can only recombine what happened. A row of ordinary losses can add up to a deep fall, but no single loss is larger than the largest in the data.",
    "A thousand simulated paths from a wrong model are a thousand wrong answers."
   ],
   "code": "rng = np.random.default_rng(12)\ntrades = rng.normal(0.002, 0.02, 250)                 # one year of trade returns\ndef mdd(rets):\n    w = np.cumprod(1 + rets); return (1 - w / np.maximum.accumulate(w)).max()\nactual = mdd(trades)\nshuffled = [mdd(rng.permutation(trades)) for _ in range(5_000)]   # same trades, other orders\nlo, hi = np.percentile(shuffled, [5, 95])\nfinal_same = np.isclose(np.prod(1 + trades), np.prod(1 + rng.permutation(trades)))",
@@ -1211,17 +1211,17 @@ function buildRegressionMetrics() {
       <div class="cg"><span class="cl">R&sup2;</span><span class="vd" id="regR2" style="color:var(--c-green)">—</span></div>
     </div>
   </div>
-  <p class="prose">A model guesses the price of ten houses. How far off is it? You can take the average size of the errors, the <strong>MAE</strong>: wrong by 20,000 on average, say. You can square the errors before you average them, the <strong>RMSE</strong>, and then one very bad guess counts for more than several small ones. Or you can ask how much better the model is than always guessing the average price. That is <strong>R²</strong>: 1 is perfect, 0 is no better, and below 0 is worse. Choose the one that fits what an error costs you.</p>
+  <p class="prose">A model guesses the price of ten houses. How far off is it? You can take the average size of the errors, the <strong>MAE</strong>: wrong by 20,000 on average, say. You can square the errors, average them and take the square root, the <strong>RMSE</strong>, and then one very bad guess counts for more than several small ones. Or you can ask how much better the model is than always guessing the average price. That is <strong>R²</strong>: 1 is perfect, 0 is no better, and below 0 is worse. Choose the one that fits what an error costs you.</p>
   <div class="fb"><div class="fm">MAE = (1/n) &middot; &Sigma; |y&#x1D62; &minus; &ycirc;&#x1D62;|</div><div class="fd"><span>MAE</span> = average absolute error. Robust to outliers, interpretable in target units.</div></div>
   <div class="fb c2"><div class="fm">RMSE = &radic;((1/n) &middot; &Sigma; (y&#x1D62; &minus; &ycirc;&#x1D62;)&sup2;)</div><div class="fd"><span>RMSE</span> = penalises large errors disproportionately. Same units as target.</div></div>
   <div class="fb c3"><div class="fm">R&sup2; = 1 &minus; SS<sub>res</sub> / SS<sub>tot</sub></div><div class="fd"><span>R&sup2;</span> = fraction of variance explained. 1 = perfect, 0 = no better than predicting the mean.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: regression metrics</span>
 <span class="kw">from</span> sklearn.metrics <span class="kw">import</span> (
-    mean_absolute_error, mean_squared_error, r2_score
+    mean_absolute_error, root_mean_squared_error, r2_score
 )
 
 mae  = mean_absolute_error(y_true, y_pred)
-rmse = mean_squared_error(y_true, y_pred, squared=<span class="st">False</span>)
+rmse = root_mean_squared_error(y_true, y_pred)
 r2   = r2_score(y_true, y_pred)
 
 print(<span class="st">f"MAE: {mae:.3f}  RMSE: {rmse:.3f}  R²: {r2:.3f}"</span>)</pre></div>
@@ -2043,7 +2043,7 @@ function buildMonteCarlo() {
       <div class="cg"><span class="cl">5th %ile</span><span class="vd" id="mc5" style="color:var(--accent)">—</span></div>
     </div>
   </div>
-  <p class="prose">A backtest shows one road through history. The same trades in another order could have given a much deeper fall on the way, or none worth mentioning. A <strong>Monte Carlo</strong> simulation plays the game thousands of times, with the returns shuffled or drawn at random, and shows how far apart the results land. So you do not get one answer but a range: in one of twenty runs, it went worse than this. The range is only as good as what you put in. If the data hold no crash, neither will the thousands of simulated futures.</p>
+  <p class="prose">A backtest shows one road through history. The same trades in another order could have given a much deeper fall on the way, or none worth mentioning. A <strong>Monte Carlo</strong> simulation plays the game thousands of times, with the returns shuffled or drawn at random, and shows how far apart the results land. So you do not get one answer but a range: in one of twenty runs, it went worse than this. The range is only as good as what you put in. If the data hold no crash, no simulated day will be one either, and the risk looks smaller than it is.</p>
   <div class="fb"><div class="fm">Path&#x1D62;(t) = &Pi;<sub>d=1</sub><sup>t</sup> (1 + r<sub>d</sub><sup>(i)</sup>)</div><div class="fd">Each path is a product of randomly sampled daily returns. <span>N paths</span> give a fan of possible outcomes.</div></div>
   <div class="code-block"><pre><span class="cm"># Python: Monte Carlo equity simulation</span>
 <span class="kw">import</span> numpy <span class="kw">as</span> np
@@ -2418,7 +2418,7 @@ function buildStatTests() {
     </div>
   </div>
   <p class="prose">There are dozens of statistical tests, but a few questions will usually lead you to the right one. Do you compare averages, or do you count how many fall into each category? How many groups are there? Are they different people, or the same ones measured twice? And are there extreme values that could spoil an average? If there are, choose a test that only looks at the order, who is highest, second highest and so on. These are called <strong>nonparametric</strong>. You lose a little precision when the data are well-behaved, and win a lot when they are not.</p>
-  <p class="prose">Tests that use the values themselves, such as the t-test and ANOVA, are called <strong>parametric</strong>.</p>
+  <p class="prose">Tests that assume a certain shape for the data, such as the bell curve behind the t-test and ANOVA, are called <strong>parametric</strong>.</p>
   <div class="fb"><div class="fm">t = (x&#772;&#8321; &minus; x&#772;&#8322;) / &radic;(s&#8321;&sup2;/n&#8321; + s&#8322;&sup2;/n&#8322;)</div><div class="fd"><span>Two-sample t</span> (Welch) = difference in means scaled by its standard error. Default choice for two independent groups.</div></div>
   <div class="fb c2"><div class="fm">&chi;&sup2; = &Sigma; (observed &minus; expected)&sup2; / expected</div><div class="fd"><span>Chi-square</span> = for counts and categories: is the observed table compatible with independence?</div></div>
   <table class="mt">

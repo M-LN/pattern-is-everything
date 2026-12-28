@@ -1012,7 +1012,7 @@ function buildKellyCriterion() {
       <div class="cg"><span class="cl">Win rate %</span><input type="range" aria-label="Win rate %" min="30" max="80" value="55" data-ctrl="kellyWin"></div>
     </div>
   </div>
-  <p class="prose">You have found a bet that you win 55 times out of 100. How much should you stake? Everything is madness, for one loss is enough. Next to nothing is a waste. In between there is a size that makes the money grow fastest over a long time, and Kelly’s formula finds it: here it is 10% of what you have. Bet more, and you grow more slowly although you risk more, because the large losses take too long to win back. In real life you do not know your chance exactly, so most people bet half or less.</p>
+  <p class="prose">You have found a bet that you win 55 times out of 100, and you win as much as you stake. How much should you put in? Everything is madness, for one loss is enough. Next to nothing is a waste. In between there is a size that makes the money grow fastest over a long time, and Kelly’s formula finds it: here it is 10% of what you have. Bet more, and you grow more slowly although you risk more, because the large losses take too long to win back. In real life you do not know your chance exactly, so most people bet half or less.</p>
   <div class="fb"><div class="fm">f* = (p &middot; b &minus; q) / b</div><div class="fd"><span>p = win probability,</span> q = 1&minus;p, b = win/loss ratio. In continuous markets, Kelly fraction = expected excess return / variance. Most practitioners use <strong>half-Kelly</strong> or less to reduce volatility.</div></div>
   <table class="mt">
     <thead><tr><th>Fraction</th><th>Growth</th><th>Drawdown</th></tr></thead>
