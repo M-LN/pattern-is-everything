@@ -481,7 +481,7 @@ DRAWS['learning-curves'] = function() {
     ctx.restore();
     ctx.textAlign = 'left'; ctx.fillStyle = BLUE; ctx.fillText('Error on new data', x0, 16);
     ctx.fillStyle = ACCENT(); ctx.fillText('on its own data', x0 + 116, 16);
-    ctx.fillStyle = MUTED(); ctx.textAlign = 'right'; textOver(ctx, 'the noise: no model gets below', x0 + pw - 4, Y(noise) + 16);
+    ctx.fillStyle = MUTED(); ctx.textAlign = 'right'; textOver(ctx, 'the noise: the floor for new data', x0 + pw - 4, Y(noise) + 16);
   }
 
   comp.oninput = draw;
