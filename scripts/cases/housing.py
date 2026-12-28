@@ -50,7 +50,7 @@ print('at the age cap:', at_age_cap, '| at the income cap:', at_income_cap)
 print('rooms per household: median', round(rooms.median(), 1), '| max', round(rooms.max(), 1))""",
         'after': '<strong>{at_value_cap}</strong> districts ({at_value_cap_pct}) sit exactly at $500,001. Their true '
                  'median value is somewhere above it, and no model trained on this column can learn by how much. '
-                 'The age and income columns are capped too, and a few districts average over 100 rooms per '
+                 'The age and income columns are capped too, and two districts average over 100 rooms per '
                  'household: resort towns, where most houses are holiday homes with few permanent households.',
     },
     {

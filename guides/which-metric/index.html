@@ -106,7 +106,7 @@
 <div class="g-next"><div class="g-node">
 <div class="g-q">How common is the class you care about?</div>
 <div class="g-opts">
-<details class="g-opt"><summary>Reasonably common (20–80%)</summary>
+<details class="g-opt"><summary>Reasonably common (about 20–80%)</summary>
 <div class="g-next"><div class="g-node">
 <div class="g-q">Will you use the predicted probabilities, or only the decisions?</div>
 <div class="g-opts">
@@ -120,18 +120,18 @@
 </div></div>
 </details>
 <details class="g-opt"><summary>Only the decisions</summary>
-<div class="g-next"><div class="g-result" data-result="accuracy-with-the-confusion-matrix-f1-if-errors-cost-about-t">
+<div class="g-next"><div class="g-result" data-result="accuracy-with-the-confusion-matrix-f1-if-the-class-you-care-">
   <div class="g-kicker">Use</div>
-  <div class="g-name">Accuracy with the confusion matrix (F1 if errors cost about the same)</div>
+  <div class="g-name">Accuracy with the confusion matrix (F1 if the class you care about matters most)</div>
   
-  <p>With balanced classes accuracy is meaningful, but always read the matrix behind it.</p>
+  <p>Accuracy counts both kinds of error the same. Compare it with always guessing the larger class, and read the matrix behind it.</p>
   <div class="g-read"><span>Read</span> <a href="/stats/confusion-matrix/">Confusion Matrix &amp; Classification Metrics</a> · <a href="/ml-math/metrics/">Eval Metrics</a></div>
 </div></div>
 </details>
 </div>
 </div></div>
 </details>
-<details class="g-opt"><summary>Rare (below 10%): fraud, failures, disease</summary>
+<details class="g-opt"><summary>Rare (below about 20%): fraud, failures, disease</summary>
 <div class="g-next"><div class="g-node">
 <div class="g-q">Which mistake costs more?</div>
 <div class="g-opts">
@@ -140,7 +140,7 @@
   <div class="g-kicker">Use</div>
   <div class="g-name">Recall at a fixed precision, and the area under the precision–recall curve</div>
   
-  <p>Accuracy is meaningless here (predicting “no” for everything scores 99%). Set the threshold from the cost of each error.</p>
+  <p>Accuracy is meaningless here (with 1% positives, predicting “no” for everything scores 99%). Set the threshold from the cost of each error.</p>
   <div class="g-read"><span>Read</span> <a href="/stats/class-imbalance/">Sampling &amp; Class Imbalance</a> · <a href="/stats/confusion-matrix/">Confusion Matrix &amp; Classification Metrics</a> · <a href="/stats/roc-auc/">ROC &amp; AUC Curves</a></div>
 </div></div>
 </details>
@@ -149,7 +149,7 @@
   <div class="g-kicker">Use</div>
   <div class="g-name">Precision at a fixed recall</div>
   
-  <p>Holds the alert volume to what people can handle, then asks how many alerts are real.</p>
+  <p>Fixes how many of the real cases you must catch, then asks how many alerts are real. If people can only handle so many alerts, use the precision among the top k instead.</p>
   <div class="g-read"><span>Read</span> <a href="/stats/confusion-matrix/">Confusion Matrix &amp; Classification Metrics</a> · <a href="/stats/class-imbalance/">Sampling &amp; Class Imbalance</a></div>
 </div></div>
 </details>

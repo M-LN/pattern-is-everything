@@ -23,7 +23,7 @@ export const GUIDES = [
           q: 'Is the data roughly normal, or do you have 30+ observations?',
           options: [
             { a: 'Yes', result: { name: 'One-sample t-test', code: 'scipy.stats.ttest_1samp(x, popmean)', why: 'Compares the sample mean with the fixed value, scaled by its standard error.', links: ['stats/stat-tests', 'stats/confidence-intervals'] } },
-            { a: 'No — small and skewed', result: { name: 'Wilcoxon signed-rank test (or a bootstrap interval)', code: 'scipy.stats.wilcoxon(x - value)', why: 'Uses ranks of the differences, so a few extreme values cannot dominate.', links: ['stats/stat-tests', 'stats/bootstrap-methods'] } },
+            { a: 'No — small, with outliers or skew', result: { name: 'Wilcoxon signed-rank test (or a bootstrap interval)', code: 'scipy.stats.wilcoxon(x - value)', why: 'Uses ranks of the differences, so a few extreme values cannot dominate. It assumes the differences are roughly symmetric; if they clearly lean one way, count signs instead (scipy.stats.binomtest).', links: ['stats/stat-tests', 'stats/bootstrap-methods'] } },
           ] } },
         { a: 'Two groups', next: {
           q: 'Are the measurements paired: the same units measured twice?',
@@ -31,8 +31,8 @@ export const GUIDES = [
             { a: 'Paired (before/after, same users, same folds)', next: {
               q: 'Are the differences roughly normal, or are there 30+ pairs?',
               options: [
-                { a: 'Yes', result: { name: 'Paired t-test', code: 'scipy.stats.ttest_rel(after, before)', why: 'Tests the mean of the paired differences; far more sensitive than treating the groups as independent.', links: ['stats/stat-tests', 'stats/comparing-runs'] } },
-                { a: 'No', result: { name: 'Wilcoxon signed-rank test', code: 'scipy.stats.wilcoxon(after, before)', why: 'The rank-based version of the paired test.', links: ['stats/stat-tests'] } },
+                { a: 'Yes', result: { name: 'Paired t-test', code: 'scipy.stats.ttest_rel(after, before)', why: 'Tests the mean of the paired differences; usually far more sensitive than treating the groups as independent.', links: ['stats/stat-tests', 'stats/comparing-runs'] } },
+                { a: 'No', result: { name: 'Wilcoxon signed-rank test', code: 'scipy.stats.wilcoxon(after, before)', why: 'The rank-based version of the paired test. It assumes the differences are roughly symmetric.', links: ['stats/stat-tests'] } },
               ] } },
             { a: 'Independent groups', next: {
               q: 'What kind of outcome?',
@@ -61,7 +61,7 @@ export const GUIDES = [
             { a: 'Numeric but curved, ranked, or with outliers', result: { name: 'Spearman rank correlation (or mutual information)', code: 'scipy.stats.spearmanr(x, y)', why: 'Captures any monotonic relationship; mutual information captures non-monotonic ones too.', links: ['stats/feature-correlation', 'stats/information-gain'] } },
             { a: 'Both categories', result: { name: 'Chi-square test of independence', code: 'scipy.stats.chi2_contingency(table)', why: 'Tests whether the two categorisations are associated.', links: ['stats/stat-tests', 'stats/correlation-causation'] } },
           ] } },
-        { a: 'Whether data follow a distribution, or two samples share one', result: { name: 'Kolmogorov–Smirnov test, plus a QQ plot', code: 'scipy.stats.ks_2samp(a, b)', why: 'With large samples the test flags differences too small to matter; judge the size of the difference on the plot.', links: ['stats/distribution-shape', 'stats/data-drift'] } },
+        { a: 'Whether data follow a distribution, or two samples share one', result: { name: 'Kolmogorov–Smirnov test, plus a QQ plot', code: 'scipy.stats.ks_2samp(a, b)  # or ks_1samp(x, cdf) against a distribution', why: 'Against a distribution, fix its parameters beforehand: estimated from the same data, they make the fit look too good. With large samples the test flags differences too small to matter; judge the size of the difference on the plot.', links: ['stats/distribution-shape', 'stats/data-drift'] } },
       ] },
   },
   {
@@ -78,17 +78,17 @@ export const GUIDES = [
         { a: 'A class (yes/no, or one of several)', next: {
           q: 'How common is the class you care about?',
           options: [
-            { a: 'Reasonably common (20–80%)', next: {
+            { a: 'Reasonably common (about 20–80%)', next: {
               q: 'Will you use the predicted probabilities, or only the decisions?',
               options: [
                 { a: 'The probabilities (risk scores, pricing, ranking with thresholds later)', result: { name: 'Log loss or Brier score, plus a calibration plot', why: 'Rewards probabilities that are both sharp and honest; accuracy ignores how confident the model was.', links: ['ml-math/entropy', 'stats/confusion-matrix'] } },
-                { a: 'Only the decisions', result: { name: 'Accuracy with the confusion matrix (F1 if errors cost about the same)', why: 'With balanced classes accuracy is meaningful, but always read the matrix behind it.', links: ['stats/confusion-matrix', 'ml-math/metrics'] } },
+                { a: 'Only the decisions', result: { name: 'Accuracy with the confusion matrix (F1 if the class you care about matters most)', why: 'Accuracy counts both kinds of error the same. Compare it with always guessing the larger class, and read the matrix behind it.', links: ['stats/confusion-matrix', 'ml-math/metrics'] } },
               ] } },
-            { a: 'Rare (below 10%): fraud, failures, disease', next: {
+            { a: 'Rare (below about 20%): fraud, failures, disease', next: {
               q: 'Which mistake costs more?',
               options: [
-                { a: 'Missing a real case', result: { name: 'Recall at a fixed precision, and the area under the precision–recall curve', why: 'Accuracy is meaningless here (predicting “no” for everything scores 99%). Set the threshold from the cost of each error.', links: ['stats/class-imbalance', 'stats/confusion-matrix', 'stats/roc-auc'] } },
-                { a: 'A false alarm', result: { name: 'Precision at a fixed recall', why: 'Holds the alert volume to what people can handle, then asks how many alerts are real.', links: ['stats/confusion-matrix', 'stats/class-imbalance'] } },
+                { a: 'Missing a real case', result: { name: 'Recall at a fixed precision, and the area under the precision–recall curve', why: 'Accuracy is meaningless here (with 1% positives, predicting “no” for everything scores 99%). Set the threshold from the cost of each error.', links: ['stats/class-imbalance', 'stats/confusion-matrix', 'stats/roc-auc'] } },
+                { a: 'A false alarm', result: { name: 'Precision at a fixed recall', why: 'Fixes how many of the real cases you must catch, then asks how many alerts are real. If people can only handle so many alerts, use the precision among the top k instead.', links: ['stats/confusion-matrix', 'stats/class-imbalance'] } },
                 { a: 'I need one number for comparing models', result: { name: 'PR-AUC (precision–recall area)', why: 'With rare positives ROC-AUC can look good while most alarms are false; PR-AUC focuses on the rare class.', links: ['stats/roc-auc', 'stats/class-imbalance'] } },
               ] } },
           ] } },

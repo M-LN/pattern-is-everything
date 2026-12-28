@@ -133,9 +133,9 @@ for month in pd.date_range('2009-12-01', '2010-11-01', freq='MS'):
 ridge_mae = (pred[test] - kwh[test]).abs().mean()
 print('ridge MAE:', round(ridge_mae, 2), '| mean of last 7 days:', mae['mean of last 7 days'])""",
         'after': '{n_features} features, refitted every month: <strong>{ridge} kWh</strong> against {mae7} for the '
-                 '7-day mean, a {ridge_gain} improvement. That is the real result for this household: most of '
-                 'tomorrow is unpredictable from the meter alone, and the little that is predictable a moving '
-                 'average already captures. The obvious next input is the weather, which drives heating, '
+                 '7-day mean, a {ridge_gain} improvement. That is the real result for this household: a moving '
+                 'average already captures nearly everything the meter alone can say about tomorrow, and a '
+                 'typical miss of more than 4 kWh remains. The obvious next input is the weather, which drives heating, '
                  'rather than a more complex model of the same meter readings.',
     },
 ]

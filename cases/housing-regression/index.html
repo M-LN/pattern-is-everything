@@ -111,7 +111,7 @@ print('rooms per household: median', round(rooms.median(), 1), '| max', round(ro
 at the value cap: 965 (4.7%)
 at the age cap: 1273 | at the income cap: 51
 rooms per household: median 5.2 | max 141.9</pre>
-<p><strong>965</strong> districts (4.7%) sit exactly at $500,001. Their true median value is somewhere above it, and no model trained on this column can learn by how much. The age and income columns are capped too, and a few districts average over 100 rooms per household: resort towns, where most houses are holiday homes with few permanent households.</p>
+<p><strong>965</strong> districts (4.7%) sit exactly at $500,001. Their true median value is somewhere above it, and no model trained on this column can learn by how much. The age and income columns are capped too, and two districts average over 100 rooms per household: resort towns, where most houses are holiday homes with few permanent households.</p>
 <h2 id="step-2"><span class="n">02</span>A baseline, then a test that matches the question</h2>
 <p>Predicting the average value for every district misses by about $91k on average. Two quick models: a linear regression on income and housing features, and k-nearest neighbours that sees nothing but the location: it predicts the average value of the ten nearest districts. Each is scored twice: with random 5-fold cross-validation, and with folds made of whole regions (1°×1° squares of latitude and longitude, 55 of them), so the test districts lie in areas the model has not seen.</p>
 <div class="code-block" tabindex="0" data-run="cases-housing-regression/step-2"><pre>from sklearn.model_selection import KFold, PredefinedSplit, cross_val_score

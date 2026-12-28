@@ -209,12 +209,13 @@ const DRAWS = {
     ctx.stroke();
     ctx.globalAlpha = 1;
 
-    /* scatter */
+    /* scatter: two equally spread measurements whose correlation is the slider's */
+    const unit = z => Math.max(0, Math.min(1, 0.5 + z / 6));   // ±3 standard deviations fill the plot
     for (let i = 0; i < n; i++) {
-      const t = Math.random();
-      const x2 = corr * t + (1 - corr) * 0.5 + gaussRandom(0, 0.09);
+      const z1 = gaussRandom(0, 1);
+      const z2 = corr * z1 + Math.sqrt(1 - corr * corr) * gaussRandom(0, 1);
       ctx.beginPath();
-      ctx.arc(pad + t * area, h - pad - Math.max(0, Math.min(1, x2)) * area, 2, 0, Math.PI * 2);
+      ctx.arc(pad + unit(z1) * area, h - pad - unit(z2) * area, 2, 0, Math.PI * 2);
       ctx.fillStyle = ACCENT4_25;
       ctx.fill();
     }
@@ -231,12 +232,15 @@ const DRAWS = {
   },
 
   /* E3 — The Long Tail
-     Power-law curve with adjustable exponent */
+     What each place in the ranking holds under a power law (Pareto):
+     x^(-1/alpha) for the top share x. The slider sets how much the top fifth
+     holds, 0.2^(1 - 1/alpha), and that fifth is shaded. */
   'essay-tail'() {
     const s = setupCanvas('tailCanvas');
     if (!s) return;
     const { ctx, w, h } = s;
-    const alpha = (parseInt(document.getElementById('tailAlphaSlider')?.value || 18)) / 10;
+    const share = (parseInt(document.getElementById('tailShareSlider')?.value || 80)) / 100;
+    const inv = 1 - Math.log(share) / Math.log(0.2);   // 1 / alpha
     const pad = 30;
 
     ctx.clearRect(0, 0, w, h);
@@ -245,9 +249,9 @@ const DRAWS = {
     const pts = [];
     for (let i = 0; i < steps; i++) {
       const x = (i + 1) / steps;
-      pts.push(Math.pow(x, -1 / alpha));
+      pts.push(Math.pow(x, -inv));
     }
-    const maxY = pts[0];
+    const maxY = Math.pow(0.01, -inv);             // the top 1% runs off the chart
 
     /* filled area */
     ctx.beginPath();
@@ -258,6 +262,18 @@ const DRAWS = {
     ctx.lineTo(w - pad, h - pad);
     ctx.closePath();
     ctx.fillStyle = ACCENT4_10;
+    ctx.fill();
+
+    /* the top fifth */
+    const fifth = Math.round(steps / 5);
+    ctx.beginPath();
+    ctx.moveTo(pad, h - pad);
+    for (let i = 0; i <= fifth; i++) {
+      ctx.lineTo(pad + i, h - pad - (pts[i] / maxY) * (h - pad * 2) * 0.85);
+    }
+    ctx.lineTo(pad + fifth, h - pad);
+    ctx.closePath();
+    ctx.fillStyle = ACCENT4_25;
     ctx.fill();
 
     ctx.beginPath();
@@ -280,9 +296,10 @@ const DRAWS = {
     ctx.font = '12px "IBM Plex Sans", sans-serif';
     ctx.fillStyle = INK;
     ctx.textAlign = 'left';
-    ctx.fillText('the few', pad + 4, pad + 14);
+    ctx.fillText('the few', pad + 14, pad + 14);
+    ctx.fillText('top fifth', pad + 4, h - pad + 14);
     ctx.textAlign = 'right';
-    ctx.fillText('the many', w - pad - 4, h - pad - 8);
+    ctx.fillText('the many', w - pad - 4, h - pad + 14);
   },
 
   /* E4 — Signal in the Noise
@@ -323,37 +340,54 @@ const DRAWS = {
   },
 
   /* E5 — The Map and the Territory
-     Polynomial regression — slider controls model complexity */
+     Polynomials of rising degree through twelve seeded dots. The dashed curve
+     is the truth the dots came from: the cubic lies closest to it, and degree 9
+     comes nearest to the dots but strays from the truth again. */
   'essay-map'() {
     const s = setupCanvas('mapCanvas');
     if (!s) return;
     const { ctx, w, h } = s;
-    const deg = parseInt(document.getElementById('mapComplexSlider')?.value || 1);
+    const step = parseInt(document.getElementById('mapComplexSlider')?.value || 1);
+    const deg = [1, 2, 3, 6, 9][step - 1];
     const pad = 30;
-    const n = 40;
+    const n = 12;
 
     ctx.clearRect(0, 0, w, h);
     
-    /* fixed seed-like data via deterministic-ish generation */
+    const truth = t => 0.3 + 0.4 * t + 0.3 * Math.sin(t * Math.PI * 2);
+    const rnd = seededRandom(1455);                // the same dots whatever the slider says
     const pts = [];
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1);
-      const trueY = 0.3 + 0.4 * t + 0.3 * Math.sin(t * Math.PI * 2);
-      const noisy = Math.min(1, Math.max(0, trueY + gaussRandom(0, 0.08)));
-      pts.push([t, noisy]);
+      pts.push([t, truth(t) + rnd.gauss() * 0.08]);
     }
 
     const area_w = w - pad * 2;
     const area_h = h - pad * 2;
 
-    /* fit polynomial */
-    const coef = polyfitLinear(pts, deg);
+    /* fit polynomial, on -1..1 to keep the arithmetic stable at degree 9 */
+    const coef = polyfitLinear(pts.map(([x, y]) => [2 * x - 1, y]), deg);
+    const fit = t => polyeval(coef, 2 * t - 1);
+
+    /* the truth */
+    ctx.beginPath();
+    for (let i = 0; i <= 200; i++) {
+      const t = i / 200;
+      const px = pad + t * area_w;
+      const py = h - pad - truth(t) * area_h;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
 
     /* regression curve */
     ctx.beginPath();
     for (let i = 0; i <= 200; i++) {
       const t = i / 200;
-      const yp = polyeval(coef, t);
+      const yp = fit(t);
       const px = pad + t * area_w;
       const py = h - pad - yp * area_h;
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
@@ -366,28 +400,31 @@ const DRAWS = {
     for (const [x, y] of pts) {
       const px = pad + x * area_w;
       const py = h - pad - y * area_h;
-      const predY = polyeval(coef, x);
+      const predY = fit(x);
       const ppy = h - pad - predY * area_h;
 
       ctx.beginPath();
       ctx.moveTo(px, py);
       ctx.lineTo(px, ppy);
-      ctx.strokeStyle = ACCENT4_10;
-      ctx.lineWidth = 0.6;
+      ctx.strokeStyle = ACCENT4_25;
+      ctx.lineWidth = 0.8;
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(px, py, 2, 0, Math.PI * 2);
-      ctx.fillStyle = ACCENT4_25;
+      ctx.arc(px, py, 3, 0, Math.PI * 2);
+      ctx.fillStyle = ACCENT4;
       ctx.fill();
     }
 
     /* label */
-    const labels = ['linear map', 'quadratic', 'cubic', 'degree 4', 'overfit!'];
+    const labels = ['straight line', 'quadratic', 'cubic', 'degree 6', 'degree 9: overfit'];
     ctx.font = '12px "IBM Plex Sans", sans-serif';
-    ctx.fillStyle = deg === 5 ? ACCENT4 : INK;
+    ctx.fillStyle = step === 5 ? ACCENT4 : INK;
     ctx.textAlign = 'right';
-    ctx.fillText(labels[deg - 1], w - pad - 4, pad + 12);
+    ctx.fillText(labels[step - 1], w - pad - 4, h - 8);
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'left';
+    ctx.fillText('- - the truth', pad + 4, h - 8);
   },
 
   /* E6 — The Feedback Loop
@@ -396,18 +433,18 @@ const DRAWS = {
     const s = setupCanvas('feedbackCanvas');
     if (!s) return;
     const { ctx, w, h } = s;
-    const rate = parseInt(document.getElementById('feedbackRateSlider')?.value || 108) / 100;
+    const rate = parseInt(document.getElementById('feedbackRateSlider')?.value || 120) / 100;
     const pad = 30;
     const steps = 60;
 
     ctx.clearRect(0, 0, w, h);
     
-    /* generate logistic growth: N(t+1) = r·N(t)·(1 - N(t)/K) */
+    /* generate logistic growth: N(t+1) = N(t) + g·N(t)·(1 - N(t)/K) */
     const K = 1.0;
     let N = 0.02;
     const series = [N];
     for (let i = 1; i < steps; i++) {
-      N = N * rate * (1 - N / K);
+      N = N + (rate - 1) * N * (1 - N / K);
       N = Math.max(0, Math.min(K, N));
       series.push(N);
     }
