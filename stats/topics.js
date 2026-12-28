@@ -2786,7 +2786,7 @@ df[<span class="st">'pct_of_region'</span>] = df[<span class="st">'amount'</span
   </div>
   <div class="dataset-card">
     <div class="dataset-card-title">Try it on real data</div>
-    <a href="https://www.kaggle.com/datasets/vivek468/superstore-dataset-final" target="_blank" rel="noopener">Kaggle: Superstore Sales (10K orders — region, category, segment)</a>
+    <a href="https://www.kaggle.com/datasets/vivek468/superstore-dataset-final" target="_blank" rel="noopener">Kaggle: Superstore Sales (10K order lines — region, category, segment)</a>
     <a href="https://archive.ics.uci.edu/dataset/352/online+retail" target="_blank" rel="noopener">UCI: Online Retail (540K transactions, invoice-level)</a>
     <div class="ds-note">Superstore is the canonical groupby playground: every business question is a two-line aggregation away.</div>
   </div>

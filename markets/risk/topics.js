@@ -229,7 +229,7 @@ const TOPIC_DEPTH = {
  "diversification": {
   "example": "Stocks that are each 30% volatile, with an average correlation of 0.3, held in equal weights. One stock: <strong>30%</strong>. Five: <strong>19.9%</strong>. Twenty: <strong>17.4%</strong>. A hundred: <strong>16.6%</strong>. Ten thousand: <strong>16.4%</strong>. The 1/√N rule only holds for uncorrelated assets; with correlation there is a floor (σ√ρ, here 16.4%) that no number of similar stocks removes.",
   "fails": [
-   "“15–20 stocks is enough” comes from the 1960s and 80s (Evans &amp; Archer 1968; Statman 1987). As individual stocks became more volatile, more were needed for the same effect (Campbell et al. 2001).",
+   "“Ten stocks is enough” goes back to Evans &amp; Archer (1968). Statman (1987) answered that it takes at least 30 to 40, and as individual stocks became more volatile, still more were needed for the same effect (Campbell et al. 2001).",
    "Volatility is not the only risk: a portfolio of 30 stocks can still miss the few big winners that drive index returns.",
    "Correlations rise in crises (see Correlation Risk), so the floor moves up when it matters."
   ],
@@ -273,13 +273,14 @@ const TOPIC_DEPTH = {
   "fails": [
    "ATR measures recent volatility; the position is sized for the last two weeks, not the next shock.",
    "It equalizes each position’s risk but ignores correlation between them.",
-   "Scaling exposure down when volatility is high has helped historically (Moreira &amp; Muir 2017), but it means selling into turbulence."
+   "Scaling exposure down when volatility is high looked good in long backtests (Moreira &amp; Muir 2017), but a later test on 103 strategies found no dependable gain out of sample (Cederburg et al. 2020). It also means selling into turbulence."
   ],
   "code": "risk_per_trade, n = 1_000, 2                              # dollars at risk, stop at 2 x ATR\nassets = pd.DataFrame({'price': [50, 50], 'atr': [1.0, 2.5]}, index=['steady', 'jumpy'])\nassets['shares'] = (risk_per_trade / (n * assets.atr)).astype(int)\nassets['position'] = assets.shares * assets.price",
   "sources": [
    "<em>Way of the Turtle</em>, C. Faith, McGraw-Hill, 2007",
    "<em>New Concepts in Technical Trading Systems</em>, J. W. Wilder Jr., 1978 — ATR",
-   "A. Moreira &amp; T. Muir, “Volatility-Managed Portfolios”, <em>Journal of Finance</em> 72(4), 2017"
+   "A. Moreira &amp; T. Muir, “Volatility-Managed Portfolios”, <em>Journal of Finance</em> 72(4), 2017",
+   "S. Cederburg, M. S. O’Doherty, F. Wang &amp; X. Yan, “On the Performance of Volatility-Managed Portfolios”, <em>Journal of Financial Economics</em> 138(1), 2020"
   ]
  },
  "pyramiding": {
@@ -313,7 +314,7 @@ const TOPIC_DEPTH = {
  "options-hedging": {
   "example": "A stock at 100, a 90 put for 2.5 and a 115 call sold for 2.0. With the put alone, the worst case is <strong>−12.5</strong> whether the stock ends at 90 or 70, and at 130 you keep <strong>+27.5</strong>. The collar uses the call premium to cut the floor to <strong>−10.5</strong>, but caps the gain at <strong>+14.5</strong>. Protection is paid for either in premium or in upside.",
   "fails": [
-   "Puts are usually priced above the volatility that follows, so rolling them continuously costs more over time than the losses they prevent for most investors (Israelov 2019).",
+   "Index puts are usually priced above the volatility that follows. For the same give-up in return, simply holding fewer stocks has usually cut losses more than buying puts all the time (Israelov 2019).",
    "The hedge only covers the period you bought; crashes that start just after an expiry are not covered.",
    "Delta hedging needs continuous trading; in a gap it fails the way portfolio insurance did in 1987."
   ],
@@ -370,7 +371,7 @@ const TOPIC_DEPTH = {
   "example": "A U.S. investor buys 100 euros of European stocks at 1.10. The stocks gain 8% in euros, but the euro falls 10% to 0.99. Unhedged the return in dollars is <strong>−2.8%</strong>. Selling 100 euros forward at the start (at <strong>1.1214</strong>, set by U.S. and euro rates of 5% and 3%) turns it into <strong>+9.1%</strong>: the stock return plus the rate difference, minus a small mismatch on the 8 euros of gain left unhedged.",
   "fails": [
    "The hedge has a cost or a gain set by the interest-rate difference; hedging a high-rate currency back to a low-rate one costs every year.",
-   "Over long horizons currency moves partly cancel, and some currencies (the dollar, the yen, the Swiss franc) tend to rise in crises, so leaving them unhedged can reduce risk (Campbell, Serfaty-de Medeiros &amp; Viceira 2010).",
+   "Over long horizons currency moves partly cancel. And from 1975 to 2005 the dollar, the euro and the Swiss franc tended to rise when world stocks fell, so leaving them unhedged could reduce risk (Campbell, Serfaty-de Medeiros &amp; Viceira 2010).",
    "Hedging a fixed amount leaves the gains or losses on top of it exposed; hedges need rolling and resizing."
   ],
   "code": "eur, s0, s1 = 100, 1.10, 0.99                             # 100 EUR of stocks; EUR/USD falls 10%\nlocal = 0.08                                               # the stocks return 8% in euros\nfwd = s0 * 1.05 / 1.03                                     # 1-year forward from USD and EUR rates of 5% and 3%\ncost = eur * s0\nunhedged = eur * (1 + local) * s1 / cost - 1\nhedged = (eur * (1 + local) * s1 + eur * (fwd - s1)) / cost - 1   # sell the starting 100 EUR forward",
@@ -411,7 +412,7 @@ const TOPIC_DEPTH = {
  "alpha-generation": {
   "example": "A manager beats the benchmark by 2% a year with 5% tracking error: an information ratio of <strong>0.4</strong>, which is good. To show that alpha is not luck at the usual t-statistic of 2 takes <strong>25 years</strong> of data. Grinold’s fundamental law says where IR comes from: a small edge per bet (an IC of 0.05) across 100 independent bets a year gives <strong>0.5</strong>.",
   "fails": [
-   "Most measured alpha in mutual funds is what luck would produce (Fama &amp; French 2010).",
+   "After costs, few mutual funds show more alpha than luck alone would produce (Fama &amp; French 2010).",
    "Published anomalies earn much less after publication: over half less on average (McLean &amp; Pontiff 2016); alpha decays as others find and trade it.",
    "Breadth is the number of <em>independent</em> bets; 100 positions on one theme are not 100 bets."
   ],

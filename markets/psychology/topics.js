@@ -355,14 +355,15 @@ const TOPIC_DEPTH = {
   "example": "Twenty people choose in turn. Each has a private signal that is right 60% of the time and sees everyone before them. Once one choice leads by two, the rest copy it and ignore their own signal. In 10,000 runs the queue ends in the <strong>wrong</strong> choice <strong>31%</strong> of the time. Had all twenty signals been pooled and counted, the majority would be right <strong>76%</strong> of the time (ties counting as wrong). Everyone acted sensibly; the information was lost because only actions were seen.",
   "fails": [
    "Cascades are fragile: a public piece of news can break one at once, which is why herds reverse so sharply.",
-   "In the lab people follow their own signal more than the theory predicts, so real cascades form less often (Anderson &amp; Holt 1997).",
+   "In the lab cascades do form (Anderson &amp; Holt 1997). But across 13 such experiments people trusted their own signal too much, and mostly failed to follow the others when following would have paid (Weizsäcker 2010).",
    "In markets prices move as people trade, which weakens pure cascades; the model is a lens, not a description."
   ],
   "code": "rng = np.random.default_rng(7)\n\ndef queue(n=20, q=0.6):                           # the right choice is 1; each private signal is right 60% of the time\n    acts, lead = [], 0                            # lead = adopters minus rejecters seen so far\n    for _ in range(n):\n        signal = 1 if rng.random() &lt; q else 0\n        act = (1 if lead &gt; 0 else 0) if abs(lead) &gt;= 2 else signal   # two ahead: copy the crowd, ignore the signal\n        acts.append(act); lead += 1 if act else -1\n    return acts\n\nwrong_cascade = np.mean([queue()[-1] == 0 for _ in range(10_000)])\npooled_right = np.mean(rng.binomial(20, 0.6, 10_000) &gt; 10)   # if all 20 signals were shared and counted",
   "sources": [
    "S. Bikhchandani, D. Hirshleifer &amp; I. Welch, “A Theory of Fads, Fashion, Custom, and Cultural Change as Informational Cascades”, <em>Journal of Political Economy</em> 100(5), 1992",
    "A. V. Banerjee, “A Simple Model of Herd Behavior”, <em>Quarterly Journal of Economics</em> 107(3), 1992",
-   "L. R. Anderson &amp; C. A. Holt, “Information Cascades in the Laboratory”, <em>American Economic Review</em> 87(5), 1997"
+   "L. R. Anderson &amp; C. A. Holt, “Information Cascades in the Laboratory”, <em>American Economic Review</em> 87(5), 1997",
+   "G. Weizsäcker, “Do We Follow Others When We Should? A Simple Test of Rational Expectations”, <em>American Economic Review</em> 100(5), 2010"
   ]
  },
  "sunk-cost-fallacy": {
@@ -380,7 +381,7 @@ const TOPIC_DEPTH = {
   ]
  },
  "gambler-fallacy": {
-  "example": "100,000 independent up/down days, each a coin flip. After five down days in a row (3,153 cases) the next day is up <strong>50.5%</strong> of the time: no bounce is due. A twist: flip a coin four times and record the share of heads right after a head. Averaged over many four-flip samples it is <strong>0.41</strong>, not 0.5 (Miller &amp; Sanjurjo 2018). In short samples even a fair coin looks as if it avoids streaks.",
+  "example": "100,000 independent up/down days, each a coin flip. After five down days in a row (3,153 cases) the next day is up <strong>50.5%</strong> of the time: no bounce is due. A twist: flip a coin four times and record the share of heads right after a head. Averaged over many four-flip samples it is about <strong>0.405</strong>, not 0.5 (Miller &amp; Sanjurjo 2018). In short samples even a fair coin looks as if it avoids streaks.",
   "fails": [
    "Markets are not coins. Daily returns show weak short-term reversal and medium-term momentum, so “independent” is an approximation.",
    "The famous hot-hand “fallacy” study (Gilovich, Vallone &amp; Tversky 1985) used the very statistic Miller &amp; Sanjurjo showed is biased; corrected, some hot-hand effect reappears.",
@@ -478,15 +479,16 @@ const TOPIC_DEPTH = {
   ]
  },
  "smart-money-dumb-money": {
-  "example": "A fund returns +30%, +25%, −20%, −10% and +15%: <strong>6.1%</strong> a year. Its investors put in 100, then 200 and 400 after the two good years, and take out 300 and 100 after the bad ones. Their money-weighted return is <strong>−3.1%</strong> a year, and they end with 247 for a net 300 put in. Same fund, opposite results; the difference is timing the flows. Dichev (2007) found this gap in market-wide data.",
+  "example": "A fund returns +30%, +25%, −20%, −10% and +15%: <strong>6.1%</strong> a year. Its investors put in 100, then 200 and 400 after the two good years, and take out 300 and 100 after the bad ones. Their money-weighted return is <strong>−3.1%</strong> a year, and they end with 247 for a net 300 put in. Same fund, opposite results; the difference is timing the flows. Dichev (2007) found this gap in market-wide data; later work shows that its size depends heavily on the years chosen (Keswani &amp; Stolin 2008).",
   "fails": [
    "“Smart” and “dumb” are labels for after the fact. Institutions herd and chase too; retail flows are not always wrong.",
-   "Insider purchases are informative on average (Lakonishok &amp; Lee 2001), insider sales much less so: many sales are for diversification or tax.",
+   "Insider purchases are informative on average, mainly in smaller companies (Lakonishok &amp; Lee 2001), insider sales much less so: many sales are for diversification or tax.",
    "Commercials in the COT report are mostly hedgers; their positions reflect hedging needs as well as views."
   ],
   "code": "r = np.array([0.30, 0.25, -0.20, -0.10, 0.15])   # a fund's return each year, made up\nflow = np.array([100, 200, 400, -300, -100])     # money investors put in (+) or take out (-) at each year's start\n\nvalue = 0.0\nfor f, x in zip(flow, r):\n    value = (value + f) * (1 + x)\nfund = np.prod(1 + r) ** (1 / len(r)) - 1        # time-weighted: what the fund earned\n\ncash = np.append(-flow, value)                   # the investors' own cash flows\nroots = np.roots(cash[::-1])                     # money-weighted: the IRR of those flows\nirr = [z.real - 1 for z in 1 / roots if abs(z.imag) &lt; 1e-9 and z.real &gt; 0]   # per-year rate",
   "sources": [
    "I. D. Dichev, “What Are Stock Investors’ Actual Historical Returns? Evidence from Dollar-Weighted Returns”, <em>American Economic Review</em> 97(1), 2007",
+   "A. Keswani &amp; D. Stolin, “Dollar-Weighted Returns to Stock Investors: A New Look at the Evidence”, <em>Finance Research Letters</em> 5(4), 2008",
    "A. Frazzini &amp; O. A. Lamont, “Dumb Money: Mutual Fund Flows and the Cross-Section of Stock Returns”, <em>Journal of Financial Economics</em> 88(2), 2008",
    "J. Lakonishok &amp; I. Lee, “Are Insider Trades Informative?”, <em>Review of Financial Studies</em> 14(1), 2001"
   ]

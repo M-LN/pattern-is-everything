@@ -273,7 +273,7 @@ const TOPIC_DEPTH = {
  "garch": {
   "example": "GARCH(1,1) with ω = 0.05, α = 0.10 and β = 0.85 has a long-run variance of ω/(1 − α − β) = <strong>1</strong>, and a volatility shock halves in <strong>13.5</strong> days. Simulated returns are fat-tailed, kurtosis <strong>3.58</strong> against 3 for a normal, even though every day’s shock is normal. Clustering alone produces fat tails.",
   "fails": [
-   "GARCH(1,1) is hard to beat (Hansen &amp; Lunde 2005), but it reacts to large moves after they happen; it does not foresee them.",
+   "Among 330 models, none beat GARCH(1,1) for an exchange rate, but models that let falls count more did better for IBM’s stock (Hansen &amp; Lunde 2005). And it reacts to large moves after they happen; it does not foresee them.",
    "Persistence close to 1 may be an artefact of structural breaks in the data.",
    "Symmetric GARCH misses the leverage effect: falls raise volatility more than rises (EGARCH, GJR)."
   ],
@@ -344,7 +344,7 @@ const TOPIC_DEPTH = {
   "fails": [
    "A receptive field longer than the useful history adds parameters and noise.",
    "Causal padding must be right; a single non-causal layer leaks the future and makes results look excellent.",
-   "TCNs and RNNs trade places across benchmarks (Bai, Kolter &amp; Koltun 2018); neither dominates."
+   "Bai, Kolter &amp; Koltun (2018) found that a simple TCN beat LSTMs on a wide range of sequence tasks, but those tasks were not forecasting. Test both on your own series."
   ],
   "code": "def receptive_field(k, dilations, convs_per_block=2):\n    return 1 + convs_per_block * (k - 1) * sum(dilations)\n\nsmall = receptive_field(3, [1, 2, 4, 8])\nlarge = receptive_field(3, [2 ** i for i in range(8)])     # dilations 1..128",
   "sources": [
