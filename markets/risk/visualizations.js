@@ -33,6 +33,9 @@ for (const n of ['BLUE', 'GREEN', 'RED', 'PURPLE', 'ORANGE'])
 
 function drawArrow(x,x1,y1,x2,y2,color){x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.strokeStyle=color;x.lineWidth=1.5;x.stroke();const a=Math.atan2(y2-y1,x2-x1);const s=6;x.beginPath();x.moveTo(x2,y2);x.lineTo(x2-s*Math.cos(a-0.4),y2-s*Math.sin(a-0.4));x.lineTo(x2-s*Math.cos(a+0.4),y2-s*Math.sin(a+0.4));x.closePath();x.fillStyle=color;x.fill();}
 function roundRect(x,rx,ry,rw,rh,r){x.beginPath();x.moveTo(rx+r,ry);x.lineTo(rx+rw-r,ry);x.quadraticCurveTo(rx+rw,ry,rx+rw,ry+r);x.lineTo(rx+rw,ry+rh-r);x.quadraticCurveTo(rx+rw,ry+rh,rx+rw-r,ry+rh);x.lineTo(rx+r,ry+rh);x.quadraticCurveTo(rx,ry+rh,rx,ry+rh-r);x.lineTo(rx,ry+r);x.quadraticCurveTo(rx,ry,rx+r,ry);x.closePath();}
+/* The same normal random numbers every time, so that a slider changes the
+   picture through its own meaning and not through new luck. */
+function seededNormal(seed){const u=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};return()=>Math.sqrt(-2*Math.log(1-u()))*Math.cos(2*Math.PI*u());}
 function gaussian(x,mu,sigma){return Math.exp(-0.5*((x-mu)/sigma)**2)/(sigma*Math.sqrt(2*Math.PI));}
 
 /* ═══════════════════════════════════════
@@ -175,7 +178,7 @@ const ctrl=document.querySelector('[data-ctrl="stressLevel"]');
 const stress=(ctrl?+ctrl.value:20)/100;
 const pad={l:50,r:20,t:30,b:40};
 const pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
-const assets=['Equity','Bonds','Cmdty','RE','Gold'];
+const assets=['Equity','Credit','Cmdty','RE','Gold'];
 const n=assets.length;
 const calmCorr=[[1,.3,.2,.4,-.1],[.3,1,-.1,.2,.3],[.2,-.1,1,.15,.4],[.4,.2,.15,1,.1],[-.1,.3,.4,.1,1]];
 const stressCorr=[[1,.85,.7,.8,.3],[.85,1,.6,.75,.5],[.7,.6,1,.65,.6],[.8,.75,.65,1,.55],[.3,.5,.6,.55,1]];
@@ -211,37 +214,34 @@ DRAWS['tail-risk']=function(){
 const s=setupCanvas('cvs-tail-risk');if(!s)return;const{x,w,h}=s;
 const ctrl=document.querySelector('[data-ctrl="kurtLevel"]');
 const kurt=ctrl?+ctrl.value:5;
-const pad={l:50,r:20,t:20,b:50};
+const pad={l:30,r:20,t:20,b:50};
 const pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
-const xMin=-5,xMax=5;
-const toX=v=>pad.l+(v-xMin)/(xMax-xMin)*pw;
-// t-distribution approximation with adjustable tails
-function tPdf(xv,df){const c=Math.exp(lgamma((df+1)/2)-lgamma(df/2))/(Math.sqrt(df*Math.PI));return c*Math.pow(1+xv*xv/df,-(df+1)/2);}
+const xMin=-6,xMax=6;
+const toX=v=>pad.l+(v-xMin)/(xMax-xMin)*pw,toY=v=>pad.t+ph-v/0.56*ph;
+// Student-t with this kurtosis (3+6/(df−4)), squeezed so that its standard deviation is 1 like the normal's
 function lgamma(z){const g=7;const C=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];let sum=C[0];for(let i=1;i<g+2;i++)sum+=C[i]/(z+i-1);const t=z+g-0.5;return 0.5*Math.log(2*Math.PI)+(z-0.5)*Math.log(t)-t+Math.log(sum);}
-// map kurtosis to df: kurtosis = 3 + 6/(df-4) for df>4
-const df=Math.max(4.1,6/(kurt-3)+4);
-// draw normal
-x.beginPath();
-for(let i=0;i<=200;i++){const xv=xMin+i/200*(xMax-xMin);const yv=gaussian(xv,0,1);const px=toX(xv),py=pad.t+ph-yv/0.42*ph;i===0?x.moveTo(px,py):x.lineTo(px,py);}
-x.strokeStyle=BLUE+'80';x.lineWidth=1.5;x.setLineDash([4,4]);x.stroke();x.setLineDash([]);
-// draw fat-tailed
-x.beginPath();
-let maxY=0;
-for(let i=0;i<=200;i++){const xv=xMin+i/200*(xMax-xMin);const yv=tPdf(xv,df);if(yv>maxY)maxY=yv;}
-for(let i=0;i<=200;i++){const xv=xMin+i/200*(xMax-xMin);const yv=tPdf(xv,df);const px=toX(xv),py=pad.t+ph-yv/0.42*ph;i===0?x.moveTo(px,py):x.lineTo(px,py);}
-x.strokeStyle=RED;x.lineWidth=2.5;x.stroke();
-// shade tails beyond ±3
-for(const side of[-1,1]){
-  x.beginPath();
-  const start=side===-1?xMin:-3,end=side===-1?-3:xMax;
-  x.moveTo(toX(start),pad.t+ph);
-  for(let i=0;i<=50;i++){const xv=start+i/50*(end-start);const yv=tPdf(xv,df);x.lineTo(toX(xv),pad.t+ph-yv/0.42*ph);}
-  x.lineTo(toX(end),pad.t+ph);x.closePath();x.fillStyle=RED+'30';x.fill();
+let pdf=v=>gaussian(v,0,1);
+if(kurt>3){
+  const df=4+6/(kurt-3),k=Math.sqrt(df/(df-2)),c=Math.exp(lgamma((df+1)/2)-lgamma(df/2))/Math.sqrt(df*Math.PI)*k;
+  pdf=v=>c*Math.pow(1+(v*k)**2/df,-(df+1)/2);
 }
-// legend
-x.font='11px sans-serif';x.fillStyle=BLUE;x.fillText('— Normal (κ=3)',pad.l+10,pad.t+15);
-x.fillStyle=RED;x.fillText(`— Fat-tailed (κ≈${kurt})`,pad.l+10,pad.t+30);
-x.fillStyle=MUTED();x.font='10px sans-serif';x.fillText('Shaded: tail mass beyond ±3σ',pad.l+10,h-10);
+const beyond=f=>{let sum=0;for(let v=3.005;v<200;v+=0.01)sum+=f(v)*0.01;return 2*sum;};
+const curve=(f,a,b)=>{for(let i=0;i<=240;i++){const v=a+i/240*(b-a);i===0?x.moveTo(toX(v),toY(f(v))):x.lineTo(toX(v),toY(f(v)));}};
+// the tails beyond three standard deviations, drawn 20 times taller or they could not be seen
+[[xMin,-3],[3,xMax]].forEach(([a,b])=>{const tall=v=>20*pdf(v);x.beginPath();curve(tall,a,b);x.lineTo(toX(b),toY(0));x.lineTo(toX(a),toY(0));x.closePath();x.fillStyle=RED+'40';x.fill();
+  x.beginPath();curve(v=>20*gaussian(v,0,1),a,b);x.strokeStyle=BLUE;x.lineWidth=1;x.setLineDash([2,3]);x.stroke();x.setLineDash([]);});
+x.beginPath();curve(v=>gaussian(v,0,1),xMin,xMax);x.strokeStyle=BLUE;x.lineWidth=1.5;x.setLineDash([4,4]);x.stroke();x.setLineDash([]);
+x.beginPath();curve(pdf,xMin,xMax);x.strokeStyle=RED;x.lineWidth=2.5;x.stroke();
+x.font='10px sans-serif';x.fillStyle=MUTED();x.textAlign='center';
+[-6,-3,0,3,6].forEach(v=>x.fillText(v===0?'0':(v>0?'+':'−')+Math.abs(v)+'σ',toX(v),toY(0)+14));
+// how often a day lands beyond ±3σ
+const every=f=>{const p=beyond(f);return (p*100).toFixed(2)+'% of days, 1 in '+Math.round(1/p);};
+x.textAlign='left';x.font='11px sans-serif';
+x.fillStyle=BLUE;textOver(x,'Normal, kurtosis 3',pad.l,pad.t+12);
+x.fillStyle=RED;textOver(x,`Fat-tailed, kurtosis ${kurt}`,pad.l,pad.t+28);
+x.font='10px sans-serif';x.fillStyle=MUTED();x.textAlign='right';textOver(x,'Shaded tails: 20× taller',w-pad.r,pad.t+12);x.textAlign='left';
+x.font='10px sans-serif';x.fillStyle=MUTED();
+x.fillText('Beyond ±3σ, same volatility: '+(kurt>3?every(pdf)+(w<520?'':' (normal: '+every(v=>gaussian(v,0,1))+')'):every(pdf)),pad.l,h-10);
 if(ctrl)ctrl.oninput=()=>DRAWS['tail-risk']();
 };
 
@@ -251,43 +251,46 @@ if(ctrl)ctrl.oninput=()=>DRAWS['tail-risk']();
 DRAWS['mean-variance']=function(){
 const s=setupCanvas('cvs-mean-variance');if(!s)return;const{x,w,h}=s;
 const ctrl=document.querySelector('[data-ctrl="riskAversion"]');
-const gamma=ctrl?+ctrl.value:5;
+const gamma=ctrl?+ctrl.value:8;
 const pad={l:60,r:30,t:20,b:50};
 const pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
-// efficient frontier: return = a*sqrt(sigma) parametrically
-const pts=[];
-for(let i=0;i<=100;i++){
-  const vol=2+i*0.18;const ret=1+Math.sqrt(vol-2)*3.5;
-  pts.push({vol,ret});
+// the three assets of the worked example: expected return and volatility in %, correlations, risk-free rate
+const assets=[['Stocks',7,16],['Bonds',3,5],['Real estate',5,12]],rho=[[1,.1,.5],[.1,1,.2],[.5,.2,1]],rf=2;
+const mix=wt=>({wt,ret:wt.reduce((a,v,i)=>a+v*assets[i][1],0),vol:Math.sqrt(wt.reduce((a,v,i)=>a+wt.reduce((b,u,j)=>b+v*u*assets[i][2]*assets[j][2]*rho[i][j],0),0))});
+// every long-only mix in steps of 1%: the least volatile one for each return is on the frontier
+const best={};let tang=null;
+for(let a=0;a<=100;a++)for(let b=0;a+b<=100;b++){
+  const p=mix([a/100,b/100,(100-a-b)/100]),k=Math.round(p.ret*20);
+  if(!best[k]||p.vol<best[k].vol)best[k]=p;
+  if(!tang||(p.ret-rf)/p.vol>(tang.ret-rf)/tang.vol)tang=p;
 }
-const maxVol=22,maxRet=16;
-const toX=v=>pad.l+v/maxVol*pw;
-const toY=v=>pad.t+ph-v/maxRet*ph;
-// axes
-x.strokeStyle=BORDER();x.lineWidth=1;
-x.beginPath();x.moveTo(pad.l,pad.t);x.lineTo(pad.l,pad.t+ph);x.lineTo(pad.l+pw,pad.t+ph);x.stroke();
-// grid
+const all=Object.keys(best).map(Number).sort((a,b)=>a-b).map(k=>best[k]);
+const pts=all.slice(all.reduce((m,p,i)=>p.vol<all[m].vol?i:m,0));
+const maxVol=20,maxRet=10;
+const toX=v=>pad.l+v/maxVol*pw,toY=v=>pad.t+ph-v/maxRet*ph;
 x.font='10px sans-serif';x.fillStyle=MUTED();x.textAlign='right';
-for(let r=0;r<=maxRet;r+=4){x.fillText(r+'%',pad.l-6,toY(r)+3);x.beginPath();x.moveTo(pad.l,toY(r));x.lineTo(pad.l+pw,toY(r));x.strokeStyle=BORDER()+'60';x.stroke();}
+for(let r=0;r<=maxRet;r+=2){x.fillText(r+'%',pad.l-6,toY(r)+3);x.beginPath();x.moveTo(pad.l,toY(r));x.lineTo(pad.l+pw,toY(r));x.strokeStyle=BORDER();x.lineWidth=r?0.5:1;x.stroke();}
 x.textAlign='center';
-for(let v=0;v<=maxVol;v+=5){x.fillText(v+'%',toX(v),h-pad.b+16);}
-// frontier curve
-x.beginPath();pts.forEach((p,i)=>{const px=toX(p.vol),py=toY(p.ret);i===0?x.moveTo(px,py):x.lineTo(px,py);});
-x.strokeStyle=ACCENT();x.lineWidth=2.5;x.stroke();
-// tangency point depends on risk aversion
-const tang=Math.max(0,Math.min(100,Math.round(100-gamma*4)));
-const tp=pts[tang];
-x.beginPath();x.arc(toX(tp.vol),toY(tp.ret),6,0,Math.PI*2);x.fillStyle=ACCENT();x.fill();
-// capital market line from rf=1% to tangency
-x.beginPath();x.moveTo(toX(0),toY(1));x.lineTo(toX(tp.vol*1.5),toY(1+(tp.ret-1)/tp.vol*tp.vol*1.5));
+for(let v=0;v<=maxVol;v+=5)x.fillText(v+'%',toX(v),h-pad.b+16);
+// capital market line: cash mixed with the tangency portfolio, borrowed money beyond it
+const slope=(tang.ret-rf)/tang.vol;
+x.beginPath();x.moveTo(toX(0),toY(rf));x.lineTo(toX(maxVol),toY(rf+slope*maxVol));
 x.strokeStyle=GREEN;x.lineWidth=1.5;x.setLineDash([4,3]);x.stroke();x.setLineDash([]);
-// labels
-x.font='bold 11px sans-serif';x.fillStyle=ACCENT();x.textAlign='left';
-x.textAlign='right';x.fillText('Efficient frontier',Math.min(w-6,toX(pts[80].vol)+80),toY(pts[80].ret)+22);x.textAlign='left';
-x.fillStyle=GREEN;textOver(x, 'CML',toX(tp.vol*0.5)+5,toY(1+(tp.ret-1)/tp.vol*tp.vol*0.5)-8);
+x.beginPath();pts.forEach((p,i)=>{i===0?x.moveTo(toX(p.vol),toY(p.ret)):x.lineTo(toX(p.vol),toY(p.ret));});
+x.strokeStyle=ACCENT();x.lineWidth=2.5;x.stroke();
+x.font='10px sans-serif';
+assets.forEach(([name,r,v])=>{x.beginPath();x.arc(toX(v),toY(r),3,0,Math.PI*2);x.fillStyle=MUTED();x.fill();x.textAlign='left';textOver(x,name,toX(v)+7,toY(r)+12);});
+x.beginPath();x.arc(toX(tang.vol),toY(tang.ret),5,0,Math.PI*2);x.fillStyle=ACCENT();x.fill();
+// risk aversion moves you along the line, not the tangency portfolio
+const share=slope/(gamma*tang.vol/100),you={vol:share*tang.vol,ret:rf+share*(tang.ret-rf)};
+x.beginPath();x.arc(toX(you.vol),toY(you.ret),6,0,Math.PI*2);x.fillStyle=ORANGE;x.fill();
+x.font='bold 11px sans-serif';x.textAlign='left';
+x.fillStyle=ACCENT();textOver(x,'Tangency portfolio',toX(tang.vol)+8,toY(tang.ret)+18);
+x.fillStyle=GREEN;x.textAlign='right';textOver(x,'Capital market line',toX(maxVol),toY(rf+slope*maxVol)-(w<440?22:8));x.textAlign='left';
+x.fillStyle=ORANGE;textOver(x,share>1.005?`You: ${Math.round(share*100)}% in it, ${Math.round(share*100)-100}% borrowed`:`You: ${Math.round(share*100)}% in it, ${100-Math.round(share*100)}% cash`,pad.l+8,pad.t+(w<440?28:12));
 x.fillStyle=MUTED();x.font='10px sans-serif';
-x.textAlign='right';x.fillText('Risk (σ) →',pad.l+pw,h-pad.b+34);x.textAlign='left';
-x.save();x.translate(12,pad.t+ph/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText('Return →',0,0);x.restore();
+x.textAlign='right';x.fillText('Risk (σ) →',pad.l+pw,h-pad.b+34);
+x.save();x.translate(12,pad.t+ph/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText('Return →',0,0);x.restore();x.textAlign='left';
 if(ctrl)ctrl.oninput=()=>DRAWS['mean-variance']();
 };
 
@@ -338,23 +341,25 @@ x.fillText('(σ: '+assets.map(a=>a.vol+'%').join(', ')+')',pad.l,h-2);
    ═══════════════════════════════════════ */
 DRAWS['factor-models']=function(){
 const s=setupCanvas('cvs-factor-models');if(!s)return;const{x,w,h}=s;
-const pad={l:72,r:20,t:20,b:50};
+const pad={l:76,r:20,t:20,b:56};
 const pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
-const factors=[{name:'Market β',exp:0.8,color:BLUE},{name:'Size',exp:0.2,color:GREEN},{name:'Value',exp:0.15,color:ORANGE},{name:'Momentum',exp:0.25,color:PURPLE},{name:'Alpha',exp:0.05,color:ACCENT()}];
-const maxExp=1;
+const factors=[{name:'Market',exp:0.8,color:BLUE},{name:'Size',exp:0.2,color:GREEN},{name:'Value',exp:0.15,color:ORANGE},{name:'Momentum',exp:0.25,color:PURPLE}];
 const barH=ph/(factors.length*2);
 factors.forEach((f,i)=>{
   const y=pad.t+i*(barH*2)+barH*0.5;
-  const bw=Math.abs(f.exp)/maxExp*pw*0.8;
+  const bw=f.exp*pw*0.85;
   x.fillStyle=f.color+'cc';
   roundRect(x,pad.l,y,bw,barH,4);x.fill();
   x.font='11px sans-serif';x.fillStyle=MUTED();x.textAlign='right';
   x.fillText(f.name,pad.l-8,y+barH/2+4);
   x.textAlign='left';x.fillStyle=f.color;
-  x.fillText((f.exp>0?'+':'')+f.exp.toFixed(2),pad.l+bw+6,y+barH/2+4);
+  x.fillText('β = '+f.exp.toFixed(2),pad.l+bw+6,y+barH/2+4);
 });
-x.textAlign='left';x.font='10px sans-serif';x.fillStyle=MUTED();
-x.fillText('Factor exposure (β)',pad.l+pw/2-50,h-10);
+// alpha is a return, not an exposure, so it has no bar on this axis
+x.font='11px sans-serif';x.fillStyle=ACCENT();x.textAlign='right';x.fillText('Alpha',pad.l-8,h-32);
+x.textAlign='left';x.fillText('0.4% a year: what the four betas leave unexplained',pad.l,h-32,w-pad.l-6);
+x.font='10px sans-serif';x.fillStyle=MUTED();
+x.fillText('Exposure (β) of a made-up fund',pad.l,h-10);
 };
 
 /* ═══════════════════════════════════════
@@ -446,39 +451,36 @@ if(ctrl)ctrl.oninput=()=>DRAWS['diversification']();
 DRAWS['kelly-criterion']=function(){
 const s=setupCanvas('cvs-kelly-criterion');if(!s)return;const{x,w,h}=s;
 const ctrl=document.querySelector('[data-ctrl="kellyWin"]');
-const winRate=(ctrl?+ctrl.value:55)/100;
-const pad={l:60,r:20,t:56,b:50};
+const p=(ctrl?+ctrl.value:55)/100;
+const pad={l:60,r:20,t:40,b:50};
 const pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
-const b=1; // 1:1 payoff
-const kelly=winRate-(1-winRate)/b;
-const maxF=1;
-// geometric growth rate: g(f) = p*ln(1+b*f)+(1-p)*ln(1-f)
-const toX=f=>pad.l+f/maxF*pw;
-function gRate(f){if(f<=0||f>=1)return-999;return winRate*Math.log(1+b*f)+(1-winRate)*Math.log(1-f);}
-const vals=[];for(let i=0;i<=100;i++){const f=i/100;vals.push({f,g:gRate(f)});}
-const maxG=Math.max(...vals.map(v=>v.g));
-const minG=Math.min(...vals.filter(v=>v.g>-2).map(v=>v.g));
-const toY=g=>pad.t+ph-(g-minG)/(maxG-minG+0.001)*ph*0.9;
-// zero line
+const kelly=2*p-1; // even money, so f* = p − q
+// growth per bet, g(f) = p·ln(1+f) + (1−p)·ln(1−f), out to past twice Kelly
+const g=f=>p*Math.log(1+f)+(1-p)*Math.log(1-f);
+const maxF=kelly>0?Math.min(0.98,2.5*kelly):0.3;
+const top=kelly>0?g(kelly)*1.25:0.01,low=kelly>0?-g(kelly)*1.6:g(maxF);
+const toX=f=>pad.l+f/maxF*pw,toY=v=>pad.t+(top-v)/(top-low)*ph;
+x.save();x.beginPath();x.rect(pad.l,pad.t-20,pw,ph+20);x.clip();
 x.beginPath();x.moveTo(pad.l,toY(0));x.lineTo(pad.l+pw,toY(0));
-x.strokeStyle=BORDER();x.lineWidth=1;x.setLineDash([3,3]);x.stroke();x.setLineDash([]);
-// growth curve
-x.beginPath();
-vals.forEach((v,i)=>{if(v.g<-2)return;const px=toX(v.f),py=toY(v.g);i===0?x.moveTo(px,py):x.lineTo(px,py);});
+x.strokeStyle=MUTED();x.lineWidth=1;x.setLineDash([3,3]);x.stroke();x.setLineDash([]);
+x.beginPath();for(let i=0;i<=200;i++){const f=i/200*maxF;i===0?x.moveTo(toX(f),toY(g(f))):x.lineTo(toX(f),toY(g(f)));}
 x.strokeStyle=ACCENT();x.lineWidth=2.5;x.stroke();
-// kelly marker
-if(kelly>0&&kelly<1){
-  x.beginPath();x.arc(toX(kelly),toY(gRate(kelly)),6,0,Math.PI*2);x.fillStyle=GREEN;x.fill();
-  x.beginPath();x.moveTo(toX(kelly),pad.t);x.lineTo(toX(kelly),pad.t+ph);x.strokeStyle=GREEN+'60';x.lineWidth=1;x.setLineDash([4,4]);x.stroke();x.setLineDash([]);
-  // half kelly
-  const hk=kelly/2;
-  x.beginPath();x.arc(toX(hk),toY(gRate(hk)),4,0,Math.PI*2);x.fillStyle=BLUE;x.fill();
-  x.font='10px sans-serif';x.fillStyle=GREEN;textOver(x, `Full Kelly: ${(kelly*100).toFixed(1)}%`,toX(kelly)+8,toY(gRate(kelly))-8);
-  x.fillStyle=BLUE;textOver(x, `Half Kelly: ${(hk*100).toFixed(1)}%`,toX(hk)+8,toY(gRate(hk))+14);
+x.restore();
+x.font='10px sans-serif';x.fillStyle=MUTED();x.textAlign='right';x.fillText('no growth',pad.l-6,toY(0)+3);
+x.textAlign='center';
+const step=[0.01,0.02,0.05,0.1,0.2].find(d=>maxF/d<=6)||0.2;
+for(let f=0;f<=maxF+1e-9;f+=step)x.fillText(Math.round(f*100)+'%',toX(f),pad.t+ph+16);
+x.font='11px sans-serif';x.fillText('Share of your money on each bet',pad.l+pw/2,h-8);
+x.textAlign='left';x.fillText(`Win ${Math.round(p*100)}% of even-money bets`,pad.l,18);
+if(kelly>0.0001){
+  const dot=(f,r,c,t,dy)=>{x.beginPath();x.arc(toX(f),toY(g(f)),r,0,Math.PI*2);x.fillStyle=c;x.fill();x.font='bold 10px sans-serif';textOver(x,t,toX(f)+8,toY(g(f))+dy);};
+  dot(kelly/2,4,BLUE,`Half Kelly ${+(kelly*50).toFixed(1)}%`,16);
+  dot(kelly,6,GREEN,`Full Kelly ${(kelly*100).toFixed(0)}%`,-10);
+  if(2*kelly<maxF)dot(2*kelly,4,RED,`Twice Kelly ${(kelly*200).toFixed(0)}%`,-8);
+}else{
+  x.font='bold 11px sans-serif';x.fillStyle=RED;
+  x.textAlign='right';textOver(x,p<0.4999?'No edge: every size loses, so bet nothing':'A fair bet: every size still loses, so bet nothing',w-pad.r,toY(0)+22);x.textAlign='left';
 }
-x.font='11px sans-serif';x.fillStyle=MUTED();x.textAlign='center';
-x.fillText('Bet fraction (f)',pad.l+pw/2,h-8);
-x.textAlign='left';x.fillText(`Win rate: ${Math.round(winRate*100)}%`,pad.l+5,20);
 if(ctrl)ctrl.oninput=()=>DRAWS['kelly-criterion']();
 };
 
@@ -511,9 +513,9 @@ x.beginPath();x.moveTo(pad.l,toY(100));x.lineTo(pad.l+pw,toY(100));
 x.strokeStyle=MUTED()+'60';x.lineWidth=1;x.setLineDash([3,3]);x.stroke();x.setLineDash([]);
 // labels
 x.font='11px sans-serif';x.fillStyle=ACCENT();x.textAlign='left';
-x.fillText(`Risk: ${(frac*100).toFixed(1)}% per trade`,pad.l+10,pad.t+15);
+x.fillText(`Risk: ${(frac*100).toFixed(1)}% per trade`,w<440?12:pad.l+10,pad.t+15);
 x.fillStyle=MUTED();x.font='10px sans-serif';
-textOver(x, `Final: $${curve[curve.length-1].toFixed(0)}`,pad.l+pw-100,pad.t+15);
+x.textAlign='right';textOver(x, `Final: $${curve[curve.length-1].toFixed(0)}`,pad.l+pw,pad.t+15);x.textAlign='left';
 x.textAlign='center';x.fillText('Trades →',pad.l+pw/2,h-8);
 if(ctrl)ctrl.oninput=()=>DRAWS['fixed-fractional']();
 };
@@ -540,7 +542,7 @@ assets.forEach((a,i)=>{
   x.font='9px sans-serif';x.fillStyle=MUTED();
   x.fillText(`ATR=$${a.atr}`,cx,pad.t+ph-bh-22);
   x.fillText(pw/assets.length<80?a.name.replace(' Stock','').replace(' ETF',''):a.name,cx,h-20);
-  x.fillText(`$risk≈$${a.dollarRisk}`,cx,h-8);
+  x.fillText(`${w<440?'':'$risk≈'}$${a.dollarRisk}`,cx,h-8);
 });
 x.font='11px sans-serif';x.fillStyle=ACCENT();x.textAlign='right';
 x.fillText(`Target risk: $${targetRisk} (2×ATR)`,w-pad.r,18);x.textAlign='left';
@@ -553,39 +555,29 @@ DRAWS['pyramiding']=function(){
 const s=setupCanvas('cvs-pyramiding');if(!s)return;const{x,w,h}=s;
 const ctrl=document.querySelector('[data-ctrl="pyramidTiers"]');
 const tiers=ctrl?+ctrl.value:3;
-const pad={l:60,r:40,t:30,b:40};
+const pad={l:44,r:20,t:24,b:44};
 const pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
-// price line going up
-const entries=[];const basePrice=100;
-for(let i=0;i<tiers;i++){entries.push(basePrice+i*5);}
-const maxPrice=basePrice+tiers*5+10;
-const toX=i=>pad.l+i/(tiers+2)*pw;
-const toY=p=>pad.t+ph-(p-90)/(maxPrice-90)*ph;
-// price line
-x.beginPath();
-x.moveTo(pad.l,toY(basePrice-2));
-entries.forEach((p,i)=>{x.lineTo(toX(i+1),toY(p));});
-x.lineTo(toX(tiers+1),toY(entries[entries.length-1]+8));
+// the worked example carried on: half as many shares at each step up of 5, the stop 7 under the last buy
+const buys=[100,50,25,12,6].slice(0,tiers).map((n,i)=>({n,price:100+5*i,stop:93+5*i}));
+const lo=90,hi=buys[tiers-1].price+8;
+const toX=i=>pad.l+i/(tiers+0.6)*pw,toY=p=>pad.t+ph-(p-lo)/(hi-lo)*ph;
+x.font='10px sans-serif';x.fillStyle=MUTED();x.textAlign='right';
+for(let p=lo;p<=hi;p+=5){x.fillText('$'+p,pad.l-6,toY(p)+3);x.beginPath();x.moveTo(pad.l,toY(p));x.lineTo(w-pad.r,toY(p));x.strokeStyle=BORDER();x.lineWidth=0.5;x.stroke();}
+x.beginPath();x.moveTo(pad.l,toY(98.5));
+buys.forEach((b,i)=>{x.lineTo(toX(i+0.5),toY(b.price));if(i<tiers-1)x.lineTo(toX(i+0.95),toY(b.price+1));});
+x.lineTo(w-pad.r,toY(buys[tiers-1].price+4));
 x.strokeStyle=ACCENT();x.lineWidth=2;x.stroke();
-// entry markers
-const tierSizes=[4,3,2,1,1];
-entries.forEach((p,i)=>{
-  const px=toX(i+1),py=toY(p);
-  x.beginPath();x.arc(px,py,6,0,Math.PI*2);x.fillStyle=GREEN;x.fill();
-  x.font='bold 11px sans-serif';x.fillStyle=GREEN;x.textAlign='left';
-  const tier=`Tier ${i+1}: ${tierSizes[i]} units @ $${p}`,tw=x.measureText(tier).width;
-  if(px+16+tw>w){x.textAlign='right';x.fillText(tier,px-10,py-4);x.textAlign='left';}else x.fillText(tier,px+10,py+4);
-});
-// stop line
-const stop=basePrice-5;
-x.beginPath();x.moveTo(pad.l,toY(stop));x.lineTo(pad.l+pw,toY(stop));
+// the stop is moved up at every buy
+x.beginPath();buys.forEach((b,i)=>{const a=toX(i+0.5);i===0?x.moveTo(a,toY(b.stop)):x.lineTo(a,toY(b.stop));x.lineTo(i<tiers-1?toX(i+1.5):w-pad.r,toY(b.stop));});
 x.strokeStyle=RED;x.lineWidth=1.5;x.setLineDash([4,4]);x.stroke();x.setLineDash([]);
-x.font='11px sans-serif';x.fillStyle=RED;x.textAlign='left';
-x.fillText(`Stop: $${stop}`,pad.l+pw-80,toY(stop)+14);
-// total units
-const total=tierSizes.slice(0,tiers).reduce((a,b)=>a+b,0);
-x.fillStyle=MUTED();x.font='10px sans-serif';
-x.fillText(`Total: ${total} units across ${tiers} tiers`,pad.l+5,h-8);
+buys.forEach((b,i)=>{
+  x.beginPath();x.arc(toX(i+0.5),toY(b.price),6,0,Math.PI*2);x.fillStyle=GREEN;x.fill();
+  x.font='bold 11px sans-serif';x.textAlign='center';textOver(x,`Buy ${b.n}`,toX(i+0.5),toY(b.price)-12);
+});
+const last=buys[tiers-1],n=buys.reduce((a,b)=>a+b.n,0),avg=buys.reduce((a,b)=>a+b.n*b.price,0)/n,out=buys.reduce((a,b)=>a+b.n*(last.stop-b.price),0);
+x.font='11px sans-serif';x.fillStyle=RED;x.textAlign='right';textOver(x,`Stop $${last.stop}`,w-pad.r,toY(last.stop)+15);
+x.fillStyle=MUTED();x.font='10px sans-serif';x.textAlign='left';
+x.fillText(`${n} shares, average cost $${avg.toFixed(2)}. All sold at the stop: ${out<0?'−':'+'}$${Math.abs(out).toLocaleString('en-US')}`,10,h-10,w-20);
 if(ctrl)ctrl.oninput=()=>DRAWS['pyramiding']();
 };
 
@@ -596,7 +588,7 @@ DRAWS['max-position']=function(){
 const s=setupCanvas('cvs-max-position');if(!s)return;const{x,w,h}=s;
 const pad={l:40,r:20,t:30,b:30};
 const pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
-const cx=pad.l+pw/2,cy=pad.t+ph/2,radius=Math.min(pw,ph)*0.4;
+const cx=w<440?w*0.62:pad.l+pw/2,cy=pad.t+ph/2,radius=Math.min(pw,ph)*0.4;
 const slices=[
   {name:'Stock A',pct:0.22,color:BLUE},{name:'Stock B',pct:0.18,color:GREEN},
   {name:'Stock C',pct:0.15,color:ORANGE},{name:'Stock D',pct:0.12,color:PURPLE},
@@ -619,12 +611,12 @@ x.beginPath();x.arc(cx,cy,radius*0.22,0,Math.PI*2);x.strokeStyle=RED;x.lineWidth
 // legend
 x.font='10px sans-serif';x.textAlign='left';let ly=pad.t+5;
 slices.forEach(sl=>{
-  x.fillStyle=sl.color;x.fillRect(pad.l,ly,10,10);
-  x.fillStyle=MUTED();x.fillText(sl.name,pad.l+14,ly+9);
+  x.fillStyle=sl.color;x.fillRect(w<440?12:pad.l,ly,10,10);
+  x.fillStyle=MUTED();x.fillText(sl.name,(w<440?12:pad.l)+14,ly+9);
   ly+=16;
 });
 x.fillStyle=RED;x.font='bold 11px sans-serif';
-x.textAlign='center';x.fillText('Dashed circle: 5%, a limit for one name',cx,h-10);x.textAlign='left';
+x.textAlign='center';x.fillText('Dashed circle: 5%, a limit for one name',w/2,h-10);x.textAlign='left';
 };
 
 /* ═══════════════════════════════════════
@@ -633,36 +625,28 @@ x.textAlign='center';x.fillText('Dashed circle: 5%, a limit for one name',cx,h-1
 DRAWS['options-hedging']=function(){
 const s=setupCanvas('cvs-options-hedging');if(!s)return;const{x,w,h}=s;
 const ctrl=document.querySelector('[data-ctrl="putStrike"]');
-const putK=ctrl?+ctrl.value:95;
-const pad={l:60,r:20,t:20,b:50};
+const K=ctrl?+ctrl.value:95;
+const pad={l:44,r:20,t:20,b:50};
 const pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
-const prices=[];for(let p=70;p<=130;p++)prices.push(p);
-const toX=p=>pad.l+(p-70)/60*pw;
-const toY=v=>pad.t+ph/2-v/40*ph*0.4;
-// stock payoff
-x.beginPath();prices.forEach((p,i)=>{const pnl=p-100;i===0?x.moveTo(toX(p),toY(pnl)):x.lineTo(toX(p),toY(pnl));});
-x.strokeStyle=BLUE+'80';x.lineWidth=1.5;x.setLineDash([4,3]);x.stroke();x.setLineDash([]);
-// protective put payoff (stock + put at putK, premium ≈ 3)
-const premium=3+(100-putK)*0.4;
-x.beginPath();prices.forEach((p,i)=>{
-  const putPayoff=Math.max(putK-p,0)-premium;
-  const total=(p-100)+putPayoff;
-  i===0?x.moveTo(toX(p),toY(total)):x.lineTo(toX(p),toY(total));
-});
+// Black–Scholes put for half a year at 23.5% volatility and no interest: the 90 put costs 2.5, as in the worked example
+const cdf=z=>{const t=1/(1+0.2316419*Math.abs(z)),q=gaussian(z,0,1)*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return z>0?1-q:q;};
+const sd=0.235*Math.sqrt(0.5),d1=Math.log(100/K)/sd+sd/2,premium=K*cdf(sd-d1)-100*cdf(-d1);
+const toX=p=>pad.l+(p-70)/60*pw,toY=v=>pad.t+ph/2-v/34*ph/2;
+x.font='10px sans-serif';x.textAlign='right';x.fillStyle=MUTED();
+[-30,-15,0,15,30].forEach(v=>{x.beginPath();x.moveTo(pad.l,toY(v));x.lineTo(pad.l+pw,toY(v));x.strokeStyle=v?BORDER():MUTED();x.lineWidth=v?0.5:1;x.stroke();x.fillText((v>0?'+':v<0?'−':'')+Math.abs(v),pad.l-6,toY(v)+3);});
+x.beginPath();x.moveTo(toX(70),toY(-30));x.lineTo(toX(130),toY(30));
+x.strokeStyle=BLUE;x.lineWidth=1.5;x.setLineDash([4,3]);x.stroke();x.setLineDash([]);
+const floor=K-100-premium;
+x.beginPath();x.moveTo(toX(70),toY(floor));x.lineTo(toX(K),toY(floor));x.lineTo(toX(130),toY(30-premium));
 x.strokeStyle=GREEN;x.lineWidth=2.5;x.stroke();
-// zero line
-x.beginPath();x.moveTo(pad.l,toY(0));x.lineTo(pad.l+pw,toY(0));
-x.strokeStyle=BORDER();x.lineWidth=1;x.stroke();
-// put strike marker
-x.beginPath();x.moveTo(toX(putK),pad.t);x.lineTo(toX(putK),pad.t+ph);
+x.beginPath();x.moveTo(toX(K),pad.t);x.lineTo(toX(K),pad.t+ph);
 x.strokeStyle=RED+'60';x.lineWidth=1;x.setLineDash([3,3]);x.stroke();x.setLineDash([]);
-// labels
-x.font='11px sans-serif';x.fillStyle=BLUE;x.textAlign='left';
-x.fillText('Stock only',pad.l+10,pad.t+15);
-x.fillStyle=GREEN;textOver(x, `Protected (put @ ${putK})`,pad.l+10,pad.t+30);
-x.fillStyle=RED;textOver(x, `K=${putK}`,toX(putK)+4,pad.t+45);
+x.font='11px sans-serif';x.textAlign='left';
+x.fillStyle=BLUE;textOver(x,'Stock only',pad.l+10,pad.t+12);
+x.fillStyle=GREEN;textOver(x,`Stock + ${K} put: costs ${premium.toFixed(1)}, never worse than −${(-floor).toFixed(1)}`,pad.l+10,pad.t+28);
 x.fillStyle=MUTED();x.font='10px sans-serif';x.textAlign='center';
-x.fillText('Stock Price at Expiry',pad.l+pw/2,h-8);
+[70,80,90,100,110,120,130].forEach(p=>x.fillText(p,toX(p),pad.t+ph+16));
+x.fillText('Stock price at expiry (bought at 100)',pad.l+pw/2,h-8);x.textAlign='left';
 if(ctrl)ctrl.oninput=()=>DRAWS['options-hedging']();
 };
 
@@ -673,27 +657,40 @@ DRAWS['stop-losses']=function(){
 const s=setupCanvas('cvs-stop-losses');if(!s)return;const{x,w,h}=s;
 const ctrl=document.querySelector('[data-ctrl="atrMult"]');
 const mult=(ctrl?+ctrl.value:20)/10;
-const pad={l:50,r:20,t:20,b:40};
+const pad={l:44,r:20,t:20,b:36};
 const pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
-const N=60;
-let rng=17;function rand(){rng=(rng*1103515245+12345)&0x7fffffff;return(rng/0x7fffffff-0.5)*2;}
-const prices=[100];const atr=2.5;
-for(let i=1;i<N;i++){prices.push(prices[i-1]+rand()*atr*0.7+0.1);}
-const maxP=Math.max(...prices)*1.02,minP=Math.min(...prices)*0.98;
-const toX=i=>pad.l+i/N*pw;
-const toY=p=>pad.t+(maxP-p)/(maxP-minP)*ph;
-// price line
-x.beginPath();prices.forEach((p,i)=>{i===0?x.moveTo(toX(i),toY(p)):x.lineTo(toX(i),toY(p));});
-x.strokeStyle=ACCENT();x.lineWidth=2;x.stroke();
-// trailing stop
-let highWater=prices[0];const stops=[];
-prices.forEach(p=>{highWater=Math.max(highWater,p);stops.push(highWater-mult*atr);});
-x.beginPath();stops.forEach((s,i)=>{i===0?x.moveTo(toX(i),toY(s)):x.lineTo(toX(i),toY(s));});
+// daily highs, lows and closes from sixteen small moves a day; 14 days before the purchase feed the first ATR
+const N=74,rand=seededNormal(1934),days=[];let p=100;
+for(let d=0;d<N;d++){
+  let hi=p,lo=p;const drift=d<50?0.045:-0.075;
+  for(let k=0;k<16;k++){p+=drift/2+rand()*0.42;hi=Math.max(hi,p);lo=Math.min(lo,p);}
+  days.push({hi,lo,c:p});
+}
+const tr=days.map((d,i)=>i?Math.max(d.hi,days[i-1].c)-Math.min(d.lo,days[i-1].c):d.hi-d.lo);
+const atr=i=>tr.slice(i-13,i+1).reduce((a,b)=>a+b,0)/14;
+// the stop follows the highest close up and never moves down; the first close under it ends the trade
+const START=14,stops=[];let high=0,stop=0,exit=-1;
+for(let i=START;i<N;i++){
+  if(i>START&&days[i].c<stop){exit=i;break;}
+  high=Math.max(high,days[i].c);stop=Math.max(stop,high-mult*atr(i));stops.push(stop);
+}
+const shown=days.slice(START),end=exit<0?N-1:exit;
+const maxP=Math.max(...shown.map(d=>d.c))+1,minP=Math.min(...shown.map(d=>d.c),stops[0])-1;
+const toX=i=>pad.l+(i-START)/(N-1-START)*pw,toY=v=>pad.t+(maxP-v)/(maxP-minP)*ph;
+const line=(a,b)=>{x.beginPath();for(let i=a;i<=b;i++)i===a?x.moveTo(toX(i),toY(days[i].c)):x.lineTo(toX(i),toY(days[i].c));};
+x.save();x.globalAlpha=0.35;line(end,N-1);x.strokeStyle=ACCENT();x.lineWidth=1.5;x.stroke();x.restore();
+line(START,end);x.strokeStyle=ACCENT();x.lineWidth=2;x.stroke();
+x.beginPath();stops.forEach((v,i)=>{i===0?x.moveTo(toX(START),toY(v)):x.lineTo(toX(START+i),toY(v));});
+if(exit>0)x.lineTo(toX(exit),toY(stops[stops.length-1]));
 x.strokeStyle=RED;x.lineWidth=1.5;x.setLineDash([4,3]);x.stroke();x.setLineDash([]);
-// labels
-x.font='11px sans-serif';x.fillStyle=ACCENT();x.textAlign='left';
-x.fillText('Price',pad.l+5,pad.t+15);
-x.fillStyle=RED;textOver(x, `Trailing stop (${mult.toFixed(1)}× ATR)`,pad.l+5,pad.t+30);
+const buy=days[START].c,pct=v=>{const r=(v/buy-1)*100;return (r<0?'−':'+')+Math.abs(r).toFixed(1)+'%';};
+x.beginPath();x.arc(toX(START),toY(buy),4,0,Math.PI*2);x.fillStyle=GREEN;x.fill();
+if(exit>0){x.beginPath();x.arc(toX(exit),toY(days[exit].c),5,0,Math.PI*2);x.fillStyle=RED;x.fill();}
+x.font='11px sans-serif';x.textAlign='left';
+x.fillStyle=ACCENT();textOver(x,'Closing price',pad.l+5,pad.t);
+x.fillStyle=RED;textOver(x,`Trailing stop, ${mult.toFixed(1)} × ATR under the highest close`,pad.l+5,pad.t+16);
+x.fillStyle=MUTED();x.font='10px sans-serif';
+x.fillText(exit>0?`Sold on day ${exit-START} at ${pct(days[exit].c)}. Held to day ${N-1-START}: ${pct(days[N-1].c)}`:`Never sold. Day ${N-1-START}: ${pct(days[N-1].c)}`,pad.l,h-10,w-pad.l-6);
 if(ctrl)ctrl.oninput=()=>DRAWS['stop-losses']();
 };
 
@@ -704,35 +701,37 @@ DRAWS['pairs-trading']=function(){
 const s=setupCanvas('cvs-pairs-trading');if(!s)return;const{x,w,h}=s;
 const ctrl=document.querySelector('[data-ctrl="pairsZ"]');
 const entryZ=(ctrl?+ctrl.value:20)/10;
-const pad={l:50,r:20,t:20,b:40};
+const pad={l:44,r:20,t:24,b:36};
 const pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
-const N=100;
-// mean-reverting spread
-let rng=23;function rand(){rng=(rng*1103515245+12345)&0x7fffffff;return(rng/0x7fffffff-0.5)*2;}
-const spread=[0];
-for(let i=1;i<N;i++){spread.push(spread[i-1]*0.95+rand()*0.8);}
-const maxS=Math.max(...spread.map(Math.abs))*1.2;
-const toX=i=>pad.l+i/N*pw;
-const toY=v=>pad.t+ph/2-v/maxS*(ph/2)*0.9;
-// zero line
+// a mean-reverting spread, in standard deviations from its own mean
+const N=160,rand=seededNormal(8),raw=[0];
+for(let i=1;i<N;i++)raw.push(raw[i-1]*0.88+rand());
+const mean=raw.reduce((a,b)=>a+b,0)/N,sd=Math.sqrt(raw.reduce((a,b)=>a+(b-mean)**2,0)/N),z=raw.map(v=>(v-mean)/sd);
+const maxS=Math.max(3.2,...z.map(Math.abs))*1.05;
+const toX=i=>pad.l+i/(N-1)*pw,toY=v=>pad.t+ph/2-v/maxS*ph/2;
+x.fillStyle=GREEN+'18';x.fillRect(pad.l,toY(0.5),pw,toY(-0.5)-toY(0.5));
+x.font='10px sans-serif';x.fillStyle=MUTED();x.textAlign='right';
+[-3,-2,-1,0,1,2,3].forEach(v=>x.fillText(v<0?'−'+-v:v,pad.l-6,toY(v)+3));
 x.beginPath();x.moveTo(pad.l,toY(0));x.lineTo(pad.l+pw,toY(0));x.strokeStyle=BORDER();x.lineWidth=1;x.stroke();
-// entry bands
-[entryZ,-entryZ].forEach(z=>{
-  x.beginPath();x.moveTo(pad.l,toY(z));x.lineTo(pad.l+pw,toY(z));
-  x.strokeStyle=RED+'80';x.lineWidth=1;x.setLineDash([4,3]);x.stroke();x.setLineDash([]);
-});
-// spread line
-x.beginPath();spread.forEach((v,i)=>{i===0?x.moveTo(toX(i),toY(v)):x.lineTo(toX(i),toY(v));});
-x.strokeStyle=BLUE;x.lineWidth=2;x.stroke();
-// mark entries
-spread.forEach((v,i)=>{
-  if(i>0&&Math.abs(spread[i-1])<entryZ&&Math.abs(v)>=entryZ){
-    x.beginPath();x.arc(toX(i),toY(v),4,0,Math.PI*2);x.fillStyle=v>0?RED:GREEN;x.fill();
+[entryZ,-entryZ].forEach(v=>{x.beginPath();x.moveTo(pad.l,toY(v));x.lineTo(pad.l+pw,toY(v));x.strokeStyle=RED+'80';x.lineWidth=1;x.setLineDash([4,3]);x.stroke();x.setLineDash([]);});
+x.beginPath();z.forEach((v,i)=>{i===0?x.moveTo(toX(i),toY(v)):x.lineTo(toX(i),toY(v));});
+x.strokeStyle=BLUE;x.lineWidth=1.5;x.stroke();
+// in beyond the entry level, out again inside ±0.5
+let side=0,from=0,trades=0;
+z.forEach((v,i)=>{
+  if(!side&&i&&Math.abs(v)>=entryZ){side=Math.sign(v);from=i;trades++;x.beginPath();x.arc(toX(i),toY(v),4,0,Math.PI*2);x.fillStyle=RED;x.fill();}
+  else if(side&&(v*side<0.5||i===N-1)){
+    x.fillStyle=ORANGE+'22';x.fillRect(toX(from),pad.t,toX(i)-toX(from),ph);
+    if(v*side<0.5){x.beginPath();x.arc(toX(i),toY(v),4,0,Math.PI*2);x.fillStyle=GREEN;x.fill();}
+    side=0;
   }
 });
-x.font='11px sans-serif';x.fillStyle=RED;x.textAlign='left';
-x.fillText(`Entry: ±${entryZ.toFixed(1)}σ`,pad.l+pw-120,pad.t+15);
-x.fillStyle=BLUE;x.fillText('Spread (z-score)',pad.l+5,pad.t+15);
+x.font='11px sans-serif';x.textAlign='left';
+x.fillStyle=BLUE;textOver(x,w<440?'Spread':'Spread (z-score)',pad.l+2,14);
+x.textAlign='right';x.fillStyle=RED;textOver(x,`In at ±${entryZ.toFixed(1)}`,w-pad.r-96,14);
+x.fillStyle=GREEN;textOver(x,'Out inside ±0.5',w-pad.r,14);
+x.textAlign='left';x.fillStyle=MUTED();x.font='10px sans-serif';
+x.fillText(`${trades} ${trades===1?'trade':'trades'} in ${N} days. Above the line: sell the spread. Below: buy it.`,pad.l,h-10,w-pad.l-6);
 if(ctrl)ctrl.oninput=()=>DRAWS['pairs-trading']();
 };
 
@@ -743,35 +742,31 @@ DRAWS['portfolio-insurance']=function(){
 const s=setupCanvas('cvs-portfolio-insurance');if(!s)return;const{x,w,h}=s;
 const ctrl=document.querySelector('[data-ctrl="cppiMult"]');
 const m=ctrl?+ctrl.value:4;
-const pad={l:60,r:20,t:20,b:50};
+const pad={l:44,r:20,t:24,b:44};
 const pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
-const N=80;const floor=80;
-let rng=19;function rand(){rng=(rng*1103515245+12345)&0x7fffffff;return(rng/0x7fffffff-0.5)*2;}
-// simulate CPPI
-let portfolio=100;const curve=[portfolio];
-for(let i=0;i<N;i++){
-  const cushion=Math.max(portfolio-floor,0);
-  const riskyAlloc=Math.min(m*cushion/portfolio,1);
-  const riskyReturn=rand()*0.03;
-  const safeReturn=0.0002;
-  portfolio=portfolio*(riskyAlloc*(1+riskyReturn)+(1-riskyAlloc)*(1+safeReturn));
-  curve.push(portfolio);
-}
-const maxV=Math.max(...curve)*1.1;
-const minV=Math.min(floor*0.95,...curve);
-const toX=i=>pad.l+i/N*pw;
-const toY=v=>pad.t+ph-(v-minV)/(maxV-minV)*ph;
-// floor line
+// the same shares for every m: a rise, a slow fall, one day of −20%, a recovery
+const N=120,GAP=80,floor=80,rand=seededNormal(5);
+const rets=Array.from({length:N},(_,i)=>i===GAP?-0.2:(i<35?0.003:i<GAP?-0.0062:0.0075)+rand()*0.008);
+let shares=100,value=100;const risky=[100],curve=[100];let min=100;
+rets.forEach(r=>{
+  const exposure=Math.min(Math.max(m*(value-floor),0),value);
+  value+=exposure*r;shares*=1+r;min=Math.min(min,value);curve.push(value);risky.push(shares);
+});
+const maxV=Math.max(...risky,...curve)*1.03,minV=Math.min(...risky)*0.97;
+const toX=i=>pad.l+i/N*pw,toY=v=>pad.t+ph-(v-minV)/(maxV-minV)*ph;
+x.font='10px sans-serif';x.fillStyle=MUTED();x.textAlign='right';
+for(let v=Math.ceil(minV/10)*10;v<=maxV;v+=10)x.fillText(v,pad.l-6,toY(v)+3);
 x.beginPath();x.moveTo(pad.l,toY(floor));x.lineTo(pad.l+pw,toY(floor));
 x.strokeStyle=RED;x.lineWidth=1.5;x.setLineDash([4,4]);x.stroke();x.setLineDash([]);
-// portfolio
-x.beginPath();curve.forEach((v,i)=>{i===0?x.moveTo(toX(i),toY(v)):x.lineTo(toX(i),toY(v));});
-x.strokeStyle=ACCENT();x.lineWidth=2;x.stroke();
-// labels
-x.font='11px sans-serif';x.fillStyle=RED;x.textAlign='left';
-x.fillText(`Floor: $${floor}`,pad.l+5,toY(floor)+14);
-x.fillStyle=ACCENT();x.fillText(`CPPI (m=${m})`,pad.l+5,pad.t+15);
-x.fillStyle=MUTED();x.font='10px sans-serif';x.textAlign='center';x.fillText('Time →',pad.l+pw/2,h-8);
+const line=(c,col,lw)=>{x.beginPath();c.forEach((v,i)=>{i===0?x.moveTo(toX(i),toY(v)):x.lineTo(toX(i),toY(v));});x.strokeStyle=col;x.lineWidth=lw;x.stroke();};
+line(risky,MUTED(),1);line(curve,ACCENT(),2.5);
+x.font='11px sans-serif';x.textAlign='left';
+x.fillStyle=ACCENT();textOver(x,`CPPI, m = ${m}`,pad.l+4,14);
+x.fillStyle=MUTED();textOver(x,'Shares alone',pad.l+92,14);
+x.fillStyle=RED;textOver(x,'Floor 80',pad.l+4,toY(floor)+14);
+x.textAlign='center';x.fillStyle=MUTED();x.font='10px sans-serif';textOver(x,'−20% in one day',toX(GAP),toY(risky[GAP+1])+16);
+x.textAlign='left';
+x.fillText(`A one-day fall over 1/m = ${(100/m).toFixed(m%2&&m!==5?1:0)}% can break the floor. ${min<floor?'It did: '+min.toFixed(1):'Lowest: '+min.toFixed(1)}. End: ${value.toFixed(1)}`,10,h-10,w-20);
 if(ctrl)ctrl.oninput=()=>DRAWS['portfolio-insurance']();
 };
 
@@ -910,29 +905,23 @@ x.save();x.translate(14,pad.t+ph/2);x.rotate(-Math.PI/2);x.fillText('Portfolio E
    ═══════════════════════════════════════ */
 DRAWS['risk-adjusted-perf']=function(){
 const s=setupCanvas('cvs-risk-adjusted-perf');if(!s)return;const{x,w,h}=s;
-const pad={l:100,r:40,t:30,b:30};
+const pad={l:76,r:50,t:20,b:44};
 const pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
-const ratios=[{name:'Sharpe',val:1.4,color:BLUE},{name:'Sortino',val:1.9,color:GREEN},{name:'Calmar',val:0.8,color:ORANGE},{name:'Treynor',val:1.1,color:PURPLE},{name:'Information',val:0.6,color:ACCENT()}];
-const maxVal=2.5;const barH=ph/ratios.length*0.55;
-// threshold lines
-[1,2].forEach(v=>{
-  const bx=pad.l+v/maxVal*pw*0.85;
-  x.beginPath();x.moveTo(bx,pad.t);x.lineTo(bx,pad.t+ph);
-  x.strokeStyle=BORDER()+'80';x.lineWidth=1;x.setLineDash([3,3]);x.stroke();x.setLineDash([]);
-  x.font='9px sans-serif';x.fillStyle=MUTED();x.textAlign='center';
-  x.fillText(v.toFixed(0),bx,pad.t-5);
+// the twelve months of the worked example, a 3% risk-free rate
+const r=[2.1,-1.0,3.2,0.5,-2.5,1.8,0.9,-0.4,2.6,-1.6,1.4,0.7].map(v=>v/100),ex=r.map(v=>v-0.0025);
+const mean=ex.reduce((a,b)=>a+b,0)/12,sd=Math.sqrt(ex.reduce((a,b)=>a+(b-mean)**2,0)/11);
+const down=Math.sqrt(ex.reduce((a,b)=>a+Math.min(b,0)**2,0)/12);
+let wealth=1,peak=1,mdd=0;r.forEach(v=>{wealth*=1+v;peak=Math.max(peak,wealth);mdd=Math.max(mdd,1-wealth/peak);});
+const ratios=[{name:'Sharpe',per:'return per unit of all swings',val:mean/sd*Math.sqrt(12),color:BLUE},{name:'Sortino',per:'return per unit of downward swings',val:mean/down*Math.sqrt(12),color:GREEN},{name:'Calmar',per:'return over the worst fall',val:(wealth-1)/mdd,color:ORANGE}];
+const maxVal=Math.max(...ratios.map(q=>q.val)),barH=ph/ratios.length*0.4;
+ratios.forEach((q,i)=>{
+  const y=pad.t+(i+0.1)*ph/ratios.length,bw=q.val/maxVal*pw;
+  x.fillStyle=q.color+'cc';roundRect(x,pad.l,y,bw,barH,4);x.fill();
+  x.font='11px sans-serif';x.textAlign='right';x.fillStyle=MUTED();x.fillText(q.name,pad.l-8,y+barH/2+4);
+  x.textAlign='left';x.fillStyle=q.color;x.font='bold 11px sans-serif';x.fillText(q.val.toFixed(2),pad.l+bw+6,y+barH/2+4);
+  x.font='10px sans-serif';x.fillStyle=MUTED();x.fillText(q.per,pad.l,y+barH+13);
 });
-ratios.forEach((r,i)=>{
-  const y=pad.t+i*(ph/ratios.length)+ph/ratios.length*0.2;
-  const bw=r.val/maxVal*pw*0.85;
-  x.fillStyle=r.color+'cc';
-  roundRect(x,pad.l,y,bw,barH,4);x.fill();
-  x.font='11px sans-serif';x.textAlign='right';x.fillStyle=MUTED();
-  x.fillText(r.name,pad.l-8,y+barH/2+4);
-  x.textAlign='left';x.fillStyle=r.color;x.font='bold 11px sans-serif';
-  x.fillText(r.val.toFixed(2),pad.l+bw+6,y+barH/2+4);
-});
-x.textAlign='left';
+x.fillText('The twelve months of the worked example. Three scales, so compare funds, not bars.',10,h-10,w-20);
 };
 
 /* ═══════════════════════════════════════
@@ -942,39 +931,34 @@ DRAWS['drawdown-analysis']=function(){
 const s=setupCanvas('cvs-drawdown-analysis');if(!s)return;const{x,w,h}=s;
 const ctrl=document.querySelector('[data-ctrl="ddVol"]');
 const vol=(ctrl?+ctrl.value:15)/100;
-const pad={l:60,r:20,t:20,b:50};
+const pad={l:50,r:20,t:20,b:36};
 const pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
-const N=120;
-let rng=25;function rand(){rng=(rng*1103515245+12345)&0x7fffffff;return(rng/0x7fffffff-0.5)*2;}
-let eq=100;const eqCurve=[eq];
-for(let i=0;i<N;i++){eq*=(1+rand()*vol/Math.sqrt(252)+0.0003);eqCurve.push(eq);}
-// compute drawdown
-let peak=eqCurve[0];const dd=[0];
-for(let i=1;i<=N;i++){peak=Math.max(peak,eqCurve[i]);dd.push((eqCurve[i]-peak)/peak);}
-const maxEq=Math.max(...eqCurve)*1.05,minEq=Math.min(...eqCurve)*0.95;
-const minDD=Math.min(...dd);
+// a year of days with this volatility: the same luck wherever the slider stands
+const N=252,rand=seededNormal(139);
+const eq=[100],dd=[0];let peak=100;
+for(let i=0;i<N;i++){eq.push(eq[i]*(1+rand()*vol/Math.sqrt(252)+0.0004));peak=Math.max(peak,eq[i+1]);dd.push(eq[i+1]/peak-1);}
+const minDD=Math.min(...dd),trough=dd.indexOf(minDD);
 const toX=i=>pad.l+i/N*pw;
-// top half: equity
-const eqH=ph*0.55;
+const eqH=ph*0.52,maxEq=Math.max(...eq),minEq=Math.min(...eq);
 const toYeq=v=>pad.t+eqH-(v-minEq)/(maxEq-minEq)*eqH;
-x.beginPath();eqCurve.forEach((v,i)=>{i===0?x.moveTo(toX(i),toYeq(v)):x.lineTo(toX(i),toYeq(v));});
+// the line of the highest value so far, which the fall is measured from
+let top=0;x.beginPath();eq.forEach((v,i)=>{top=Math.max(top,v);i===0?x.moveTo(toX(i),toYeq(top)):x.lineTo(toX(i),toYeq(top));});
+x.strokeStyle=MUTED();x.lineWidth=1;x.setLineDash([3,3]);x.stroke();x.setLineDash([]);
+x.beginPath();eq.forEach((v,i)=>{i===0?x.moveTo(toX(i),toYeq(v)):x.lineTo(toX(i),toYeq(v));});
 x.strokeStyle=ACCENT();x.lineWidth=2;x.stroke();
-// bottom half: underwater curve
-const ddTop=pad.t+eqH+10;
-const ddH=ph-eqH-10;
-const toYdd=v=>ddTop-v/Math.min(minDD,-0.01)*ddH;
-// fill
-x.beginPath();x.moveTo(toX(0),toYdd(0));
-dd.forEach((v,i)=>{x.lineTo(toX(i),toYdd(v));});
-x.lineTo(toX(N),toYdd(0));x.closePath();x.fillStyle=RED+'30';x.fill();
-x.beginPath();dd.forEach((v,i)=>{i===0?x.moveTo(toX(i),toYdd(v)):x.lineTo(toX(i),toYdd(v));});
-x.strokeStyle=RED;x.lineWidth=1.5;x.stroke();
-// MDD label
-const mdd=(minDD*100).toFixed(1);
-x.font='bold 11px sans-serif';x.fillStyle=RED;x.textAlign='left';
-x.fillText(`MDD: ${mdd}%`,pad.l+5,ddTop+ddH-5);
-x.fillStyle=ACCENT();x.fillText('Equity curve',pad.l+5,pad.t+15);
-x.fillStyle=MUTED();x.font='10px sans-serif';x.textAlign='center';x.fillText('Time →',pad.l+pw/2,h-8);
+// how far below that line: zero at the top, the worst fall at the bottom
+const ddTop=pad.t+eqH+24,ddH=ph-eqH-24;
+const toYdd=v=>ddTop+v/minDD*ddH;
+x.beginPath();x.moveTo(toX(0),toYdd(0));dd.forEach((v,i)=>x.lineTo(toX(i),toYdd(v)));x.lineTo(toX(N),toYdd(0));x.closePath();x.fillStyle=RED+'30';x.fill();
+x.beginPath();dd.forEach((v,i)=>{i===0?x.moveTo(toX(i),toYdd(v)):x.lineTo(toX(i),toYdd(v));});x.strokeStyle=RED;x.lineWidth=1.5;x.stroke();
+x.beginPath();x.moveTo(pad.l,ddTop);x.lineTo(pad.l+pw,ddTop);x.strokeStyle=BORDER();x.lineWidth=1;x.stroke();
+x.beginPath();x.arc(toX(trough),toYdd(minDD),4,0,Math.PI*2);x.fillStyle=RED;x.fill();
+const mdd='−'+(-minDD*100).toFixed(1)+'%';
+x.font='10px sans-serif';x.fillStyle=MUTED();x.textAlign='right';
+x.fillText('0%',pad.l-6,ddTop+4);x.fillText(mdd,pad.l-6,ddTop+ddH+3);x.fillText(maxEq.toFixed(0),pad.l-6,pad.t+4);x.fillText(minEq.toFixed(0),pad.l-6,pad.t+eqH+3);
+x.font='bold 11px sans-serif';x.fillStyle=ACCENT();x.textAlign='left';textOver(x,'Equity curve, and its highest value so far',pad.l+5,12);
+x.fillStyle=RED;textOver(x,`Drawdown. Maximum: ${mdd}`,pad.l+5,ddTop-7);
+x.fillStyle=MUTED();x.font='10px sans-serif';x.textAlign='center';x.fillText('One year of trading days →',pad.l+pw/2,h-10);x.textAlign='left';
 if(ctrl)ctrl.oninput=()=>DRAWS['drawdown-analysis']();
 };
 
@@ -999,7 +983,7 @@ window.updateVaRPlayground = function() {
 
   document.getElementById('varResult').innerHTML =
     '<strong>Parametric VaR (' + conf + '% confidence)</strong><br>' +
-    '1-day VaR: <strong>' + fmt(var1d) + '</strong> — worst expected daily loss<br>' +
-    '10-day VaR: <strong>' + fmt(var10d) + '</strong> — Basel III reporting period<br>' +
+    '1-day VaR: <strong>' + fmt(var1d) + '</strong> — ' + (100 - conf) + '% of days lose more<br>' +
+    '10-day VaR: <strong>' + fmt(var10d) + '</strong> — the 1-day figure × √10<br>' +
     '<span style="opacity:0.7">Daily vol: ' + (dailyVol * 100).toFixed(2) + '% | z-score: ' + z.toFixed(3) + '</span>';
 };

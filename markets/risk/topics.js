@@ -771,7 +771,7 @@ function buildValueAtRisk() {
   </div>
   <div class="why-matters">
     <div class="why-matters-title" role="heading" aria-level="3">When to use this</div>
-    <div class="use-when">✓ <strong>Use when:</strong> Setting position sizes. Regulatory reporting (Basel III). Communicating risk to non-technical stakeholders. Comparing risk across different portfolios or strategies.</div>
+    <div class="use-when">✓ <strong>Use when:</strong> Setting position sizes. Regulatory reports that still ask for it. Communicating risk to non-technical stakeholders. Comparing risk across different portfolios or strategies.</div>
     <div class="skip-when">✗ <strong>Skip when:</strong> You need to understand tail risk severity (use Expected Shortfall). Illiquid positions where you can't exit at market price. Options/derivatives with non-linear payoffs (use Monte Carlo or stress tests instead).</div>
   </div>
   <div class="dev-export">
@@ -875,8 +875,8 @@ function buildTailRisk() {
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">05 · Risk measures</div><h2>Tail <em>Risk</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// The rare, very large losses that a bell curve says should almost never happen</p>
   <div class="va">
-    <div class="vl">Interactive: kurtosis and tail weight visualization</div>
-    <canvas class="fit" id="cvs-tail-risk" role="img" aria-label="Tail Risk: Interactive: kurtosis and tail weight visualization"></canvas>
+    <div class="vl">Interactive: same volatility, fatter tails</div>
+    <canvas class="fit" id="cvs-tail-risk" role="img" aria-label="Tail Risk: Interactive: same volatility, fatter tails"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Kurtosis</span><input type="range" aria-label="Kurtosis" min="3" max="12" value="5" data-ctrl="kurtLevel"></div>
     </div>
@@ -896,10 +896,10 @@ function buildMeanVariance() {
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">06 · Portfolio construction</div><h2>Mean-Variance <em>Optimization</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// The mix of investments that gives the most return for the risk you accept</p>
   <div class="va">
-    <div class="vl">Interactive: risk aversion and efficient frontier</div>
-    <canvas class="fit" id="cvs-mean-variance" role="img" aria-label="Mean-Variance Optimization: Interactive: risk aversion and efficient frontier"></canvas>
+    <div class="vl">Interactive: risk aversion moves you along the line, not the best mix</div>
+    <canvas class="fit" id="cvs-mean-variance" role="img" aria-label="Mean-Variance Optimization: Interactive: risk aversion moves you along the line, not the best mix"></canvas>
     <div class="ctrl">
-      <div class="cg"><span class="cl">Risk aversion</span><input type="range" aria-label="Risk aversion" min="1" max="20" value="5" data-ctrl="riskAversion"></div>
+      <div class="cg"><span class="cl">Risk aversion</span><input type="range" aria-label="Risk aversion" min="3" max="20" value="8" data-ctrl="riskAversion"></div>
     </div>
   </div>
   <p class="prose">If you put half your money in ice cream and half in umbrellas, the total swings less than either of them. In 1952 Harry Markowitz turned that into mathematics: for every level of risk there is a mix that gives the most return, and all the best mixes lie on a curve, the <strong>efficient frontier</strong>. The idea is as good as ever. The trouble is what you have to put in: the return you expect from each investment. Nobody knows that, and a small change in the guess can turn the whole portfolio upside down.</p>
@@ -1006,8 +1006,8 @@ function buildKellyCriterion() {
   <div class="topic-header"><div class="topic-meta"><div class="topic-num">11 · Position sizing</div><h2>Kelly <em>Criterion</em></h2></div><span class="evidence-badge proven" title="Based on mathematical/statistical foundations with peer-reviewed evidence">✓ Mathematical</span></div>
   <p class="sub">// The bet size that makes money grow fastest in the long run, and why to bet less</p>
   <div class="va">
-    <div class="vl">Interactive: win rate and Kelly fraction</div>
-    <canvas class="fit" id="cvs-kelly-criterion" role="img" aria-label="Kelly Criterion: Interactive: win rate and Kelly fraction"></canvas>
+    <div class="vl">Interactive: growth against bet size, at your win rate</div>
+    <canvas class="fit" id="cvs-kelly-criterion" role="img" aria-label="Kelly Criterion: Interactive: growth against bet size, at your win rate"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Win rate %</span><input type="range" aria-label="Win rate %" min="30" max="80" value="55" data-ctrl="kellyWin"></div>
     </div>
