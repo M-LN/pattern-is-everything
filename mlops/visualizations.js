@@ -156,43 +156,39 @@ DRAWS['model-packaging'] = function () {
 DRAWS['serving-patterns'] = function () {
   const s = setupCanvas('serveCanvas'); if (!s) return;
   const { ctx, w, h } = s;
-  const volSlider = document.getElementById('serveVol');
-  const volV = document.getElementById('serveVolV');
+  const volSlider = document.getElementById('serveVol'), volV = document.getElementById('serveVolV');
 
   function draw() {
     ctx.clearRect(0, 0, w, h);
-    const vol = +volSlider.value;
-    volV.textContent = vol + 'k/day';
-
-    const patterns = [
-      { name: 'Online', lat: 20, cost: lerp(0.3, 1, vol / 100), color: BLUE },
-      { name: 'Batch', lat: 80, cost: lerp(0.1, 0.4, vol / 100), color: GREEN },
-      { name: 'Stream', lat: 40, cost: lerp(0.5, 0.8, vol / 100), color: ACCENT() },
-      { name: 'Edge', lat: 5, cost: 0.2, color: PURPLE },
-    ];
-
-    const mx = 60, my = 30, gw = w - mx - 30, gh = h - my - 40;
-
-    // Axes
-    ctx.strokeStyle = BORDER();
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, my + gh); ctx.lineTo(mx + gw, my + gh); ctx.stroke();
-
-    ctx.font = '9px monospace'; ctx.fillStyle = MUTED(); ctx.textAlign = 'center';
-    ctx.fillText('Latency (ms)', mx + gw / 2, h - 4);
-    ctx.save(); ctx.translate(12, my + gh / 2); ctx.rotate(-Math.PI / 2);
-    ctx.fillText('Relative Cost', 0, 0); ctx.restore();
-
-    // Dots
-    patterns.forEach(p => {
-      const x = mx + (p.lat / 100) * gw;
-      const y = my + gh - p.cost * gh;
-      ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2);
-      ctx.fillStyle = p.color + '66'; ctx.fill();
-      ctx.strokeStyle = p.color; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = p.color; ctx.font = '10px monospace'; ctx.textAlign = 'center';
-      ctx.fillText(p.name, x, y - 14);
+    const asked = +volSlider.value * 1000;
+    volV.textContent = +volSlider.value + 'k/day';
+    // How old an answer is when it is used, on a logarithmic axis: seconds from 0.1 ms to a day
+    const left = w < 480 ? 76 : 96, right = 20, lo = -4, hi = Math.log10(86400), X = t => left + (Math.log10(t) - lo) / (hi - lo) * (w - left - right);
+    ctx.font = '11px monospace'; ctx.fillStyle = MONO(); ctx.textAlign = 'left';
+    ctx.fillText('How long from question to answer', 12, 18, w - 24);
+    const rows = [['Embedded', 1e-4, 1e-3, PURPLE], ['Online', 5e-3, 0.1, BLUE], ['Streaming', 1, 30, ACCENT()], ['Batch', 600, 86400, GREEN]], top = 32, rowH = 24;
+    ctx.font = '9px monospace'; ctx.textAlign = 'center';
+    [[1e-3, '1 ms'], [0.1, w < 480 ? '' : '0.1 s'], [1, '1 s'], [60, '1 min'], [3600, '1 h'], [86400, '1 day']].forEach(([t, name]) => {
+      ctx.strokeStyle = BORDER(); ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(X(t), top); ctx.lineTo(X(t), top + 4 * rowH); ctx.stroke();
+      ctx.fillStyle = MUTED(); ctx.fillText(name, Math.min(X(t), w - 18), top + 4 * rowH + 13);
     });
+    rows.forEach(([name, a, b, color], i) => {
+      const y = top + i * rowH + 5;
+      roundRect(ctx, X(a), y, X(b) - X(a), rowH - 10, 4); ctx.fillStyle = color + '66'; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = color; ctx.font = '11px monospace'; ctx.textAlign = 'right'; ctx.fillText(name, left - 8, y + 11);
+    });
+    // What it costs in predictions, for the worked example's million customers
+    const y0 = top + 4 * rowH + (h < 260 ? 36 : 42), bw = w - left - right - 74;
+    ctx.font = '11px monospace'; ctx.fillStyle = MONO(); ctx.textAlign = 'left';
+    ctx.fillText('Predictions a day, for a million customers', 12, y0, w - 24);
+    [['Batch', 1e6, GREEN], ['Online', asked, BLUE]].forEach(([name, n, color], i) => {
+      const y = y0 + 8 + i * (h < 260 ? 20 : 24);
+      ctx.fillStyle = color + '66'; ctx.fillRect(left, y, Math.max(1, bw * n / 1e6), 15); ctx.strokeStyle = color; ctx.strokeRect(left, y, Math.max(1, bw * n / 1e6), 15);
+      ctx.fillStyle = color; ctx.textAlign = 'right'; ctx.fillText(name, left - 8, y + 11);
+      ctx.textAlign = 'left'; ctx.fillText(n.toLocaleString('en-US'), left + bw * n / 1e6 + 6, y + 11);
+    });
+    ctx.fillStyle = MUTED(); ctx.font = '10px monospace'; ctx.textAlign = 'left';
+    ctx.fillText(`${+((1 - asked / 1e6) * 100).toFixed(1)}% of the batch work is never read`, 12, h - 8, w - 24);
   }
 
   draw();
@@ -258,72 +254,38 @@ DRAWS['ab-rollout'] = function () {
 DRAWS['latency-throughput'] = function () {
   const s = setupCanvas('latencyCanvas'); if (!s) return;
   const { ctx, w, h } = s;
-  const batchSlider = document.getElementById('latBatch');
-  const batchV = document.getElementById('latBatchV');
-  const p50El = document.getElementById('latP50');
-  const p99El = document.getElementById('latP99');
+  const batchSlider = document.getElementById('latBatch'), batchV = document.getElementById('latBatchV');
+  // A made-up model: 10 ms to start a run and 1.5 ms for each input in it. Every run
+  // varies a little, and one in twenty is held up; the same runs at every batch size.
+  let seed = 7;
+  const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const luck = Array.from({ length: 4000 }, () => 1 + (rand() + rand() + rand() - 1.5) * 0.2 + (rand() < 0.05 ? rand() : 0)).sort((a, b) => a - b);
+  const run = b => 10 + 1.5 * b, p50 = b => run(b) * luck[2000], p99 = b => run(b) * luck[3960], perSecond = b => b / run(b) * 1000;
 
   function draw() {
     ctx.clearRect(0, 0, w, h);
-    const batch = +batchSlider.value;
+    const batch = +batchSlider.value, most = +batchSlider.max;
     batchV.textContent = batch;
-
-    const mx = 50, my = 20, gw = w - mx - 20, gh = h - my - 40;
-    const baseLat = 10 + batch * 1.5;
-    const spread = 3 + batch * 0.5;
-
-    // Generate latency samples
-    const samples = [];
-    for (let i = 0; i < 200; i++) {
-      let v = baseLat + spread * (Math.random() + Math.random() + Math.random() - 1.5);
-      if (Math.random() < 0.05) v += spread * 3 * Math.random(); // tail
-      samples.push(Math.max(1, v));
-    }
-    samples.sort((a, b) => a - b);
-    const p50 = samples[Math.floor(samples.length * 0.5)];
-    const p99 = samples[Math.floor(samples.length * 0.99)];
-    p50El.textContent = p50.toFixed(1) + 'ms';
-    p99El.textContent = p99.toFixed(1) + 'ms';
-
-    const maxLat = (10 + batchSlider.max * 1.5) + (3 + batchSlider.max * 0.5) * 3.5; // one scale for every batch size, so that the picture moves
-
-    // Histogram
-    const bins = 60;
-    const binW = maxLat / bins;
-    const counts = new Array(bins).fill(0);
-    samples.forEach(v => { const b = Math.min(bins - 1, Math.floor(v / binW)); counts[b]++; });
-    const maxC = Math.max(...counts);
-
-    ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, my + gh); ctx.lineTo(mx + gw, my + gh); ctx.stroke();
-
-    const barW = gw / bins;
-    counts.forEach((c, i) => {
-      const bh2 = (c / maxC) * (gh - 10);
-      const x = mx + i * barW;
-      ctx.fillStyle = BLUE + '55';
-      ctx.fillRect(x, my + gh - bh2, barW - 1, bh2);
+    document.getElementById('latP50').textContent = p50(batch).toFixed(0) + ' ms';
+    document.getElementById('latP99').textContent = p99(batch).toFixed(0) + ' ms';
+    const mx = 44, gw = w - mx - 56, ph = (h - 88) / 2, X = b => mx + b / most * gw;
+    [['Answers a second', [[perSecond, GREEN, '']], 700, [0, 300, 600], 30], ['Milliseconds one request takes', [[p50, BLUE, 'p50'], [p99, RED, 'p99']], 200, [0, 100, 200], 30 + ph + 30]].forEach(([title, curves, top, ticks, y0]) => {
+      const Y = v => y0 + ph - v / top * ph;
+      ctx.font = '9px monospace'; ctx.textAlign = 'right';
+      ticks.forEach(t => { ctx.strokeStyle = BORDER(); ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(mx, Y(t)); ctx.lineTo(mx + gw, Y(t)); ctx.stroke(); ctx.fillStyle = MUTED(); ctx.fillText(t, mx - 6, Y(t) + 3); });
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = MUTED(); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(batch), y0); ctx.lineTo(X(batch), y0 + ph); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = MONO(); ctx.font = '10px monospace'; ctx.textAlign = 'left'; ctx.fillText(title, mx, y0 - 9);
+      curves.forEach(([f, color, name]) => {
+        ctx.beginPath(); for (let b = 1; b <= most; b++) ctx.lineTo(X(b), Y(f(b)));
+        ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(X(batch), Y(f(batch)), 4.5, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+        ctx.font = '10px monospace';
+        if (name) ctx.fillText(name, mx + gw + 6, Y(f(most)) + 4);
+        else { const far = batch > most * 0.7; ctx.textAlign = far ? 'right' : 'left'; textOver(ctx, Math.round(f(batch)) + ' a second', X(batch) + (far ? -8 : 8), Y(f(batch)) + 16); }
+      });
     });
-
-    // p50 line
-    const p50x = mx + (p50 / maxLat) * gw;
-    ctx.setLineDash([4, 3]); ctx.strokeStyle = ACCENT(); ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(p50x, my); ctx.lineTo(p50x, my + gh); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = ACCENT(); ctx.font = '9px monospace'; ctx.textAlign = 'right';
-    ctx.fillText('p50', p50x + 2, my - 4);
-
-    // p99 line
-    const p99x = mx + (p99 / maxLat) * gw;
-    ctx.setLineDash([4, 3]); ctx.strokeStyle = RED; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(p99x, my); ctx.lineTo(p99x, my + gh); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = RED; ctx.font = '9px monospace';
-    ctx.textAlign = 'left'; ctx.fillText('p99', Math.min(p99x - 2, w - 20), my - 4);
-
-    // Axis label
-    ctx.fillStyle = MUTED(); ctx.font = '9px monospace'; ctx.textAlign = 'center';
-    ctx.fillText('Latency, 0 to ' + Math.round(maxLat) + ' ms', mx + gw / 2, h - 8);
+    ctx.fillStyle = MUTED(); ctx.font = '10px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(w < 480 ? 'Batch size →' : 'Batch size → (a made-up model: 10 ms to start, 1.5 ms per input)', w / 2, h - 8, w - 16);
   }
 
   draw();
@@ -336,43 +298,34 @@ DRAWS['latency-throughput'] = function () {
 DRAWS['gpu-inference'] = function () {
   const s = setupCanvas('gpuCanvas'); if (!s) return;
   const { ctx, w, h } = s;
-  const sizeSlider = document.getElementById('gpuSize');
-  const sizeV = document.getElementById('gpuSizeV');
+  const sizeSlider = document.getElementById('gpuSize'), sizeV = document.getElementById('gpuSizeV');
 
   function draw() {
     ctx.clearRect(0, 0, w, h);
-    const modelSize = +sizeSlider.value;
-    sizeV.textContent = modelSize + 'M';
-
-    const cpuThroughput = Math.max(1, 500 / (1 + modelSize / 50));
-    const gpuThroughput = Math.max(5, 5000 / (1 + modelSize / 200));
-    const maxT = Math.max(cpuThroughput, gpuThroughput) * 1.2;
-
-    const mx = w < 480 ? 64 : 90, my = 40, gw = w - mx - 92, bh = 40;
-    const labels = ['CPU', 'GPU', 'GPU+TRT'];
-    const values = [cpuThroughput, gpuThroughput, gpuThroughput * 1.8];
-    const colors = [MUTED(), BLUE, GREEN];
-
-    labels.forEach((label, i) => {
-      const y = my + i * (bh + 16);
-      const barW = (values[i] / Math.max(...values)) * gw;
-
-      ctx.fillStyle = colors[i] + '33';
-      roundRect(ctx, mx, y, barW, bh, 3);
-      ctx.fill();
-      ctx.strokeStyle = colors[i]; ctx.lineWidth = 1;
-      roundRect(ctx, mx, y, barW, bh, 3);
-      ctx.stroke();
-
-      ctx.fillStyle = colors[i]; ctx.font = '11px monospace'; ctx.textAlign = 'right';
-      ctx.fillText(label, mx - 10, y + bh / 2 + 4);
-
-      ctx.textAlign = 'left'; ctx.font = '10px monospace';
-      ctx.fillText(Math.round(values[i]) + ' pred/s', mx + barW + 8, y + bh / 2 + 4);
+    const size = +sizeSlider.value;
+    sizeV.textContent = size + 'M';
+    // The ceiling of the worked example: every weight, two bytes, is fetched once a run.
+    // A run also has to be started, which takes longest on the card.
+    const time = (start, bandwidth) => start + size * 2e6 / bandwidth, cpu = time(5e-6, 1e11), gpu = time(1e-4, 2e12);
+    const rows = [['CPU', 1 / cpu, MUTED()], ['GPU', 1 / gpu, BLUE], ['GPU, 16 at once', 16 / gpu, GREEN]];
+    const left = 20, right = 20, X = v => left + (Math.log10(v) - 1) / 5 * (w - left - right), top = 40, rowH = 48;
+    ctx.font = '9px monospace'; ctx.textAlign = 'center';
+    [[10, '10'], [100, '100'], [1e3, '1,000'], [1e4, '10,000'], [1e5, '100,000'], [1e6, '1M']].forEach(([v, name], i) => {
+      ctx.strokeStyle = BORDER(); ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(X(v), top - 14); ctx.lineTo(X(v), top + 3 * rowH - 8); ctx.stroke();
+      ctx.fillStyle = MUTED(); ctx.textAlign = i === 0 ? 'left' : i === 5 ? 'right' : 'center'; ctx.fillText(name, X(v), top + 3 * rowH + 6);
     });
-
-    ctx.font = '10px monospace'; ctx.fillStyle = MUTED(); ctx.textAlign = 'left';
-    ctx.fillText('throughput at ' + modelSize + 'M parameters', mx, my - 10);
+    ctx.fillStyle = MONO(); ctx.font = '11px monospace'; ctx.textAlign = 'left';
+    ctx.fillText(`Predictions a second at most, ${size}M weights`, left, 16, w - 40);
+    rows.forEach(([name, v, color], i) => {
+      const y = top + i * rowH + 18;
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(X(v), y); ctx.stroke();
+      ctx.beginPath(); ctx.arc(X(v), y, 5, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+      ctx.font = '11px monospace'; ctx.textAlign = 'left'; textOver(ctx, `${name}: ${(+v.toPrecision(2)).toLocaleString('en-US')}`, left, y - 9);
+    });
+    ctx.fillStyle = MONO(); ctx.font = '10px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(gpu > cpu ? w < 480 ? 'One at a time, the CPU is ahead' : 'One at a time, the CPU is ahead: starting the card takes longer than the work' : `One at a time, the GPU does ${(cpu / gpu).toFixed(cpu / gpu < 10 ? 1 : 0)} times as many`, w / 2, h - 26, w - 16);
+    ctx.fillStyle = MUTED();
+    ctx.fillText(w < 480 ? 'Memory 2 and 0.1 TB/s, start 0.1 and 0.005 ms' : 'Assumes 2 TB/s and 0.1 ms to start on the GPU, 0.1 TB/s and 0.005 ms on the CPU', w / 2, h - 9, w - 16);
   }
 
   draw();
@@ -517,60 +470,34 @@ DRAWS['model-monitoring'] = function () {
 DRAWS['alerting-slos'] = function () {
   const s = setupCanvas('sloCanvas'); if (!s) return;
   const { ctx, w, h } = s;
-  const sloSlider = document.getElementById('sloTarget');
-  const sloV = document.getElementById('sloTargetV');
+  const sloSlider = document.getElementById('sloTarget'), sloV = document.getElementById('sloTargetV');
 
   function draw() {
     ctx.clearRect(0, 0, w, h);
-    const slo = +sloSlider.value;
+    const slo = +sloSlider.value, budget = 100 - slo;
     sloV.textContent = slo.toFixed(1) + '%';
+    // One made-up month, the same whatever the target: 0.2% of the requests fail every day,
+    // and 5% on one bad day. The budget is a share of the month's requests.
+    const DAYS = 30, bad = 11, failed = [0];
+    for (let d = 0; d < DAYS; d++) failed.push(failed[d] + (d === bad ? 5 : 0.2));
+    const used = failed.map(f => budget > 0.001 ? f / (budget * DAYS) : f ? 9 : 0), gone = used.findIndex(u => u >= 1);
 
-    const budget = 100 - slo;
-    const minutesPerMonth = 30 * 24 * 60;
-    const downtimeMinutes = budget * minutesPerMonth / 100;
-
-    const mx = 40, my = 30, gw = w - 80, gh = h - 70;
-
-    // Budget bar
-    const barH = 30;
-    roundRect(ctx, mx, my, gw, barH, 4);
-    ctx.fillStyle = GREEN + '22'; ctx.fill();
-    ctx.strokeStyle = GREEN; ctx.lineWidth = 1; ctx.stroke();
-
-    // Burned portion (simulate ~60% burned)
-    const burned = 0.6;
-    roundRect(ctx, mx, my, gw * burned, barH, 4);
-    ctx.fillStyle = burned > 0.8 ? RED + '55' : ACCENT() + '44';
-    ctx.fill();
-
-    ctx.font = '10px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = MONO();
-    ctx.fillText('Error Budget: ' + budget.toFixed(2) + '%  (' + Math.round(downtimeMinutes) + ' min/month)', mx + gw / 2, my + barH / 2 + 4);
-
-    // Burn rate chart
-    const cy = my + barH + 30, ch = gh - barH - 30;
-    ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(mx, cy); ctx.lineTo(mx, cy + ch); ctx.lineTo(mx + gw, cy + ch); ctx.stroke();
-
-    // Ideal burn line
-    ctx.setLineDash([4, 3]); ctx.strokeStyle = MUTED(); ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(mx, cy + ch); ctx.lineTo(mx + gw, cy); ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Actual burn (faster early, then plateau)
-    ctx.beginPath();
-    for (let i = 0; i <= 100; i++) {
-      const t = i / 100;
-      const burn = Math.min(1, t < 0.3 ? t * 2.5 : 0.75 + (t - 0.3) * 0.36);
-      const x = mx + t * gw;
-      const y = cy + ch - burn * ch;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.strokeStyle = RED; ctx.lineWidth = 2; ctx.stroke();
-
-    ctx.font = '9px monospace'; ctx.textAlign = 'left'; ctx.fillStyle = MUTED();
-    ctx.fillText('budget burn rate', mx, cy - 6);
-    ctx.fillStyle = RED; ctx.fillText('● actual', mx + gw - 100, cy - 6);
-    ctx.fillStyle = MUTED(); ctx.fillText('● ideal', mx + gw - 50, cy - 6);
+    const mx = 44, my = 48, gw = w - mx - 16, gh = h - my - 58, X = d => mx + d / DAYS * gw, Y = u => my + gh - Math.min(u, 1.15) / 1.15 * gh;
+    ctx.font = (w < 480 ? 10 : 11) + 'px monospace'; ctx.fillStyle = MONO(); ctx.textAlign = 'left';
+    const mins = budget * 432; // 30 days are 43,200 minutes
+    ctx.fillText(`Budget: ${budget.toFixed(1)}% of requests, or ${mins >= 600 ? (mins / 60).toFixed(0) + ' hours' : mins >= 60 ? (mins / 60).toFixed(1) + ' hours' : Math.round(mins) + ' minutes'} down`, 12, 18, w - 24);
+    ctx.font = '10px monospace';
+    [0, 0.5, 1].forEach(u => { ctx.strokeStyle = u === 1 ? RED : BORDER(); ctx.lineWidth = u === 1 ? 1.2 : 0.6; ctx.beginPath(); ctx.moveTo(mx, Y(u)); ctx.lineTo(mx + gw, Y(u)); ctx.stroke(); ctx.fillStyle = MUTED(); ctx.textAlign = 'right'; ctx.fillText(u * 100 + '%', mx - 6, Y(u) + 3); });
+    ctx.textAlign = 'center'; ctx.font = '9px monospace'; [0, 10, 20, 30].forEach(d => ctx.fillText(d, X(d), my + gh + 13));
+    ctx.setLineDash([4, 3]); ctx.strokeStyle = MUTED(); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(DAYS), Y(1)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.save(); ctx.beginPath(); ctx.rect(mx, my, gw, gh); ctx.clip();
+    ctx.beginPath(); used.forEach((u, d) => ctx.lineTo(X(d), my + gh - u / 1.15 * gh)); ctx.strokeStyle = ACCENT(); ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.restore();
+    ctx.font = '10px monospace'; ctx.textAlign = 'left'; ctx.fillStyle = ACCENT(); ctx.fillText('Budget used', mx, my - 10);
+    ctx.fillStyle = MUTED(); ctx.fillText('- - even pace', mx + 84, my - 10);
+    ctx.textAlign = 'center'; ctx.fillText('Day of the month', mx + gw / 2, my + gh + 27);
+    ctx.fillStyle = MONO();
+    ctx.fillText(gone < 0 ? `${Math.round(used[DAYS] * 100)}% used by the end of the month` : budget < 0.001 ? 'A target of 100% leaves no room for a single error' : `The budget is gone on day ${gone}`, w / 2, h - 8, w - 16);
   }
 
   draw();
@@ -643,48 +570,24 @@ DRAWS['feature-stores'] = function () {
 DRAWS['experiment-tracking'] = function () {
   const s = setupCanvas('expCanvas'); if (!s) return;
   const { ctx, w, h } = s;
-
-  function draw() {
-    ctx.clearRect(0, 0, w, h);
-    const runs = [
-      { name: 'Run #1', auc: 0.91, f1: 0.84, lr: '0.01', depth: 6 },
-      { name: 'Run #2', auc: 0.93, f1: 0.87, lr: '0.005', depth: 8 },
-      { name: 'Run #3', auc: 0.942, f1: 0.873, lr: '0.003', depth: 10 },
-      { name: 'Run #4', auc: 0.935, f1: 0.86, lr: '0.001', depth: 12 },
-    ];
-    const colors = [MUTED(), BLUE, GREEN, ACCENT()];
-
-    const mx = 60, my = 30, gw = w - mx - 30, gh = h - my - 40;
-
-    // Axes
-    ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, my + gh); ctx.lineTo(mx + gw, my + gh); ctx.stroke();
-
-    ctx.font = '9px monospace'; ctx.fillStyle = MUTED(); ctx.textAlign = 'center';
-    ctx.fillText('AUC', mx + gw / 2, h - 4);
-
-    // Bar chart
-    const barW = gw / (runs.length * 2 + 1);
-    runs.forEach((r, i) => {
-      const x = mx + barW + i * barW * 2;
-      const bh2 = ((r.auc - 0.85) / 0.15) * gh;
-      ctx.fillStyle = colors[i] + '77';
-      ctx.fillRect(x, my + gh - bh2, barW * 1.5, bh2);
-      ctx.strokeStyle = colors[i]; ctx.lineWidth = 1;
-      ctx.strokeRect(x, my + gh - bh2, barW * 1.5, bh2);
-
-      ctx.fillStyle = colors[i]; ctx.font = '10px monospace'; ctx.textAlign = 'center';
-      ctx.fillText(r.name, x + barW * 0.75, my + gh + 14);
-      ctx.font = '9px monospace';
-      ctx.fillText(r.auc.toFixed(3), x + barW * 0.75, my + gh - bh2 - 6);
-    });
-
-    // Best marker
-    ctx.fillStyle = GREEN; ctx.font = '10px monospace'; ctx.textAlign = 'left';
-    ctx.fillText('★ best: Run #3', mx + 10, my + 14);
-  }
-
-  draw();
+  // the ten made-up runs of the worked example
+  const runs = [['Config A', [0.842, 0.851, 0.838, 0.847, 0.845], BLUE], ['Config B', [0.849, 0.836, 0.853, 0.841, 0.846], ACCENT()]];
+  const left = 74, right = 24, X = v => left + (v - 0.834) / 0.022 * (w - left - right), top = 46, rowH = (h - top - 74) / 2;
+  ctx.font = '9px monospace'; ctx.textAlign = 'center';
+  [0.835, 0.84, 0.845, 0.85, 0.855].forEach(v => { ctx.strokeStyle = BORDER(); ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(X(v), top - 6); ctx.lineTo(X(v), top + 2 * rowH); ctx.stroke(); ctx.fillStyle = MUTED(); ctx.fillText(v.toFixed(3), X(v), top + 2 * rowH + 13); });
+  const best = Math.max(...runs.flatMap(r => r[1]));
+  runs.forEach(([name, auc, color], i) => {
+    const y = top + (i + 0.5) * rowH, mean = auc.reduce((a, b) => a + b) / auc.length, sd = Math.sqrt(auc.reduce((a, v) => a + (v - mean) ** 2, 0) / (auc.length - 1));
+    ctx.fillStyle = color + '22'; ctx.fillRect(X(mean - sd), y - 14, X(mean + sd) - X(mean - sd), 28);
+    ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(X(mean), y - 17); ctx.lineTo(X(mean), y + 17); ctx.stroke();
+    auc.forEach(v => { ctx.beginPath(); ctx.arc(X(v), y, 5, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill(); });
+    ctx.font = '11px monospace'; ctx.textAlign = 'right'; ctx.fillStyle = color; ctx.fillText(name, left - 8, y + 4);
+    ctx.font = '10px monospace'; ctx.textAlign = 'center'; textOver(ctx, 'mean ' + mean.toFixed(4), X(mean), y + 29);
+    if (auc.includes(best)) { ctx.fillStyle = MONO(); textOver(ctx, 'the best run', X(best), y - 12); }
+  });
+  ctx.fillStyle = MONO(); ctx.font = '11px monospace'; ctx.textAlign = 'left'; ctx.fillText('AUC of ten runs, five seeds for each setting', 12, 18, w - 24);
+  ctx.fillStyle = MUTED(); ctx.font = '10px monospace'; ctx.textAlign = 'center';
+  ctx.fillText('Shaded: one standard deviation to each side', w / 2, h - 10, w - 16);
 };
 
 /* ─────────────────────────────────────────────────────────────
@@ -723,50 +626,32 @@ DRAWS['orchestration'] = function () {
 DRAWS['model-compression'] = function () {
   const s = setupCanvas('compressCanvas'); if (!s) return;
   const { ctx, w, h } = s;
-  const sparSlider = document.getElementById('compSparsity');
-  const sparV = document.getElementById('compSparsityV');
-  const accEl = document.getElementById('compAcc');
+  const sparSlider = document.getElementById('compSparsity'), sparV = document.getElementById('compSparsityV'), errEl = document.getElementById('compAcc');
+  // Two layers of 2,000 weights: a bell curve, and one with a few large weights and most near zero.
+  // Remove the smallest first. The error of the output is the share of the squared weight that is gone, to the power of ½
+  const N = 2000, step = 8 / 4000, bell = [];
+  let sum = 0; for (let z = 0, next = 0.5; z < 5 && bell.length < N; z += step) { sum += 2 * Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI) * step; while (bell.length < N && sum * N >= next) { bell.push(z); next++; } }
+  const errorOf = sizes => { const all = sizes.reduce((a, v) => a + v * v, 0); let gone = 0; return [0, ...sizes.map(v => Math.sqrt((gone += v * v) / all))]; };
+  const curves = [['Weights of similar size', errorOf(bell), RED], ['A few large, most near zero', errorOf(bell.map(z => z ** 3.5)), GREEN]];
 
   function draw() {
     ctx.clearRect(0, 0, w, h);
-    const sparsity = +sparSlider.value;
-    sparV.textContent = sparsity + '%';
-
-    // Accuracy model: stays flat until ~70% sparsity, then drops
-    const acc = sparsity < 50 ? 0.95 - sparsity * 0.0002 : sparsity < 80 ? 0.94 - (sparsity - 50) * 0.003 : 0.85 - (sparsity - 80) * 0.01;
-    accEl.textContent = (acc * 100).toFixed(1) + '%';
-    accEl.style.color = acc > 0.9 ? GREEN : acc > 0.85 ? ACCENT() : RED;
-
-    const mx = 50, my = 20, gw = w - mx - 30, gh = h - my - 40;
-
-    // Axes
-    ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, my + gh); ctx.lineTo(mx + gw, my + gh); ctx.stroke();
-
-    ctx.font = '9px monospace'; ctx.fillStyle = MUTED(); ctx.textAlign = 'center';
-    ctx.fillText('Sparsity %', mx + gw / 2, h - 4);
-
-    // Curve
-    ctx.beginPath();
-    for (let i = 0; i <= 100; i++) {
-      const a = i < 50 ? 0.95 - i * 0.0002 : i < 80 ? 0.94 - (i - 50) * 0.003 : 0.85 - (i - 80) * 0.01;
-      const x = mx + (i / 100) * gw;
-      const y = my + gh - ((a - 0.6) / 0.4) * gh;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.strokeStyle = BLUE; ctx.lineWidth = 2; ctx.stroke();
-
-    // Current point
-    const cx2 = mx + (sparsity / 100) * gw;
-    const cy2 = my + gh - ((acc - 0.6) / 0.4) * gh;
-    ctx.beginPath(); ctx.arc(cx2, cy2, 5, 0, Math.PI * 2);
-    ctx.fillStyle = ACCENT(); ctx.fill();
-    ctx.strokeStyle = ACCENT(); ctx.lineWidth = 2; ctx.stroke();
-
-    // Compression ratio label
-    const ratio = (1 / (1 - sparsity / 100)).toFixed(1);
-    ctx.fillStyle = ACCENT(); ctx.font = '10px monospace'; ctx.textAlign = 'left';
-    ctx.fillText(ratio + '× compression', mx + 10, my + 14);
+    const cut = +sparSlider.value, at = e => e[Math.round(cut / 100 * (e.length - 1))];
+    sparV.textContent = cut + '%';
+    errEl.textContent = curves.map(c => (at(c[1]) * 100).toFixed(0) + '%').join(' or ');
+    const mx = 44, my = 50, gw = w - mx - 20, gh = h - my - 46, X = p => mx + p / 100 * gw, Y = e => my + gh - e * gh;
+    ctx.font = '9px monospace';
+    [0, 0.5, 1].forEach(e => { ctx.strokeStyle = BORDER(); ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(mx, Y(e)); ctx.lineTo(mx + gw, Y(e)); ctx.stroke(); ctx.fillStyle = MUTED(); ctx.textAlign = 'right'; ctx.fillText(e * 100 + '%', mx - 6, Y(e) + 3); });
+    ctx.textAlign = 'center'; [0, 25, 50, 75, 100].forEach(p => ctx.fillText(p + '%', X(p), my + gh + 13));
+    ctx.setLineDash([4, 3]); ctx.strokeStyle = MUTED(); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(cut), my); ctx.lineTo(X(cut), my + gh); ctx.stroke(); ctx.setLineDash([]);
+    curves.forEach(([name, e, color], i) => {
+      ctx.beginPath(); e.forEach((v, k) => { if (k % 10 === 0) ctx.lineTo(X(k / (e.length - 1) * 100), Y(v)); }); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(X(cut), Y(at(e)), 5, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+      ctx.font = '10px monospace'; ctx.textAlign = 'left'; ctx.fillText(name, mx + 8, my + 14 + i * 15);
+    });
+    ctx.fillStyle = MONO(); ctx.font = '11px monospace'; ctx.textAlign = 'left'; ctx.fillText('How much the output of the layer changes', 12, 18, w - 24);
+    ctx.fillStyle = MUTED(); ctx.font = '10px monospace'; ctx.fillText(`${cut}% removed, the smallest first: ${(100 / (100 - cut)).toFixed(cut > 90 ? 0 : 1)}× fewer weights`, 12, 34, w - 24);
+    ctx.textAlign = 'center'; ctx.fillText('Weights removed →', mx + gw / 2, h - 8);
   }
 
   draw();
@@ -779,38 +664,23 @@ DRAWS['model-compression'] = function () {
 DRAWS['quantization'] = function () {
   const s = setupCanvas('quantCanvas'); if (!s) return;
   const { ctx, w, h } = s;
-
-  function draw() {
-    ctx.clearRect(0, 0, w, h);
-    const data = [
-      { label: 'FP32', speed: 1, acc: 1, mem: 1, color: MUTED() },
-      { label: 'FP16', speed: 2, acc: 0.998, mem: 0.5, color: BLUE },
-      { label: 'INT8 PTQ', speed: 3, acc: 0.98, mem: 0.25, color: GREEN },
-      { label: 'INT8 QAT', speed: 3, acc: 0.995, mem: 0.25, color: ACCENT() },
-    ];
-
-    const mx = w < 480 ? 72 : 90, my = 30, gw = w - mx - 136, bh = 28;
-
-    data.forEach((d, i) => {
-      const y = my + i * (bh + 16);
-      const barW = (d.speed / 3) * gw;
-
-      roundRect(ctx, mx, y, barW, bh, 3);
-      ctx.fillStyle = d.color + '44'; ctx.fill();
-      ctx.strokeStyle = d.color; ctx.lineWidth = 1;
-      roundRect(ctx, mx, y, barW, bh, 3); ctx.stroke();
-
-      ctx.fillStyle = d.color; ctx.font = '10px monospace'; ctx.textAlign = 'right';
-      ctx.fillText(d.label, mx - 8, y + bh / 2 + 4);
-      ctx.textAlign = 'left';
-      ctx.fillText(d.speed + '× speed  ' + (d.acc * 100).toFixed(1) + '% acc', mx + barW + 8, y + bh / 2 + 4);
-    });
-
-    ctx.font = '10px monospace'; ctx.fillStyle = MUTED(); ctx.textAlign = 'left';
-    ctx.fillText('relative inference speed', mx, my - 10);
-  }
-
-  draw();
+  // The worked example: 10,000 weights from a bell curve, rounded to INT8 with one scale
+  let seed = 10;
+  const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const weights = Array.from({ length: 10000 }, () => Math.sqrt(-2 * Math.log(rand())) * Math.cos(2 * Math.PI * rand()));
+  const bins = new Array(48).fill(0); weights.forEach(v => { const b = Math.floor((v + 4) / 8 * 48); if (bins[b] !== undefined) bins[b]++; });
+  const most = Math.max(...bins), size = weights.reduce((a, v) => a + Math.abs(v), 0), left = 20, X = v => left + (v + 4) / 8 * (w - 40), ph = (h - 82) / 2;
+  [['One scale for all the weights', Math.max(...weights.map(Math.abs)), GREEN], ['The same, plus one outlier 50 sd out', 50, RED]].forEach(([title, top, color], i) => {
+    const y0 = 30 + i * (ph + 32), step = top / 127, miss = weights.reduce((a, v) => a + Math.abs(Math.round(v / step) * step - v), 0) / size * 100;
+    ctx.fillStyle = MONO(); ctx.font = '11px monospace'; ctx.textAlign = 'left'; ctx.fillText(title, left, y0 - 12, w - 40);
+    bins.forEach((n, b) => { ctx.fillStyle = MUTED() + '55'; const bh = n / most * (ph - 34); ctx.fillRect(X(-4 + b / 6), y0 + ph - 26 - bh, (w - 40) / 48 - 0.5, bh); });
+    // the levels a weight can be rounded to
+    ctx.strokeStyle = color; ctx.lineWidth = Math.min(1.5, (w - 40) / 8 * step * 0.35); ctx.beginPath();
+    for (let k = -Math.floor(4 / step); k * step <= 4; k++) { ctx.moveTo(X(k * step), y0 + ph - 24); ctx.lineTo(X(k * step), y0 + ph - 14); }
+    ctx.stroke();
+    ctx.fillStyle = color; ctx.font = '10px monospace'; ctx.fillText(`${2 * Math.floor(4 / step) + 1} levels here, average miss ${miss.toFixed(miss < 10 ? 1 : 0)}%`, left, y0 + ph, w - 40);
+  });
+  ctx.fillStyle = MUTED(); ctx.font = '10px monospace'; ctx.textAlign = 'center'; ctx.fillText('The marks are the numbers 8 bits can write', w / 2, h - 8, w - 16);
 };
 
 /* ─────────────────────────────────────────────────────────────
@@ -819,49 +689,26 @@ DRAWS['quantization'] = function () {
 DRAWS['caching-layers'] = function () {
   const s = setupCanvas('cacheCanvas'); if (!s) return;
   const { ctx, w, h } = s;
-  const hitSlider = document.getElementById('cacheHit');
-  const hitV = document.getElementById('cacheHitV');
-  const latEl = document.getElementById('cacheLatV');
+  const hitSlider = document.getElementById('cacheHit'), hitV = document.getElementById('cacheHitV'), latEl = document.getElementById('cacheLatV');
+  // the worked example: 1 ms from the cache, 50 ms from the model
+  const CACHE = 1, MODEL = 50, wait = p => p / 100 * CACHE + (1 - p / 100) * MODEL;
 
   function draw() {
     ctx.clearRect(0, 0, w, h);
-    const hitRate = +hitSlider.value;
-    hitV.textContent = hitRate + '%';
-
-    const cacheLatency = 0.5; // ms
-    const modelLatency = 50; // ms
-    const avgLatency = (hitRate / 100) * cacheLatency + (1 - hitRate / 100) * modelLatency;
-    latEl.textContent = avgLatency.toFixed(1) + 'ms';
-
-    const mx = 50, my = 20, gw = w - mx - 30, gh = h - my - 40;
-
-    // Axes
-    ctx.strokeStyle = BORDER(); ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, my + gh); ctx.lineTo(mx + gw, my + gh); ctx.stroke();
-
-    ctx.font = '9px monospace'; ctx.fillStyle = MUTED(); ctx.textAlign = 'center';
-    ctx.fillText('Cache Hit Rate %', mx + gw / 2, h - 4);
-
-    // Curve
-    ctx.beginPath();
-    for (let i = 0; i <= 100; i++) {
-      const lat = (i / 100) * cacheLatency + (1 - i / 100) * modelLatency;
-      const x = mx + (i / 100) * gw;
-      const y = my + (lat / modelLatency) * gh;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.strokeStyle = BLUE; ctx.lineWidth = 2; ctx.stroke();
-
-    // Current point
-    const cx2 = mx + (hitRate / 100) * gw;
-    const cy2 = my + (avgLatency / modelLatency) * gh;
-    ctx.beginPath(); ctx.arc(cx2, cy2, 5, 0, Math.PI * 2);
-    ctx.fillStyle = ACCENT(); ctx.fill();
-
-    // Savings label
-    const savings = ((1 - avgLatency / modelLatency) * 100).toFixed(0);
-    ctx.fillStyle = GREEN; ctx.font = '10px monospace'; ctx.textAlign = 'left';
-    ctx.fillText(savings + '% latency reduction', mx + 10, my + 14);
+    const hit = +hitSlider.value, avg = wait(hit);
+    hitV.textContent = hit + '%';
+    latEl.textContent = avg.toFixed(1) + ' ms';
+    const mx = 44, my = 40, gw = w - mx - 20, gh = h - my - 62, X = p => mx + p / 100 * gw, Y = v => my + gh - v / MODEL * gh;
+    ctx.font = '9px monospace';
+    [0, 25, 50].forEach(v => { ctx.strokeStyle = BORDER(); ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(mx, Y(v)); ctx.lineTo(mx + gw, Y(v)); ctx.stroke(); ctx.fillStyle = MUTED(); ctx.textAlign = 'right'; ctx.fillText(v, mx - 6, Y(v) + 3); });
+    ctx.textAlign = 'center'; [0, 25, 50, 75, 100].forEach(p => ctx.fillText(p + '%', X(p), my + gh + 13));
+    ctx.beginPath(); ctx.moveTo(X(0), Y(MODEL)); ctx.lineTo(X(100), Y(CACHE)); ctx.strokeStyle = BLUE; ctx.lineWidth = 2; ctx.stroke();
+    ctx.setLineDash([4, 3]); ctx.strokeStyle = MUTED(); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(hit), Y(0)); ctx.lineTo(X(hit), Y(avg)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(X(hit), Y(avg), 5.5, 0, Math.PI * 2); ctx.fillStyle = ACCENT(); ctx.fill();
+    ctx.font = '11px monospace'; ctx.textAlign = hit > 85 ? 'right' : 'left'; textOver(ctx, `${avg.toFixed(1)} ms`, X(hit) + (hit > 85 ? 4 : 10), Y(avg) - (hit > 85 ? 18 : 8));
+    ctx.textAlign = 'left'; ctx.fillStyle = MONO(); ctx.fillText('Average wait in milliseconds', 12, 18, w - 24);
+    ctx.font = '10px monospace'; ctx.fillStyle = MUTED(); ctx.textAlign = 'center'; ctx.fillText('Answers found in the cache →', mx + gw / 2, my + gh + 28);
+    ctx.fillStyle = MONO(); ctx.fillText(hit === 100 ? 'Nobody waits for the model' : `${100 - hit} in 100 still wait the full ${MODEL} ms`, w / 2, h - 10, w - 16);
   }
 
   draw();

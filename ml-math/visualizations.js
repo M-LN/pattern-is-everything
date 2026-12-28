@@ -397,7 +397,7 @@ window.drawBV = function(val) {
 /* ═══════════════════════════════════════════════════════════════
    07 — Loss Functions
    ═══════════════════════════════════════════════════════════════ */
-DRAWS['loss'] = function() { drawLossCanvas(); };
+DRAWS['loss'] = function() { drawLossCanvas(+(document.getElementById('errSlider')?.value || 1)); };
 
 function drawLossCanvas(errVal) {
   const s = setupCanvas('lossCanvas'); if (!s) return;
@@ -582,54 +582,43 @@ window.resetOpt = function() {
 let currentReg = 'l2';
 DRAWS['regularization'] = function() { drawReg('l2'); updateRegPlayground(); };
 
+// The loss is a bowl, ½(w − best)ᵀ·H·(w − best). The weights that make loss plus penalty smallest:
+const REG = { best: [2.2, 0.7], H: [[1, 0.3], [0.3, 1]] };
+function regWeights(type, lambda) {
+  const { best, H } = REG, b = H.map(row => row[0] * best[0] + row[1] * best[1]);
+  if (type === 'l2') { const p = H[0][0] + 2 * lambda, q = H[1][1] + 2 * lambda, d = p * q - H[0][1] ** 2; return [(b[0] * q - b[1] * H[0][1]) / d, (b[1] * p - b[0] * H[0][1]) / d]; }
+  const w = [...best]; // one weight at a time: pull it λ closer to zero, and stop at zero
+  for (let i = 0; i < 200; i++) for (const k of [0, 1]) { const g = b[k] - H[k][1 - k] * w[1 - k]; w[k] = Math.sign(g) * Math.max(0, Math.abs(g) - lambda) / H[k][k]; }
+  return w;
+}
 window.drawReg = function(type) {
   currentReg = type;
   const s = setupCanvas('regCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-  const lambda = +(document.getElementById('regLambda')?.value || 1);
+  const { ctx, w, h } = s, lambda = +(document.getElementById('regLambda')?.value || 1), { best, H } = REG;
   document.getElementById('regLVal').textContent = lambda.toFixed(1);
   ctx.clearRect(0, 0, w, h);
-  // Lay the scene out symmetrically around the canvas centre so it reads the
-  // same on a narrow phone and a wide desktop: constraint region (weight-space
-  // origin) on the left, unregularised loss optimum on the right, both on one
-  // horizontal line. Everything scales from the canvas size — nothing fixed.
-  const cy = h / 2 + 6;
-  const unit = Math.min(h, w) * 0.5;                 // scene scale
-  const sep = unit * 0.7;                             // half-gap origin↔optimum
-  const ox = w / 2 - sep;                             // constraint centre (origin)
-  const lx = w / 2 + sep;                             // loss-contour centre
-  const r = Math.min(unit * 0.62, sep * 1.15) * (0.55 + lambda * 0.15); // grows with λ, capped
-  // faint weight-space axes through the origin
-  ctx.strokeStyle = getCSS('--border'); ctx.lineWidth = 1; ctx.setLineDash([2, 4]);
-  ctx.beginPath(); ctx.moveTo(ox, 30); ctx.lineTo(ox, h - 20); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(20, cy); ctx.lineTo(w - 20, cy); ctx.stroke(); ctx.setLineDash([]);
-  // loss contours (concentric ellipses around the unregularised optimum)
-  const step = unit * 0.16;
-  ctx.strokeStyle = getCSS('--muted'); ctx.globalAlpha = 0.45; ctx.lineWidth = 1;
-  for (let i = 1; i <= 5; i++) {
-    ctx.beginPath(); ctx.ellipse(lx, cy, i * step * 1.3, i * step, 0.25, 0, Math.PI * 2); ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-  // constraint region
-  ctx.fillStyle = type === 'l2' ? 'rgba(138,90,0,0.12)' : 'rgba(42,125,95,0.12)';
-  ctx.strokeStyle = type === 'l2' ? getCSS('--accent3') : getCSS('--accent2');
-  ctx.lineWidth = 2;
-  if (type === 'l2') {
-    ctx.beginPath(); ctx.arc(ox, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  } else {
-    ctx.beginPath();
-    ctx.moveTo(ox, cy - r); ctx.lineTo(ox + r, cy); ctx.lineTo(ox, cy + r); ctx.lineTo(ox - r, cy);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-  }
-  // solution: where the constraint boundary meets the loss on the origin→optimum line
-  ctx.fillStyle = getCSS('--accent');
-  ctx.beginPath(); ctx.arc(ox + r, cy, 6, 0, Math.PI * 2); ctx.fill();
-  // labels
-  ctx.font = '12px ' + getCSS('--mono');
-  ctx.fillStyle = getCSS('--text');
-  ctx.fillText(type === 'l2' ? 'L2 (Ridge) — circle' : 'L1 (Lasso) — diamond', 10, 20);
-  ctx.fillStyle = getCSS('--muted'); ctx.font = '10px ' + getCSS('--mono');
-  ctx.fillText('Ellipses = loss contours', 10, 36);
+  const unit = Math.min((h - 60) / 3.1, w / 5.4), ox = w / 2 - unit * 1.15, oy = 30 + unit * 1.75, X = v => ox + v * unit, Y = v => oy - v * unit;
+  const at = regWeights(type, lambda), loss = v => { const a = v[0] - best[0], b = v[1] - best[1]; return (H[0][0] * a * a + 2 * H[0][1] * a * b + H[1][1] * b * b) / 2; };
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 26, w, h - 52); ctx.clip();
+  ctx.strokeStyle = getCSS('--border'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(w, oy); ctx.moveTo(ox, 26); ctx.lineTo(ox, h); ctx.stroke();
+  // lines of equal loss; H turned 45° has the widths 1.3 and 0.7. The strong one goes through the answer
+  const ring = (l, strong) => { ctx.strokeStyle = getCSS(strong ? '--text' : '--muted'); ctx.globalAlpha = strong ? 0.8 : 0.35; ctx.lineWidth = strong ? 1.5 : 1; ctx.beginPath(); ctx.ellipse(X(best[0]), Y(best[1]), unit * Math.sqrt(2 * l / 1.3), unit * Math.sqrt(2 * l / 0.7), Math.PI * -0.25, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; };
+  [0.05, 0.3, 0.8, 1.6, 2.7].forEach(l => ring(l)); if (loss(at) > 0.001) ring(loss(at), true);
+  // the weights that are as cheap as the answer: a circle for L2, a diamond for L1
+  const color = getCSS(type === 'l2' ? '--accent3' : '--accent2'), size = unit * (type === 'l2' ? Math.hypot(...at) : Math.abs(at[0]) + Math.abs(at[1]));
+  ctx.beginPath(); if (type === 'l2') ctx.arc(ox, oy, size, 0, Math.PI * 2); else { ctx.moveTo(ox + size, oy); ctx.lineTo(ox, oy - size); ctx.lineTo(ox - size, oy); ctx.lineTo(ox, oy + size); ctx.closePath(); }
+  ctx.fillStyle = color; ctx.globalAlpha = 0.14; ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+  // the way the answer takes from no penalty to a strong one
+  ctx.setLineDash([3, 3]); ctx.strokeStyle = getCSS('--accent'); ctx.lineWidth = 1.5; ctx.beginPath(); for (let l = 0; l <= 3.001; l += 0.05) { const p = regWeights(type, l); ctx.lineTo(X(p[0]), Y(p[1])); } ctx.stroke(); ctx.setLineDash([]);
+  ctx.restore();
+  ctx.fillStyle = getCSS('--muted'); ctx.beginPath(); ctx.arc(X(best[0]), Y(best[1]), 3.5, 0, Math.PI * 2); ctx.fill();
+  ctx.font = '10px ' + getCSS('--mono'); textOver(ctx, 'no penalty', X(best[0]) + 7, Y(best[1]) + 4);
+  ctx.fillText('w₁', w - 18, oy - 5); ctx.fillText('w₂', ox + 5, 36);
+  ctx.fillStyle = getCSS('--accent'); ctx.beginPath(); ctx.arc(X(at[0]), Y(at[1]), 6, 0, Math.PI * 2); ctx.fill();
+  ctx.font = '12px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--text');
+  ctx.fillText(type === 'l2' ? 'L2 (ridge): a circle' : 'L1 (lasso): a diamond', 10, 17);
+  const num = v => Math.abs(v) < 0.005 ? '0' : v.toFixed(2);
+  ctx.fillText(`w₁ = ${num(at[0])}, w₂ = ${num(at[1])}`, 10, h - 9);
 };
 
 /* ═══════════════════════════════════════════════════════════════
@@ -722,47 +711,24 @@ DRAWS['weight-init'] = function() { drawInit('he'); };
 
 window.drawInit = function(method) {
   const s = setupCanvas('initCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const { ctx, w, h } = s, layers = 10, fanIn = 256;
   ctx.clearRect(0, 0, w, h);
-  const layers = 10, barW = (w - 60) / layers;
-  const baseY = h - 20;
-  ctx.strokeStyle = getCSS('--border'); ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(28, baseY); ctx.lineTo(w - 8, baseY); ctx.stroke();
-
-  for (let l = 0; l < layers; l++) {
-    const fanIn = 256;
-    let std;
-    if (method === 'random') std = 1.0;
-    else if (method === 'xavier') std = Math.sqrt(2 / (fanIn + fanIn));
-    else std = Math.sqrt(2 / fanIn); // he
-
-    // Simulate variance through layers
-    let variance;
-    if (method === 'random') variance = Math.pow(fanIn * 1.0, l) / Math.pow(fanIn, l) * Math.pow(1.3, l);
-    else if (method === 'xavier') variance = 1.0 + l * 0.02;
-    else variance = 1.0 + l * 0.01;
-
-    variance = Math.min(variance, 50);
-    // Anchor bars on a baseline and scale so variance≈1 is clearly visible
-    // (~28% height) while exploding variance fills the box — otherwise the
-    // stable he/xavier bars render as an invisible sliver in the centre.
-    const plotH = h - 44;
-    const barH = clamp(variance * plotH * 0.28, plotH * 0.06, plotH);
-    const x = 30 + l * barW;
-    const color = method === 'random' ? getCSS('--accent') : method === 'xavier' ? getCSS('--accent3') : getCSS('--accent2');
-    ctx.fillStyle = color;
-    ctx.globalAlpha = 0.75;
-    ctx.fillRect(x + 4, baseY - barH, barW - 8, barH);
-    ctx.globalAlpha = 1;
-    ctx.font = '9px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--muted');
-    ctx.textAlign = 'center';
-    ctx.fillText('L' + (l + 1), x + barW / 2, h - 4);
+  // A ReLU layer passes on half of the squared signal, so each layer multiplies the mean square by fan-in · Var(W) / 2
+  const ways = { random: [1, '--accent', 'N(0,1)'], xavier: [2 / (fanIn + fanIn), '--accent3', 'Xavier'], he: [2 / fanIn, '--accent2', 'He'] };
+  const size = (name, l) => Math.pow(fanIn * ways[name][0] / 2, l / 2), x0 = 46, pw = w - x0 - 62, y0 = 36, ph = h - y0 - 38, X = l => x0 + l / layers * pw, Y = v => y0 + (11 - Math.log10(v)) / 14 * ph;
+  ctx.font = '9px ' + getCSS('--mono');
+  [[1e10, '10¹⁰'], [1e5, '10⁵'], [1, '1'], [1e-3, '0.001']].forEach(([v, name]) => { ctx.strokeStyle = getCSS('--border'); ctx.lineWidth = v === 1 ? 1.4 : 0.7; ctx.beginPath(); ctx.moveTo(x0, Y(v)); ctx.lineTo(x0 + pw, Y(v)); ctx.stroke(); ctx.fillStyle = getCSS('--muted'); ctx.textAlign = 'right'; ctx.fillText(name, x0 - 6, Y(v) + 3); });
+  ctx.textAlign = 'center'; for (let l = 0; l <= layers; l += 2) ctx.fillText(l, X(l), h - 22);
+  ctx.fillText('Layers passed', X(layers / 2), h - 8);
+  for (const name of Object.keys(ways).sort(n => n === method ? 1 : -1)) {
+    const on = name === method, color = getCSS(ways[name][1]);
+    ctx.globalAlpha = on ? 1 : 0.35; ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = on ? 2.5 : 1.5;
+    ctx.beginPath(); for (let l = 0; l <= layers; l++) ctx.lineTo(X(l), Y(size(name, l))); ctx.stroke();
+    if (on) for (let l = 0; l <= layers; l++) { ctx.beginPath(); ctx.arc(X(l), Y(size(name, l)), 3.2, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = on ? 1 : 0.7; ctx.textAlign = 'left'; ctx.font = (on ? 'bold ' : '') + '10px ' + getCSS('--mono'); ctx.fillText(ways[name][2], X(layers) + 7, Y(size(name, layers)) + (name === 'xavier' ? 9 : name === 'he' ? -3 : 4));
   }
-  ctx.textAlign = 'start';
-  ctx.font = '12px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--text');
-  const descs = { random: 'Random N(0,1) → exploding activations', xavier: 'Xavier → stable (tanh/sigmoid)', he: 'He/Kaiming → stable (ReLU)' };
-  ctx.fillText(descs[method], 10, 18);
+  ctx.globalAlpha = 1; ctx.font = (w < 420 ? 10 : 12) + 'px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--text');
+  ctx.fillText({ random: 'N(0,1): 11 times as large after every layer', xavier: 'Xavier: made for tanh. ReLU halves the square', he: 'He: the same size all the way through' }[method], 10, 18);
 };
 
 /* ═══════════════════════════════════════════════════════════════
@@ -867,40 +833,29 @@ DRAWS['mle'] = function() { drawGauss(); };
 
 window.drawGauss = function() {
   const s = setupCanvas('gaussCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-  const mu = +(document.getElementById('gaussMu')?.value || 0);
-  const sig = +(document.getElementById('gaussSig')?.value || 1);
+  const { ctx, w, h } = s, data = [4, 5, 6, 6, 9]; // the worked example
+  const mu = +(document.getElementById('gaussMu')?.value || 4), sig = +(document.getElementById('gaussSig')?.value || 1.5);
   document.getElementById('gaussMuV').textContent = mu.toFixed(1);
   document.getElementById('gaussSigV').textContent = sig.toFixed(1);
   ctx.clearRect(0, 0, w, h);
-  const gauss = (x, m, s) => Math.exp(-0.5 * ((x - m) / s) ** 2) / (s * Math.sqrt(2 * Math.PI));
-  ctx.strokeStyle = getCSS('--border'); ctx.lineWidth = 0.5;
-  ctx.beginPath(); ctx.moveTo(0, h - 30); ctx.lineTo(w, h - 30); ctx.stroke();
-  // fill
-  ctx.fillStyle = 'rgba(42,68,184,0.12)';
-  ctx.beginPath(); ctx.moveTo(0, h - 30);
-  for (let px = 0; px <= w; px++) {
-    const x = (px / w) * 10 - 5;
-    const y = h - 30 - gauss(x, mu, sig) * (h - 50) * sig * 2.5;
-    ctx.lineTo(px, y);
-  }
-  ctx.lineTo(w, h - 30); ctx.fill();
-  // line
-  ctx.strokeStyle = getCSS('--accent'); ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  for (let px = 0; px <= w; px++) {
-    const x = (px / w) * 10 - 5;
-    const y = h - 30 - gauss(x, mu, sig) * (h - 50) * sig * 2.5;
-    if (px === 0) ctx.moveTo(px, y); else ctx.lineTo(px, y);
-  }
-  ctx.stroke();
-  // mean line
-  const mx = ((mu + 5) / 10) * w;
-  ctx.strokeStyle = getCSS('--accent3'); ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
-  ctx.beginPath(); ctx.moveTo(mx, 0); ctx.lineTo(mx, h - 30); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.font = '10px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--accent3');
-  ctx.fillText('μ=' + mu.toFixed(1), mx + 4, 14);
+  const pdf = (x, m, d) => Math.exp(-0.5 * ((x - m) / d) ** 2) / (d * Math.sqrt(2 * Math.PI)), fit = (m, d) => data.reduce((a, x) => a + Math.log(pdf(x, m, d)), 0);
+  const base = h - 46, ph = base - 36, X = x => 14 + x / 13 * (w - 28), Y = v => base - v / 0.52 * ph;
+  ctx.strokeStyle = getCSS('--border'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(14, base); ctx.lineTo(w - 14, base); ctx.stroke();
+  ctx.beginPath(); for (let x = 0; x <= 13.001; x += 0.05) ctx.lineTo(X(x), Y(pdf(x, mu, sig)));
+  ctx.strokeStyle = getCSS('--accent'); ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.lineTo(X(13), base); ctx.lineTo(X(0), base); ctx.fillStyle = 'rgba(42,68,184,0.12)'; ctx.fill();
+  // how high the curve stands over each value: that is its likelihood
+  data.forEach((x, i) => {
+    const twin = data[i - 1] === x ? 5 : data[i + 1] === x ? -5 : 0, up = getCSS('--accent3');
+    ctx.strokeStyle = up; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(x) + twin, base); ctx.lineTo(X(x) + twin, Y(pdf(x, mu, sig))); ctx.stroke();
+    ctx.fillStyle = up; ctx.beginPath(); ctx.arc(X(x) + twin, base, 4.5, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.fillStyle = getCSS('--muted'); ctx.font = '10px ' + getCSS('--mono'); ctx.textAlign = 'center'; [0, 2, 4, 6, 8, 10, 12].forEach(x => ctx.fillText(x, X(x), base + 18));
+  const now = fit(mu, sig), top = fit(6, Math.sqrt(2.8)), there = top - now < 0.02;
+  ctx.fillStyle = getCSS('--text'); ctx.font = '12px ' + getCSS('--mono'); ctx.textAlign = 'left'; ctx.fillText(`Log-likelihood ${now.toFixed(2).replace('-', '−')}`, 14, 18);
+  ctx.fillStyle = getCSS(there ? '--accent2' : '--muted'); ctx.font = '10px ' + getCSS('--mono');
+  ctx.textAlign = 'center'; ctx.fillText(there ? 'This is the best there is: mean 6.0, variance 2.8' : `Five values. The most any bell curve can reach is ${top.toFixed(2).replace('-', '−')}`, w / 2, h - 9, w - 16);
+  ctx.textAlign = 'start';
 };
 
 /* ═══════════════════════════════════════════════════════════════
@@ -988,33 +943,27 @@ DRAWS['bayes'] = function() { onBayes(); };
 window.onBayes = function() {
   const s = setupCanvas('bayesCanvas'); if (!s) return;
   const { ctx, w, h } = s;
-  const prior = +(document.getElementById('priorS')?.value || 1) / 100;
-  const sens = +(document.getElementById('sensS')?.value || 95) / 100;
+  const prior = +(document.getElementById('priorS')?.value || 1) / 100, sens = +(document.getElementById('sensS')?.value || 95) / 100, fp = 0.05;
   document.getElementById('priorV').textContent = (prior * 100).toFixed(1) + '%';
   document.getElementById('sensV').textContent = (sens * 100).toFixed(0) + '%';
-  const fp = 0.05; // false positive rate
-  const posterior = (sens * prior) / (sens * prior + fp * (1 - prior));
+  const caught = Math.round(10000 * prior * sens), alarms = Math.round(10000 * (1 - prior) * fp), posterior = sens * prior / (sens * prior + fp * (1 - prior));
   document.getElementById('postV').textContent = (posterior * 100).toFixed(1) + '%';
   ctx.clearRect(0, 0, w, h);
-  // draw bars
-  const bars = [
-    { label: 'Prior', val: prior, color: getCSS('--accent3') },
-    { label: 'Posterior', val: posterior, color: getCSS('--accent') },
-  ];
-  const barW = w / 5;
-  bars.forEach((b, i) => {
-    const x = w / 3 * (i + 1) - barW / 2;
-    const barH = b.val * (h - 60);
-    ctx.fillStyle = b.color; ctx.globalAlpha = 0.7;
-    ctx.fillRect(x, h - 30 - barH, barW, barH);
-    ctx.globalAlpha = 1;
-    ctx.font = 'bold 13px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--text');
-    ctx.textAlign = 'center';
-    ctx.fillText((b.val * 100).toFixed(1) + '%', x + barW / 2, h - 34 - barH);
-    ctx.font = '11px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--muted');
-    ctx.fillText(b.label, x + barW / 2, h - 10);
-  });
-  ctx.textAlign = 'start';
+  // 10,000 people, ten to a dot: the ill first, then the healthy that the test flags
+  const cols = w < 420 ? 40 : 50, rows = 1000 / cols, y0 = 12, dx = (w - 24) / cols, dy = (h - 74) / rows, size = Math.min(dx, dy) * 0.36;
+  const ill = Math.round(1000 * prior), hit = Math.round(ill * sens), wrong = Math.round((1000 - ill) * fp);
+  const red = getCSS('--accent'), orange = getCSS('--accent3'), grey = getCSS('--muted');
+  for (let i = 0; i < 1000; i++) {
+    const c = Math.floor(i / rows), r = i % rows; // filled column by column
+    ctx.beginPath(); ctx.arc(12 + (c + 0.5) * dx, y0 + (r + 0.5) * dy, size, 0, Math.PI * 2);
+    if (i < hit || (i >= ill && i < ill + wrong)) { ctx.fillStyle = i < ill ? red : orange; ctx.fill(); }
+    else if (i < ill) { ctx.strokeStyle = red; ctx.lineWidth = 1; ctx.stroke(); }
+    else { ctx.fillStyle = grey; ctx.globalAlpha = 0.22; ctx.fill(); ctx.globalAlpha = 1; }
+  }
+  ctx.font = '11px ' + getCSS('--mono'); const n = v => v.toLocaleString('en-US');
+  ctx.fillStyle = red; ctx.fillText(`● ${n(caught)} ill, and the test says so`, 12, h - 44, w - 24);
+  ctx.fillStyle = orange; ctx.fillText(`● ${n(alarms)} healthy, but flagged (5%)`, 12, h - 28, w - 24);
+  ctx.fillStyle = getCSS('--text'); ctx.fillText(`Of ${n(caught + alarms)} positives, ${n(caught)} are ill: ${(posterior * 100).toFixed(1)}%`, 12, h - 10, w - 24);
 };
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1631,30 +1580,27 @@ DRAWS['vae'] = function() {
    34 — Diffusion
    ═══════════════════════════════════════════════════════════════ */
 let diffAnimTimer = null;
-DRAWS['diffusion'] = function() { drawDiffusion(0); };
+DRAWS['diffusion'] = function() { drawDiffusion(document.getElementById('diffT')?.value || 0); };
 
+// DDPM's schedule: 1,000 steps, with a noise that grows from 0.0001 to 0.02
+const diffSignal = [1]; for (let i = 0, left = 1; i < 1000; i++) { left *= 1 - (1e-4 + (0.02 - 1e-4) * i / 999); diffSignal.push(Math.sqrt(left)); }
+let diffNoise = null; // the same noise at every step, so that the slider only turns it up
 window.drawDiffusion = function(t) {
   const s = setupCanvas('diffCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-  const step = +t;
+  const { ctx, w, h } = s, step = +t * 10, n = 24, keep = diffSignal[step], noise = Math.sqrt(1 - keep * keep);
+  if (!diffNoise) diffNoise = Array.from({ length: n * n }, () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()));
   document.getElementById('diffTV').textContent = step;
   ctx.clearRect(0, 0, w, h);
-  // draw a simple 2D grid that gets progressively noisier
-  const gridSize = 12, cellSize = Math.min(16, (Math.min(w * 0.4, h - 40)) / gridSize);
-  const ox = (w - gridSize * cellSize) / 2, oy = (h - gridSize * cellSize) / 2;
-  const noiseFrac = step / 100;
-  for (let r = 0; r < gridSize; r++) {
-    for (let c = 0; c < gridSize; c++) {
-      // original signal: a simple pattern
-      const signal = ((r + c) % 3 === 0) ? 0.8 : 0.2;
-      const noisy = signal * (1 - noiseFrac) + Math.random() * noiseFrac;
-      const v = Math.max(0, Math.min(1, noisy));
-      ctx.fillStyle = `rgba(42,68,184,${v})`;
-      ctx.fillRect(ox + c * cellSize, oy + r * cellSize, cellSize - 1, cellSize - 1);
-    }
+  const cell = Math.floor((h - 58) / n), ox = Math.round((w - n * cell) / 2);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    const x = (c - 11.5) / 9.2, y = (12.5 - r) / 9.2, heart = (x * x + y * y - 1) ** 3 - x * x * y ** 3 < 0 ? 1 : -1;
+    ctx.fillStyle = getCSS('--accent'); ctx.globalAlpha = Math.max(0, Math.min(1, 0.5 + (keep * heart + noise * diffNoise[r * n + c]) * 0.36));
+    ctx.fillRect(ox + c * cell, 30 + r * cell, cell, cell);
   }
-  ctx.font = '11px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--muted');
-  ctx.fillText('t=' + step + (step === 0 ? ' (clean)' : step >= 100 ? ' (pure noise)' : ''), 10, 18);
+  ctx.globalAlpha = 1; ctx.textAlign = 'center';
+  ctx.font = '12px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--text'); ctx.fillText(`Step ${step.toLocaleString('en-US')} of 1,000`, w / 2, 18);
+  ctx.font = '11px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--muted'); ctx.fillText(`${keep.toFixed(keep > 0.1 ? 2 : 3)} × the picture + ${noise.toFixed(2)} × noise`, w / 2, h - 8);
+  ctx.textAlign = 'start';
 };
 
 window.animDiff = function() {
@@ -1677,47 +1623,32 @@ DRAWS['gan'] = function() { drawGANState(0); };
 
 function drawGANState(epoch) {
   const s = setupCanvas('ganCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
+  const { ctx, w, h } = s, pdf = (x, m) => Math.exp(-0.5 * (x - m) ** 2), at = 3 * (1 - epoch / 100); // the worked example: real data at 0, the generator starts at 3
   ctx.clearRect(0, 0, w, h);
-  // Real data distribution
-  const realMu = w * 0.6, realSig = 30;
-  // Generated distribution (starts far, approaches real)
-  const genMu = w * 0.3 + (epoch / 100) * (realMu - w * 0.3);
-  const genSig = 60 - (epoch / 100) * 30;
-  const gauss = (x, mu, sig) => Math.exp(-0.5 * ((x - mu) / sig) ** 2);
-  // Real
-  ctx.strokeStyle = getCSS('--accent3'); ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  for (let px = 0; px <= w; px++) {
-    const y = h - 30 - gauss(px, realMu, realSig) * (h - 60);
-    if (px === 0) ctx.moveTo(px, y); else ctx.lineTo(px, y);
-  }
-  ctx.stroke();
-  // Generated
-  ctx.strokeStyle = getCSS('--accent'); ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  for (let px = 0; px <= w; px++) {
-    const y = h - 30 - gauss(px, genMu, Math.max(genSig, 20)) * (h - 60);
-    if (px === 0) ctx.moveTo(px, y); else ctx.lineTo(px, y);
-  }
-  ctx.stroke();
-  // legend
-  ctx.font = '11px ' + getCSS('--mono');
-  ctx.fillStyle = getCSS('--accent3'); ctx.fillText('Real data', 10, 20);
-  ctx.fillStyle = getCSS('--accent'); ctx.fillText('Generated', 10, 36);
-  ctx.fillStyle = getCSS('--muted'); ctx.fillText('Epoch: ' + epoch, w - 80, 20);
+  const base = h - 30, ph = base - 58, X = x => 40 + (x + 3) / 9 * (w - 54), Y = v => base - v * ph, line = (f, color, width, dash) => { ctx.beginPath(); for (let x = -3; x <= 6.001; x += 0.05) ctx.lineTo(X(x), Y(f(x))); ctx.setLineDash(dash || []); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(); ctx.setLineDash([]); };
+  ctx.font = '9px ' + getCSS('--mono'); ctx.textAlign = 'right';
+  [0, 0.5, 1].forEach(v => { ctx.strokeStyle = getCSS('--border'); ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(40, Y(v)); ctx.lineTo(w - 14, Y(v)); ctx.stroke(); ctx.fillStyle = getCSS('--muted'); ctx.fillText(v, 34, Y(v) + 3); });
+  const real = getCSS('--accent3'), fake = getCSS('--accent'), judge = getCSS('--accent2');
+  line(x => pdf(x, 0), real, 2.5); line(x => pdf(x, at), fake, 2.5, epoch >= 100 ? [6, 6] : null);
+  line(x => pdf(x, 0) / (pdf(x, 0) + pdf(x, at)), judge, 1.8, [4, 3]); // the best possible discriminator
+  ctx.font = '11px ' + getCSS('--mono'); ctx.textAlign = 'left';
+  ctx.fillStyle = real; ctx.fillText('Real data', 10, 18); ctx.fillStyle = fake; ctx.fillText('Fakes', 90, 18);
+  ctx.fillStyle = judge; ctx.fillText('- - how sure the judge is that x is real', 10, 36, w - 20);
+  ctx.fillStyle = getCSS('--muted'); ctx.textAlign = 'right'; ctx.fillText(epoch + '% of the way', w - 14, 18);
+  ctx.textAlign = 'center'; ctx.fillText(epoch >= 100 ? 'No difference left: the judge can only say 0.5' : 'x', w / 2, h - 9, w - 16);
+  ctx.textAlign = 'start';
 }
 
 window.animGAN = function() {
   if (ganAnimTimer) { clearInterval(ganAnimTimer); ganAnimTimer = null; }
   let epoch = 0;
-  document.getElementById('ganMsg').textContent = 'Training...';
+  document.getElementById('ganMsg').textContent = '';
   ganAnimTimer = setInterval(() => {
     epoch += 2;
     drawGANState(epoch);
     if (epoch >= 100) {
       clearInterval(ganAnimTimer); ganAnimTimer = null;
-      document.getElementById('ganMsg').textContent = 'Converged!';
+      document.getElementById('ganMsg').textContent = 'Real training rarely goes this smoothly';
     }
   }, 60);
 };
@@ -1731,65 +1662,51 @@ window.resetGAN = function() {
 /* ═══════════════════════════════════════════════════════════════
    36 — Tokenization (BPE)
    ═══════════════════════════════════════════════════════════════ */
-let bpeState = null;
+let bpeState = null, bpeTimer = null;
+const BPE_WORDS = [['low', 5], ['lower', 2], ['newest', 6], ['widest', 3]], BPE_JOINS = 10; // the worked example
 DRAWS['tokenization'] = function() { resetBPE(); };
 
 window.resetBPE = function() {
-  bpeState = { tokens: ['l', 'o', 'w', ' ', 'l', 'o', 'w', 'e', 'r', ' ', 'n', 'e', 'w', 'e', 'r'], merges: [], step: 0 };
+  clearInterval(bpeTimer); bpeTimer = null;
+  bpeState = { words: BPE_WORDS.map(([word, times]) => ({ parts: [...word], times })), joins: [] };
+  document.getElementById('bpeMsg').textContent = '';
   drawBPEState();
 };
-
+// The two neighbours that most often stand together; the first of them if several are equal
+function bpeTop() {
+  const count = new Map();
+  for (const { parts, times } of bpeState.words) for (let i = 1; i < parts.length; i++) { const pair = parts[i - 1] + ' ' + parts[i]; count.set(pair, (count.get(pair) || 0) + times); }
+  return [...count].reduce((a, b) => b[1] > a[1] ? b : a, ['', 0]);
+}
+function bpeJoin() {
+  const [pair, times] = bpeTop(), [a, b] = pair.split(' ');
+  for (const word of bpeState.words) for (let i = 1; i < word.parts.length; i++) if (word.parts[i - 1] === a && word.parts[i] === b) word.parts.splice(i - 1, 2, a + b);
+  bpeState.joins.push([a, b, times]); drawBPEState();
+}
 window.animBPE = function() {
-  if (!bpeState) resetBPE();
-  const mergeRules = [['l', 'o', 'lo'], ['lo', 'w', 'low'], ['e', 'r', 'er'], ['n', 'ew', 'new'], ['low', 'er', 'lower']];
-  if (bpeState.step >= mergeRules.length) { document.getElementById('bpeMsg').textContent = 'Done!'; return; }
-  const rule = mergeRules[bpeState.step];
-  // apply merge
-  const newTokens = [];
-  let i = 0;
-  while (i < bpeState.tokens.length) {
-    if (i < bpeState.tokens.length - 1 && bpeState.tokens[i] === rule[0] && bpeState.tokens[i + 1] === rule[1]) {
-      newTokens.push(rule[2]);
-      i += 2;
-    } else {
-      newTokens.push(bpeState.tokens[i]);
-      i++;
-    }
-  }
-  bpeState.tokens = newTokens;
-  bpeState.merges.push(rule[0] + '+' + rule[1] + '→' + rule[2]);
-  bpeState.step++;
-  document.getElementById('bpeMsg').textContent = 'Merge ' + bpeState.step + ': ' + bpeState.merges[bpeState.merges.length - 1];
-  drawBPEState();
+  if (!bpeState || bpeState.joins.length >= BPE_JOINS) resetBPE();
+  clearInterval(bpeTimer); bpeJoin();
+  bpeTimer = setInterval(() => { if (bpeState.joins.length >= BPE_JOINS) { clearInterval(bpeTimer); document.getElementById('bpeMsg').textContent = 'A real tokenizer goes on for tens of thousands'; } else bpeJoin(); }, 900);
 };
 
 function drawBPEState() {
-  const s = setupCanvas('bpeCanvas'); if (!s) return;
-  const { ctx, w, h } = s;
-  if (!bpeState) return;
+  const s = setupCanvas('bpeCanvas'); if (!s || !bpeState) return;
+  const { ctx, w, h } = s, last = bpeState.joins[bpeState.joins.length - 1], cell = Math.min(24, (w * 0.56 - 60) / 6), rowH = 34, font = px => ctx.font = px + 'px ' + getCSS('--mono');
   ctx.clearRect(0, 0, w, h);
-  const tokens = bpeState.tokens;
-  const tokW = Math.min(50, (w - 40) / tokens.length);
-  const y = h / 2 - 15;
-  tokens.forEach((t, i) => {
-    const x = 20 + i * tokW;
-    ctx.fillStyle = t.length > 1 ? getCSS('--accent') : getCSS('--accent3');
-    ctx.globalAlpha = 0.2;
-    ctx.fillRect(x + 1, y, tokW - 2, 30);
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = t.length > 1 ? getCSS('--accent') : getCSS('--accent3');
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + 1, y, tokW - 2, 30);
-    ctx.font = '11px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--text');
-    ctx.textAlign = 'center';
-    ctx.fillText(t === ' ' ? '▁' : t, x + tokW / 2, y + 20);
+  font(10); ctx.fillStyle = getCSS('--muted'); ctx.fillText('Seen', 10, 18); ctx.fillText('The word in pieces', 58, 18);
+  bpeState.words.forEach(({ parts, times }, i) => {
+    const y = 28 + i * rowH; let x = 58;
+    ctx.textAlign = 'start'; font(11); ctx.fillStyle = getCSS('--text'); ctx.fillText(times + '×', 12, y + 17);
+    for (const part of parts) {
+      const fresh = last && part === last[0] + last[1], color = getCSS(fresh ? '--accent2' : part.length > 1 ? '--accent' : '--accent3'), width = part.length * cell;
+      ctx.fillStyle = color; ctx.globalAlpha = fresh ? 0.35 : 0.16; ctx.fillRect(x + 1, y, width - 3, 25); ctx.globalAlpha = 1; ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.strokeRect(x + 1, y, width - 3, 25);
+      font(12); ctx.fillStyle = getCSS('--text'); ctx.textAlign = 'center'; ctx.fillText(part, x + width / 2 - 0.5, y + 17); x += width;
+    }
   });
-  // merge history
-  ctx.textAlign = 'start';
-  ctx.font = '10px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--muted');
-  bpeState.merges.forEach((m, i) => {
-    ctx.fillText((i + 1) + '. ' + m, 10, h - 10 - (bpeState.merges.length - 1 - i) * 14);
-  });
+  ctx.textAlign = 'start'; const lx = 58 + 6 * cell + 16; font(10); ctx.fillStyle = getCSS('--muted'); ctx.fillText('Joined so far', lx, 18, w - lx - 4);
+  bpeState.joins.forEach(([a, b, times], i) => { ctx.fillStyle = getCSS(i === bpeState.joins.length - 1 ? '--accent2' : '--muted'); ctx.fillText(`${a}+${b} ${times}×`, lx, 38 + i * 15, w - lx - 4); });
+  const [pair, times] = bpeTop(); font(11); ctx.fillStyle = getCSS('--text');
+  ctx.fillText(times ? `Most common pair now: ${pair.replace(' ', '+')}, ${times} times` : 'Every word is one piece', 10, h - 12, Math.min(w - 20, lx + 40));
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1806,7 +1723,7 @@ window.drawLoRA = function() {
   document.getElementById('loraRV').textContent = r;
   const fullParams = d * d;
   const loraParams = 2 * d * r;
-  const savings = ((1 - loraParams / fullParams) * 100).toFixed(1);
+  const share = loraParams / fullParams * 100, savings = (100 - share).toFixed(share < 0.1 ? 2 : 1);
   document.getElementById('loraSave').textContent = savings + '% fewer params';
   ctx.clearRect(0, 0, w, h);
   // bar comparison
@@ -1818,7 +1735,7 @@ window.drawLoRA = function() {
   ctx.font = '11px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--text');
   ctx.fillText('Full: ' + (fullParams / 1e6).toFixed(1) + 'M params', 44, 62);
   // LoRA
-  const loraW = Math.max((loraParams / fullParams) * maxW, 20);
+  const loraW = Math.max((loraParams / fullParams) * maxW, 1.5);
   ctx.fillStyle = getCSS('--accent2'); ctx.globalAlpha = 0.6;
   ctx.fillRect(40, 100, loraW, barH);
   ctx.globalAlpha = 1;
@@ -1829,9 +1746,9 @@ window.drawLoRA = function() {
   ctx.strokeStyle = getCSS('--accent'); ctx.lineWidth = 1.5;
   ctx.strokeRect(40, my, mSize, mSize);
   ctx.font = '9px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--accent');
-  ctx.fillText('W (d×d)', 40, my + mSize + 14);
+  ctx.fillText('ΔW(d×d)', 40, my + mSize + 14);
   ctx.font = '14px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--text');
-  ctx.fillText('≈', 95, my + mSize / 2 + 4);
+  ctx.fillText('=', 95, my + mSize / 2 + 4);
   // B matrix
   ctx.strokeStyle = getCSS('--accent2'); ctx.lineWidth = 1.5;
   const bW = 12, bH = mSize;
@@ -1859,7 +1776,7 @@ function drawRLHFState(stage) {
   const stages = [
     { label: 'Stage 1: SFT', desc: 'Fine-tune on demonstrations', color: getCSS('--accent3') },
     { label: 'Stage 2: Reward Model', desc: 'Train on human preferences', color: getCSS('--accent') },
-    { label: 'Stage 3: PPO/DPO', desc: 'Optimise policy with reward', color: getCSS('--accent2') },
+    { label: 'Stage 3: PPO', desc: 'Adjust the model to score well', color: getCSS('--accent2') },
   ];
   // Side by side, or one above the other where the canvas is narrow.
   const down = w < 600, boxW = down ? w - 40 : (w - 60) / 3, boxH = down ? (h - 60) / 3 : 80;
@@ -1888,7 +1805,7 @@ function drawRLHFState(stage) {
   ctx.textAlign = 'start';
   if (stage === 3) {
     ctx.font = 'bold 13px ' + getCSS('--mono'); ctx.fillStyle = getCSS('--accent2');
-    ctx.fillText('✓ Aligned model ready', 20, h - 10);
+    ctx.fillText(w < 600 ? 'DPO skips stage 2' : 'DPO skips stage 2 and learns from the comparisons directly', 20, h - 10);
   }
 }
 

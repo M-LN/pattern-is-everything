@@ -1164,10 +1164,10 @@ function buildROCAUC() {
   </div>
   <p class="sub">// How well does a model tell two classes apart, whatever cut-off you choose?</p>
   <div class="va">
-    <div class="vl">Interactive ROC: adjust model separability</div>
-    <canvas id="rocCanvas" role="img" aria-label="ROC &amp; AUC Curves: Interactive ROC: adjust model separability" height="260"></canvas>
+    <div class="vl">Interactive: move the two groups apart and see the ROC curve</div>
+    <canvas id="rocCanvas" role="img" aria-label="ROC &amp; AUC Curves: Interactive: move the two groups apart and see the ROC curve" height="260"></canvas>
     <div class="ctrl">
-      <div class="cg"><span class="cl">Separability</span><input type="range" aria-label="Separability" id="rocSep" min="0" max="100" step="1" value="65"><span class="vd" id="rocSepV">0.65</span></div>
+      <div class="cg"><span class="cl">Distance between the groups</span><input type="range" aria-label="Distance between the groups" id="rocSep" min="0" max="30" step="1" value="10"><span class="vd" id="rocSepV">1.0 sd</span></div>
       <div class="cg"><span class="cl">AUC</span><span class="vd" id="rocAuc" style="color:var(--accent)">—</span></div>
     </div>
   </div>
@@ -1202,8 +1202,8 @@ function buildRegressionMetrics() {
   </div>
   <p class="sub">// How far off are the predicted numbers? What each error measure punishes, and what it hides</p>
   <div class="va">
-    <div class="vl">Interactive: drag points, see metrics update</div>
-    <canvas id="regCanvas" role="img" aria-label="Regression Metrics: Interactive: drag points, see metrics update" height="260"></canvas>
+    <div class="vl">Interactive: add noise and see the three measures</div>
+    <canvas id="regCanvas" role="img" aria-label="Regression Metrics: Interactive: add noise and see the three measures" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Noise</span><input type="range" aria-label="Noise" id="regNoise" min="0" max="100" step="1" value="30"><span class="vd" id="regNoiseV">0.30</span></div>
       <div class="cg"><span class="cl">MAE</span><span class="vd" id="regMAE" style="color:var(--accent)">—</span></div>
@@ -1354,10 +1354,10 @@ function buildLearningCurves() {
   </div>
   <p class="sub">// Is the model memorizing? Compare its errors on data it has seen with data it has not</p>
   <div class="va">
-    <div class="vl">Interactive: adjust complexity, see the gap</div>
-    <canvas id="lcCanvas" role="img" aria-label="Learning Curves &amp; Overfitting: Interactive: adjust complexity, see the gap" height="260"></canvas>
+    <div class="vl">Interactive: a curve fitted to a noisy sine wave, with more and more data</div>
+    <canvas id="lcCanvas" role="img" aria-label="Learning Curves &amp; Overfitting: Interactive: a curve fitted to a noisy sine wave, with more and more data" height="260"></canvas>
     <div class="ctrl">
-      <div class="cg"><span class="cl">Model complexity</span><input type="range" aria-label="Model complexity" id="lcComp" min="1" max="100" step="1" value="50"><span class="vd" id="lcCompV">50</span></div>
+      <div class="cg"><span class="cl">Degree of the curve</span><input type="range" aria-label="Degree of the curve" id="lcComp" min="1" max="12" step="1" value="7"><span class="vd" id="lcCompV">7</span></div>
       <div class="cg"><span class="cl">Diagnosis</span><span class="vd" id="lcDiag" style="color:var(--accent)">—</span></div>
     </div>
   </div>
@@ -1391,12 +1391,12 @@ plt.legend(); plt.show()</pre></div>
     <div class="playground-title">Experiment: diagnose the learning curve</div>
     <div class="pg-controls">
       <label>Model complexity <input type="range" id="lcComplexity" min="1" max="10" step="1" value="5" oninput="updateLCPlayground()"><span class="pg-val" id="lcComplexV">5</span></label>
-      <label>Training size <input type="range" id="lcSize" min="50" max="1000" step="50" value="200" oninput="updateLCPlayground()"><span class="pg-val" id="lcSizeV">200</span></label>
+      <label>Training size <input type="range" id="lcSize" min="20" max="400" step="20" value="200" oninput="updateLCPlayground()"><span class="pg-val" id="lcSizeV">200</span></label>
       <label>Noise level <input type="range" id="lcNoise" min="1" max="10" step="1" value="3" oninput="updateLCPlayground()"><span class="pg-val" id="lcNoiseV">3</span></label>
     </div>
     <div class="pg-output" id="lcPlayground">
-      <strong>Diagnosis:</strong> Adjust the sliders to see how model complexity, data size, and noise affect the learning curve gap.<br>
-      <span id="lcDiagnosis">→ Balanced setup: moderate gap between train and val scores</span>
+      <strong>Diagnosis:</strong> Move the sliders to see what the size of the model, the amount of data and the noise do to the two scores.<br>
+      <span id="lcDiagnosis">→ Move a slider</span>
     </div>
   </div>
   <div class="why-matters">
@@ -1418,8 +1418,8 @@ function buildSHAPValues() {
   </div>
   <p class="sub">// Split a single prediction into what each input added or took away</p>
   <div class="va">
-    <div class="vl">Interactive: feature contributions to a prediction</div>
-    <canvas id="shapCanvas" role="img" aria-label="SHAP Values: Interactive: feature contributions to a prediction" height="260"></canvas>
+    <div class="vl">Interactive: from the average answer to this one (made-up numbers)</div>
+    <canvas id="shapCanvas" role="img" aria-label="SHAP Values: Interactive: from the average answer to this one (made-up numbers)" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Feature count</span><input type="range" aria-label="Feature count" id="shapN" min="3" max="10" step="1" value="6"><span class="vd" id="shapNv">6</span></div>
       <button class="btn" onclick="reshapSHAP()">New sample</button>
@@ -1576,8 +1576,8 @@ function buildFeatureCorrelation() {
   </div>
   <p class="sub">// Find the inputs that say the same thing, and decide which of them to drop</p>
   <div class="va">
-    <div class="vl">Interactive correlation heatmap</div>
-    <canvas id="corrCanvas" role="img" aria-label="Feature Correlation &amp; Multicollinearity: Interactive correlation heatmap" height="260"></canvas>
+    <div class="vl">Interactive: correlations and VIF in made-up data</div>
+    <canvas id="corrCanvas" role="img" aria-label="Feature Correlation &amp; Multicollinearity: Interactive: correlations and VIF in made-up data" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Features</span><input type="range" aria-label="Features" id="corrN" min="3" max="8" step="1" value="6"><span class="vd" id="corrNv">6</span></div>
       <button class="btn" onclick="regenCorr()">Regenerate</button>
@@ -1646,11 +1646,11 @@ function buildDistributionShape() {
   </div>
   <p class="sub">// Is the data lopsided or full of extremes, and does it matter for what you do next?</p>
   <div class="va">
-    <div class="vl">Interactive: adjust skew and kurtosis</div>
-    <canvas id="distCanvas" role="img" aria-label="Distribution Shape: Interactive: adjust skew and kurtosis" height="230"></canvas>
+    <div class="vl">Interactive: pull one tail out, or make both heavier</div>
+    <canvas id="distCanvas" role="img" aria-label="Distribution Shape: Interactive: pull one tail out, or make both heavier" height="230"></canvas>
     <div class="ctrl">
-      <div class="cg"><span class="cl">Skewness</span><input type="range" aria-label="Skewness" id="distSkew" min="-30" max="30" step="1" value="0"><span class="vd" id="distSkewV">0.0</span></div>
-      <div class="cg"><span class="cl">Tail weight</span><input type="range" aria-label="Tail weight" id="distKurt" min="0" max="100" step="1" value="30"><span class="vd" id="distKurtV">3.0</span></div>
+      <div class="cg"><span class="cl">Longer tail</span><input type="range" aria-label="Longer tail" id="distSkew" min="-30" max="30" step="1" value="12"><span class="vd" id="distSkewV">to the right</span></div>
+      <div class="cg"><span class="cl">Tail weight</span><input type="range" aria-label="Tail weight" id="distKurt" min="0" max="100" step="1" value="50"><span class="vd" id="distKurtV">as a bell curve</span></div>
     </div>
   </div>
   <p class="prose">Ten people sit in a café, and a billionaire walks in. The average wealth is now enormous, but the typical guest is no richer. Whether such things can happen depends on the shape of the data, so look at it before you calculate anything. Is it lopsided, with a long tail to one side? That is <strong>skewness</strong>. Do extreme values turn up more often than in a bell curve? That is measured by <strong>kurtosis</strong>. In lopsided data the middle value tells you more than the average does, and it often helps to work with the logarithm.</p>
@@ -1683,8 +1683,8 @@ function buildOutlierDetection() {
   </div>
   <p class="sub">// Find the values that stick out, and decide if they are errors or the whole point</p>
   <div class="va">
-    <div class="vl">Interactive: scattered points with outlier detection zones</div>
-    <canvas id="outCanvas" role="img" aria-label="Outlier Detection: Interactive: scattered points with outlier detection zones" height="260"></canvas>
+    <div class="vl">Interactive: three rules on the same 85 points</div>
+    <canvas id="outCanvas" role="img" aria-label="Outlier Detection: Interactive: three rules on the same 85 points" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Method</span><button class="btn" id="outMethod" onclick="cycleOutlier()">IQR</button></div>
       <div class="cg"><span class="cl">Outliers</span><span class="vd" id="outCount" style="color:var(--accent)">—</span></div>
@@ -1720,8 +1720,8 @@ function buildMissingData() {
   </div>
   <p class="sub">// Filling the gaps in a table without fooling yourself: it depends on why they are there</p>
   <div class="va">
-    <div class="vl">Interactive: missing data patterns and imputation</div>
-    <canvas id="missCanvas" role="img" aria-label="Missing Data Strategies: Interactive: missing data patterns and imputation" height="260"></canvas>
+    <div class="vl">Interactive: gaps in a table and four ways to deal with them</div>
+    <canvas id="missCanvas" role="img" aria-label="Missing Data Strategies: Interactive: gaps in a table and four ways to deal with them" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">% Missing</span><input type="range" aria-label="% Missing" id="missPct" min="5" max="50" step="5" value="20"><span class="vd" id="missPctV">20%</span></div>
       <div class="cg"><span class="cl">Strategy</span><button class="btn" id="missStrat" onclick="cycleImpute()">Mean</button></div>
@@ -1761,10 +1761,10 @@ function buildDataDrift() {
   </div>
   <p class="sub">// Does new data still look like the data the model learned from?</p>
   <div class="va">
-    <div class="vl">Interactive: reference vs new distribution with drift</div>
-    <canvas id="driftCanvas" role="img" aria-label="Data Drift &amp; Distribution Shift: Interactive: reference vs new distribution with drift" height="260"></canvas>
+    <div class="vl">Interactive: old data against new, and the PSI</div>
+    <canvas id="driftCanvas" role="img" aria-label="Data Drift &amp; Distribution Shift: Interactive: old data against new, and the PSI" height="260"></canvas>
     <div class="ctrl">
-      <div class="cg"><span class="cl">Drift amount</span><input type="range" aria-label="Drift amount" id="driftAmt" min="0" max="100" step="1" value="0"><span class="vd" id="driftAmtV">0.0</span></div>
+      <div class="cg"><span class="cl">Drift amount</span><input type="range" aria-label="Drift amount" id="driftAmt" min="0" max="100" step="1" value="25"><span class="vd" id="driftAmtV">0.25</span></div>
       <div class="cg"><span class="cl">PSI</span><span class="vd" id="driftPSI" style="color:var(--accent)">—</span></div>
     </div>
   </div>
@@ -1847,8 +1847,8 @@ function buildClassImbalance() {
   </div>
   <p class="sub">// When what you look for is rare, a model can ignore it and still be right 99% of the time</p>
   <div class="va">
-    <div class="vl">Interactive: class ratio and resampling effect</div>
-    <canvas id="imbCanvas" role="img" aria-label="Sampling &amp; Class Imbalance: Interactive: class ratio and resampling effect" height="260"></canvas>
+    <div class="vl">Interactive: a rare class and three ways to even it out</div>
+    <canvas id="imbCanvas" role="img" aria-label="Sampling &amp; Class Imbalance: Interactive: a rare class and three ways to even it out" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Imbalance ratio</span><input type="range" aria-label="Imbalance ratio" id="imbRatio" min="1" max="50" step="1" value="10"><span class="vd" id="imbRatioV">1:10</span></div>
       <div class="cg"><span class="cl">Strategy</span><button class="btn" id="imbStrat" onclick="cycleImbalance()">None</button></div>
@@ -2035,8 +2035,8 @@ function buildMonteCarlo() {
   </div>
   <p class="sub">// Play out thousands of possible futures and see how far apart they end</p>
   <div class="va">
-    <div class="vl">Interactive: simulated equity paths with confidence bands</div>
-    <canvas id="mcCanvas" role="img" aria-label="Monte Carlo Simulation: Interactive: simulated equity paths with confidence bands" height="260"></canvas>
+    <div class="vl">Interactive: simulated paths, with the band that holds 90% of them</div>
+    <canvas id="mcCanvas" role="img" aria-label="Monte Carlo Simulation: Interactive: simulated paths, with the band that holds 90% of them" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Paths</span><input type="range" aria-label="Paths" id="mcPaths" min="10" max="500" step="10" value="100"><span class="vd" id="mcPathsV">100</span></div>
       <button class="btn" onclick="regenMC()">Simulate</button>
@@ -2154,11 +2154,11 @@ function buildBootstrapMethods() {
   </div>
   <p class="sub">// Draw from your own sample again and again to see how much an estimate could vary</p>
   <div class="va">
-    <div class="vl">Interactive: bootstrap distribution of the mean</div>
-    <canvas id="bootCanvas" role="img" aria-label="Bootstrap Methods: Interactive: bootstrap distribution of the mean" height="260"></canvas>
+    <div class="vl">Interactive: one sample, drawn from again and again</div>
+    <canvas id="bootCanvas" role="img" aria-label="Bootstrap Methods: Interactive: one sample, drawn from again and again" height="260"></canvas>
     <div class="ctrl">
       <div class="cg"><span class="cl">Resamples</span><input type="range" aria-label="Resamples" id="bootB" min="100" max="5000" step="100" value="1000"><span class="vd" id="bootBv">1000</span></div>
-      <button class="btn" onclick="regenBoot()">Resample</button>
+      <button class="btn" onclick="regenBoot()">New sample</button>
       <div class="cg"><span class="cl">SE</span><span class="vd" id="bootSE" style="color:var(--accent)">—</span></div>
     </div>
   </div>
@@ -3091,8 +3091,8 @@ function buildOptuna() {
   </div>
   <p class="sub">// Let the computer search for good settings, and stop the hopeless tries early</p>
   <div class="va">
-    <div class="vl">Optuna search space exploration</div>
-    <canvas id="optunaCanvas" role="img" aria-label="Optuna search space exploration" height="220"></canvas>
+    <div class="vl">Forty trials of a made-up model: ten at random, then thirty that Optuna’s method chose</div>
+    <canvas id="optunaCanvas" role="img" aria-label="Forty trials of a made-up model: ten at random, then thirty that Optuna’s method chose" height="220"></canvas>
   </div>
   <p class="prose">A model has settings that it cannot learn by itself, such as how fast it learns or how deep its trees may be. To try every combination soon takes forever: ten values of six settings make a million runs. Optuna tries a few, looks at which did well, and spends the next tries near those, while it still tests something new now and then. It can also stop a run early when it is clearly behind the others, which is called <strong>pruning</strong>. The winner has been a little lucky, so test it at the end on data the search never saw.</p>
   <p class="prose">The standard method in Optuna is called <strong>TPE</strong>, short for Tree-structured Parzen Estimator.</p>
