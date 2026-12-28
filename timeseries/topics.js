@@ -44,7 +44,7 @@ const TOPIC_NAMES = {
 
 /* ── Full topic data for search ── */
 const TOPIC_DATA = [
-  { id:'stationarity', evidence:'statistical', reviewed:'2026-10-02', num:'01', title:'Stationarity', category:'Foundations', keywords:['mean','variance','ADF test','KPSS','unit root','trend','stationary','non-stationary','covariance'], content:'A stationary series has constant mean and variance: the foundation that most classical models require.' },
+  { id:'stationarity', evidence:'statistical', reviewed:'2026-10-02', num:'01', title:'Stationarity', category:'Foundations', keywords:['mean','variance','ADF test','KPSS','unit root','trend','stationary','non-stationary','covariance'], content:'A stationary series keeps the same mean, variance and autocorrelation over time: the foundation that most classical models require.' },
   { id:'autocorrelation', evidence:'statistical', reviewed:'2026-10-02', num:'02', title:'Autocorrelation (ACF/PACF)', category:'Foundations', keywords:['ACF','PACF','lag','correlogram','serial correlation','Ljung-Box','white noise','partial autocorrelation'], content:'How a series correlates with its own past: ACF and PACF plots reveal the memory structure of your data.' },
   { id:'decomposition', evidence:'statistical', reviewed:'2026-10-02', num:'03', title:'Decomposition', category:'Foundations', keywords:['trend','seasonality','residual','additive','multiplicative','STL','seasonal decompose','Loess'], content:'Splitting a series into trend, seasonal, and residual components: additive vs multiplicative decomposition.' },
   { id:'differencing', evidence:'statistical', reviewed:'2026-10-02', num:'04', title:'Differencing', category:'Foundations', keywords:['first difference','second difference','seasonal differencing','integration','d parameter','remove trend','unit root'], content:'Removing trends and seasonality by subtracting lagged values: the I in ARIMA.' },
@@ -54,10 +54,10 @@ const TOPIC_DATA = [
   { id:'arima', evidence:'statistical', reviewed:'2026-10-02', num:'08', title:'ARIMA', category:'Classical models', keywords:['ARIMA','p d q','Box-Jenkins','AIC','BIC','auto-arima','integrated','model selection','forecast'], content:'The workhorse of classical forecasting: combining autoregression, differencing, and moving average.' },
   { id:'sarima', evidence:'statistical', reviewed:'2026-10-02', num:'09', title:'SARIMA', category:'Classical models', keywords:['seasonal ARIMA','P D Q m','seasonal order','monthly','weekly','annual cycle','seasonal pattern','periodic'], content:'Extending ARIMA with seasonal terms: capturing weekly, monthly, or annual cycles in data.' },
   { id:'exponential-smoothing', evidence:'statistical', reviewed:'2026-10-02', num:'10', title:'Exponential Smoothing', category:'Classical models', keywords:['ETS','Holt','Holt-Winters','alpha','beta','gamma','simple exponential','double','triple','level','trend','season'], content:'Weighted averages of past observations: from simple smoothing to Holt-Winters with trend and seasonality.' },
-  { id:'prophet', evidence:'statistical', reviewed:'2026-10-02', num:'11', title:'Prophet', category:'Advanced models', keywords:['Facebook Prophet','additive model','holidays','changepoints','yearly','weekly','fourier','growth','logistic','saturating'], content:'Facebooks decomposable additive model: trend + seasonality + holidays with automatic changepoint detection.' },
+  { id:'prophet', evidence:'statistical', reviewed:'2026-10-02', num:'11', title:'Prophet', category:'Advanced models', keywords:['Facebook Prophet','additive model','holidays','changepoints','yearly','weekly','fourier','growth','logistic','saturating'], content:'Facebook’s decomposable additive model: trend + seasonality + holidays with automatic changepoint detection.' },
   { id:'state-space', evidence:'statistical', reviewed:'2026-10-02', num:'12', title:'State-Space Models', category:'Advanced models', keywords:['Kalman filter','hidden state','observation equation','state equation','innovation','smoothing','dynamic linear model','structural'], content:'A hidden state evolves over time, and we observe it with noise: Kalman filters and structural time series.' },
   { id:'garch', evidence:'statistical', reviewed:'2026-10-02', num:'13', title:'GARCH', category:'Advanced models', keywords:['volatility clustering','ARCH','GARCH(1,1)','conditional variance','heteroscedasticity','financial volatility','risk','VaR'], content:'Modeling time-varying volatility, when the variance of returns itself has memory and clusters.' },
-  { id:'var-models', evidence:'statistical', reviewed:'2026-10-02', num:'14', title:'VAR Models', category:'Advanced models', keywords:['vector autoregression','multivariate','Granger causality','impulse response','cointegration','endogenous','cross-series'], content:'Modeling multiple interrelated time series simultaneously, each variable depends on its own and others lags.' },
+  { id:'var-models', evidence:'statistical', reviewed:'2026-10-02', num:'14', title:'VAR Models', category:'Advanced models', keywords:['vector autoregression','multivariate','Granger causality','impulse response','cointegration','endogenous','cross-series'], content:'Modeling multiple interrelated time series simultaneously, each variable depends on its own past and that of the others.' },
   { id:'changepoint-detection', evidence:'statistical', reviewed:'2026-10-02', num:'15', title:'Changepoint Detection', category:'Advanced models', keywords:['structural break','regime change','PELT','BOCPD','Bayesian online','cusum','shift detection','breakpoint'], content:'Finding where the statistical properties of a series change: structural breaks, regime shifts, and CUSUM.' },
   { id:'rnn-for-ts', evidence:'statistical', reviewed:'2026-10-02', num:'16', title:'RNNs for Time Series', category:'Deep learning', keywords:['recurrent neural network','sequence','hidden state','backpropagation through time','BPTT','vanishing gradient','Elman'], content:'Processing sequences step by step with memory: the basics of recurrent networks for temporal data.' },
   { id:'lstm-for-ts', evidence:'statistical', reviewed:'2026-10-02', num:'17', title:'LSTM & GRU', category:'Deep learning', keywords:['long short-term memory','gated recurrent unit','forget gate','input gate','output gate','cell state','long-range dependency'], content:'Gated recurrent architectures that learn long-range dependencies: the default deep learning baseline for time series.' },
@@ -367,11 +367,11 @@ const TOPIC_DEPTH = {
   ]
  },
  "nbeats": {
-  "example": "MASE, the scaled error used in the M4 competition where N-BEATS made its name, divides the forecast error by the in-sample error of the naive forecast. Here the naive forecast’s average in-sample error is <strong>2.82</strong>, and a three-month forecast scores a MASE of <strong>0.59</strong>: 41% better than naive on the scale of this series. Unlike MAPE it never divides by an actual value.",
+  "example": "MASE, the scaled error used in the M4 competition, on whose data N-BEATS made its name, divides the forecast error by the in-sample error of the naive forecast. Here the naive forecast’s average in-sample error is <strong>2.82</strong>, and a three-month forecast scores a MASE of <strong>0.59</strong>: 41% better than naive on the scale of this series. Unlike MAPE it never divides by an actual value.",
   "fails": [
    "Its headline results came on the M4 competition’s univariate series and used large ensembles of models.",
    "With few series, short histories or important external covariates, simple statistical baselines often hold their own: compare against them before adopting a deep model.",
-   "N-BEATS ignores covariates by design; N-HiTS and others add them."
+   "N-BEATS ignores covariates by design; extensions such as NBEATSx add them."
   ],
   "code": "train = np.array([12, 15, 14, 18, 20, 17, 21, 24, 22, 26, 28, 25.0])   # made up\ntest = np.array([29, 31, 28.0])\nforecast = np.array([28, 29, 30.0])\nscale = np.abs(np.diff(train)).mean()              # in-sample error of the naive forecast\nmase = np.abs(test - forecast).mean() / scale       # &lt; 1 beats naive on the scale of the training data",
   "sources": [
@@ -395,7 +395,7 @@ const TOPIC_DEPTH = {
   ]
  },
  "cross-validation-ts": {
-  "example": "100 time steps, four folds of 10 test points each, with a gap of 2. The training windows grow (0–58, 0–68, 0–78, 0–88), and each is followed by its test window 60–70, 70–80, 80–90, 90–100. The model is always trained on the past and tested on the future, and the gap keeps lagged features from bridging the two.",
+  "example": "100 time steps, four folds of 10 test points each, with a gap of 2. The training windows grow (0–58, 0–68, 0–78, 0–88), and each is followed by its test window 60–70, 70–80, 80–90, 90–100. The model is always trained on the past and tested on the future, and the gap keeps training answers that cover several steps from reaching into the test.",
   "fails": [
    "Hyperparameters tuned on these folds still need a final, untouched test period.",
    "Early folds have little training data, so their errors are pessimistic; weight or drop them knowingly.",
@@ -759,7 +759,7 @@ print(<span class="st">f"ADF stat: </span>{result[<span class="st">0</span>]:.4f
 
 result_kpss = kpss(series, regression=<span class="st">'c'</span>, nlags=<span class="st">'auto'</span>)
 print(<span class="st">f"KPSS stat: </span>{result_kpss[<span class="st">0</span>]:.4f}<span class="st">, p-value: </span>{result_kpss[<span class="st">1</span>]:.4f}<span class="st">"</span>)</pre></div>
-  <div class="callout info"><strong>Use both tests together:</strong> ADF and KPSS have opposite null hypotheses. If ADF rejects and KPSS does not, the series is likely stationary. If both fail to reject, you may have a trend-stationary process that needs detrending rather than differencing.</div>
+  <div class="callout info"><strong>Use both tests together:</strong> ADF and KPSS have opposite null hypotheses. If ADF rejects and KPSS does not, the series is likely stationary. If neither rejects, there is too little data, or too much noise, to tell. Look at a plot, and try to take out a trend before you take differences.</div>
   <div class="callout bridge">Stationarity is the time-series version of the <a href="../stats/#distribution-shape">distribution shape</a> assumption in statistics. In markets, <a href="../timeseries/#changepoint-detection">regime detection</a> is exactly the question: has the underlying process become non-stationary? A <a href="../markets/risk/#pairs-trading">pairs trade</a> is a bet that the spread between two prices is stationary.</div>
   ${depthHtml('stationarity')}
   <div class="topic-nav" id="nav-stationarity"></div>
@@ -1330,7 +1330,7 @@ function buildTemporalCNN() {
   </div>
   <p class="prose">A TCN slides a small filter along the series and looks only backwards, so the future cannot leak in. One layer sees just a few steps. The next works on the output of the first but uses only every second value, the one after that every fourth, and so on. Each layer roughly doubles how far back the network sees, so a few layers cover a long history. And because no step has to wait for the one before it, the whole series can be worked through at once, which an RNN cannot do.</p>
   <p class="prose">Looking only backwards makes the filter <strong>causal</strong>, skipping values is called <strong>dilation</strong>, and how far back the network sees is its <strong>receptive field</strong>.</p>
-  <div class="fb"><div class="fm">Receptive field = 1 + 2 &times; (k&minus;1) &times; &sum; d<sub>i</sub></div><div class="fd"><span>k</span> = kernel size, <span>d<sub>i</sub></span> = dilation at layer i. Doubling dilation each layer (1,2,4,8&hellip;) yields exponential growth.</div></div>
+  <div class="fb"><div class="fm">Receptive field = 1 + 2 &times; (k&minus;1) &times; &sum; d<sub>i</sub></div><div class="fd"><span>k</span> = kernel size, <span>d<sub>i</sub></span> = dilation of block i. The 2 is there because a block usually has two convolutions. The drawing above has one per layer, so there it falls away. Doubling dilation each layer (1,2,4,8&hellip;) yields exponential growth.</div></div>
   <div class="code-block"><pre><span class="cm"># PyTorch &mdash; basic TCN block</span>
 <span class="kw">class</span> TCNBlock(nn.Module):
     <span class="kw">def</span> __init__(self, in_ch, out_ch, k, d):

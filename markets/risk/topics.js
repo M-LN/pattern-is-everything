@@ -43,7 +43,7 @@ const TOPIC_NAMES = {
 };
 
 const TOPIC_DATA = [
-  { id:'value-at-risk', evidence:'statistical', reviewed:'2026-10-02', num:'01', title:'Value at Risk (VaR)', category:'Risk measures', keywords:['var','value at risk','confidence','loss','parametric','historical','monte carlo'], content:'Maximum expected loss over a holding period at a given confidence level.' },
+  { id:'value-at-risk', evidence:'statistical', reviewed:'2026-10-02', num:'01', title:'Value at Risk (VaR)', category:'Risk measures', keywords:['var','value at risk','confidence','loss','parametric','historical','monte carlo'], content:'The loss you expect to stay within on 95 or 99 days out of 100, and why it says nothing about the other days.' },
   { id:'expected-shortfall', evidence:'statistical', reviewed:'2026-10-02', num:'02', title:'Expected Shortfall (CVaR)', category:'Risk measures', keywords:['cvar','expected shortfall','conditional','tail','average','beyond'], content:'Average loss in the worst tail scenarios beyond the VaR threshold.' },
   { id:'volatility-modeling', evidence:'statistical', reviewed:'2026-10-02', num:'03', title:'Volatility Modeling', category:'Risk measures', keywords:['garch','ewma','realized','implied','stochastic','vol','variance'], content:'Forecasting asset volatility using GARCH, EWMA, and realized measures.' },
   { id:'correlation-risk', evidence:'statistical', reviewed:'2026-10-02', num:'04', title:'Correlation Risk', category:'Risk measures', keywords:['correlation','covariance','regime','breakdown','contagion','copula'], content:'Portfolio correlations shift in crises: diversification can vanish when needed most.' },
@@ -60,7 +60,7 @@ const TOPIC_DATA = [
   { id:'max-position', evidence:'heuristic', reviewed:'2026-10-02', num:'15', title:'Maximum Position Limits', category:'Position sizing', keywords:['max position','concentration','limit','exposure','single name','cap'], content:'Hard caps on single-name and sector exposure to prevent catastrophic concentration.' },
   { id:'options-hedging', evidence:'statistical', reviewed:'2026-10-02', num:'16', title:'Options Hedging', category:'Hedging and protection', keywords:['options','put','collar','protective','delta','hedge','premium'], content:'Protective puts, collars, and delta-neutral overlays to cap downside risk.' },
   { id:'stop-losses', evidence:'debated', reviewed:'2026-10-02', num:'17', title:'Stop-Loss Strategies', category:'Hedging and protection', keywords:['stop loss','trailing','hard stop','percentage','atr stop','exit'], content:'Mechanical exit rules (fixed, trailing, or volatility-adjusted) to limit drawdowns.' },
-  { id:'pairs-trading', evidence:'statistical', reviewed:'2026-10-02', num:'18', title:'Pairs Trading', category:'Hedging and protection', keywords:['pairs','spread','cointegration','mean reversion','market neutral','long short'], content:'Long/short correlated pairs to profit from spread convergence while hedging market risk.' },
+  { id:'pairs-trading', evidence:'statistical', reviewed:'2026-10-02', num:'18', title:'Pairs Trading', category:'Hedging and protection', keywords:['pairs','spread','cointegration','mean reversion','market neutral','long short'], content:'Buy one and sell the other of two prices that belong together, and wait for the gap between them to close.' },
   { id:'portfolio-insurance', evidence:'statistical', reviewed:'2026-10-02', num:'19', title:'Portfolio Insurance', category:'Hedging and protection', keywords:['cppi','obpi','insurance','floor','cushion','dynamic','protection'], content:'CPPI and OBPI strategies that dynamically shift between risky and safe assets.' },
   { id:'currency-hedging', evidence:'statistical', reviewed:'2026-10-02', num:'20', title:'Currency Hedging', category:'Hedging and protection', keywords:['currency','fx','forward','cross-currency','unhedged','hedge ratio'], content:'Forward contracts and options to neutralize foreign exchange exposure in global portfolios.' },
   { id:'return-attribution', evidence:'statistical', reviewed:'2026-10-02', num:'21', title:'Return Attribution', category:'Performance and attribution', keywords:['attribution','brinson','allocation','selection','interaction','sector'], content:'Brinson decomposition of returns into allocation, selection, and interaction effects.' },
@@ -131,7 +131,7 @@ const TOPIC_DEPTH = {
  "volatility-modeling": {
   "example": "Thirty calm days of ±0.5%, then one −4% day, then calm again. EWMA with λ = 0.94 estimates <strong>7.9%</strong> annualized volatility before the shock, <strong>17.4%</strong> the day after, and <strong>14.1%</strong> nine days later as it decays. A 20-day equal-weight window jumps from 8.1% to <strong>16.2%</strong> and is still at <strong>16.3%</strong> nine days later: it will stay high until the shock leaves the window, then drop all at once.",
   "fails": [
-   "EWMA has no long-run level: after a quiet spell its estimate keeps falling toward zero. GARCH adds a pull back to an average (the ω term).",
+   "EWMA has no idea of a normal level: after a quiet spell it expects the quiet to go on for good. GARCH adds a pull back to an average (the ω term).",
    "λ = 0.94 was chosen for daily data across many markets in 1994; it is a convention, not a fitted value for your asset.",
    "Any model built on past returns reacts after the shock. Implied volatility from options looks forward, but includes a risk premium."
   ],
@@ -214,7 +214,7 @@ const TOPIC_DEPTH = {
   ]
  },
  "rebalancing": {
-  "example": "Ten years of simulated monthly returns on a 60/40 portfolio. A threshold rule, trade back to 60/40 only when stocks drift more than 5 points away, trades just <strong>3 times</strong>. Left alone, the same portfolio ends at <strong>45/55</strong>: in this run stocks lagged, and doing nothing would have halved the gap between them and bonds. Drift can go either way; the point is that it is not a choice.",
+  "example": "Ten years of simulated monthly returns on a 60/40 portfolio. A threshold rule, trade back to 60/40 only when stocks drift more than 5 points away, trades just <strong>3 times</strong>. Left alone, the same portfolio ends at <strong>45/55</strong>: in this run stocks lagged, and doing nothing would have left you with more bonds than stocks. Drift can go either way; the point is that it is not a choice.",
   "fails": [
    "Rebalancing controls risk; it does not reliably add return. When one asset trends for years, it sells the winner all the way up.",
    "The “diversification return” from rebalancing is real but small, and depends on volatility and low correlation (Booth &amp; Fama 1992).",
@@ -353,7 +353,7 @@ const TOPIC_DEPTH = {
   ]
  },
  "portfolio-insurance": {
-  "example": "CPPI on 100 with a floor of 80 and a multiplier of 4: start with 80 in the risky asset. After +5% and +3% the exposure grows to 96 and the value to 106.9; after −10% the value is 96.2. Then a one-day −30% crash: exposure was 64.8, the loss is 19.4, and the value ends at <strong>76.8</strong> — <strong>below the 80 floor</strong>. CPPI protects the floor only if prices move smoothly enough to sell in time.",
+  "example": "CPPI on 100 with a floor of 80 and a multiplier of 4: start with 80 in the risky asset. After +5% the exposure grows to 96. After +3% the value is 106.9, and all of it is in the risky asset. After −10% the value is 96.2, and the exposure is cut to 64.8. Then a one-day −30% crash: the loss is 19.4, and the value ends at <strong>76.8</strong>, <strong>below the 80 floor</strong>. CPPI protects the floor only if prices move smoothly enough to sell in time.",
   "fails": [
    "The floor breaks in a gap larger than 1/m (here 25%); with a higher multiplier the crash needed is smaller.",
    "It sells after falls and buys after rises. When many follow the same rule, the selling feeds the fall: the Brady Commission pointed to portfolio insurance in the 1987 crash.",
@@ -738,7 +738,7 @@ function buildValueAtRisk() {
   </div>
   <p class="prose">Your portfolio is worth 100,000. How much can you lose on a bad day? You cannot say “at most”, because there is always a worse day. But you can say: on 95 days out of 100 I will lose less than 2,000. That is <strong>Value at Risk</strong> (VaR): a limit, and how often you expect to stay inside it. You can read it from the past, assume a bell curve or simulate. What it does not say is how bad it gets on the five other days, and those are the ones that hurt.</p>
   <p class="prose">To assume a bell curve is the <strong>parametric</strong> method:</p>
-  <div class="fb"><div class="fm">VaR<sub>&alpha;</sub> = &mu; &minus; z<sub>&alpha;</sub> &middot; &sigma;</div><div class="fd"><span>z<sub>&alpha;</sub></span> is the inverse-normal quantile (e.g. 1.645 for 95 %). Historical simulation makes no distributional assumption: it ranks past P&amp;L and reads the quantile directly.</div></div>
+  <div class="fb"><div class="fm">VaR<sub>&alpha;</sub> = &mu; &minus; z<sub>&alpha;</sub> &middot; &sigma;</div><div class="fd"><span>z<sub>&alpha;</sub></span> is the inverse-normal quantile (e.g. 1.645 for 95 %). With &mu; and &sigma; of the returns the answer is a return, such as &minus;2 %. The VaR is the size of that loss. Historical simulation makes no distributional assumption: it ranks past P&amp;L and reads the quantile directly.</div></div>
   <table class="mt">
     <thead><tr><th>Method</th><th>Assumption</th><th>Strength</th></tr></thead>
     <tbody>
@@ -815,7 +815,7 @@ function buildExpectedShortfall() {
   </div>
   <p class="prose">Two portfolios can both be expected to lose less than 2,000 on 95 days out of 100. But on the five others, one loses 2,500 on average and the other 15,000. Value at Risk cannot see the difference. <strong>Expected Shortfall</strong> can, because it asks the next question: when the bad days come, how much do I lose on average? It has another good quality. If you put two portfolios together, the number can never be larger than the two added up, so spreading your money is never punished.</p>
   <div class="fb"><div class="fm">ES<sub>&alpha;</sub> = E[ L | L &gt; VaR<sub>&alpha;</sub> ]</div><div class="fd"><span>For a normal distribution</span> there is a formula: ES = &mu; + &sigma; &middot; &phi;(z<sub>&alpha;</sub>) / (1 &minus; &alpha;), where &mu; and &sigma; describe the losses, not the returns. For fat-tailed distributions Monte Carlo or historical methods are used.</div></div>
-  <div class="callout info"><strong>Basel III.</strong> Banks must now report Expected Shortfall at 97.5 % under the Fundamental Review of the Trading Book (FRTB).</div>
+  <div class="callout info"><strong>Basel III.</strong> The new rules for banks’ trading books (FRTB) replace VaR with Expected Shortfall at 97.5 %. Countries bring them in at different times.</div>
   <div class="callout bridge">Expectation and conditioning connect to <a href="../../stats/index.html#distribution-shape">Statistics: Distribution Shape</a>.</div>
   ${depthHtml('expected-shortfall')}
   <div class="topic-nav" id="nav-expected-shortfall"></div>
@@ -1223,13 +1223,13 @@ function buildCurrencyHedging() {
     </div>
   </div>
   <p class="prose">You buy German shares, and they rise by 8%. But in the same year the euro falls by 10% against your own money, so when you change it back, you have lost. You made two bets, one on the shares and one on the euro, and perhaps you only meant to make the first. You can take the other away by agreeing today on the rate at which you will change the money back later, a <strong>forward contract</strong>. It costs, or pays, the difference in interest between the two countries.</p>
-  <div class="fb"><div class="fm">R<sub>unhedged</sub> &asymp; R<sub>local</sub> + R<sub>FX</sub></div><div class="fd"><span>Forward contracts</span> lock future exchange rates. Full hedging eliminates FX variance but costs the interest-rate differential (covered interest parity). Partial hedging (50 %) is a common compromise.</div></div>
+  <div class="fb"><div class="fm">R<sub>unhedged</sub> &asymp; R<sub>local</sub> + R<sub>FX</sub></div><div class="fd"><span>Forward contracts</span> lock future exchange rates. Full hedging removes nearly all of the currency swings, and costs or earns the difference in interest between the two countries (covered interest parity). Partial hedging (50 %) is a common compromise.</div></div>
   <table class="mt">
     <thead><tr><th>Approach</th><th>Cost</th><th>Residual FX</th></tr></thead>
     <tbody>
       <tr><td>Unhedged</td><td>None</td><td>Full</td></tr>
-      <tr><td>50 % hedged</td><td>Moderate</td><td>Half</td></tr>
-      <tr><td>Fully hedged</td><td>Interest diff</td><td>Near zero</td></tr>
+      <tr><td>50 % hedged</td><td>Half the interest difference</td><td>Half</td></tr>
+      <tr><td>Fully hedged</td><td>The interest difference, a cost or a gain</td><td>Near zero</td></tr>
     </tbody>
   </table>
   <div class="callout bridge">Hedging strips out a risk you did not choose to take. How much it matters depends on how volatile the currency is, and that volatility clusters: see <a href="../../timeseries/#garch">GARCH</a> and <a href="../../markets/indicators/#standard-deviation">standard deviation</a>.</div>

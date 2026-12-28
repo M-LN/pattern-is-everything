@@ -410,7 +410,7 @@ const TOPIC_DEPTH = {
   ]
  },
  "fairness-audits": {
-  "example": "A credit model selects <strong>36%</strong> of group a and <strong>16%</strong> of group b: a disparate-impact ratio of <strong>0.44</strong>, far under the four-fifths rule. Among people who would repay, it approves <strong>75%</strong> of a and <strong>60%</strong> of b. When groups differ in base rates, no model can equalize all of these at once (Kleinberg, Mullainathan &amp; Raghavan 2017); an audit makes the choice explicit.",
+  "example": "A credit model selects <strong>36%</strong> of group a and <strong>16%</strong> of group b: a disparate-impact ratio of <strong>0.44</strong>, far under the four-fifths rule. Among people who would repay, it approves <strong>75%</strong> of a and <strong>60%</strong> of b. When the groups differ to begin with, equal shares and equal mistakes cannot normally both be had. Nor can equal mistakes and scores that mean the same in both groups (Kleinberg, Mullainathan &amp; Raghavan 2017). An audit makes the choice explicit.",
   "fails": [
    "The four-fifths rule is a screening heuristic from U.S. employment guidance, not a definition of fairness.",
    "Removing the protected attribute does not remove its effect; proxies such as postcode carry it.",
@@ -733,7 +733,7 @@ torch.onnx.export(model, dummy, <span class="st">"model.onnx"</span>,
 <span class="cm"># COPY model.onnx requirements.txt serve.py .</span>
 <span class="cm"># RUN pip install -r requirements.txt</span>
 <span class="cm"># CMD ["python", "serve.py"]</span></pre></div>
-  <div class="callout info"><strong>Avoid pickle in production:</strong> Pickle files are Python-version-specific, not human-readable, and pose security risks (arbitrary code execution). Use ONNX or framework-native formats for anything beyond prototypes.</div>
+  <div class="callout info"><strong>Avoid pickle in production:</strong> A pickle file may fail, or behave differently, with another version of the library that made it. You cannot read what is in it, and loading one can run any code. Use ONNX or framework-native formats for anything beyond prototypes.</div>
   <div class="callout bridge">Model packaging is the deployment equivalent of <a href="../stats/#cross-validation">cross-validation</a>, both enforce separation between what you build and where you test it. In markets, <a href="../stats/#walk-forward">backtesting discipline</a> enforces the same boundary.</div>
   ${depthHtml('model-packaging')}
   <div class="topic-nav" id="nav-model-packaging"></div>
